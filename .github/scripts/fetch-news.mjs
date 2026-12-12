@@ -9,16 +9,22 @@ const CATS = ['Parks', 'Charging', 'Tech', 'Cars'];
 const Q = {
   en: ['EV charging car park', 'EV charging network', 'EV battery technology', 'new electric car'],
   tr: ['elektrikli araç otopark şarj', 'elektrikli araç şarj istasyonu', 'elektrikli araç batarya teknolojisi', 'yeni elektrikli otomobil'],
-  de: ['Parkhaus Ladesäule Elektroauto', 'Ladestation Elektroauto Ladenetz', 'Elektroauto Batterie Technologie', 'neues Elektroauto'],
+  de: ['Parkhaus Elektroauto laden', 'Ladestation Elektroauto Ladenetz', 'Elektroauto Batterie Technologie', 'neues Elektroauto'],
   es: ['aparcamiento recarga coche eléctrico', 'puntos de recarga coche eléctrico', 'batería coche eléctrico tecnología', 'nuevo coche eléctrico'],
   fr: ['parking borne de recharge voiture électrique', 'bornes de recharge voiture électrique', 'batterie voiture électrique technologie', 'nouvelle voiture électrique'],
   it: ['parcheggio colonnine ricarica auto elettrica', 'colonnine di ricarica auto elettriche', 'batteria auto elettrica tecnologia', 'nuova auto elettrica'],
   pt: ['estacionamento carregamento carro elétrico', 'postos de carregamento carros elétricos', 'bateria carro elétrico tecnologia', 'novo carro elétrico'],
-  nl: ['parkeergarage laadpaal elektrische auto', 'laadpalen elektrische auto', 'batterij elektrische auto technologie', 'nieuwe elektrische auto'],
-  pl: ['parking ładowarka samochód elektryczny', 'stacje ładowania samochodów elektrycznych', 'bateria samochód elektryczny technologia', 'nowy samochód elektryczny'],
+  nl: ['parkeren laadpaal', 'laadpalen elektrische auto', 'batterij elektrische auto technologie', 'nieuwe elektrische auto'],
+  pl: ['parking ładowanie elektryków', 'stacje ładowania samochodów elektrycznych', 'bateria samochód elektryczny technologia', 'nowy samochód elektryczny'],
   ru: ['парковка зарядка электромобиль', 'зарядные станции электромобили', 'аккумулятор электромобиль технология', 'новый электромобиль'],
   ar: ['مواقف شحن السيارات الكهربائية', 'محطات شحن السيارات الكهربائية', 'بطاريات السيارات الكهربائية تقنية', 'سيارة كهربائية جديدة'] };
 const PER_CAT = 6;
+// A headline must mention the subject in its own language; aggregators that republish machine-translated copy are skipped.
+const KEY = { en: /\b(ev|evs|electric|charg\w*|battery|batteries)\b/i, tr: /elektrikli|şarj|batarya|pil/i, de: /elektro|e-auto|lade|laden|akku|batterie/i,
+  es: /eléctric|recarga|carga|batería/i, fr: /électrique|recharge|borne|batterie/i, it: /elettric|ricarica|colonnin|batteri/i,
+  pt: /elétric|carregamento|carregador|bateria|recarga/i, nl: /elektrisch|laadpa|laden|batterij|accu|\bev\b/i,
+  pl: /elektry|ładowa|bateri|akumulator/i, ru: /электро|заряд|аккумулятор|батаре/i, ar: /كهربائي|شحن|بطاري/ };
+const SKIP = /vietnam\.vn/i;
 
 const dec = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -51,7 +57,7 @@ async function main() {
       try {
         const rows = (await rss(Q[lang][i], ED[lang])).sort((a, b) => b.d.localeCompare(a.d));
         let n = 0;
-        for (const r of rows) { const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
+        for (const r of rows) { if (!KEY[lang].test(r.t) || SKIP.test(r.s)) continue; const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
       } catch (e) { console.log('fail', lang, CATS[i], String(e.message || e)); }
     }
     const file = 'news/' + lang + '.json';
