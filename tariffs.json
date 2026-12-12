@@ -1,0 +1,11 @@
+{"checked":"2026-12-12","note":"Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.","countries":{
+"tr":{"cur":"₺","suffix":0,"src":"DonanımHaber, Elektrikli Türkiye","nets":[["Trugo",9.95,14.98],["ZES",10.99,12.99],["Eşarj",9.90,13.50],["Tesla Supercharger",0,13.00]]},
+"en":{"cur":"£","suffix":0,"src":"Which?, What Car?, Zapmap (UK)","nets":[["Pod Point (Tesco)",0,0.62],["Tesla Supercharger",0,0.69],["Ionity",0,0.81],["Osprey",0,0.87],["bp pulse",0,0.89],["InstaVolt",0,0.92]]},
+"de":{"cur":"€","suffix":0,"src":"Verivox, AUTO BILD, inside digital","nets":[["EnBW (Tarif S)",0.56,0.56],["Aral pulse",0.59,0.79],["Allego",0.60,0.76],["Ionity",0,0.72]]},
+"es":{"cur":"€","suffix":0,"src":"Renault España, movilidadelectrica.com","nets":[["Iberdrola",0.39,0.49],["Repsol",0.47,0.54],["Zunder",0,0.59],["Ionity",0,0.65]]},
+"fr":{"cur":"€","suffix":0,"src":"lesvoitures.fr, Sud Radio","nets":[["Electra",0,0.49],["Ionity",0,0.55],["Fastned",0,0.61],["TotalEnergies",0.52,0.62]]},
+"it":{"cur":"€","suffix":0,"src":"Telepass Moveo","nets":[["Enel X Way",0.69,0.89],["Ionity",0,0.79]]},
+"nl":{"cur":"€","suffix":0,"src":"rekenmachinepro.nl","nets":[["Fastned",0,0.69],["Shell Recharge",0,0.78],["Ionity",0,0.79]]},
+"pl":{"cur":"zł","suffix":1,"src":"elektromobilni.pl, Otomoto","nets":[["Orlen Charge",1.95,2.69],["GreenWay",1.89,2.99],["Powerdot",0,3.14],["Ionity",0,3.26]]},
+"ar":{"cur":"د.إ","suffix":1,"src":"DEWA, UAEV","nets":[["DEWA Green Charger",0.735,1.26],["UAEV",0.735,1.26],["Charge AD",0.735,1.26]]}
+}}

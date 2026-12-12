@@ -1,0 +1,24 @@
+name: Refresh car data
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cars.yml', '.github/scripts/build-cars.py']
+permissions:
+  contents: write
+concurrency: cars
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          git clone -q --depth 1 https://github.com/open-ev-data/open-ev-data-dataset.git /tmp/evds
+          python3 -I .github/scripts/build-cars.py /tmp/evds/src cars.json
+          git config user.name "evpark-cars"
+          git config user.email "evpark-cars@users.noreply.github.com"
+          git add cars.json
+          git diff --cached --quiet || (git commit -m "Refresh car data" && git pull --rebase && git push)
