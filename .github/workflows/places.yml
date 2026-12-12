@@ -1,0 +1,23 @@
+name: Refresh places
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/places.yml', '.github/scripts/fetch-places.mjs']
+permissions:
+  contents: write
+concurrency: places
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/fetch-places.mjs
+      - run: |
+          git config user.name "evpark-places"
+          git config user.email "evpark-places@users.noreply.github.com"
+          git add places
+          git diff --cached --quiet || (git commit -m "Refresh places" && git pull --rebase && git push)
