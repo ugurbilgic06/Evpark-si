@@ -1066,7 +1066,7 @@ var I18N = {"EV news ·":["EV haberleri ·","E-Auto-News ·","Noticias EV ·","A
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar'], lang = 'en';
 function i18(s){ if (lang === 'en') return s; var vals = [], k = s.replace(/\d+(?:[.,:]\d+)*/g, function(m){ vals.push(m); return '#'; }), e = I18N[k], o = e && e[LANGS.indexOf(lang)-1], i = 0;
   return o ? o.replace(/#/g, function(){ return vals[i++]; }) : s; }
-var CUR = {en:['£',0.834,0], tr:['₺',55.5,0], pl:['zł',4.46,1], ru:['₽',91,1], ar:['د.إ',3.99,1]}, USD = 1.0855;
+var CUR = {en:['$',1.0855,0], tr:['₺',55.5,0], pl:['zł',4.46,1], ru:['₽',91,1], ar:['د.إ',3.99,1]}, USD = 1.0855;
 function usd(s){ if (lang === 'en' || s.indexOf('$') < 0) return s; var c = CUR[lang] || ['€',1,0];
   return s.replace(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)/g, function(m, a){ var v = parseFloat(a.replace(/[.,]/g, '')) / USD * c[1], step = v < 10000 ? 5 : v < 100000 ? 50 : 1000,
     out = String(Math.round(v / step) * step).replace(/\B(?=(\d{3})+$)/g, ','); return c[2] ? out + ' ' + c[0] : c[0] + out; }); }
