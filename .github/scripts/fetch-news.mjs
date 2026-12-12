@@ -57,7 +57,7 @@ async function main() {
       try {
         const rows = (await rss(Q[lang][i], ED[lang])).sort((a, b) => b.d.localeCompare(a.d));
         let n = 0;
-        for (const r of rows) { if (!KEY[lang].test(r.t) || SKIP.test(r.s)) continue; const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
+        for (const r of rows) { if ((i < 2 && !KEY[lang].test(r.t)) || SKIP.test(r.s)) continue; const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
       } catch (e) { console.log('fail', lang, CATS[i], String(e.message || e)); }
     }
     const file = 'news/' + lang + '.json';
