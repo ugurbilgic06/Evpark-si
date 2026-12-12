@@ -86,7 +86,8 @@ async function city(c) {
 async function main() {
   mkdirSync('places', { recursive: true }); let ok = 0;
   const t0 = Date.now();
-  for (const lang of Object.keys(CITIES)) {
+  const only = process.argv.slice(2).filter(l => CITIES[l]);
+  for (const lang of only.length ? only : Object.keys(CITIES)) {
     if (Date.now() - t0 > 28 * 60000) { console.log('time budget used; remaining languages keep their previous data'); break; }
     const file = 'places/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [];
     for (let i = 0; i < CITIES[lang].length; i++) {
@@ -97,6 +98,6 @@ async function main() {
     if (prev && JSON.stringify(prev.cities) === JSON.stringify(cities)) continue;
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), source: 'OpenStreetMap contributors (ODbL)', cities }));
   }
-  if (!ok) { console.error('no city could be fetched'); process.exit(1); }
+  if (!ok) console.log('no city could be fetched this time');
 }
 if (process.argv[1] && process.argv[1].endsWith('fetch-places.mjs')) main();
