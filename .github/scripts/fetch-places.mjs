@@ -22,12 +22,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function overpass(q) {
   let last;
-  for (let round = 0; round < 2; round++) for (const ep of ENDPOINTS) {
+  for (const ep of ENDPOINTS) {
     try {
-      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'evpark-places/1.0 (https://evpark.si)' }, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'evpark-places/1.0 (https://evpark.si)' }, signal: AbortSignal.timeout(45000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return (await r.json()).elements || [];
-    } catch (e) { last = e; await sleep(4000); }
+    } catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(2000); }
   }
   throw last;
 }
@@ -58,7 +58,7 @@ function pick(all, centre) {
 function kind(t) {
   if (t.amenity === 'restaurant' || t.amenity === 'fast_food') return 'food'; if (t.amenity === 'cafe' || t.shop === 'bakery') return 'cafe';
   if (t.amenity === 'toilets') return 'wc'; if (t.leisure === 'playground') return 'kids'; if (t.tourism === 'hotel') return 'stay';
-  if (t.shop) return 'shop'; if (t.tourism === 'museum' || t.amenity === 'cinema') return 'see'; if (t.amenity === 'pharmacy') return 'shop'; return '';
+  if (t.shop) return 'shop'; if (t.tourism === 'museum') return 'museum'; if (t.amenity === 'cinema') return 'cinema'; if (t.amenity === 'pharmacy') return 'pharm'; return '';
 }
 function nearQuery(sites) {
   const f = ['[amenity~"^(restaurant|cafe|fast_food|toilets|cinema|pharmacy)$"]', '[leisure=playground]', '[tourism~"^(hotel|museum)$"]', '[shop~"^(supermarket|mall|bakery)$"]'];
