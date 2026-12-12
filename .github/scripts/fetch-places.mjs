@@ -22,11 +22,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function overpass(q) {
   let last;
-  for (const ep of ENDPOINTS) {
+  for (const ep of [...ENDPOINTS]) {
     try {
       const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'evpark-places/1.0 (https://evpark.si)' }, signal: AbortSignal.timeout(45000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      return (await r.json()).elements || [];
+      const els = (await r.json()).elements || [];
+      if (ENDPOINTS[0] !== ep) { ENDPOINTS.splice(ENDPOINTS.indexOf(ep), 1); ENDPOINTS.unshift(ep); } // stay on the endpoint that answers
+      return els;
     } catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(2000); }
   }
   throw last;
@@ -83,7 +85,9 @@ async function city(c) {
 }
 async function main() {
   mkdirSync('places', { recursive: true }); let ok = 0;
+  const t0 = Date.now();
   for (const lang of Object.keys(CITIES)) {
+    if (Date.now() - t0 > 28 * 60000) { console.log('time budget used; remaining languages keep their previous data'); break; }
     const file = 'places/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [];
     for (let i = 0; i < CITIES[lang].length; i++) {
       try { const c = await city(CITIES[lang][i]); console.log(lang, c.n, c.sites.length, 'sites'); if (c.sites.length) ok++; cities.push(c.sites.length || !prev ? c : prev.cities[i]); }
