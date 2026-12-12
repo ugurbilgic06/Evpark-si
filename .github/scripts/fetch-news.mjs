@@ -1,0 +1,67 @@
+// Fetches EV headlines per language/country from Google News RSS and writes news/<lang>.json.
+// Only headline, source name, date and link are stored; every item opens the original article.
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+
+const ED = { en: ['en-GB', 'GB', 'GB:en'], tr: ['tr', 'TR', 'TR:tr'], de: ['de', 'DE', 'DE:de'], es: ['es', 'ES', 'ES:es'],
+  fr: ['fr', 'FR', 'FR:fr'], it: ['it', 'IT', 'IT:it'], pt: ['pt-PT', 'PT', 'PT:pt-150'], nl: ['nl', 'NL', 'NL:nl'],
+  pl: ['pl', 'PL', 'PL:pl'], ru: ['ru', 'RU', 'RU:ru'], ar: ['ar', 'AE', 'AE:ar'] };
+const CATS = ['Parks', 'Charging', 'Tech', 'Cars'];
+const Q = {
+  en: ['EV charging car park', 'EV charging network', 'EV battery technology', 'new electric car'],
+  tr: ['elektrikli araç otopark şarj', 'elektrikli araç şarj istasyonu', 'elektrikli araç batarya teknolojisi', 'yeni elektrikli otomobil'],
+  de: ['Parkhaus Ladesäule Elektroauto', 'Ladestation Elektroauto Ladenetz', 'Elektroauto Batterie Technologie', 'neues Elektroauto'],
+  es: ['aparcamiento recarga coche eléctrico', 'puntos de recarga coche eléctrico', 'batería coche eléctrico tecnología', 'nuevo coche eléctrico'],
+  fr: ['parking borne de recharge voiture électrique', 'bornes de recharge voiture électrique', 'batterie voiture électrique technologie', 'nouvelle voiture électrique'],
+  it: ['parcheggio colonnine ricarica auto elettrica', 'colonnine di ricarica auto elettriche', 'batteria auto elettrica tecnologia', 'nuova auto elettrica'],
+  pt: ['estacionamento carregamento carro elétrico', 'postos de carregamento carros elétricos', 'bateria carro elétrico tecnologia', 'novo carro elétrico'],
+  nl: ['parkeergarage laadpaal elektrische auto', 'laadpalen elektrische auto', 'batterij elektrische auto technologie', 'nieuwe elektrische auto'],
+  pl: ['parking ładowarka samochód elektryczny', 'stacje ładowania samochodów elektrycznych', 'bateria samochód elektryczny technologia', 'nowy samochód elektryczny'],
+  ru: ['парковка зарядка электромобиль', 'зарядные станции электромобили', 'аккумулятор электромобиль технология', 'новый электромобиль'],
+  ar: ['مواقف شحن السيارات الكهربائية', 'محطات شحن السيارات الكهربائية', 'بطاريات السيارات الكهربائية تقنية', 'سيارة كهربائية جديدة'] };
+const PER_CAT = 6;
+
+const dec = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim();
+const tag = (x, t) => { const m = x.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*?)</' + t + '>')); return m ? dec(m[1]) : ''; };
+
+export function parse(xml) {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
+    const x = m[1], s = tag(x, 'source'); let t = tag(x, 'title');
+    if (s && t.endsWith(' - ' + s)) t = t.slice(0, -(s.length + 3));
+    if (t.length > 150) t = t.slice(0, 147).trimEnd() + '…';
+    const d = new Date(tag(x, 'pubDate'));
+    return { t, s, u: tag(x, 'link'), d: isNaN(d) ? '' : d.toISOString() };
+  }).filter(i => i.t && i.d && /^https:\/\//.test(i.u));
+}
+
+async function rss(q, ed) {
+  const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:7d') + '&hl=' + ed[0] + '&gl=' + ed[1] + '&ceid=' + encodeURIComponent(ed[2]);
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; evpark-news/1.0)' }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return parse(await r.text());
+}
+
+async function main() {
+  mkdirSync('news', { recursive: true });
+  let okLangs = 0;
+  for (const lang of Object.keys(ED)) {
+    const seen = new Set(), items = [];
+    for (let i = 0; i < CATS.length; i++) {
+      try {
+        const rows = (await rss(Q[lang][i], ED[lang])).sort((a, b) => b.d.localeCompare(a.d));
+        let n = 0;
+        for (const r of rows) { const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
+      } catch (e) { console.log('fail', lang, CATS[i], String(e.message || e)); }
+    }
+    const file = 'news/' + lang + '.json';
+    if (items.length < 5) { console.log('skip', lang, items.length, 'items; keeping previous file'); continue; }
+    okLangs++;
+    const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (prev && JSON.stringify(prev.items) === JSON.stringify(items)) { console.log('same', lang); continue; }
+    writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), country: ED[lang][1], items }));
+    console.log('wrote', lang, items.length);
+  }
+  if (!okLangs) { console.error('no language could be fetched'); process.exit(1); }
+}
+if (process.argv[1] && process.argv[1].endsWith('fetch-news.mjs')) main();
