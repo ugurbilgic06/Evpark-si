@@ -22,14 +22,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function overpass(q) {
   let last;
-  for (const ep of [...ENDPOINTS]) {
-    try {
-      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'evpark-places/1.0 (https://evpark.si)' }, signal: AbortSignal.timeout(45000) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const els = (await r.json()).elements || [];
-      if (ENDPOINTS[0] !== ep) { ENDPOINTS.splice(ENDPOINTS.indexOf(ep), 1); ENDPOINTS.unshift(ep); } // stay on the endpoint that answers
-      return els;
-    } catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(2000); }
+  for (let round = 0; round < 3; round++) {
+    for (const ep of [...ENDPOINTS]) {
+      try {
+        const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'evpark-places/1.0 (https://evpark.si)' }, signal: AbortSignal.timeout(60000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const text = await r.text(); if (text[0] !== '{') throw new Error('busy'); // Overpass answers with an XML/HTML notice when it is rate limiting
+        if (ENDPOINTS[0] !== ep) { ENDPOINTS.splice(ENDPOINTS.indexOf(ep), 1); ENDPOINTS.unshift(ep); } // stay on the endpoint that answers
+        return JSON.parse(text).elements || [];
+      } catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(3000); }
+    }
+    await sleep(20000 * (round + 1));
   }
   throw last;
 }
@@ -63,8 +66,8 @@ function kind(t) {
   if (t.shop) return 'shop'; if (t.tourism === 'museum') return 'museum'; if (t.amenity === 'cinema') return 'cinema'; if (t.amenity === 'pharmacy') return 'pharm'; return '';
 }
 function nearQuery(sites) {
-  const f = ['[amenity~"^(restaurant|cafe|fast_food|toilets|cinema|pharmacy)$"]', '[leisure=playground]', '[tourism~"^(hotel|museum)$"]', '[shop~"^(supermarket|mall|bakery)$"]'];
-  return '[out:json][timeout:90];(' + sites.map(s => f.map(x => 'nwr(around:' + NEAR_M + ',' + s.la + ',' + s.lo + ')' + x + ';').join('')).join('') + ');out center tags 600;';
+  const f = '[~"^(amenity|leisure|tourism|shop)$"~"^(restaurant|cafe|fast_food|toilets|cinema|pharmacy|playground|hotel|museum|supermarket|mall|bakery)$"]';
+  return '[out:json][timeout:60];(' + sites.map(s => 'nwr(around:' + NEAR_M + ',' + s.la + ',' + s.lo + ')' + f + ';').join('') + ');out center tags 600;';
 }
 function attach(sites, els) {
   for (const s of sites) {
@@ -79,7 +82,7 @@ function attach(sites, els) {
 async function city(c) {
   const els = await overpass('[out:json][timeout:60];nwr["amenity"="charging_station"]["access"!~"^(private|no)$"](around:9000,' + c[1] + ',' + c[2] + ');out center tags 400;');
   const sites = pick(els.map(site).filter(Boolean), [c[1], c[2]]);
-  if (sites.length) { await sleep(1500); attach(sites, await overpass(nearQuery(sites)).catch(e => { console.log('  near failed', String(e.message || e)); return []; })); }
+  if (sites.length) { await sleep(4000); attach(sites, await overpass(nearQuery(sites)).catch(e => { console.log('  near failed', String(e.message || e)); return []; })); }
   sites.forEach(s => { delete s.score; s.near = s.near || []; s.kinds = s.kinds || []; });
   return { n: c[0], la: c[1], lo: c[2], sites };
 }
@@ -93,7 +96,7 @@ async function main() {
     for (let i = 0; i < CITIES[lang].length; i++) {
       try { const c = await city(CITIES[lang][i]); console.log(lang, c.n, c.sites.length, 'sites'); if (c.sites.length) ok++; cities.push(c.sites.length || !prev ? c : prev.cities[i]); }
       catch (e) { console.log('fail', lang, CITIES[lang][i][0], String(e.message || e)); cities.push(prev ? prev.cities[i] : { n: CITIES[lang][i][0], la: CITIES[lang][i][1], lo: CITIES[lang][i][2], sites: [] }); }
-      await sleep(1500);
+      await sleep(5000);
     }
     if (prev && JSON.stringify(prev.cities) === JSON.stringify(cities)) continue;
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), source: 'OpenStreetMap contributors (ODbL)', cities }));
