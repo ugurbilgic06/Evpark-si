@@ -1252,7 +1252,15 @@ chips($('loc-filters'), function(b){ var on = b.getAttribute('aria-pressed') !==
 $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subtabs .chip'); if (!b) return;
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
   [].forEach.call(d.querySelectorAll('.pane'), function(p,i){ p.classList.toggle('on', i == b.dataset.p); }); });
-$('snd').addEventListener('click', function(){ var v = $('film'), on = v.muted; v.muted = !on; this.setAttribute('aria-pressed', on); if (on){ v.volume = 1; var p = v.play(); if (p && p.catch) p.catch(function(){}); } });
+/* Sound only while the hero video is actually being watched; the video also stops when it is off screen */
+var wantSound = false, filmSeen = true;
+function filmSync(){ var v = $('film'), home = $('home').classList.contains('on'), live = filmSeen && home && !document.hidden;
+  v.muted = !(wantSound && live);
+  if (live && (!calm || wantSound)){ var p = v.play(); if (p && p.catch) p.catch(function(){}); } else if (!live) v.pause(); }
+$('snd').addEventListener('click', function(){ wantSound = !wantSound; this.setAttribute('aria-pressed', wantSound); if (wantSound) $('film').volume = 1; filmSync(); });
+if ('IntersectionObserver' in window) new IntersectionObserver(function(e){ filmSeen = e[e.length-1].intersectionRatio >= .5; filmSync(); }, {threshold:[0, .5, 1]}).observe($('film'));
+document.addEventListener('visibilitychange', filmSync); window.addEventListener('pagehide', function(){ $('film').muted = true; });
+window.addEventListener('hashchange', function(){ setTimeout(filmSync, 0); });
 drawLocs();
 /* ---------- Live 3D map (MapLibre + OpenFreeMap). Needs the network: on the published site only ---------- */
 var mapStarted = false;
