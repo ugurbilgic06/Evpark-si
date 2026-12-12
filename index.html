@@ -1170,7 +1170,7 @@ var GEO = {'Harbour Gate':[-0.0235,51.5054], 'Central Station North':[-0.1233,51
 var realPlaces = {}, RP = null, MAP = null, MK = [], MKROWS = [];
 var NK = {food:'Restaurant', cafe:'Café', wc:'WC', kids:'Kids area', stay:'Hotels', shop:'Shop', museum:'Museum', cinema:'Cinema', pharm:'Pharmacy'}, FK = {Restaurant:'food', 'Café':'cafe', 'Kids area':'kids', WC:'wc'};
 var LOC0 = {code:$('loc-code').textContent, lead:$('loc-lead').textContent, cap:$('map-cap').textContent};
-function hesc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function hesc(s){ return String(s == null ? '' : s).replace(/\\[rn]/g, ' ').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); }); MK = []; if (!MKROWS.length) return;
   var b = new maplibregl.LngLatBounds();
   MKROWS.forEach(function(r, i){ b.extend(r.g); var el = document.createElement('button'); el.className = 'mk'; el.innerHTML = '<i></i><span>'+r.t+'</span>'; el.setAttribute('aria-label', r.n);
