@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-12",
+ "checked": "2026-12-13",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "DonanımHaber, Elektrikli Türkiye, Şarj Rota",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (11.12.2026), DonanımHaber, bataryo.com",
    "nets": [
     [
      "Trugo",
@@ -107,8 +107,8 @@
     ],
     [
      "Voltrun",
-     10.9,
-     13.9,
+     9.9,
+     12.9,
      {
       "g": 10,
       "pmac": 1.5,
@@ -122,7 +122,7 @@
     ],
     [
      "D-Charge",
-     0,
+     10.9,
      14.9,
      {
       "g": 15,
@@ -148,24 +148,48 @@
     ],
     [
      "otoWATT",
-     0,
+     10.99,
      13.99
     ],
     [
      "K-Şarj",
-     0,
+     9.15,
      11.65
+    ],
+    [
+     "Beefull",
+     9.9,
+     13.99
+    ],
+    [
+     "OnCharge",
+     9.99,
+     13.5
+    ],
+    [
+     "e-POwer",
+     8.99,
+     11.99
     ]
    ],
-   "idleSrc": "Elektrikli Türkiye (11.12.2026), Şarj Rota, Tesla Türkiye",
+   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge (operatör sayfaları); Eşarj: Elektrikli Türkiye (11.12.2026)",
    "links": {
-    "Tesla Supercharger": "https://www.tesla.com/tr_TR/support/charging/supercharger/fees"
+    "Trugo": "https://trugo.com.tr/price",
+    "ZES": "https://zes.net/tr/fiyatlandirma",
+    "Tesla Supercharger": "https://www.tesla.com/tr_TR/support/charging/supercharger/fees",
+    "Voltrun": "https://www.voltrun.com/tr/tarifeler",
+    "D-Charge": "https://dcharge.com.tr/tarifeler",
+    "otoWATT": "https://www.otowatt.com.tr/tarifelerimiz",
+    "K-Şarj": "https://ksarj.com/fiyatlandirma/",
+    "Beefull": "https://beefull.com/tarifeler/elektrikli-arac-tarifesi/",
+    "OnCharge": "https://oncharge.com.tr/fiyatlar",
+    "e-POwer": "https://www.petrolofisi.com.tr/urun-ve-hizmetler/e-power"
    }
   },
   "en": {
    "cur": "£",
    "suffix": 0,
-   "src": "Which?, What Car?, Zapmap (UK)",
+   "src": "Operator pages (Ionity, Osprey, bp pulse, InstaVolt); Pod Point, Tesla: Which?, bestchargers.co.uk",
    "nets": [
     [
      "Pod Point (Tesco)",
@@ -180,16 +204,16 @@
     [
      "Ionity",
      0,
-     0.81
+     0.83
     ],
     [
      "Osprey",
      0,
-     0.87
+     0.84
     ],
     [
      "bp pulse",
-     0,
+     0.65,
      0.89
     ],
     [
@@ -197,12 +221,18 @@
      0,
      0.92
     ]
-   ]
+   ],
+   "links": {
+    "Ionity": "https://www.ionity.eu/network/access-and-payments",
+    "Osprey": "https://ospreycharging.co.uk/pricing/",
+    "bp pulse": "https://bppulse.co.uk/public-ev-charging/pricing",
+    "InstaVolt": "https://instavolt.co.uk/pricing-terms-and-conditions/"
+   }
   },
   "de": {
    "cur": "€",
    "suffix": 0,
-   "src": "Verivox, AUTO BILD, inside digital",
+   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW: electrive, inside digital",
    "nets": [
     [
      "EnBW (Tarif S)",
@@ -224,12 +254,17 @@
      0,
      0.72
     ]
-   ]
+   ],
+   "links": {
+    "Aral pulse": "https://www.aral.de/de/global/retail/pulse/tarife-bezahlmethoden.html",
+    "Allego": "https://www.allego.eu/de/preisgestaltung/",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+   }
   },
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Renault España, movilidadelectrica.com",
+   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola, Zunder: testcoches.es",
    "nets": [
     [
      "Iberdrola",
@@ -238,8 +273,8 @@
     ],
     [
      "Repsol",
-     0.47,
-     0.54
+     0.36,
+     0.62
     ],
     [
      "Zunder",
@@ -249,19 +284,23 @@
     [
      "Ionity",
      0,
-     0.65
+     0.66
     ]
-   ]
+   ],
+   "links": {
+    "Repsol": "https://www.repsol.es/particulares/vehiculos/movilidad-electrica/pago-por-recarga/",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+   }
   },
   "fr": {
    "cur": "€",
    "suffix": 0,
-   "src": "lesvoitures.fr, Sud Radio",
+   "src": "Pages des opérateurs (Electra : 0,64 par carte bancaire, 0,39–0,64 dans l'appli selon l'affluence ; Ionity, Fastned, TotalEnergies)",
    "nets": [
     [
      "Electra",
      0,
-     0.49
+     0.64
     ],
     [
      "Ionity",
@@ -278,34 +317,44 @@
      0.52,
      0.62
     ]
-   ]
+   ],
+   "links": {
+    "Electra": "https://www.go-electra.com/fr/price/",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments",
+    "Fastned": "https://fastnedcharging.com/en/ev-charging-price",
+    "TotalEnergies": "https://services.totalenergies.fr/mes-deplacements/ma-pause-en-station/route-electrique-totalenergies"
+   }
   },
   "it": {
    "cur": "€",
    "suffix": 0,
-   "src": "Telepass Moveo",
+   "src": "Pagine degli operatori (Enel Pay Per Use Basic, tariffa diurna; Ionity)",
    "nets": [
     [
      "Enel X Way",
-     0.69,
-     0.89
+     0.73,
+     0.82
     ],
     [
      "Ionity",
      0,
-     0.79
+     0.85
     ]
-   ]
+   ],
+   "links": {
+    "Enel X Way": "https://www.enel.it/it-it/mobilita-elettrica/tariffe-abbonamenti",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+   }
   },
   "nl": {
    "cur": "€",
    "suffix": 0,
-   "src": "rekenmachinepro.nl",
+   "src": "Pagina's van de aanbieders (Fastned, Ionity); Shell Recharge: rekenmachinepro.nl",
    "nets": [
     [
      "Fastned",
      0,
-     0.69
+     0.77
     ],
     [
      "Shell Recharge",
@@ -315,14 +364,18 @@
     [
      "Ionity",
      0,
-     0.79
+     0.76
     ]
-   ]
+   ],
+   "links": {
+    "Fastned": "https://fastnedcharging.com/en/ev-charging-price",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+   }
   },
   "pl": {
    "cur": "zł",
    "suffix": 1,
-   "src": "elektromobilni.pl, Otomoto",
+   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, Ionity); Powerdot: elektromobilni.pl",
    "nets": [
     [
      "Orlen Charge",
@@ -342,14 +395,19 @@
     [
      "Ionity",
      0,
-     3.26
+     3.27
     ]
-   ]
+   ],
+   "links": {
+    "Orlen Charge": "https://orlencharge.pl/cennik/",
+    "GreenWay": "https://greenwaynetwork.com/wp-content/uploads/2026/04/GWPL_pricelist_PL_01_05_2026.pdf",
+    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+   }
   },
   "ar": {
    "cur": "د.إ",
    "suffix": 1,
-   "src": "DEWA, UAEV",
+   "src": "DEWA, Abu Dhabi Mobility; UAEV: ZigWheels (incl. 5% VAT)",
    "nets": [
     [
      "DEWA Green Charger",
@@ -366,7 +424,10 @@
      0.735,
      1.26
     ]
-   ]
+   ],
+   "links": {
+    "DEWA Green Charger": "https://dewa.gov.ae/en/about-us/service-guide/consumer-services/ev-charging"
+   }
   }
  }
 }
