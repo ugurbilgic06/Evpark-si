@@ -131,7 +131,20 @@ function osmRow(e) {
 // [south, west, north, east, box size in degrees]
 const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5], it: [35.4, 6.6, 47.1, 18.6, 2.5], pt: [32.6, -31.3, 42.2, -6.2, 3],
   nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2] };
+// Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
+function fromFile(f) {
+  const rows = [];
+  for (const line of readFileSync(f, 'utf8').split('\n')) { const t = line.replace(/^\x1e/, '').trim(); if (!t) continue;
+    let g; try { g = JSON.parse(t); } catch (e) { continue; }
+    const c = g.geometry && g.geometry.coordinates; if (!c) continue;
+    let pt = c; while (Array.isArray(pt[0])) pt = pt[0]; // first point of a way or area is close enough
+    const id = String(g.id || (g.properties && g.properties['@id']) || ''), type = { n: 'node', w: 'way', r: 'relation', a: 'way' }[id[0]] || 'node';
+    const r = osmRow({ type, id: id.slice(1), lat: pt[1], lon: pt[0], tags: g.properties || {} }); if (r) rows.push(r); }
+  return rows;
+}
 async function osm(lang) {
+  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE); console.log('  file rows', rows.length);
+    if (rows.length >= 50) return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) }; }
   const [S, W, N, E, d] = BOX[lang], seen = new Map(); let boxes = 0;
   for (let a = S; a < N; a += d) for (let o = W; o < E; o += d) {
     const bb = [a, o, Math.min(a + d, N), Math.min(o + d, E)].map(v => +v.toFixed(3)).join(',');
