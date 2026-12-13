@@ -46,3 +46,6 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 - **App Store:** CarPlay için ayrı form yok; izin Apple'ın CarPlay başvurusuyla gelir (`carplay/APPLE-IZIN-BASVURUSU.md`). İnceleme notuna ekle: "CarPlay: EV Charging entitlement. Point-of-interest template with nearby charging stations; Directions opens the navigation app."
 - **Google Play:** Form faktörleri → Android Auto ekli olmalı. Kategori: şarj (Charging, uygulama içinde `androidx.car.app.category.CHARGING`). Araç ekranı görüntüsü: en az 1, Desktop Head Unit'ten. Araç ekranında reklam ve animasyon yok; bu Google'ın araç kalitesi kuralıdır, eklenmemeli.
 - Veri güvenliği formu değişmez: konum araç ekranında da yalnız telefonda kullanılıyor, sunucuya gönderilmiyor.
+
+## Satılık bandı (inceleme notu)
+Uygulamanın üstünde "Bu marka satılık" bandı var ve evpark.si satış sayfasını tarayıcıda açar. Uygulama içinde satın alma yok. App Store inceleme notuna ekle: "The top banner links to our website, where the evpark.si brand and domain are offered for sale to businesses. No purchases happen inside the app." Ret gelirse bandı uygulamada kapatmak için `index.html` içinde `.native .sale-band{display:none!important}` eklemek yeterli.
