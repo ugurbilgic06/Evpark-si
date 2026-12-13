@@ -3,7 +3,8 @@ name: Live charger status
 # Results go to the "live" branch (one commit, replaced each time), so the site is not rebuilt each run.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # GitHub's scheduler often skips runs, so offer several starts an hour and refresh a few times within each run.
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,11 +13,11 @@ permissions:
   contents: write
 concurrency:
   group: live
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: .github }
@@ -30,11 +31,15 @@ jobs:
         run: |
           mkdir -p out
           if git fetch -q --depth 1 origin live; then for f in fr nl; do git show FETCH_HEAD:$f.json > out/$f.json 2>/dev/null || rm -f out/$f.json; done; fi
-      - run: OUT=out node --max-old-space-size=6000 .github/scripts/fetch-live.mjs fr nl
-      - name: Publish to the live branch
+      - name: Refresh and publish three times, 13 minutes apart
         run: |
-          cd out && ls -la
-          git init -q && git checkout -q -b live
-          git config user.name "evpark-live" && git config user.email "evpark-live@users.noreply.github.com"
-          git add -A && git commit -qm "Live charger status $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
+          for round in 1 2 3; do
+            OUT=out node --max-old-space-size=6000 .github/scripts/fetch-live.mjs fr nl
+            rm -rf /tmp/pub && cp -r out /tmp/pub && cd /tmp/pub
+            git init -q && git checkout -q -b live
+            git config user.name "evpark-live" && git config user.email "evpark-live@users.noreply.github.com"
+            git add -A && git commit -qm "Live charger status $(date -u +%FT%TZ)"
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
+            cd "$GITHUB_WORKSPACE"
+            [ $round = 3 ] || sleep 780
+          done
