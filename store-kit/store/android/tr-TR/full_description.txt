@@ -1,0 +1,26 @@
+evpark.si, elektrikli araç sürücüleri için tek uygulamada şarj rehberi.
+
+TÜM İSTASYONLAR, RESMÎ VERİYLE
+Türkiye'deki halka açık şarj istasyonları her gün EPDK'nın açık verisinden güncellenir. Haritada istasyonları görün, "yakınımda" ile size en yakınları sıralayın.
+
+ARACINIZA GÖRE SÜRE VE TUTAR
+Aracınızı ve model yılını seçin. Bir istasyona dokunduğunuzda orada hangi ağların olduğunu, aracınızın kaç dakikada dolacağını ve her ağda kaça mal olacağını görün. Soğuk havada hızlı şarjın yavaşladığını da hesaba katar.
+
+GÜNCEL FİYATLAR
+Ağların yayımladığı AC ve DC fiyatları her gün kontrol edilir; her fiyatın yanında ağın kendi fiyat sayfasına bağlantı vardır.
+
+İŞGALİYE HATIRLATICISI
+Şarj bitmeden önce hatırlatıcı kurun: şarj bitince ve işgaliye başlamadan 5 dakika önce telefonunuz sizi uyarır. Süreyi aracınızın ekranına göre ayarlayabilirsiniz.
+
+FİŞ KONTROLÜ
+Şarj fişinizdeki enerji ve tutarı girin. Fiyat, size gösterilen fiyatla ya da yayımlanan tarifeyle karşılaştırılır; enerjinin bataryanıza sığıp sığmadığı, yasak ek ücret ve çift çekim kontrol edilir. Sorun varsa ağa göndermek üzere kibar bir itiraz metni hazırlanır. Bu bir ön değerlendirmedir, hukuki tespit değildir.
+
+HAVA VE MENZİL
+Bugünkü hava durumuna göre aracınızın ne kadar gideceğini görün.
+
+BEKLERKEN
+İstasyonun çevresindeki kafe, restoran ve gezilecek yerler.
+
+11 dil ve ülke: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da gösterilir.
+
+Hesap yok, reklam yok, veri toplanmaz. Konumunuz yalnızca telefonunuzda kullanılır.

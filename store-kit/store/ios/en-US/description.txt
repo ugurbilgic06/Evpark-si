@@ -1,0 +1,27 @@
+evpark.si is a charging companion for electric car drivers.
+
+EVERY PUBLIC CHARGER, FROM OFFICIAL DATA
+Stations are refreshed every day from each country's official open data where it exists (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, the Netherlands NDW), and from OpenStreetMap elsewhere. Tap "near me" to sort them by distance.
+
+TIME AND COST FOR YOUR CAR
+Pick your car and model year. Tap a station to see the networks there, how long your car takes and what it costs on each one. Cold weather is taken into account.
+
+PRICES WITH A LINK TO CONFIRM
+Published AC and DC prices are checked daily, each with a link to the network's own price page.
+
+LIVE FREE / IN USE
+In France and the Netherlands the map shows which chargers are free right now.
+
+IDLE-FEE REMINDER
+Set a reminder at the charger: your phone tells you when charging is done and 5 minutes before the idle fee starts. Match the minutes to your car's screen.
+
+BILL CHECK (TURKEY)
+Enter the energy and amount from your receipt. It is compared with the price you were shown or the published tariff, and checked against your battery, banned extra fees and double charges. If something is wrong, a polite complaint text is ready to send. It is a first check, not a legal finding.
+
+WEATHER AND RANGE
+See how far your car goes in today's weather.
+
+WHILE YOU WAIT
+Cafés, restaurants and sights near the charger.
+
+11 languages and countries. No account, no ads, no data collected. Your location is used on your phone only.

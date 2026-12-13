@@ -1,0 +1,57 @@
+# evpark.si · Kalite ve güvenlik kapıları raporu
+
+Tarih: 13 Aralık 2026 · Kapsam: web sitesi (evpark.si), veri hatları (GitHub Actions), iOS/Android kiti (`store-kit/`)
+
+## Sonuç
+
+8 kalite kapısının 8'i geçti. 6 güvenlik kapısının 6'sı geçti. Kontroller sırasında bulunan 9 sorun düzeltildi. Açık kalan 5 madde aşağıda; hiçbiri yayını durdurmuyor.
+
+## Kalite kapıları
+
+| # | Kapı | Nasıl ölçüldü | Sonuç |
+|---|---|---|---|
+| K1 | Taşma, kesik yazı, üst üste binme | Playwright: 11 ekran genişliği (320–2560 px) × 7 sayfa; 320, 390, 673 (Fold) ve 1280 px'te 11 dil, diğerlerinde 3 dil | 0 taşma, 0 kesik, 0 sayfa hatası, 0 eksik dosya ✅ |
+| K2 | Çeviri | 10 dilde, 7 sayfada görünen tüm metinler İngilizce kelime taramasından geçti | Gerçek çevrilmemiş metin yok ✅ (kalan uyarılar özel ad: DEWA Green Charger, "Centraal Station", Almanca "Station") |
+| K3 | Erişilebilirlik | axe-core, EN/TR/AR, 7 sayfa, kritik ve ciddi kurallar | 0 ihlal ✅ (düzeltme: yeşil "Boş" etiketinin kontrastı 4,41 → 5,5) |
+| K4 | Bağlantılar | Sayfa içi çapalar, `javascript:` / `http:` bağlantılar, `target=_blank` | 0 hata ✅ |
+| K5 | Örnek veri yok (ülke anahtarları) | Kullanıcı sayfalarında "örnek/sample" taraması, 10 dil | Hava durumu servisi yanıt vermezse örnek şehir verisi gösteriliyordu → düzeltildi: "yükleniyor / servis yanıt vermedi, 1 dk sonra tekrar" ✅ |
+| K6 | Veri güncelliği | stations, news, places, guide, tariffs, live | İstasyonlar 2–6 saat, haberler 4 saat, tarifeler bugün (günlük görev çalıştı) ✅. Canlı durum, GitHub zamanlayıcısının atladığı saatlerde 3 saati aşıyordu → her çalıştırmada 3 tur ve saatte 4 başlangıç ✅ |
+| K7 | PWA | manifest, 3 simge, service worker | Geçti ✅ (service worker yalnız https'te ve web'de kaydoluyor) |
+| K8 | Performans | Dosya boyutları | HTML 614 KB (gzip 227 KB); Three.js ve MapLibre yerel dosyadan, service worker önbelleğinde ✅ |
+
+## Güvenlik kapıları
+
+| # | Kapı | Sonuç |
+|---|---|---|
+| G1 | Gizli anahtar taraması (dosyalar + tüm git geçmişi: API anahtarı, token, özel anahtar kalıpları) | Bulgu yok ✅ |
+| G2 | Veri akışlarından enjeksiyon (XSS) | Tüm veri metinleri `hesc()` ile kaçırılıyor. Yeni: haber, Wikipedia, fotoğraf bağlantıları ve resimler yalnız `https://` kabul ediyor (`safeU`) ✅ |
+| G3 | Content Security Policy | Eklendi: yalnız kendi alan adı + Open-Meteo, OSRM, OpenFreeMap, GitHub raw, evpark.si; `object-src 'none'`, `base-uri 'self'`. 3 dilde, 7 sayfada 0 ihlal ✅ · `Referrer-Policy: strict-origin-when-cross-origin` ✅ |
+| G4 | Üçüncü taraf kod | Tüm kütüphaneler `vendor/` içinden, CDN yok; dış bağlantılar `rel=noopener` ✅ |
+| G5 | GitHub Actions | Her iş akışında `permissions` tanımlı (veri işleri `contents: write`, uygulama derlemeleri `contents: read`); `pull_request_target` yok; imza anahtarları yalnız GitHub Secrets'tan, depoda yok (`.gitignore`: .jks, .p8, .p12) ✅ |
+| G6 | Gizlilik | Hesap, reklam, analitik yok; konum cihazda kalıyor; gizlilik politikası yayında (evpark.si/privacy.html, TR+EN) ✅ |
+
+## Bu kontrolde düzeltilenler
+
+1. Hava durumu servisi yanıt vermediğinde gösterilen örnek veriler kaldırıldı.
+2. Harita parmak ipucu ("Use two fingers…") 10 dile çevrildi.
+3. Yeşil "Boş" etiketi kontrastı WCAG AA seviyesine çıkarıldı.
+4. Veri akışlarından gelen bağlantı ve resimlere https zorunluluğu getirildi.
+5. Content Security Policy ve referrer politikası eklendi.
+6. Polonya istasyon indirmesi (2,1 GB) zaman aşımına uğruyordu: indirmeler artık kaldığı yerden devam ediyor.
+7. Canlı boş/dolu durumu GitHub zamanlayıcısı atlayınca bayatlıyordu: çalıştırma başına 3 tur, saatte 4 başlangıç.
+8. Fiyat sayfası "her hafta kontrol edilir" diyordu: "her gün" olarak düzeltildi (görev artık günlük).
+9. Gizlilik politikası sayfası eklendi ve site altbilgisine bağlandı.
+
+## Açık kalanlar
+
+| Madde | Etki | Öneri |
+|---|---|---|
+| Türkiye'de canlı boş/dolu verisi yok (EPDK açık verisinde alan yok) | Özellik TR'de kapalı | EPDK yayımlarsa otomatik açılır |
+| BAE (Arapça) istasyon sayısı düşük: 79 (OpenStreetMap) | AR haritası seyrek | DEWA / resmî kaynak araştırılabilir |
+| Polonya istasyonları yeniden indiriliyor | PL haritası bir sonraki çalıştırmaya kadar boş | İş akışı düzeltildi; izlenecek |
+| Araç listesinde Togg yok (açık veri setinde yok) | TR kullanıcısı için eksik | Resmî Togg verileriyle elle eklenebilir |
+| TÜRKPATENT'te "evpark" marka sorgusu yapılamadı | Mağaza adı riski | Yayından önce TÜRKPATENT araştırması |
+
+## Araçlar
+Playwright (Chromium), axe-core 4, özel tarayıcı betikleri, git geçmiş taraması.
+Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guidelines.

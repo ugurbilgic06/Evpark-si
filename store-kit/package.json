@@ -1,0 +1,27 @@
+{
+  "name": "evpark-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "evpark.si iOS and Android app (Capacitor wrapper of the evpark.si website)",
+  "scripts": {
+    "web": "bash scripts/sync-web.sh",
+    "sync": "bash scripts/sync-web.sh && npx cap sync",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#0B0D10' --iconBackgroundColorDark '#0B0D10' --splashBackgroundColor '#0B0D10' --splashBackgroundColorDark '#0B0D10'",
+    "screenshots": "node scripts/screenshots.mjs",
+    "ios": "npm run sync && npx cap open ios",
+    "android": "npm run sync && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "playwright": "1.57"
+  }
+}

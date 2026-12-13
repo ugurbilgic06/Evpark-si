@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Copies the website (the repository root) into www/, the folder the app ships with.
+# The app also fetches fresh data from https://evpark.si; the copied data is only the offline fallback.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT=..
+rm -rf www && mkdir -p www
+for f in index.html manifest.webmanifest favicon.png apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png bay06.mp4 bay06.jpg og-image.jpg tariffs.json cars.json privacy.html; do
+  [ -e "$ROOT/$f" ] && cp "$ROOT/$f" www/
+done
+for d in vendor fonts img stations news places guide; do
+  [ -d "$ROOT/$d" ] && cp -r "$ROOT/$d" www/
+done
+# No service worker inside the app: the app shell is already on the device.
+echo "www ready: $(du -sh www | cut -f1)"

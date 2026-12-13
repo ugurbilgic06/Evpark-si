@@ -1,0 +1,73 @@
+# evpark.si uygulaması · App Store ve Google Play kiti
+
+Miraç, uygulama hazır. Senin işin: hesap ve bağlantıları kurmak, derlemeyi tek tuşla çalıştırmak ve mağazaya göndermek.
+
+## Hazır olanlar
+
+| Ne | Nerede |
+|---|---|
+| iOS ve Android projesi (Capacitor 9, Swift Package Manager; CocoaPods gerekmez) | `store-kit/ios`, `store-kit/android` |
+| Uygulama kimliği | Bundle ID / paket adı: **si.evpark.app** · Görünen ad: **evpark.si** · Sürüm 1.0.0 |
+| Simge, açılış ekranı, Android bildirim simgesi | `store-kit/assets` (kaynak), projelere işlenmiş hâlde |
+| Doğal özellikler | Telefon bildirimleri: şarj bitti ve "işgaliye 5 dk sonra" (uygulama kapalıyken de gelir); konum (yakındaki istasyonlar) |
+| Veri | Uygulama açılınca güncel veriyi evpark.si'den çeker; internet yoksa uygulamanın içindeki kopyayı kullanır |
+| Uygulamada gizlenenler | "Bu marka satılık" bandı, satış sayfası, PWA kurulum kartı (bunlar yalnız web sitesinde) |
+| Mağaza metinleri TR + EN | `store-kit/store/ios/*`, `store-kit/store/android/*` (fastlane klasör düzeni) |
+| Ekran görüntüleri (taslak) | `store-kit/store/screenshots/` · iPhone 6.9", iPad 13", Android telefon, Play öne çıkan görsel 1024×500 |
+| Gizlilik politikası | https://evpark.si/privacy.html (TR + EN) |
+| Form cevapları | `store-kit/MAGAZA-FORMLARI.md` (App Privacy, Data safety, yaş derecesi, ihracat uyumu) |
+| Otomatik derleme | GitHub Actions: **App · Android build**, **App · iOS build and upload** |
+
+## Senin yapacakların
+
+### 0. Hangi hesap?
+Uğur'a sor: uygulama hangi geliştirici hesabından çıkacak (öneri: Pixelsius Studios). evpark.si satılınca uygulama alıcının hesabına aktarılabilir (App Store "App Transfer", Google Play "Transfer app").
+
+### 1. Google Play
+1. Play Console → **Uygulama oluştur**: ad "evpark.si: Şarj ve Menzil", varsayılan dil Türkçe, uygulama, ücretsiz.
+2. Bir imzalama anahtarı oluştur (bir kez; dosyayı ve şifreleri güvenli sakla, kaybolursa güncelleme yapılamaz):
+   ```
+   keytool -genkeypair -v -keystore evpark-release.jks -alias evpark -keyalg RSA -keysize 4096 -validity 10000
+   base64 -i evpark-release.jks | pbcopy      # Mac'te panoya kopyalar
+   ```
+3. GitHub → depo → Settings → Secrets and variables → Actions → şu secret'ları ekle:
+   `ANDROID_KEYSTORE_BASE64` (yukarıdaki base64 metni), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (evpark), `ANDROID_KEY_PASSWORD`.
+4. Actions → **App · Android build** → Run workflow. Bittiğinde "evpark-android-aab" dosyasını indir.
+5. Play Console → Test → Dahili test → yeni sürüm → `app-release.aab` dosyasını yükle (ilk yükleme elle yapılmak zorunda). Play App Signing'i kabul et.
+6. Mağaza girişi: metinleri `store/android/tr-TR` ve `en-US` klasörlerinden kopyala; görselleri `store/screenshots/android` klasöründen yükle; simge: `store-kit/assets/icon-only.png` (512×512'ye küçült).
+7. Uygulama içeriği formlarını `MAGAZA-FORMLARI.md`'ye göre doldur. Kategori: Haritalar ve Navigasyon.
+8. Kişisel geliştirici hesabıysa: üretime çıkmadan önce **12 test kullanıcısıyla 14 gün kapalı test** zorunlu. Dahili/kapalı teste ekip ve arkadaşları ekle.
+9. İstersen sonraki sürümler için Google Cloud'da bir hizmet hesabı açıp JSON'unu `PLAY_SERVICE_ACCOUNT_JSON` secret'ı olarak ekle; o zaman workflow AAB'yi Play'e kendisi yükler.
+
+### 2. App Store
+1. developer.apple.com → Identifiers → **si.evpark.app** App ID oluştur (Push Notifications gerekmez; yerel bildirim kullanıyoruz).
+2. App Store Connect → Uygulamalar → **+ Yeni uygulama**: platform iOS, ad "evpark.si: EV Charging & Range" (TR yerelleştirmede "evpark.si: Şarj ve Menzil"), birincil dil İngilizce ya da Türkçe, Bundle ID si.evpark.app, SKU: evpark-si.
+3. App Store Connect → Kullanıcılar ve Erişim → Entegrasyonlar → **App Store Connect API** → anahtar oluştur (rol: App Manager). `.p8` dosyasını indir.
+4. GitHub secret'ları: `APPLE_TEAM_ID` (Membership sayfasındaki Team ID), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (.p8 dosyasının tüm metni).
+5. Actions → **App · iOS build and upload** → Run workflow. Derleme imzalanıp doğrudan App Store Connect'e (TestFlight) yüklenir. Mac'e gerek yok.
+   (Mac'in varsa alternatif: `cd store-kit && npm ci && npm run ios` → Xcode → Product → Archive → Distribute.)
+6. TestFlight'ta kendi iPhone'unda dene.
+7. Mağaza sayfası: metinler `store/ios/tr` ve `store/ios/en-US`; ekran görüntüleri `store/screenshots/ios`; gizlilik URL'si https://evpark.si/privacy.html; destek URL'si https://evpark.si/#help. Kategori: Navigasyon (ikinci: Seyahat). Fiyat: ücretsiz.
+8. App Privacy ve yaş derecesi: `MAGAZA-FORMLARI.md`. İnceleme notuna şunu yaz: "Hesap gerekmez. Şarj hatırlatıcısını denemek için: Noktalar sekmesi → bir istasyon → Dolunca hatırlat."
+9. İncelemeye gönder.
+
+## Ekran görüntülerini yenile (önerilir)
+Taslaklar, harita ve hava durumu servislerine erişimi olmayan bir ortamda çekildi; harita ve hava kutusu boş görünür. Kendi bilgisayarında gerçek harita ve hava ile yeniden çek:
+```
+cd store-kit
+npm ci
+npm run web
+npx playwright install chromium
+npm run screenshots
+```
+
+## Sonraki sürümler
+1. Web sitesinde yapılan her değişiklik bir sonraki derlemede uygulamaya da girer (`npm run web` siteyi kopyalar).
+2. Veriler (istasyon, fiyat, haber) zaten her gün evpark.si'den güncellendiği için yeni sürüm gerekmez.
+3. Yeni sürüm: workflow'ları tekrar çalıştır. Sürüm numarası otomatik artar; görünen sürümü değiştirmek için `android/app/build.gradle` içinde `versionName`, iOS workflow'unda `MARKETING_VERSION`.
+
+## Bilinmesi gerekenler
+- **Ad kontrolü:** App Store'da "EVParking" adlı, Moldova'da otopark bulmaya yönelik bir uygulama var; bizim adımız "evpark.si". ABD marka kayıtlarında "EVPARK" bulunmadı (EVARK, EPARK gibi benzerleri var). **TÜRKPATENT'te sorgu yapılamadı**; yayından önce TÜRKPATENT marka araştırmasında "evpark" sorgulanmalı.
+- **Apple 4.2 (asgari işlev) kuralı:** Web sitesini saran uygulamalar reddedilebiliyor. Riski azaltmak için uygulamaya telefon bildirimleri, konum ve çevrimdışı veri eklendi. Reddedilirse inceleme notunda bu üç özelliği vurgula.
+- **Togg yok:** Araç listesi açık veri setinden geliyor ve Togg o sette yok. Türkiye için önemli; Uğur isterse eklenebilir.
+- Şifreleri, anahtar dosyalarını ve .p8'i hiçbir zaman depoya koyma; yalnız GitHub Secrets.
