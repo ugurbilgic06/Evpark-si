@@ -436,7 +436,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <span class="code" id="pr-code">Pricing · sample tariff</span>
     <h2 id="pr-h">The price you see is the price you pay</h2>
     <p class="lead" id="pr-lead">One figure per kWh, shown before you plug in. No session fee, no sign-up fee, no price that changes after you start.</p>
-    <style>#pricing [hidden],[data-feat][hidden]{display:none!important}.bill{grid-column:1/-1}.bf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}.bf label{display:grid;gap:5px;font-size:.84rem;font-weight:600;align-content:end}.bf input,.bf select{padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;width:100%}.bchk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.88rem}#b-out{margin-top:14px}.bv{padding:12px 14px;border-radius:12px;font-weight:700;margin-bottom:10px}.bv.ok{background:#DCFCE7;color:#14532D}.bv.warn{background:#FEF3C7;color:#78350F}.bv.bad{background:#FEE2E2;color:#7F1D1D}.bl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.bl li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}.bl li b{display:block;margin-bottom:2px}.bl .ok b{color:#15803D}.bl .warn b{color:#B45309}.bl .bad b{color:#B91C1C}.bl .info b{color:var(--muted)}#b-txt{width:100%;min-height:220px;margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:.85rem/1.5 var(--body)}#pricing .two > *{min-width:0}#pi-idles td:last-child{white-space:normal}</style>
+    <style>#pricing [hidden],[data-feat][hidden]{display:none!important}.bill{grid-column:1/-1}.bf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}.bf label{display:grid;gap:5px;font-size:.84rem;font-weight:600;align-content:end}.bf input,.bf select{padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;width:100%}.bcav{padding:10px 12px;border-left:3px solid #F59E0B;background:var(--bg);border-radius:6px;font-size:.84rem}.bchk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.88rem}#b-out{margin-top:14px}.bv{padding:12px 14px;border-radius:12px;font-weight:700;margin-bottom:10px}.bv.ok{background:#DCFCE7;color:#14532D}.bv.warn{background:#FEF3C7;color:#78350F}.bv.bad{background:#FEE2E2;color:#7F1D1D}.bl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.bl li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}.bl li b{display:block;margin-bottom:2px}.bl .ok b{color:#15803D}.bl .warn b{color:#B45309}.bl .bad b{color:#B91C1C}.bl .info b{color:var(--muted)}#b-txt{width:100%;min-height:220px;margin-top:10px;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:.85rem/1.5 var(--body)}#pricing .two > *{min-width:0}#pi-idles td:last-child{white-space:normal}</style>
     <table class="tariff" id="tar-real" hidden><thead><tr><th>Network</th><th>AC</th><th>DC fast</th></tr></thead><tbody id="tar-body"></tbody></table>
     <p class="code" id="tar-src" hidden></p>
     <p class="lead" id="tar-none" data-feat="!tariffs">We show a country's charging prices only after checking them against the networks' own price lists. Until then, the trip planner uses the price you enter.</p>
@@ -468,11 +468,13 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
         <span class="code">Fiş kontrolü · EPDK kuralları ve yayımlanan tarifeler</span>
         <h3 style="margin-top:8px">Size fazla para çekildi mi?</h3>
         <p class="note">Bilgileri şarj fişinden ya da uygulamadaki işlem özetinden girin. Telefonunuzun saatini kullanmıyoruz; yalnızca fişte yazanlara bakıyoruz.</p>
+        <p class="note bcav" id="b-cav"></p>
         <div class="bf">
           <label>Şarj ağı<select id="b-net"></select></label>
           <label>Şarj tipi<select id="b-type"><option value="dc">DC hızlı</option><option value="ac">AC</option></select></label>
           <label>Fişteki enerji (kWh)<input type="number" id="b-kwh" min="0" step="0.01" inputmode="decimal"></label>
           <label>Fişteki şarj bedeli (₺)<input type="number" id="b-pay" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Şarjdan önce istasyonda ya da uygulamada gösterilen fiyat (₺/kWh, biliyorsanız)<input type="number" id="b-shown" min="0" step="0.01" inputmode="decimal"></label>
           <label>İşgaliye (₺, yoksa boş)<input type="number" id="b-idle" min="0" step="0.01" inputmode="decimal"></label>
           <label>Fişe göre doldurduktan sonra takılı kalma (dk)<input type="number" id="b-idm" min="0" step="1" inputmode="numeric"></label>
           <label>Başka bir ücret (başlatma, bağlantı vb., ₺)<input type="number" id="b-oth" min="0" step="0.01" inputmode="decimal"></label>
@@ -1811,14 +1813,18 @@ function billNets(){ var t = tarNow(), el = $('b-net'); if (!t || !el) return; v
 function tl(v){ return v.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ₺'; }
 function billCheck(){ var box = $('b-out'), t = tarNow(); if (!box || !t || lang !== 'tr') return;
   var V = function(id){ var x = $(id).value; return x === '' ? null : +x; }, n = t.nets[+$('b-net').value], dc = $('b-type').value === 'dc', kwh = V('b-kwh'), pay = V('b-pay'), idle = V('b-idle') || 0, idm = V('b-idm'), oth = V('b-oth') || 0, dur = V('b-dur'), s0 = V('b-s0'), s1 = V('b-s1'), dup = $('b-dup').checked, L = [], strong = [];
+  $('b-cav').textContent = 'Önemli: Tarifeleri ağların kendi sitelerinden haftada bir topluyoruz (son kontrol: '+(CARDATE || '-')+'). Ağlar fiyatı her an değiştirebilir, kampanya ya da üyelik fiyatı uygulayabilir. En kesin ölçü, şarjdan önce istasyonda veya uygulamada size gösterilen fiyattır; biliyorsanız onu girin. Bu kontrol bir ön değerlendirmedir, resmî ya da hukuki bir tespit değildir.';
   if (!n || !(kwh > 0) || !(pay > 0)){ box.innerHTML = '<p class="note">Enerji (kWh) ve şarj bedelini girince kontrol başlar.</p>'; return; }
   var add = function(k, h, x, s){ L.push('<li class="'+k+'"><b>'+h+'</b>'+x+'</li>'); if (k === 'bad') strong.push(s); };
-  var unit = pay / kwh, tar = dc ? n[2] : n[1];
-  if (!tar) add('info', 'Birim fiyat: '+tl(unit)+'/kWh', n[0]+' ağının '+(dc ? 'DC' : 'AC')+' fiyatı listemizde yok, karşılaştıramadık.');
-  else { var d = (unit - tar) / tar, ck = CARDATE || 'son';
-    if (d <= .03) add('ok', 'Birim fiyat uyumlu', 'Ödediğiniz '+tl(unit)+'/kWh, '+n[0]+' tarifesi '+tl(tar)+'/kWh.'+(d < -.03 ? ' Tarifeden düşük: kampanya ya da üyelik fiyatı olabilir.' : ''));
-    else if (d <= .08) add('warn', 'Birim fiyat tarifeden %'+Math.round(d * 100)+' yüksek', 'Ödediğiniz '+tl(unit)+'/kWh, tarifede '+tl(tar)+'/kWh. Tarifeyi '+ck+' tarihinde kontrol ettik; fiyat o günden sonra değişmiş olabilir. Fişin tarihindeki fiyatı ağın sitesinden kontrol edin.');
-    else add('bad', 'Birim fiyat tarifeden %'+Math.round(d * 100)+' yüksek', 'Ödediğiniz '+tl(unit)+'/kWh, '+n[0]+' tarifesinde '+(dc ? 'DC' : 'AC')+' fiyatı '+tl(tar)+'/kWh ('+ck+' tarihinde kontrol ettik).', 'Ödediğim birim fiyat '+tl(unit)+'/kWh; yayımladığınız '+(dc ? 'DC' : 'AC')+' tarifesi '+tl(tar)+'/kWh. Farkın nedenini öğrenmek istiyorum.'); }
+  var unit = pay / kwh, tar = dc ? n[2] : n[1], shown = V('b-shown'), ck = CARDATE || '', age = TARDAY ? (Date.now() - TARDAY) / 864e5 : 99, fresh = age <= 14;
+  if (shown > 0){ var d0 = (unit - shown) / shown;
+    if (d0 <= .03) add('ok', 'Birim fiyat, size gösterilen fiyatla uyumlu', 'Ödediğiniz '+tl(unit)+'/kWh, şarjdan önce gösterilen '+tl(shown)+'/kWh.');
+    else add('bad', 'Ödenen birim fiyat, size gösterilen fiyattan %'+Math.round(d0 * 100)+' yüksek', 'Şarjdan önce '+tl(shown)+'/kWh gösterilmiş, fişe göre '+tl(unit)+'/kWh ödenmiş.', 'Şarjı başlatmadan önce bana '+tl(shown)+'/kWh fiyat gösterildi; fişe göre '+tl(unit)+'/kWh ödedim. Farkın nedenini öğrenmek istiyorum.'); }
+  else if (!tar) add('info', 'Birim fiyat: '+tl(unit)+'/kWh', n[0]+' ağının '+(dc ? 'DC' : 'AC')+' fiyatı listemizde yok. Şarjdan önce gösterilen fiyatı girerseniz onunla karşılaştırırız.');
+  else { var d = (unit - tar) / tar, ref = 'Bizim listemizde '+n[0]+' '+(dc ? 'DC' : 'AC')+' fiyatı '+tl(tar)+'/kWh ('+ck+' tarihinde ağın kendi sitesinden kontrol ettik).';
+    if (d <= .03) add('ok', 'Birim fiyat listemizle uyumlu', 'Ödediğiniz '+tl(unit)+'/kWh. '+ref+(d < -.03 ? ' Listemizden düşük: kampanya ya da üyelik fiyatı olabilir.' : ''));
+    else if (d <= .08 || !fresh) add('warn', 'Birim fiyat listemizden %'+Math.round(d * 100)+' yüksek', 'Ödediğiniz '+tl(unit)+'/kWh. '+ref+' Fiyat o günden sonra değişmiş ya da size başka bir paket uygulanmış olabilir. Şarjdan önce gösterilen fiyatı girerseniz kesin karşılaştırırız.');
+    else add('bad', 'Birim fiyat listemizden %'+Math.round(d * 100)+' yüksek', 'Ödediğiniz '+tl(unit)+'/kWh. '+ref+' Yine de fiyat yakın zamanda değişmiş olabilir: göndermeden önce ağın sitesindeki güncel fiyata bakın ya da şarjdan önce gösterilen fiyatı girin.', 'Fişe göre '+tl(unit)+'/kWh ödedim. '+ck+' tarihinde sitenizde yayımlanan '+(dc ? 'DC' : 'AC')+' fiyatı '+tl(tar)+'/kWh idi. İşlem tarihinde geçerli olan fiyatı ve farkın nedenini öğrenmek istiyorum.'); }
   var car = myCar;
   if (!car) add('info', 'Enerji kontrolü için aracınızı seçin', 'Ana sayfadan aracınızı seçerseniz, fişteki enerjinin bataryanıza sığıp sığmadığını da kontrol ederiz.');
   else if (s0 != null && s1 != null && s1 > s0){ var gain = car[1] * (s1 - s0) / 100, max = gain * (dc ? 1.12 : 1.18) + car[1] * .04;
@@ -1841,8 +1847,8 @@ function billCheck(){ var box = $('b-out'), t = tarNow(); if (!box || !t || lang
       if (avg < ea * .5) x += ' '+car[0]+' bu aralıkta güçlü bir istasyonda ortalama '+Math.round(ea)+' kW civarı alır. Bu kadar düşükse istasyon gücü araçlar arasında paylaşılıyor, istasyon sınırlı ya da batarya soğuk olabilir; bir dahaki sefere başka bir istasyon deneyin.'; }
     add('info', 'Ortalama hız: '+Math.round(avg)+' kW', x); }
   var bad = strong.length, warn = L.join('').indexOf('class="warn"') > 0;
-  var h = '<div class="bv '+(bad ? 'bad' : warn ? 'warn' : 'ok')+'">'+(bad ? 'Bu fişte '+bad+' olası hata var' : warn ? 'Kontrol etmeniz gereken nokta var' : 'Fiş tarifeyle uyumlu görünüyor')+'</div><ul class="bl">'+L.join('')+'</ul>';
-  if (bad){ var tx = 'Merhaba,\n\n'+n[0]+' istasyonunda yaptığım '+(dc ? 'DC' : 'AC')+' şarj işlemi için açıklama ve gerekiyorsa iade rica ediyorum.\n\nİşlem tarihi ve yeri: ____\nİşlem numarası: ____\nFişteki bilgiler: '+kwh+' kWh, şarj bedeli '+tl(pay)+(idle ? ', işgaliye '+tl(idle) : '')+(oth ? ', diğer ücret '+tl(oth) : '')+'\n\n'+strong.map(function(z){ return '- '+z; }).join('\n')+'\n\nFişin ve banka hareketinin ekran görüntülerini ekliyorum. Yanıtınızı bekliyorum; çözülmezse Tüketici Hakem Heyeti\'ne başvurma hakkımı saklı tutuyorum.\n\nSaygılarımla,\n____';
+  var h = '<div class="bv '+(bad ? 'bad' : warn ? 'warn' : 'ok')+'">'+(bad ? 'Bu fişte '+bad+' olası hata var, kontrol edip itiraz edebilirsiniz' : warn ? 'Kontrol etmeniz gereken nokta var' : 'Fişte bir sorun görünmüyor')+'</div><ul class="bl">'+L.join('')+'</ul>';
+  if (bad){ var tx = 'Merhaba,\n\n'+n[0]+' istasyonunda yaptığım '+(dc ? 'DC' : 'AC')+' şarj işlemi için açıklama ve gerekiyorsa iade rica ediyorum.\n\nİşlem tarihi ve yeri: ____\nİşlem numarası: ____\nFişteki bilgiler: '+kwh+' kWh, şarj bedeli '+tl(pay)+(idle ? ', işgaliye '+tl(idle) : '')+(oth ? ', diğer ücret '+tl(oth) : '')+'\n\n'+strong.map(function(z){ return '- '+z; }).join('\n')+'\n\nYanlış bir değerlendirme yapıyorsam işlemin dökümünü paylaşmanızı rica ederim.\n\nFişin ve banka hareketinin ekran görüntülerini ekliyorum. Yanıtınızı bekliyorum; çözülmezse Tüketici Hakem Heyeti\'ne başvurma hakkımı saklı tutuyorum.\n\nSaygılarımla,\n____';
     h += '<h4 style="margin-top:16px">İtiraz metni</h4><p class="note">Boşlukları doldurup '+hesc(n[0])+' müşteri hizmetlerine gönderin.</p><textarea id="b-txt" readonly>'+hesc(tx)+'</textarea><div class="si-foot"><button type="button" class="btn primary" id="b-copy">Metni kopyala</button></div>'; }
   box.innerHTML = h; var cp = $('b-copy'); if (cp) cp.addEventListener('click', function(){ var ta = $('b-txt'); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function(){ cp.textContent = 'Kopyalandı'; }, function(){ ta.select(); document.execCommand('copy'); cp.textContent = 'Kopyalandı'; }); }); }
 if ($('bill')) $('bill').addEventListener('input', billCheck);
@@ -2059,7 +2065,7 @@ try {
 } catch(e){ /* flat SVG versions stay visible */ }
 
 /* ---------- Your myCar: factory figures (OpenEV Data), trip check, charging cost ---------- */
-var CARS = null, myCar = null, CARDATE = '', TAR = {};
+var CARS = null, myCar = null, CARDATE = '', TAR = {}, TARDAY = 0;
 function cfmt(v, tar){ var c = tar ? [tar.cur, 1, tar.suffix] : (CUR[lang] || ['€',1,0]), t = v >= 100 ? String(Math.round(v)) : v.toFixed(2); return c[2] ? t+' '+c[0] : c[0]+t; }
 function pct(n){ return lang === 'tr' ? '%'+n : n+'%'; }
 function carDraw(){ if (!myCar) return; $('wx-car').textContent = Tf('Your car: %s', $('hw-car').textContent);
@@ -2097,7 +2103,7 @@ fetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).the
   ['car-start','car-trip','car-from','car-to','car-price'].forEach(function(id){ $(id).addEventListener('input', carDraw); });
   carPick();
 }).catch(function(){});
-fetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); carDraw(); drawPricing(); }).catch(function(){});
+fetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); }).catch(function(){});
 function geo(q){ return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language='+lang+'&name='+encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(j){ if (!j.results || !j.results[0]) throw 0; return j.results[0]; }); }
 $('car-open').addEventListener('click', function(){ var c = $('car-card'), open = c.hidden; c.hidden = !open; this.setAttribute('aria-expanded', open);
   if (open){ carDraw(); if (M && !calm) M.animate(c, {opacity:[0,1], y:[10,0]}, {duration:.3}); } });
