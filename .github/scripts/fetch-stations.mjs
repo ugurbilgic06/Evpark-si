@@ -105,14 +105,15 @@ async function fr() {
 }
 
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
-async function overpass(q) {
+async function overpass(q, quiet) {
   let last;
-  for (let round = 0; round < 2; round++) for (const ep of [...ENDPOINTS]) {
-    try { const t0 = Date.now(); console.log('  overpass', ep.split('/')[2]); const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, signal: AbortSignal.timeout(660000) });
+  for (let round = 0; round < 3; round++) for (const ep of [...ENDPOINTS]) {
+    try { const t0 = Date.now(); if (!quiet) console.log('  overpass', ep.split('/')[2]); const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, signal: AbortSignal.timeout(240000) });
       if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (t[0] !== '{') throw new Error('busy');
-      const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(j.remark.slice(0, 120)); console.log('  got', (j.elements || []).length, 'in', ((Date.now() - t0) / 1000).toFixed(0) + 's'); return j.elements || []; }
+      const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(j.remark.slice(0, 120)); if (!quiet) console.log('  got', (j.elements || []).length, 'in', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+      if (ENDPOINTS[0] !== ep) { ENDPOINTS.splice(ENDPOINTS.indexOf(ep), 1); ENDPOINTS.unshift(ep); } return j.elements || []; }
     catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(10000); }
-    await sleep(30000 * (round + 1)); }
+    await sleep(20000 * (round + 1)); }
   throw last;
 }
 const SOCKDC = /^(type2_combo|chademo|tesla_supercharger|tesla_supercharger_ccs|ccs|type1_combo|gb_dc)$/;
@@ -126,9 +127,18 @@ function osmRow(e) {
   if (dc && !top) top = 50;
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '' };
 }
+// A whole country in one query times out on the public servers, so the country is read in boxes.
+// [south, west, north, east, box size in degrees]
+const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5], it: [35.4, 6.6, 47.1, 18.6, 2.5], pt: [32.6, -31.3, 42.2, -6.2, 3],
+  nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2] };
 async function osm(lang) {
-  const els = await overpass('[out:json][timeout:600][maxsize:2000000000];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](area.a);out center tags;');
-  const rows = els.map(osmRow).filter(Boolean);
+  const [S, W, N, E, d] = BOX[lang], seen = new Map(); let boxes = 0;
+  for (let a = S; a < N; a += d) for (let o = W; o < E; o += d) {
+    const bb = [a, o, Math.min(a + d, N), Math.min(o + d, E)].map(v => +v.toFixed(3)).join(',');
+    const els = await overpass('[out:json][timeout:180];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](' + bb + ')(area.a);out center tags;', true);
+    for (const e of els) seen.set(e.type + e.id, e); boxes++; await sleep(1200); }
+  console.log('  ' + boxes + ' boxes, ' + seen.size + ' elements');
+  const rows = [...seen.values()].map(osmRow).filter(Boolean);
   if (rows.length < 50) throw new Error('OSM: only ' + rows.length + ' stations');
   return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
 }
