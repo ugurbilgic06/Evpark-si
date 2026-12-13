@@ -14,10 +14,10 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar]
     steps:
@@ -33,7 +33,14 @@ jobs:
             nl) f=europe/netherlands ;; pl) f=europe/poland ;; ru) f=russia ;; ar) f=asia/gcc-states ;;
           esac
           sudo apt-get install -y -qq osmium-tool >/dev/null
-          curl -sSfL -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/c.osm.pbf "https://download.geofabrik.de/$f-latest.osm.pbf"
+          ok=0
+          for u in "https://download.geofabrik.de/$f-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/$f-latest.osm.pbf"; do
+            for t in 1 2; do
+              if curl -sSfL --retry 2 --speed-limit 300000 --speed-time 90 --max-time 1500 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/c.osm.pbf "$u"; then ok=1; break 2; fi
+              echo "download stalled: $u"; sleep 20
+            done
+          done
+          [ $ok = 1 ] || exit 0
           ls -la /tmp/c.osm.pbf
           osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
           if [ "${{ matrix.lang }}" = ar ]; then osmium extract -b 51.5,22.6,56.4,26.1 /tmp/f.osm.pbf -o /tmp/g.osm.pbf --overwrite && mv /tmp/g.osm.pbf /tmp/f.osm.pbf; fi
