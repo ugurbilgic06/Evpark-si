@@ -9,7 +9,14 @@ const CITIES = JSON.parse(readFileSync(new URL('./cities.json', import.meta.url)
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const PER_CITY = 8, RADIUS = 7000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n); const dot = c.lastIndexOf('. '); return dot > n * .5 ? c.slice(0, dot + 1) : c.slice(0, c.lastIndexOf(' ')) + '…'; };
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n); return c.slice(0, c.lastIndexOf(' ')) + '…'; };
+// Whole sentences up to n characters. "I." or "St." in the middle of a sentence is not an end.
+function story(s, n) {
+  s = String(s || '').replace(/\s+/g, ' ').trim(); let end = 0;
+  for (const m of s.matchAll(/[.!?。](?=\s|$)/g)) { const w = s.slice(0, m.index).split(' ').pop();
+    if (w.length < 3 || /^[IVXLC]+$/.test(w) || /^(St|Dr|Mr|Mrs|vs|ca|yy|MÖ|MS|ul|pl|św|bl|nr|ok|tzw|ap|av|Av|Pr|Bd)$/.test(w)) continue;
+    if (m.index + 1 > n) break; end = m.index + 1; }
+  return end ? s.slice(0, end) : clip(s, n); }
 
 async function json(url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
@@ -43,9 +50,13 @@ async function city(lang, c) {
     const la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon); if (la == null) continue;
     byQ.set(q, { q, k: kindOf(t), la: +la.toFixed(5), lo: +lo.toFixed(5), name: t['name:' + lang] || t.name || '' }); }
   const ids = [...byQ.keys()], fame = new Map();
-  for (let i = 0; i < ids.length; i += 50) {
-    const j = await json('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks&ids=' + ids.slice(i, i + 50).join('|'));
-    for (const [q, ent] of Object.entries(j.entities || {})) { const sl = ent.sitelinks || {}; fame.set(q, { n: Object.keys(sl).filter(k => /wiki$/.test(k) && !/commons|species|wikiquote|wikivoyage/.test(k)).length, title: sl[lang + 'wiki'] && sl[lang + 'wiki'].title }); }
+  const claim = (ent, p) => ((ent.claims || {})[p] || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean);
+  for (let i = 0; i < ids.length; i += 20) {
+    const j = await json('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks|claims&ids=' + ids.slice(i, i + 20).join('|'));
+    for (const [q, ent] of Object.entries(j.entities || {})) { const sl = ent.sitelinks || {};
+      if (claim(ent, 'P31').some(v => v.id === 'Q5' || v.id === 'Q4167410')) continue; // people and disambiguation pages are not places
+      const img = claim(ent, 'P18').find(v => typeof v === 'string' && /\.(jpe?g|png|webp)$/i.test(v)) || '';
+      fame.set(q, { img, n: Object.keys(sl).filter(k => /wiki$/.test(k) && !/commons|species|wikiquote|wikivoyage/.test(k)).length, title: sl[lang + 'wiki'] && sl[lang + 'wiki'].title }); }
     await sleep(500); }
   const ranked = [...byQ.values()].filter(s => fame.get(s.q) && fame.get(s.q).title).sort((a, b) => fame.get(b.q).n - fame.get(a.q).n);
   const out = [];
@@ -54,8 +65,10 @@ async function city(lang, c) {
     const title = fame.get(s.q).title;
     try { const w = await json('https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
       if (w.type === 'disambiguation' || !w.extract) continue;
-      out.push({ n: clip(w.title || s.name || title, 60), k: s.k, la: s.la, lo: s.lo, x: clip(w.extract, 230),
-        img: w.thumbnail && /^https:\/\/upload\.wikimedia\.org\//.test(w.thumbnail.source) ? w.thumbnail.source : '', w: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || '' }); }
+      const file = fame.get(s.q).img;
+      out.push({ n: clip(w.title || s.name || title, 60), k: s.k, la: s.la, lo: s.lo, x: story(w.extract, 240),
+        img: file ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=640' : '',
+        ph: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : '', w: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || '' }); }
     catch (e) { console.log('   summary', title, String(e.message || e)); }
     await sleep(250); }
   return { n: c[0], la: c[1], lo: c[2], sights: out };
