@@ -1,0 +1,22 @@
+{
+  "name": "evpark.si · EV charging",
+  "short_name": "evpark",
+  "description": "Every public charging station near you, today's range for your car and what a charge costs.",
+  "id": "/",
+  "start_url": "/#home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090B",
+  "theme_color": "#F5B800",
+  "categories": ["navigation", "travel", "utilities"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Stations near me", "url": "/#locations", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Today's prices", "url": "/#pricing", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+  ]
+}
