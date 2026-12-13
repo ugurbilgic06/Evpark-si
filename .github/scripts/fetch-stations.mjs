@@ -2,6 +2,7 @@
 // tr: EPDK Şarj@TR (official, no key, about one full download per day allowed)
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
+// nl: DOT-NL, NDW national access point (official, open under AFIR)
 // others: OpenStreetMap (ODbL), the whole country.
 // Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW], ...]}
 // On any failure the previous file is kept.
@@ -163,7 +164,22 @@ async function osm(lang) {
   return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
 }
 
-const SRC = { tr, de, fr };
+// ---------- Netherlands: DOT-NL, the national access point run by NDW (OCPI locations, open under AFIR) ----------
+async function nl() {
+  const { gunzipSync } = await import('node:zlib');
+  let buf = Buffer.from(await (await get('https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz')).arrayBuffer());
+  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
+  const j = JSON.parse(buf.toString('utf8')), rows = [];
+  for (const l of Array.isArray(j) ? j : j.data || []) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
+    if (!ev.length) continue;
+    const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => (x.max_electric_power || 0) / 1000)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
+    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip((l.operator && l.operator.name) || l.party_id, 40), n: l.name,
+      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)) }); }
+  if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', ...pack(rows) };
+}
+
+const SRC = { tr, de, fr, nl };
 async function main() {
   mkdirSync('stations', { recursive: true });
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);

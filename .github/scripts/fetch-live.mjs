@@ -8,7 +8,9 @@ import { gunzipSync } from 'node:zlib';
 
 const UA = 'evpark-live/1.0 (https://evpark.si; info@vardan.systems)';
 const OUT = process.env.OUT || 'live', FRMAP = process.env.FRMAP || '/tmp/frmap.json';
-const STALE = 6 * 3600e3; // a status older than this counts as unknown
+// How long a status stays believable: many feeds send only changes, so a free or broken charger can keep an old time;
+// an "in use" older than half a day is almost surely a missed update.
+const KEEP = { libre: 72 * 3600e3, hors_service: 72 * 3600e3, occupe: 12 * 3600e3, reserve: 12 * 3600e3 }, STALE = 6 * 3600e3;
 
 async function get(url) {
   const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(600000) });
@@ -63,12 +65,12 @@ async function fr() {
   const now = Date.now(), A = adder(), seen = new Set(), tally = {}; let miss = 0;
   for (const r of all.slice(1)) { const id = String(r[cId] || '').trim(); if (!id || seen.has(id)) continue; seen.add(id);
     const at = map[id]; if (!at) { miss++; continue; }
-    const et = String(r[cEt] || '').trim(), oc = String(r[cOc] || '').trim(), t = Date.parse(r[cT] || ''), fresh = isFinite(t) && now - t < STALE;
+    const et = String(r[cEt] || '').trim(), oc = String(r[cOc] || '').trim(), t = Date.parse(r[cT] || ''), fresh = isFinite(t) && now - t < (KEEP[et === 'hors_service' ? et : oc] || STALE);
     tally[et + '/' + oc + (fresh ? '' : ' old')] = (tally[et + '/' + oc + (fresh ? '' : ' old')] || 0) + 1;
     const st = !fresh ? 3 : et === 'hors_service' ? 2 : et === 'en_service' && oc === 'libre' ? 0 : et === 'en_service' && (oc === 'occupe' || oc === 'reserve') ? 1 : 3;
     A.add(at[0], at[1], st, at[2]); }
   console.log('  fr statuses', JSON.stringify(tally), 'not on the map', miss);
-  return { src: 'Base nationale des IRVE (dynamique), transport.data.gouv.fr', url: 'https://transport.data.gouv.fr/datasets/base-nationale-des-irve-infrastructures-de-recharge-pour-vehicules-electriques', lic: 'Licence Ouverte 2.0', p: A.list() };
+  return { src: 'transport.data.gouv.fr (IRVE dynamique)', url: 'https://transport.data.gouv.fr/datasets/base-nationale-des-irve-infrastructures-de-recharge-pour-vehicules-electriques', lic: 'Licence Ouverte 2.0', p: A.list() };
 }
 
 async function nl() {
@@ -86,7 +88,7 @@ async function nl() {
       const dc = (e.connectors || []).some(x => /DC/.test(x.power_type || '') || (x.max_electric_power || 0) >= 50000);
       A.add(la, lo, S[s] ?? 3, dc); } }
   console.log('  nl statuses', JSON.stringify(tally));
-  return { src: 'DOT-NL, NDW', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', p: A.list() };
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', p: A.list() };
 }
 
 const RUN = { fr, nl };
@@ -94,7 +96,7 @@ mkdirSync(OUT, { recursive: true });
 let failed = 0;
 for (const l of process.argv.slice(2)) {
   console.log(l);
-  try { const o = await RUN[l](); const known = o.p.reduce((a, p) => a + p[2] + p[3] + p[4], 0);
+  try { const o = await RUN[l](); o.p = o.p.filter(p => p[2] + p[3] + p[4] > 0); const known = o.p.reduce((a, p) => a + p[2] + p[3] + p[4], 0);
     if (o.p.length < 50 || known < 100) throw new Error('too few live points: ' + o.p.length + ' places, ' + known + ' known');
     writeFileSync(OUT + '/' + l + '.json', JSON.stringify({ d: new Date().toISOString(), src: o.src, url: o.url, lic: o.lic, n: o.p.length, p: o.p }));
     console.log('  wrote', o.p.length, 'places,', known, 'points with a status');

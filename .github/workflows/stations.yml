@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: OpenStreetMap country file (Geofabrik, updated daily)
-        if: ${{ !contains(fromJSON('["tr","de","fr"]'), matrix.lang) }}
+        if: ${{ !contains(fromJSON('["tr","de","fr","nl"]'), matrix.lang) }}
         run: |
           case "${{ matrix.lang }}" in
             en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;;
