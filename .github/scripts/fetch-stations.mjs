@@ -49,7 +49,7 @@ function pack(rows) {
 // ---------- Turkey: EPDK. The service wants a GET with a JSON body, which fetch() cannot send. ----------
 function epdk() {
   return new Promise((ok, no) => {
-    const req = https.request({ host: 'apigateway.epdk.gov.tr', path: '/sarjIstasyonlari', method: 'GET', timeout: 180000, headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA } }, res => {
+    const req = https.request({ host: 'apigateway.epdk.gov.tr', path: '/sarjIstasyonlari', method: 'GET', timeout: 180000, headers: { 'content-type': 'application/json', 'content-length': '2', accept: 'application/json', 'user-agent': UA } }, res => {
       const b = []; res.on('data', d => b.push(d)); res.on('end', () => res.statusCode === 200 ? ok(Buffer.concat(b)) : no(new Error('EPDK HTTP ' + res.statusCode + ' ' + Buffer.concat(b).toString().slice(0, 200)))); });
     req.on('timeout', () => req.destroy(new Error('EPDK timeout'))); req.on('error', no); req.end('{}');
   });
