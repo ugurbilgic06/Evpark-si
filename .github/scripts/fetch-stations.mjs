@@ -3,7 +3,7 @@
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
 // others: OpenStreetMap (ODbL), the whole country.
-// Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, kW, points, opIndex, name], ...]}
+// Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW], ...]}
 // On any failure the previous file is kept.
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import https from 'node:https';
@@ -38,10 +38,10 @@ function pack(rows) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '' }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0 }); }
   const ops = [], oi = new Map(), s = [];
   for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
-    s.push([+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36)]); }
+    s.push([+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36), Math.min(v.dp, 99), Math.round(v.ak)]); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
 }
@@ -54,12 +54,14 @@ function epdk() {
     req.on('timeout', () => req.destroy(new Error('EPDK timeout'))); req.on('error', no); req.end('{}');
   });
 }
-const BRAND = { zes: 'ZES', trugo: 'Trugo', esarj: 'Eşarj', 'e-şarj': 'Eşarj', tesla: 'Tesla', voltrun: 'Voltrun', sharz: 'Sharz.net', astor: 'Astor Şarj', beefull: 'Beefull', enyakit: 'Enyakıt', wat: 'WAT Mobilite', otowatt: 'Otowatt' };
+const BRAND = { zes: 'ZES', trugo: 'Trugo', esarj: 'Eşarj', 'e-şarj': 'Eşarj', 'eşarj': 'Eşarj', 'astorşarj': 'Astor Şarj', 'wat mobilite': 'WAT Mobilite', 'en yakit': 'Enyakıt', tesla: 'Tesla', voltrun: 'Voltrun', sharz: 'Sharz.net', astor: 'Astor Şarj', beefull: 'Beefull', enyakit: 'Enyakıt', wat: 'WAT Mobilite', otowatt: 'Otowatt' };
 const brand = b => { const k = String(b || '').trim(); return BRAND[k.toLowerCase()] || k; };
 async function tr() {
   console.log('  epdk'); const j = JSON.parse((process.env.EPDK_FILE ? readFileSync(process.env.EPDK_FILE) : await epdk()).toString('utf8')), rows = [];
   for (const r of j.data || []) { if (r.hizmetSekli && r.hizmetSekli !== 'HALKA_ACIK') continue;
-    const so = r.soketler || []; rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi }); }
+    const so = r.soketler || [], isDc = x => /DC/i.test(x.soketTipi || x.soketTuru || '');
+    rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi,
+      dp: so.filter(isDc).length, ak: Math.max(0, ...so.filter(x => !isDc(x)).map(x => kw(x.soketGucu))) }); }
   if (rows.length < 1000) throw new Error('EPDK: only ' + rows.length + ' rows');
   return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows) };
 }
@@ -73,10 +75,11 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i);
   const rows = [];
   for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: num(r[cKw]) || 0, p: parseInt(r[cP], 10) || 1, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '' }); }
+    const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '', dp: fast ? p : 0, ak: fast ? 0 : k }); }
   if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', ...pack(rows) };
 }
@@ -99,7 +102,7 @@ async function fr() {
   const rows = [];
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(r[cEn] || r[cOp], 40), n: r[cN] }); }
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(r[cEn] || r[cOp], 40), n: r[cN], dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0 }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
   return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', ...pack(rows) };
 }
@@ -121,11 +124,11 @@ function osmRow(e) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
   if (/^(private|no|customers)$/.test(t.access || '')) return null;
   if (t.motorcar === 'no' || ((t.bicycle === 'yes' || t.scooter === 'yes' || t.motorcycle === 'yes') && t.motorcar !== 'yes')) return null;
-  let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false;
-  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue;
-    if (m[2]) top = Math.max(top, kw(t[k])); else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (SOCKDC.test(m[1])) dc = true; } }
-  if (dc && !top) top = 50;
-  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '' };
+  let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false, dp = 0, ak = 0;
+  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue; const isD = SOCKDC.test(m[1]);
+    if (m[2]) { top = Math.max(top, kw(t[k])); if (!isD) ak = Math.max(ak, kw(t[k])); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
+  if (dc && !top) top = 50; if (!dc && !ak) ak = top;
+  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '', dp, ak };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
