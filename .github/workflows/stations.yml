@@ -1,0 +1,30 @@
+name: Refresh charging stations
+on:
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stations.yml', '.github/scripts/fetch-stations.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: stations
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config user.name "evpark-stations"
+          git config user.email "evpark-stations@users.noreply.github.com"
+          for l in tr de fr en es it pt nl pl ru ar; do
+            node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $l || true
+            git add stations
+            git diff --cached --quiet || (git commit -m "Refresh charging stations ($l)" && git pull --rebase && git push) || true
+          done

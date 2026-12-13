@@ -1,0 +1,151 @@
+// Every public charging station per country, from the most official open source available.
+// tr: EPDK Şarj@TR (official, no key, about one full download per day allowed)
+// de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
+// fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
+// others: OpenStreetMap (ODbL), the whole country.
+// Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, kW, points, opIndex, name], ...]}
+// On any failure the previous file is kept.
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import https from 'node:https';
+
+const UA = 'evpark-stations/1.0 (https://evpark.si; info@vardan.systems)';
+const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE' };
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+function kw(v) { const m = String(v || '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kw|kva|w)?/i); if (!m) return 0; let n = parseFloat(m[1]); if ((m[2] || '').toLowerCase() === 'w' || n > 1000) n /= 1000; return n > 0 && n <= 1000 ? n : 0; }
+
+async function get(url, opt = {}) {
+  const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(opt.timeout || 300000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+  return r;
+}
+function text(buf) { const u = new TextDecoder('utf-8').decode(buf); return u.includes('�') ? new TextDecoder('windows-1252').decode(buf) : u; }
+// RFC 4180 CSV with a chosen separator; quoted fields may hold separators and line breaks.
+function csv(s, sep) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < s.length; i++) { const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
+    if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+const num = v => parseFloat(String(v || '').replace(',', '.'));
+const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
+
+// Merge rows that share a place and operator into one station.
+function pack(rows) {
+  const by = new Map();
+  for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
+    const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '' }); }
+  const ops = [], oi = new Map(), s = [];
+  for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
+    s.push([+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36)]); }
+  s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { ops, s };
+}
+
+// ---------- Turkey: EPDK. The service wants a GET with a JSON body, which fetch() cannot send. ----------
+function epdk() {
+  return new Promise((ok, no) => {
+    const req = https.request({ host: 'apigateway.epdk.gov.tr', path: '/sarjIstasyonlari', method: 'GET', timeout: 180000, headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': UA } }, res => {
+      const b = []; res.on('data', d => b.push(d)); res.on('end', () => res.statusCode === 200 ? ok(Buffer.concat(b)) : no(new Error('EPDK HTTP ' + res.statusCode + ' ' + Buffer.concat(b).toString().slice(0, 200)))); });
+    req.on('timeout', () => req.destroy(new Error('EPDK timeout'))); req.on('error', no); req.end('{}');
+  });
+}
+const BRAND = { zes: 'ZES', trugo: 'Trugo', esarj: 'Eşarj', 'e-şarj': 'Eşarj', tesla: 'Tesla', voltrun: 'Voltrun', sharz: 'Sharz.net', astor: 'Astor Şarj', beefull: 'Beefull', enyakit: 'Enyakıt', wat: 'WAT Mobilite', otowatt: 'Otowatt' };
+const brand = b => { const k = String(b || '').trim(); return BRAND[k.toLowerCase()] || k; };
+async function tr() {
+  const j = JSON.parse((process.env.EPDK_FILE ? readFileSync(process.env.EPDK_FILE) : await epdk()).toString('utf8')), rows = [];
+  for (const r of j.data || []) { if (r.hizmetSekli && r.hizmetSekli !== 'HALKA_ACIK') continue;
+    const so = r.soketler || []; rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi }); }
+  if (rows.length < 1000) throw new Error('EPDK: only ' + rows.length + ' rows');
+  return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows) };
+}
+
+// ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
+async function de() {
+  const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
+  const href = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(h => /ladesaeulenregister/i.test(h) && /\.csv/i.test(h));
+  if (!href) throw new Error('BNetzA: CSV link not found');
+  const url = new URL(href, 'https://www.bundesnetzagentur.de/').href; console.log('  de csv', url);
+  const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
+  const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
+  const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i);
+  const rows = [];
+  for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: num(r[cKw]) || 0, p: parseInt(r[cP], 10) || 1, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '' }); }
+  if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
+  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', ...pack(rows) };
+}
+
+// ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
+async function fr() {
+  let res = [];
+  for (const id of ['685965d0ab901919e14a4a1b', '5448d3e0c751df01f85d0572']) {
+    try { const j = await (await get('https://www.data.gouv.fr/api/1/datasets/' + id + '/')).json();
+      res = (j.resources || []).filter(r => /csv/i.test(r.format || r.url) && /irve-statique/.test((r.schema && r.schema.name) || '') ).sort((a, b) => (b.filesize || 0) - (a.filesize || 0));
+      if (res.length) break; } catch (e) { console.log('  fr dataset', id, String(e.message || e)); }
+  }
+  if (!res.length) throw new Error('IRVE: no CSV resource');
+  console.log('  fr csv', res[0].title, res[0].url);
+  const all = csv(text(new Uint8Array(await (await get(res[0].url)).arrayBuffer())), ',');
+  const H = all[0].map(c => c.trim()), col = n => H.indexOf(n);
+  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station');
+  if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
+  const rows = [];
+  for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
+    let k = num(r[cKw]); if (k > 1000) k /= 1000;
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(r[cEn] || r[cOp], 40), n: r[cN] }); }
+  if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
+  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', ...pack(rows) };
+}
+
+// ---------- Everywhere else: OpenStreetMap, the whole country ----------
+async function overpass(q) {
+  let last;
+  for (let round = 0; round < 3; round++) for (const ep of [...ENDPOINTS]) {
+    try { const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, signal: AbortSignal.timeout(900000) });
+      if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (t[0] !== '{') throw new Error('busy');
+      const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(j.remark.slice(0, 120)); return j.elements || []; }
+    catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(10000); }
+    await sleep(30000 * (round + 1)); }
+  throw last;
+}
+const SOCKDC = /^(type2_combo|chademo|tesla_supercharger|tesla_supercharger_ccs|ccs|type1_combo|gb_dc)$/;
+function osmRow(e) {
+  const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
+  if (/^(private|no|customers)$/.test(t.access || '')) return null;
+  if (t.motorcar === 'no' || ((t.bicycle === 'yes' || t.scooter === 'yes' || t.motorcycle === 'yes') && t.motorcar !== 'yes')) return null;
+  let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false;
+  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue;
+    if (m[2]) top = Math.max(top, kw(t[k])); else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (SOCKDC.test(m[1])) dc = true; } }
+  if (dc && !top) top = 50;
+  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '' };
+}
+async function osm(lang) {
+  const els = await overpass('[out:json][timeout:900][maxsize:2000000000];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](area.a);out center tags;');
+  const rows = els.map(osmRow).filter(Boolean);
+  if (rows.length < 50) throw new Error('OSM: only ' + rows.length + ' stations');
+  return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
+}
+
+const SRC = { tr, de, fr };
+async function main() {
+  mkdirSync('stations', { recursive: true });
+  const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);
+  for (const lang of langs.length ? langs : ['tr', 'de', 'fr', ...Object.keys(OSM)]) {
+    const file = 'stations/' + lang + '.json';
+    try { const t0 = Date.now(), d = await (SRC[lang] || osm)(lang);
+      const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+      if (prev && prev.s.length > 500 && d.s.length < prev.s.length * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + prev.s.length + '; keeping it');
+      if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
+      writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ops: d.ops, s: d.s }));
+      console.log(lang, d.s.length, 'stations', ((Date.now() - t0) / 1000).toFixed(0) + 's');
+    } catch (e) { console.log('::warning::' + lang + ' stations kept from the previous run: ' + String(e.message || e)); }
+    await sleep(5000);
+  }
+}
+main();
