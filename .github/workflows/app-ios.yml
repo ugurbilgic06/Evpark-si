@@ -4,6 +4,11 @@ name: App · iOS build and upload
 # The app record with bundle ID si.evpark.app must exist in App Store Connect first.
 on:
   workflow_dispatch:
+    inputs:
+      carplay:
+        description: 'CarPlay screen on (only after Apple has granted the EV Charging entitlement)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -29,7 +34,7 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/evpark.xcarchive" archive \
-            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 \
+            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 ${{ inputs.carplay && 'CODE_SIGN_ENTITLEMENTS=App/CarPlay.entitlements' || '' }} \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
             -authenticationKeyID '${{ secrets.ASC_KEY_ID }}' -authenticationKeyIssuerID '${{ secrets.ASC_ISSUER_ID }}'
       - name: Upload to App Store Connect

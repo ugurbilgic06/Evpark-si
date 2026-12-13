@@ -1,0 +1,347 @@
+import CarPlay
+import CoreLocation
+import MapKit
+import UIKit
+
+// CarPlay screen for evpark.si: nearby charging places on the car's map, with live free/busy status
+// where the country publishes it (France, Netherlands) and the operator's list price where we have one.
+// Uses the same files as the app: https://evpark.si/stations/<country>.json, tariffs.json and the live branch.
+// Shows only after Apple adds the CarPlay EV Charging entitlement (com.apple.developer.carplay-charging)
+// to the developer account; see store-kit/carplay/APPLE-IZIN-BASVURUSU.md.
+
+// MARK: - Labels in the app's 11 languages
+
+enum CarText {
+    static let langs = ["en", "tr", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "ar"]
+    static let lang: String = {
+        for p in Locale.preferredLanguages {
+            let c = String(p.prefix(2)).lowercased()
+            if langs.contains(c) { return c }
+        }
+        return "en"
+    }()
+    // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar]
+    static let table: [String: [String]] = [
+        "Charging nearby": ["Yakındaki şarj", "Laden in der Nähe", "Carga cercana", "Recharge à proximité", "Ricarica vicina", "Carregamento por perto", "Laden in de buurt", "Ładowanie w pobliżu", "Зарядка рядом", "شحن قريب"],
+        "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات"],
+        "Free now: %d of %d": ["Şu an boş: %d / %d", "Jetzt frei: %d von %d", "Libres ahora: %d de %d", "Libres maintenant : %d sur %d", "Liberi ora: %d su %d", "Livres agora: %d de %d", "Nu vrij: %d van %d", "Wolne teraz: %d z %d", "Свободно сейчас: %d из %d", "متاح الآن: %d من %d"],
+        "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d"],
+        "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة"],
+        "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة."],
+        "Location is off. Open evpark.si on your phone and allow location.": ["Konum kapalı. Telefonda evpark.si'yi açıp konuma izin verin.", "Standort ist aus. Öffne evpark.si auf dem Handy und erlaube den Standort.", "La ubicación está desactivada. Abre evpark.si en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez evpark.si sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri evpark.si sul telefono e consenti la posizione.", "A localização está desligada. Abra o evpark.si no telemóvel e permita a localização.", "Locatie staat uit. Open evpark.si op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz evpark.si w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте evpark.si на телефоне и разрешите доступ.", "الموقع متوقف. افتح evpark.si على هاتفك واسمح بالوصول إلى الموقع."],
+        "List price, checked %@. Confirm at the charger.": ["Liste fiyatı, kontrol %@. Şarj cihazında teyit edin.", "Listenpreis, geprüft am %@. An der Säule bestätigen.", "Precio de lista, revisado el %@. Confírmalo en el cargador.", "Prix catalogue, vérifié le %@. À confirmer sur la borne.", "Prezzo di listino, verificato il %@. Confermalo alla colonnina.", "Preço de tabela, verificado a %@. Confirme no carregador.", "Lijstprijs, gecontroleerd op %@. Controleer bij de laadpaal.", "Cena z cennika, sprawdzona %@. Potwierdź przy ładowarce.", "Цена по прайсу, проверена %@. Уточните на зарядке.", "سعر القائمة، تم التحقق في %@. تأكد منه عند الشاحن."],
+        "%d charge points": ["%d şarj noktası", "%d Ladepunkte", "%d puntos de carga", "%d points de charge", "%d punti di ricarica", "%d pontos de carregamento", "%d laadpunten", "%d punktów ładowania", "Точек зарядки: %d", "%d نقاط شحن"],
+        "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن"],
+        "OK": ["Tamam", "OK", "OK", "OK", "OK", "OK", "OK", "OK", "ОК", "حسنًا"],
+    ]
+    /// Translated label; %d and %@ are filled in order from args.
+    static func t(_ key: String, _ args: CustomStringConvertible...) -> String {
+        var s = key
+        if lang != "en", let row = table[key], let i = langs.firstIndex(of: lang), i - 1 < row.count { s = row[i - 1] }
+        var out = "", rest = Substring(s), k = 0
+        while let r = rest.range(of: "%") {
+            out += rest[..<r.lowerBound]
+            let after = rest[r.upperBound...]
+            if let c = after.first, c == "d" || c == "@", k < args.count {
+                out += args[k].description; k += 1; rest = after.dropFirst()
+            } else { out += "%"; rest = after }
+        }
+        return out + rest
+    }
+}
+
+// MARK: - Data (same files and rules as the app)
+
+struct CarSite {
+    var lat: Double, lon: Double, dist: Double
+    var name: String, ops: [String], pts: Int, dc: Int, kw: Double
+}
+
+struct CarLive { var f = 0, b = 0, o = 0, df = 0, dn = 0, n = 0 }
+
+final class CarData {
+    static let shared = CarData()
+    static let centers: [String: (Double, Double)] = [
+        "tr": (39, 35), "en": (54, -2.5), "de": (51, 10), "es": (40, -3.7), "fr": (46.6, 2.4), "it": (42.8, 12.5),
+        "pt": (39.6, -8), "nl": (52.2, 5.3), "pl": (52, 19.4), "ru": (56, 38), "ar": (24.3, 54.4)]
+    static let liveCountries: Set<String> = ["fr", "nl"]
+
+    private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int }
+    private struct LiveFile { let at: Date, fetched: Date, src: String, grid: [String: [[Double]]] }
+    private var stations: [String: [St]] = [:]
+    private var live: [String: LiveFile] = [:]
+    private var tariffs: [String: Any]?
+    private var tariffsAt = Date.distantPast
+    let queue = DispatchQueue(label: "si.evpark.cardata")
+
+    static func km(_ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
+        let x = (d - b) * .pi / 180 * cos((a + c) / 2 * .pi / 180), y = (c - a) * .pi / 180
+        return sqrt(x * x + y * y) * 6371
+    }
+
+    private func fetch(_ url: String) -> Data? {
+        guard let u = URL(string: url) else { return nil }
+        let req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        var out: Data?
+        let sem = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: req) { d, r, _ in
+            if let h = r as? HTTPURLResponse, h.statusCode == 200 { out = d }
+            sem.signal()
+        }.resume()
+        sem.wait()
+        return out
+    }
+
+    private func cacheURL(_ path: String) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("car-" + path.replacingOccurrences(of: "/", with: "-"))
+    }
+
+    /// Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app.
+    private func data(_ path: String, maxAge: TimeInterval) -> Data? {
+        let c = cacheURL(path)
+        if let m = try? c.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           Date().timeIntervalSince(m) < maxAge, let d = try? Data(contentsOf: c) { return d }
+        if let d = fetch("https://evpark.si/" + path) { try? d.write(to: c); return d }
+        if let d = try? Data(contentsOf: c) { return d }
+        return try? Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("public/" + path))
+    }
+
+    private static func num(_ a: Any) -> Double? { (a as? NSNumber)?.doubleValue }
+
+    private func load(_ l: String) -> [St] {
+        if let s = stations[l] { return s }
+        guard let d = data("stations/\(l).json", maxAge: 86400),
+              let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              let rows = j["s"] as? [[Any]] else { return [] }
+        let ops = j["ops"] as? [String] ?? []
+        let s: [St] = rows.compactMap { r in
+            guard r.count >= 6, let la = CarData.num(r[0]), let lo = CarData.num(r[1]) else { return nil }
+            let kw = CarData.num(r[2]) ?? 0, pts = max(1, Int(CarData.num(r[3]) ?? 1)), oi = Int(CarData.num(r[4]) ?? -1)
+            let dc = (r.count > 6 ? CarData.num(r[6]).map { Int($0) } : nil) ?? (kw >= 50 ? pts : 0)
+            return St(lat: la, lon: lo, kw: kw, pts: pts, op: oi >= 0 && oi < ops.count ? ops[oi] : "",
+                      name: r[5] as? String ?? "", dc: dc)
+        }
+        stations[l] = s
+        return s
+    }
+
+    /// Country file for this spot: of the two nearest country centres, the one with a station closest to it.
+    func sites(near lat: Double, _ lon: Double, max n: Int) -> (String, [CarSite]) {
+        let cands = CarData.centers.sorted {
+            CarData.km(lat, lon, $0.value.0, $0.value.1) < CarData.km(lat, lon, $1.value.0, $1.value.1)
+        }.prefix(2).map { $0.key }
+        var best = ("", [St](), Double.infinity)
+        for l in cands {
+            let s = load(l)
+            let m = s.reduce(Double.infinity) { min($0, CarData.km(lat, lon, $1.lat, $1.lon)) }
+            if m < best.2 { best = (l, s, m) }
+        }
+        let near = best.1.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < 50 }.sorted { $0.1 < $1.1 }
+        var out: [CarSite] = []
+        for (s, dist) in near {
+            if let i = out.firstIndex(where: { CarData.km($0.lat, $0.lon, s.lat, s.lon) <= 0.15 }) {
+                out[i].pts += s.pts; out[i].dc += s.dc; out[i].kw = max(out[i].kw, s.kw)
+                if !s.op.isEmpty && !out[i].ops.contains(s.op) { out[i].ops.append(s.op) }
+                if out[i].name.isEmpty { out[i].name = s.name }
+                continue
+            }
+            if out.count >= n { if let last = out.last, dist > last.dist + 0.2 { break }; continue }
+            out.append(CarSite(lat: s.lat, lon: s.lon, dist: dist, name: s.name, ops: s.op.isEmpty ? [] : [s.op],
+                               pts: s.pts, dc: s.dc, kw: s.kw))
+        }
+        return (best.0, out)
+    }
+
+    // Live free/busy: only where the country publishes it; ignored when older than 3 hours.
+    func liveAt(_ l: String, _ lat: Double, _ lon: Double) -> (CarLive, Date, String)? {
+        guard CarData.liveCountries.contains(l) else { return nil }
+        if live[l] == nil || Date().timeIntervalSince(live[l]!.fetched) > 240,
+           let d = fetch("https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/\(l).json"),
+           let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+           let ds = j["d"] as? String, let at = CarData.date(ds), let p = j["p"] as? [[Any]] {
+            var g: [String: [[Double]]] = [:]
+            for row in p {
+                let v = row.compactMap { CarData.num($0) }
+                guard v.count >= 8 else { continue }
+                g["\(Int(floor(v[0] * 100))):\(Int(floor(v[1] * 100)))", default: []].append(v)
+            }
+            live[l] = LiveFile(at: at, fetched: Date(), src: j["src"] as? String ?? "", grid: g)
+        }
+        guard let f = live[l], Date().timeIntervalSince(f.at) < 3 * 3600 else { return nil }
+        var o = CarLive()
+        let a = Int(floor(lat * 100)), b = Int(floor(lon * 100))
+        for x in (a - 1)...(a + 1) { for y in (b - 1)...(b + 1) {
+            for v in f.grid["\(x):\(y)"] ?? [] where CarData.km(lat, lon, v[0], v[1]) <= 0.15 {
+                o.f += Int(v[2]); o.b += Int(v[3]); o.o += Int(v[4]); o.df += Int(v[6]); o.dn += Int(v[7]); o.n += 1
+            }
+        } }
+        return o.n > 0 && o.f + o.b + o.o > 0 ? (o, f.at, f.src) : nil
+    }
+
+    static func date(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+
+    /// The operator's list price (AC, DC) and the date the list was checked, from tariffs.json.
+    func price(_ l: String, _ ops: [String]) -> (String, String)? {
+        if tariffs == nil || Date().timeIntervalSince(tariffsAt) > 6 * 3600,
+           let d = data("tariffs.json", maxAge: 6 * 3600),
+           let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            tariffs = j; tariffsAt = Date()
+        }
+        guard let t = tariffs, let cs = t["countries"] as? [String: Any], let c = cs[l] as? [String: Any],
+              let nets = c["nets"] as? [[Any]], !nets.isEmpty else { return nil }
+        let cur = c["cur"] as? String ?? "", suffix = (CarData.num(c["suffix"] ?? 0) ?? 0) != 0
+        func norm(_ s: String) -> String {
+            s.lowercased().replacingOccurrences(of: "[^a-z0-9ğüşıöçé]+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespaces)
+        }
+        func fmt(_ v: Double) -> String {
+            let n = v >= 100 ? String(Int(v.rounded())) : String(format: "%.2f", v)
+            return suffix ? n + " " + cur : cur + n
+        }
+        for op in ops {
+            let o = norm(op)
+            guard !o.isEmpty else { continue }
+            for n in nets {
+                guard let name = n.first as? String, let w = norm(name).split(separator: " ").first.map(String.init),
+                      o == w || o.split(separator: " ").first.map(String.init) == w || o.hasPrefix(w) else { continue }
+                let ac = n.count > 1 ? CarData.num(n[1]) ?? 0 : 0, dc = n.count > 2 ? CarData.num(n[2]) ?? 0 : 0
+                let p = [ac > 0 ? "AC " + fmt(ac) : "", dc > 0 ? "DC " + fmt(dc) : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                if p.isEmpty { continue }
+                return (name + ": " + p + " /kWh", t["checked"] as? String ?? "")
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - CarPlay scene
+
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPPointOfInterestTemplateDelegate, CLLocationManagerDelegate {
+    private var interface: CPInterfaceController?
+    private var scene: CPTemplateApplicationScene?
+    private var poi: CPPointOfInterestTemplate?
+    private let location = CLLocationManager()
+    private var lastCenter: CLLocationCoordinate2D?
+    private var pending: DispatchWorkItem?
+    private var alerted = false
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
+        interface = interfaceController
+        scene = templateApplicationScene
+        let t = CPPointOfInterestTemplate(title: CarText.t("Charging nearby"), pointsOfInterest: [], selectedIndex: NSNotFound)
+        t.pointOfInterestDelegate = self
+        poi = t
+        interfaceController.setRootTemplate(t, animated: false, completion: nil)
+        location.delegate = self
+        location.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        location.distanceFilter = 300
+        location.requestWhenInUseAuthorization()
+        location.startUpdatingLocation()
+    }
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
+        location.stopUpdatingLocation()
+        interface = nil
+        poi = nil
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: tellLocationOff()
+        case .authorizedWhenInUse, .authorizedAlways: manager.startUpdatingLocation()
+        default: break
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let c = locations.last?.coordinate else { return }
+        if lastCenter == nil { reload(c) }
+    }
+
+    // The driver moved the map: show the places around the new centre.
+    func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
+        pending?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.reload(region.center) }
+        pending = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: w)
+    }
+
+    private func tellLocationOff() {
+        guard !alerted, let ic = interface else { return }
+        alerted = true
+        let a = CPAlertTemplate(titleVariants: [CarText.t("Location is off. Open evpark.si on your phone and allow location.")],
+                                actions: [CPAlertAction(title: CarText.t("OK"), style: .default) { _ in ic.dismissTemplate(animated: true, completion: nil) }])
+        ic.presentTemplate(a, animated: true, completion: nil)
+    }
+
+    private func reload(_ c: CLLocationCoordinate2D) {
+        if let l = lastCenter, CarData.km(l.latitude, l.longitude, c.latitude, c.longitude) < 0.5 { return }
+        lastCenter = c
+        let data = CarData.shared
+        data.queue.async { [weak self] in
+            let (country, sites) = data.sites(near: c.latitude, c.longitude, max: 12)
+            let infos = sites.compactMap { self?.info($0, country) }
+            DispatchQueue.main.async {
+                guard let self = self, let t = self.poi else { return }
+                let items = infos.map { self.item($0) }
+                t.setPointsOfInterest(items, selectedIndex: NSNotFound)
+                if items.isEmpty { self.emptyNote() }
+            }
+        }
+    }
+
+    private func emptyNote() {
+        guard let ic = interface, ic.presentedTemplate == nil else { return }
+        let a = CPAlertTemplate(titleVariants: [CarText.t("No stations here. Move the map.")],
+                                actions: [CPAlertAction(title: CarText.t("OK"), style: .default) { _ in ic.dismissTemplate(animated: true, completion: nil) }])
+        ic.presentTemplate(a, animated: true, completion: nil)
+    }
+
+    private struct Info { let lat: Double, lon: Double, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
+
+    // Runs on the data queue: text only, the CarPlay objects are made on the main thread.
+    private func info(_ s: CarSite, _ country: String) -> Info {
+        let data = CarData.shared
+        let op = s.ops.first ?? ""
+        let title = s.name.isEmpty ? (op.isEmpty ? CarText.t("Charging station") : op) : s.name
+        let dist = s.dist < 1 ? "\(Int((s.dist * 1000).rounded())) m" : String(format: "%.1f km", s.dist)
+        let power = s.kw > 0 ? "\(Int(s.kw)) kW" + (s.dc > 0 ? " DC" : " AC") : "AC"
+        var summary = s.ops.joined(separator: ", ")
+        var detail: [String] = [CarText.t("%d charge points", s.pts)]
+        if let lv = data.liveAt(country, s.lat, s.lon) {
+            let (v, at, src) = lv
+            let line = CarText.t("Free now: %d of %d", v.f, v.f + v.b + v.o)
+            summary = line
+            detail.append(line)
+            if v.dn > 0 { detail.append(CarText.t("Fast DC free: %d of %d", v.df, v.dn)) }
+            detail.append(CarText.t("Live status, %d min ago", max(1, Int(Date().timeIntervalSince(at) / 60))) + (src.isEmpty ? "" : " · " + src))
+        }
+        if let pr = data.price(country, s.ops) {
+            let (p, checked) = pr
+            detail.append(p)
+            detail.append(CarText.t("List price, checked %@. Confirm at the charger.", checked))
+        }
+        return Info(lat: s.lat, lon: s.lon, title: title, subtitle: dist + " · " + power, summary: summary.isEmpty ? nil : summary,
+                    detailSubtitle: s.ops.joined(separator: ", ") + (s.ops.isEmpty ? "" : " · ") + dist, detail: detail.joined(separator: "\n"))
+    }
+
+    private func item(_ i: Info) -> CPPointOfInterest {
+        let mapItem = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: i.lat, longitude: i.lon)))
+        mapItem.name = i.title
+        let p = CPPointOfInterest(location: mapItem, title: i.title, subtitle: i.subtitle, summary: i.summary,
+                                  detailTitle: i.title, detailSubtitle: i.detailSubtitle, detailSummary: i.detail, pinImage: nil)
+        let lat = i.lat, lon = i.lon
+        p.primaryButton = CPTextButton(title: CarText.t("Directions"), textStyle: .confirm) { [weak self] _ in
+            guard let u = URL(string: "maps://?daddr=\(lat),\(lon)&dirflg=d") else { return }
+            self?.scene?.open(u, options: nil, completionHandler: nil)
+        }
+        return p
+    }
+}

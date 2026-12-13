@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import CarPlay
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -11,6 +12,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
+        // The car screen (CarPlay) gets its own scene; see CarPlay.swift.
+        if connectingSceneSession.role == .carTemplateApplication {
+            let car = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
+            car.delegateClass = CarPlaySceneDelegate.self
+            return car
+        }
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
         return configuration
