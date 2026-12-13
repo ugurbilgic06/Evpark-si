@@ -16,7 +16,8 @@ Miraç, uygulama hazır. Senin işin: hesap ve bağlantıları kurmak, derlemeyi
 | Ekran görüntüleri (taslak) | `store-kit/store/screenshots/` · iPhone 6.9", iPad 13", Android telefon, Play öne çıkan görsel 1024×500 |
 | Gizlilik politikası | https://evpark.si/privacy.html (TR + EN) |
 | Form cevapları | `store-kit/MAGAZA-FORMLARI.md` (App Privacy, Data safety, yaş derecesi, ihracat uyumu) |
-| Otomatik derleme | GitHub Actions: **App · Android build**, **App · iOS build and upload** |
+| Araç ekranı | CarPlay (`ios/App/App/CarPlay.swift`) ve Android Auto (`android/app/src/main/java/si/evpark/app/car/`): yakındaki şarj noktaları araç haritasında, Fransa ve Hollanda'da canlı boş/dolu, liste fiyatı, yol tarifi. Ayrıntı: aşağıda 3. adım |
+| Otomatik derleme | GitHub Actions: **App · Android build**, **App · iOS build and upload**, **App · build check (no signing)** (secret gerektirmez; iki uygulamayı derleyip Android test APK'sı verir) |
 
 ## Senin yapacakların
 
@@ -50,6 +51,31 @@ Uğur'a sor: uygulama hangi geliştirici hesabından çıkacak (öneri: Pixelsiu
 7. Mağaza sayfası: metinler `store/ios/tr` ve `store/ios/en-US`; ekran görüntüleri `store/screenshots/ios`; gizlilik URL'si https://evpark.si/privacy.html; destek URL'si https://evpark.si/#help. Kategori: Navigasyon (ikinci: Seyahat). Fiyat: ücretsiz.
 8. App Privacy ve yaş derecesi: `MAGAZA-FORMLARI.md`. İnceleme notuna şunu yaz: "Hesap gerekmez. Şarj hatırlatıcısını denemek için: Noktalar sekmesi → bir istasyon → Dolunca hatırlat."
 9. İncelemeye gönder.
+
+### 3. Araç ekranı (CarPlay ve Android Auto)
+Kod hazır; iki onay senden. Araç ekranında: yakındaki 12 şarj noktası (Android Auto'da arabanın izin verdiği kadar, genelde 6), mesafe, en yüksek güç, operatör, Fransa ve Hollanda'da "şu an boş x / y", operatörün liste fiyatı ve **Yol tarifi** düğmesi. Fatura kontrolü ve satış bölümü araç ekranında yok. "Şarj bitti" hatırlatıcısı zaten bildirim olarak araç ekranına düşer.
+
+**CarPlay (iPhone)**
+1. **Hemen başvur**, onay haftalar sürebilir: `store-kit/carplay/APPLE-IZIN-BASVURUSU.md` içindeki metinle https://developer.apple.com/contact/carplay → EV Charging. Başvuruyu hesap sahibi yapar.
+2. Onay gelene kadar uygulamayı CarPlay'siz yayınla: **App · iOS build and upload** workflow'unda **carplay** kutusu işaretsiz kalsın.
+3. Onay gelince: aynı workflow'u **carplay** işaretli çalıştır, yeni sürümü incelemeye gönder. Ayrıntı ve Mac'te simülatörle deneme: aynı dosyada.
+
+**Android Auto**
+1. Önceden izin yok, ama Play Console'da ayrıca açılır: **Test ve yayınla → Kurulum → Gelişmiş ayarlar → Form faktörleri → Ekle → Android Auto**, Android Auto şartlarını kabul et.
+2. Araç ekranı görüntüsü gerekiyor: en az bir tane, değiştirilmemiş, uygulamanın araçtaki gerçek hâli. Aşağıdaki test kurulumuyla al.
+3. Sürümü yükle; Google araç kalitesi kurallarıyla ayrıca inceler (ilk incelemede birkaç gün sürebilir). Reddedilirse e-postadaki kural kodunu Uğur'a ilet.
+
+**Android Auto'yu arabasız deneme (bilgisayar + Android telefon)**
+1. Actions → **App · build check (no signing)** → Run workflow → bitince "evpark-android-debug-apk" dosyasını indir, telefona kur.
+2. Telefonda Android Auto ayarları → en alttaki **Sürüm**'e 10 kez dokun (geliştirici modu) → sağ üst menü → **Ana birim sunucusunu başlat**; geliştirici ayarlarında **Bilinmeyen kaynaklar**'ı aç (mağazadan gelmeyen test sürümü için).
+3. Bilgisayarda Android Studio → SDK Manager → SDK Tools → **Android Auto Desktop Head Unit Emulator** kur. Telefonu USB ile bağla:
+   ```
+   adb forward tcp:5277 tcp:5277
+   $ANDROID_HOME/extras/google/auto/desktop-head-unit
+   ```
+4. Açılan pencere araç ekranıdır: evpark.si simgesine bas. Ekran görüntüsünü buradan al.
+
+**Gerçek arabada:** arabada ayar yok. Mağaza sürümü yüklüyse, telefon CarPlay ya da Android Auto ile bağlanınca simge araç ekranında çıkar. Android Auto'da görünmezse: telefonda Android Auto ayarları → Başlatıcıyı özelleştir → evpark.si'yi işaretle.
 
 ## Ekran görüntülerini yenile (önerilir)
 Taslaklar, harita ve hava durumu servislerine erişimi olmayan bir ortamda çekildi; harita ve hava kutusu boş görünür. Kendi bilgisayarında gerçek harita ve hava ile yeniden çek:

@@ -61,3 +61,9 @@ Tarih: 13 Aralık 2026 · Kapsam: web sitesi (evpark.si), veri hatları (GitHub 
 ## Araçlar
 Playwright (Chromium), axe-core 4, özel tarayıcı betikleri, git geçmiş taraması.
 Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guidelines.
+
+## Araç ekranı (13.12.2026)
+- CarPlay (EV Charging, CPPointOfInterestTemplate) ve Android Auto (charging kategorisi, PlaceListMapTemplate + PaneTemplate) eklendi.
+- **App · build check (no signing):** iOS simülatör derlemesi başarılı; Android debug derlemesi + `lintVitalRelease` başarılı.
+- Kurallar: canlı boş/dolu yalnız Fransa ve Hollanda'da ve 3 saatten yeni ise; fiyat yalnız listede olan operatörlerde, "liste fiyatı, teyit edin" notuyla; araç ekranında reklam ve animasyon yok.
+- Yapılamadı: gerçek CarPlay/Android Auto ekranında deneme (Apple izni ve test cihazı gerekiyor; adımlar OKU-BENI-MIRAC.md 3. bölümde).
