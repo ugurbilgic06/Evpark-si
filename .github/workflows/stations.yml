@@ -14,17 +14,23 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs ${{ matrix.lang }}
       - run: |
           git config user.name "evpark-stations"
           git config user.email "evpark-stations@users.noreply.github.com"
-          for l in tr de fr en es it pt nl pl ru ar; do
-            node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $l || true
-            git add stations
-            git diff --cached --quiet || (git commit -m "Refresh charging stations ($l)" && git pull --rebase && git push) || true
-          done
+          git add stations
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh charging stations (${{ matrix.lang }})"
+          for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && exit 0; sleep $((RANDOM % 20 + 5)); done
+          exit 1

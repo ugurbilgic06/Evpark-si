@@ -57,7 +57,7 @@ function epdk() {
 const BRAND = { zes: 'ZES', trugo: 'Trugo', esarj: 'Eşarj', 'e-şarj': 'Eşarj', tesla: 'Tesla', voltrun: 'Voltrun', sharz: 'Sharz.net', astor: 'Astor Şarj', beefull: 'Beefull', enyakit: 'Enyakıt', wat: 'WAT Mobilite', otowatt: 'Otowatt' };
 const brand = b => { const k = String(b || '').trim(); return BRAND[k.toLowerCase()] || k; };
 async function tr() {
-  const j = JSON.parse((process.env.EPDK_FILE ? readFileSync(process.env.EPDK_FILE) : await epdk()).toString('utf8')), rows = [];
+  console.log('  epdk'); const j = JSON.parse((process.env.EPDK_FILE ? readFileSync(process.env.EPDK_FILE) : await epdk()).toString('utf8')), rows = [];
   for (const r of j.data || []) { if (r.hizmetSekli && r.hizmetSekli !== 'HALKA_ACIK') continue;
     const so = r.soketler || []; rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi }); }
   if (rows.length < 1000) throw new Error('EPDK: only ' + rows.length + ' rows');
@@ -66,7 +66,7 @@ async function tr() {
 
 // ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
 async function de() {
-  const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
+  console.log('  bnetza page'); const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
   const href = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(h => /ladesaeulenregister/i.test(h) && /\.csv/i.test(h));
   if (!href) throw new Error('BNetzA: CSV link not found');
   const url = new URL(href, 'https://www.bundesnetzagentur.de/').href; console.log('  de csv', url);
@@ -91,7 +91,8 @@ async function fr() {
   }
   if (!res.length) throw new Error('IRVE: no CSV resource');
   console.log('  fr csv', res[0].title, res[0].url);
-  const all = csv(text(new Uint8Array(await (await get(res[0].url)).arrayBuffer())), ',');
+  const buf = new Uint8Array(await (await get(res[0].url)).arrayBuffer()); console.log('  fr bytes', buf.length);
+  const all = csv(text(buf), ','); console.log('  fr rows', all.length);
   const H = all[0].map(c => c.trim()), col = n => H.indexOf(n);
   const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station');
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
@@ -106,10 +107,10 @@ async function fr() {
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
 async function overpass(q) {
   let last;
-  for (let round = 0; round < 3; round++) for (const ep of [...ENDPOINTS]) {
-    try { const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, signal: AbortSignal.timeout(900000) });
+  for (let round = 0; round < 2; round++) for (const ep of [...ENDPOINTS]) {
+    try { const t0 = Date.now(); console.log('  overpass', ep.split('/')[2]); const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, signal: AbortSignal.timeout(660000) });
       if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (t[0] !== '{') throw new Error('busy');
-      const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(j.remark.slice(0, 120)); return j.elements || []; }
+      const j = JSON.parse(t); if (j.remark && /error|timed out/i.test(j.remark)) throw new Error(j.remark.slice(0, 120)); console.log('  got', (j.elements || []).length, 'in', ((Date.now() - t0) / 1000).toFixed(0) + 's'); return j.elements || []; }
     catch (e) { last = e; console.log('  ', ep.split('/')[2], String(e.message || e)); await sleep(10000); }
     await sleep(30000 * (round + 1)); }
   throw last;
@@ -126,7 +127,7 @@ function osmRow(e) {
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '' };
 }
 async function osm(lang) {
-  const els = await overpass('[out:json][timeout:900][maxsize:2000000000];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](area.a);out center tags;');
+  const els = await overpass('[out:json][timeout:600][maxsize:2000000000];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](area.a);out center tags;');
   const rows = els.map(osmRow).filter(Boolean);
   if (rows.length < 50) throw new Error('OSM: only ' + rows.length + ' stations');
   return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
