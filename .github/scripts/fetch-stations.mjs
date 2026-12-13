@@ -58,6 +58,10 @@ const BRAND = { zes: 'ZES', trugo: 'Trugo', esarj: 'Eşarj', 'e-şarj': 'Eşarj'
 const brand = b => { const k = String(b || '').trim(); return BRAND[k.toLowerCase()] || k; };
 async function tr() {
   console.log('  epdk'); const j = JSON.parse((process.env.EPDK_FILE ? readFileSync(process.env.EPDK_FILE) : await epdk()).toString('utf8')), rows = [];
+  // Does the open feed carry free / busy per socket? Log the field names and any status-like values.
+  const d0 = (j.data || []).find(r => (r.soketler || []).length) || {}, st = {};
+  for (const r of j.data || []) for (const [o, p] of [[r, 'r.'], ...(r.soketler || []).map(s => [s, 's.'])]) for (const [k, v] of Object.entries(o)) if (/durum|status|musait|müsait|dolu|uygun|state|aktif/i.test(k) && typeof v !== 'object') { const x = st[p + k] ??= {}; x[v] = (x[v] || 0) + 1; }
+  console.log('  epdk fields', Object.keys(d0).join('|'), '/ socket', Object.keys((d0.soketler || [])[0] || {}).join('|'), '/ status-like', JSON.stringify(st).slice(0, 1500));
   for (const r of j.data || []) { if (r.hizmetSekli && r.hizmetSekli !== 'HALKA_ACIK') continue;
     const so = r.soketler || [], isDc = x => /DC/i.test(x.soketTipi || x.soketTuru || '');
     rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi,

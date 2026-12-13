@@ -1,0 +1,40 @@
+name: Live charger status
+# Free / busy / out of order every 15 minutes, where the country's official open data has it.
+# Results go to the "live" branch (one commit, replaced each time), so the site is not rebuilt each run.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live.yml', '.github/scripts/fetch-live.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: day
+        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with: { path: /tmp/frmap.json, key: 'frmap-${{ steps.day.outputs.d }}' }
+      - name: Previous files
+        run: |
+          mkdir -p out
+          if git fetch -q --depth 1 origin live; then for f in fr nl; do git show FETCH_HEAD:$f.json > out/$f.json 2>/dev/null || rm -f out/$f.json; done; fi
+      - run: OUT=out node --max-old-space-size=6000 .github/scripts/fetch-live.mjs fr nl
+      - name: Publish to the live branch
+        run: |
+          cd out && ls -la
+          git init -q && git checkout -q -b live
+          git config user.name "evpark-live" && git config user.email "evpark-live@users.noreply.github.com"
+          git add -A && git commit -qm "Live charger status $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
