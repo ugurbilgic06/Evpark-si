@@ -157,7 +157,10 @@
      11.65
     ]
    ],
-   "idleSrc": "Elektrikli Türkiye (11.12.2026), Şarj Rota, Tesla Türkiye"
+   "idleSrc": "Elektrikli Türkiye (11.12.2026), Şarj Rota, Tesla Türkiye",
+   "links": {
+    "Tesla Supercharger": "https://www.tesla.com/tr_TR/support/charging/supercharger/fees"
+   }
   },
   "en": {
    "cur": "£",
