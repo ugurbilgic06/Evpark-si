@@ -21,7 +21,21 @@ async function get(url, opt = {}) {
   if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
   return r;
 }
-function text(buf) { const u = new TextDecoder('utf-8').decode(buf); return u.includes('�') ? new TextDecoder('windows-1252').decode(buf) : u; }
+// Line by line: a few bad bytes in one row must not turn the whole file into "Ã©" text.
+function text(buf) {
+  const ok = new TextDecoder('utf-8', { fatal: true }), w = new TextDecoder('windows-1252'), out = [];
+  let a = 0;
+  for (let i = 0; i <= buf.length; i++) if (i === buf.length || buf[i] === 10) {
+    const line = buf.subarray(a, i); try { out.push(ok.decode(line)); } catch (e) { out.push(w.decode(line)); } a = i + 1; }
+  return out.join('\n');
+}
+// Repairs text that was UTF-8 read as Windows-1252 at the source ("PhocÃ©ens" -> "Phocéens").
+const CP = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+function unmoji(s) {
+  s = String(s || '').replace(/Ã(?=\s)/g, 'à').replace(/^Â\s+/, ''); if (!/[ÃÂ]/.test(s)) return s;
+  const b = []; for (const ch of s) { const c = ch.codePointAt(0); if (c < 256) b.push(c); else if (CP[c]) b.push(CP[c]); else return s; }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b)); } catch (e) { return s; }
+}
 // RFC 4180 CSV with a chosen separator; quoted fields may hold separators and line breaks.
 function csv(s, sep) {
   const rows = []; let row = [], f = '', q = false;
@@ -107,7 +121,7 @@ async function fr() {
   const rows = [];
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(r[cEn] || r[cOp], 40), n: r[cN], dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0 }); }
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(unmoji(r[cEn] || r[cOp]), 40), n: unmoji(r[cN]), dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0 }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
   return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', ...pack(rows) };
 }
