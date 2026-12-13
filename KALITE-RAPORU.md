@@ -41,6 +41,12 @@ Tarih: 13 Aralık 2026 · Kapsam: web sitesi (evpark.si), veri hatları (GitHub 
 7. Canlı boş/dolu durumu GitHub zamanlayıcısı atlayınca bayatlıyordu: çalıştırma başına 3 tur, saatte 4 başlangıç.
 8. Fiyat sayfası "her hafta kontrol edilir" diyordu: "her gün" olarak düzeltildi (görev artık günlük).
 9. Gizlilik politikası sayfası eklendi ve site altbilgisine bağlandı.
+10. Uygulama kitindeki bir iOS kısayol bağlantısı GitHub Pages yayınını bozdu; depodan çıkarıldı, yayın yeniden başarılı.
+
+## Uygulama kiti doğrulaması
+- Android: GitHub Actions'ta imzasız test derlemesi başarılı (Capacitor 9, hedef API 37).
+- Canlı sitede: CSP açıkken harita karoları ve yazı tipleri yükleniyor, hava durumu Open-Meteo'dan canlı, gizlilik sayfası 200, Türkiye'de 12 ağın 10'unda resmî fiyat bağlantısı var.
+- iOS: derleme Mac gerektirdiği için ilk çalıştırma Miraç'ın secret'larıyla yapılacak.
 
 ## Açık kalanlar
 
