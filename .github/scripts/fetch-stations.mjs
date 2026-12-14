@@ -12,7 +12,7 @@ import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import https from 'node:https';
 
 const UA = 'evpark-stations/1.0 (https://evpark.si; info@vardan.systems)';
-const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE', us: 'US', ca: 'CA' };
+const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE', us: 'US', ca: 'CA', au: 'AU', sg: 'SG', ko: 'KR', zh: 'TW', ja: 'JP' };
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -155,7 +155,8 @@ function osmRow(e) {
 // [south, west, north, east, box size in degrees]
 const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5], it: [35.4, 6.6, 47.1, 18.6, 2.5], pt: [32.6, -31.3, 42.2, -6.2, 3],
   nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2],
-  us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5] };
+  us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5],
+  au: [-43.7, 113, -10.6, 153.7, 4], sg: [1.15, 103.6, 1.48, 104.1, .5], ko: [33.1, 124.6, 38.7, 131, 2], zh: [21.8, 119.3, 25.4, 122.1, 1.5], ja: [24, 122.9, 45.6, 146, 3] };
 // Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
 function fromFile(f) {
   const rows = [];

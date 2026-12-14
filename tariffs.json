@@ -546,6 +546,205 @@
      }
     ]
    ]
+  },
+  "au": {
+   "cur": "A$",
+   "suffix": 0,
+   "src": "Most Australian networks publish prices only in their apps. NRMA: own page (non-member, effective 1 Aug 2024; location-based DC pricing since April 2025, so may be outdated). Tesla (non-member, DC 0.37–0.74 by site and time, peak shown), Chargefox (DC 0.59–0.79 by power, 150–240 kW shown), Evie (AC 22 kW, DC 150 kW shown), Ampol AmpCharge, bp pulse, Exploren: gridly.com.au comparison (Oct 2026). GST treatment not stated.",
+   "idleSrc": "Tesla Supercharger congestion fee (own page: busy sites only, typical A$0.50/min, up to A$1.00)",
+   "links": {
+    "NRMA": "https://www.mynrma.com.au/ev",
+    "Tesla Supercharger": "https://www.tesla.com/en_AU/support/charging/supercharger/fees"
+   },
+   "nets": [
+    [
+     "Tesla Supercharger",
+     0,
+     0.74,
+     {
+      "g": 5,
+      "pm": 0.5,
+      "busy": 1
+     }
+    ],
+    [
+     "Chargefox",
+     0,
+     0.72
+    ],
+    [
+     "Evie Networks",
+     0.5,
+     0.68
+    ],
+    [
+     "NRMA",
+     0.45,
+     0.66
+    ],
+    [
+     "Ampol AmpCharge",
+     0,
+     0.75
+    ],
+    [
+     "bp pulse",
+     0,
+     0.55
+    ],
+    [
+     "Exploren",
+     0,
+     0.45
+    ]
+   ]
+  },
+  "sg": {
+   "cur": "S$",
+   "suffix": 0,
+   "src": "Singapore networks publish prices only in their apps: typical app rates from misslobang.com (updated 29 Nov 2026) and motorist.sg (Sep 2026). Tesla non-member 0.63–0.91 by time of day at Dunearn Village (littlebigreddot.com, Dec 2026), midpoint shown. CDG ENERGY prices include GST (own FAQ).",
+   "idleSrc": "Tesla (own page: busy sites only, S$0.50/min, up to S$1.00); SP Mobility S$0.50/min after 30 min, cap S$40; Shell Recharge S$0.50/min after 15 min at Shell stations, cap S$40, not at HDB/condo chargers; CDG ENERGY S$0.50 per 5 min after 30 min, selected sites 8:30–22:00 (misslobang.com)",
+   "links": {
+    "Tesla Supercharger": "https://www.tesla.com/support/supercharger-idle-fee",
+    "CDG ENERGY": "https://cdg-energy.com/faq/"
+   },
+   "nets": [
+    [
+     "SP Mobility",
+     0.7,
+     0.89,
+     {
+      "g": 30,
+      "pm": 0.5
+     }
+    ],
+    [
+     "Shell Recharge",
+     0.69,
+     0.86,
+     {
+      "g": 15,
+      "pm": 0.5
+     }
+    ],
+    [
+     "Charge+",
+     0.65,
+     0.75
+    ],
+    [
+     "CDG ENERGY",
+     0.7,
+     0.76,
+     {
+      "g": 30,
+      "pm": 0.1
+     }
+    ],
+    [
+     "Tesla Supercharger",
+     0,
+     0.77,
+     {
+      "g": 5,
+      "pm": 0.5,
+      "busy": 1
+     }
+    ],
+    [
+     "City Energy Go",
+     0.65,
+     0.72
+    ],
+    [
+     "Keppel Volt",
+     0.66,
+     0.7
+    ],
+    [
+     "MNL",
+     0.55,
+     0.65
+    ]
+   ]
+  },
+  "ko": {
+   "cur": "₩",
+   "suffix": 0,
+   "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명).",
+   "links": {
+    "대영채비 (Chaevi)": "https://www.chaevi.com/en/company/price.php",
+    "GS차지비 (GS Chargev)": "https://www.gschargev.co.kr/pricing.html"
+   },
+   "nets": [
+    [
+     "환경부 (한국환경공단)",
+     295,
+     348.4
+    ],
+    [
+     "대영채비 (Chaevi)",
+     590,
+     590
+    ],
+    [
+     "GS차지비 (GS Chargev)",
+     470,
+     0
+    ],
+    [
+     "SK일렉링크 (SK Electlink)",
+     295,
+     391
+    ]
+   ]
+  },
+  "zh": {
+   "cur": "NT$",
+   "suffix": 0,
+   "src": "U-POWER：官方價格頁，非會員 14 元/度（直流）。iCharging（中興電工）：官方頁面，非會員 12 元/度；部分市區站以每分鐘 7 元計費。EVOASIS 源點：未公開價格頁，依新聞（科技新報 2025.12）尖峰 13.2 元/度（離峰 6.5）。",
+   "links": {
+    "U-POWER": "https://www.u-power.com.tw/charge.html",
+    "iCharging": "https://www.icharging.com.tw/tw/about/33"
+   },
+   "nets": [
+    [
+     "U-POWER",
+     0,
+     14
+    ],
+    [
+     "iCharging",
+     0,
+     12
+    ],
+    [
+     "EVOASIS",
+     0,
+     13.2
+    ]
+   ]
+  },
+  "ja": {
+   "cur": "¥",
+   "suffix": 0,
+   "src": "e-Mobility Power：公式ビジター料金（税込）。kWh課金スポットは一般道110円/kWh（高速道路143円）、それ以外は分課金（一般道 50kW以下55円/分〜）。PowerX：公式アプリページ、一般利用65円〜/kWh。多くのネットワークは分課金または会員制のため掲載していません。",
+   "links": {
+    "e-Mobility Power": "https://www.e-mobipower.co.jp/driver/visitor/",
+    "PowerX": "https://power-x.jp/app"
+   },
+   "nets": [
+    [
+     "e-Mobility Power",
+     0,
+     110
+    ],
+    [
+     "PowerX",
+     0,
+     65
+    ]
+   ]
   }
  }
 }

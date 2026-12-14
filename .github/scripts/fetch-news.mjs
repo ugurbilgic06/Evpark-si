@@ -4,7 +4,8 @@ import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 
 const ED = { en: ['en-GB', 'GB', 'GB:en'], tr: ['tr', 'TR', 'TR:tr'], de: ['de', 'DE', 'DE:de'], es: ['es', 'ES', 'ES:es'],
   fr: ['fr', 'FR', 'FR:fr'], it: ['it', 'IT', 'IT:it'], pt: ['pt-PT', 'PT', 'PT:pt-150'], nl: ['nl', 'NL', 'NL:nl'],
-  pl: ['pl', 'PL', 'PL:pl'], ru: ['ru', 'RU', 'RU:ru'], ar: ['ar', 'AE', 'AE:ar'] };
+  pl: ['pl', 'PL', 'PL:pl'], ru: ['ru', 'RU', 'RU:ru'], ar: ['ar', 'AE', 'AE:ar'],
+  ko: ['ko', 'KR', 'KR:ko'], zh: ['zh-TW', 'TW', 'TW:zh-Hant'], ja: ['ja', 'JP', 'JP:ja'] };
 const CATS = ['Parks', 'Charging', 'Tech', 'Cars'];
 const Q = {
   en: ['EV charging car park', 'EV charging network', 'EV battery technology', 'new electric car'],
@@ -17,13 +18,17 @@ const Q = {
   nl: ['parkeren laadpaal', 'laadpalen elektrische auto', 'batterij elektrische auto technologie', 'nieuwe elektrische auto'],
   pl: ['parking ładowanie elektryków', 'stacje ładowania samochodów elektrycznych', 'bateria samochód elektryczny technologia', 'nowy samochód elektryczny'],
   ru: ['парковка зарядка электромобиль', 'зарядные станции электромобили', 'аккумулятор электромобиль технология', 'новый электромобиль'],
-  ar: ['مواقف شحن السيارات الكهربائية', 'محطات شحن السيارات الكهربائية', 'بطاريات السيارات الكهربائية تقنية', 'سيارة كهربائية جديدة'] };
+  ar: ['مواقف شحن السيارات الكهربائية', 'محطات شحن السيارات الكهربائية', 'بطاريات السيارات الكهربائية تقنية', 'سيارة كهربائية جديدة'],
+  ko: ['주차장 전기차 충전', '전기차 충전소', '전기차 배터리 기술', '신형 전기차'],
+  zh: ['停車場 電動車 充電', '電動車 充電站', '電動車 電池 技術', '新款 電動車'],
+  ja: ['駐車場 EV 充電', 'EV 充電スタンド', 'EV バッテリー 技術', '新型 電気自動車'] };
 const PER_CAT = 6;
 // A headline must mention the subject in its own language; aggregators that republish machine-translated copy are skipped.
 const KEY = { en: /\b(ev|evs|electric|charg\w*|battery|batteries)\b/i, tr: /elektrikli|şarj|batarya|pil/i, de: /elektro|e-auto|lade|laden|akku|batterie/i,
   es: /eléctric|recarga|carga|batería/i, fr: /électrique|recharge|borne|batterie/i, it: /elettric|ricarica|colonnin|batteri/i,
   pt: /elétric|carregamento|carregador|bateria|recarga/i, nl: /elektrisch|laadpa|laden|batterij|accu|\bev\b/i,
-  pl: /elektry|ładowa|bateri|akumulator/i, ru: /электро|заряд|аккумулятор|батаре/i, ar: /كهربائي|شحن|بطاري/ };
+  pl: /elektry|ładowa|bateri|akumulator/i, ru: /электро|заряд|аккумулятор|батаре/i, ar: /كهربائي|شحن|بطاري/,
+  ko: /전기차|충전|배터리|EV/i, zh: /電動|充電|電池|EV/i, ja: /EV|電気自動車|充電|電池|バッテリー/i };
 const SKIP = /vietnam\.vn/i;
 
 const dec = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))

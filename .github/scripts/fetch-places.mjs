@@ -15,7 +15,12 @@ const CITIES = {
   ru: [['Москва', 55.76, 37.62], ['Санкт-Петербург', 59.94, 30.31], ['Казань', 55.79, 49.12], ['Сочи', 43.6, 39.73]],
   ar: [['دبي', 25.2, 55.27], ['أبو ظبي', 24.45, 54.38], ['الشارقة', 25.35, 55.39], ['العين', 24.21, 55.74]],
   us: [['New York', 40.71, -74.01], ['Los Angeles', 34.05, -118.24], ['San Francisco', 37.77, -122.42], ['Chicago', 41.88, -87.63]],
-  ca: [['Toronto', 43.65, -79.38], ['Vancouver', 49.28, -123.12], ['Montréal', 45.5, -73.57], ['Calgary', 51.05, -114.07]] };
+  ca: [['Toronto', 43.65, -79.38], ['Vancouver', 49.28, -123.12], ['Montréal', 45.5, -73.57], ['Calgary', 51.05, -114.07]],
+  au: [['Sydney', -33.87, 151.21], ['Melbourne', -37.81, 144.96], ['Brisbane', -27.47, 153.03], ['Perth', -31.95, 115.86]],
+  sg: [['Downtown', 1.28, 103.85], ['Orchard', 1.3, 103.83], ['Jurong East', 1.33, 103.74], ['Tampines', 1.35, 103.94]],
+  ko: [['서울', 37.57, 126.98], ['부산', 35.18, 129.08], ['인천', 37.46, 126.71], ['대구', 35.87, 128.6]],
+  zh: [['臺北', 25.03, 121.56], ['臺中', 24.15, 120.67], ['高雄', 22.63, 120.3], ['臺南', 22.99, 120.21]],
+  ja: [['東京', 35.68, 139.69], ['大阪', 34.69, 135.5], ['名古屋', 35.18, 136.91], ['福岡', 33.59, 130.4]] };
 const ENDPOINTS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const SITES = 6, NEAR_M = 320, PER_KIND = 2, MAX_NEAR = 6;
 const SOCK = { type2: 'Type 2', type2_cable: 'Type 2', type2_combo: 'CCS', chademo: 'CHAdeMO', tesla_supercharger: 'Tesla', tesla_supercharger_ccs: 'CCS', ccs: 'CCS', type1: 'Type 1', type1_combo: 'CCS1', schuko: 'Schuko', gb_dc: 'GB/T DC', gb_ac: 'GB/T AC', type3c: 'Type 3C' };

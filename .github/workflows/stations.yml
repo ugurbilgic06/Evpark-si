@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar, us, ca]
+        lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar, us, ca, au, sg, ko, zh, ja]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +31,7 @@ jobs:
           case "${{ matrix.lang }}" in
             en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;;
             nl) f=europe/netherlands ;; pl) f=europe/poland ;; ru) f=russia ;; ar) f=asia/gcc-states ;;
+            au) f=australia-oceania/australia ;; sg) f=asia/malaysia-singapore-brunei ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;;
           esac
           sudo apt-get install -y -qq osmium-tool >/dev/null
           ok=0
@@ -46,6 +47,7 @@ jobs:
           ls -la /tmp/c.osm.pbf
           osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
           if [ "${{ matrix.lang }}" = ar ]; then osmium extract -b 51.5,22.6,56.4,26.1 /tmp/f.osm.pbf -o /tmp/g.osm.pbf --overwrite && mv /tmp/g.osm.pbf /tmp/f.osm.pbf; fi
+          if [ "${{ matrix.lang }}" = sg ]; then osmium extract -b 103.6,1.15,104.1,1.48 /tmp/f.osm.pbf -o /tmp/g.osm.pbf --overwrite && mv /tmp/g.osm.pbf /tmp/f.osm.pbf; fi
           osmium export /tmp/f.osm.pbf -f geojsonseq --add-unique-id=type_id --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
           wc -l /tmp/st.geojsonseq
           rm -f /tmp/c.osm.pbf

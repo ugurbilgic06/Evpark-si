@@ -39,7 +39,7 @@ function kindOf(t) {
   if (t.historic || t.building === 'mosque' || t.building === 'church' || t.building === 'cathedral' || t.amenity === 'place_of_worship') return 'history';
   if (t.leisure === 'park' || t.leisure === 'garden') return 'park'; return 'sight';
 }
-const WIKI = { us: 'en', ca: 'en' }; // countries of the English site read the English Wikipedia
+const WIKI = { us: 'en', ca: 'en', au: 'en', sg: 'en' }; // countries of the English site read the English Wikipedia
 async function city(site, c) {
   const lang = WIKI[site] || site;
   const els = await overpass('[out:json][timeout:90];(' +
@@ -65,7 +65,7 @@ async function city(site, c) {
   for (const s of ranked) { if (out.length >= PER_CITY) break;
     if (out.some(o => Math.abs(o.la - s.la) < .0008 && Math.abs(o.lo - s.lo) < .0008)) continue;
     const title = fame.get(s.q).title;
-    try { const w = await json('https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+    try { const w = await json('https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')), lang === 'zh' ? { headers: { 'accept-language': 'zh-TW' } } : {});
       if (w.type === 'disambiguation' || !w.extract) continue;
       const file = fame.get(s.q).img;
       out.push({ n: clip(w.title || s.name || title, 60), k: s.k, la: s.la, lo: s.lo, x: story(w.extract, 240),
