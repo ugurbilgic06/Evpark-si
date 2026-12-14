@@ -39,7 +39,9 @@ function kindOf(t) {
   if (t.historic || t.building === 'mosque' || t.building === 'church' || t.building === 'cathedral' || t.amenity === 'place_of_worship') return 'history';
   if (t.leisure === 'park' || t.leisure === 'garden') return 'park'; return 'sight';
 }
-async function city(lang, c) {
+const WIKI = { us: 'en', ca: 'en' }; // countries of the English site read the English Wikipedia
+async function city(site, c) {
+  const lang = WIKI[site] || site;
   const els = await overpass('[out:json][timeout:90];(' +
     'nwr["tourism"~"^(attraction|museum|gallery|viewpoint|zoo|aquarium|theme_park)$"]["wikidata"](around:' + RADIUS + ',' + c[1] + ',' + c[2] + ');' +
     'nwr["historic"~"^(castle|monument|palace|fort|city_gate|archaeological_site|ruins)$"]["wikidata"](around:' + RADIUS + ',' + c[1] + ',' + c[2] + ');' +

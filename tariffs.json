@@ -467,6 +467,85 @@
    "links": {
     "DEWA Green Charger": "https://www.dewa.gov.ae/en/consumer/ev-community/ev-smart-charging"
    }
+  },
+  "us": {
+   "cur": "$",
+   "suffix": 0,
+   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices: The Juice (2026-05-24), Electrify America non-member DC $0.48, Level 2 $0.14; Tesla non-member $0.42–0.49, upper value shown. US prices are before sales tax.",
+   "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min after charging ends: The Juice (2026-05-24)",
+   "links": {
+    "IONNA": "https://www.ionna.com/blog/public-ev-charging-prices/",
+    "EVgo": "https://evgo.com/pricing/",
+    "Tesla Supercharger": "https://www.tesla.com/support/charging/supercharger/fees"
+   },
+   "nets": [
+    [
+     "IONNA",
+     0,
+     0.39
+    ],
+    [
+     "Electrify America",
+     0.14,
+     0.48,
+     {
+      "g": 0,
+      "pm": 0.4
+     }
+    ],
+    [
+     "Tesla Supercharger",
+     0,
+     0.49,
+     {
+      "g": 5,
+      "pm": 0.5,
+      "busy": 1
+     }
+    ],
+    [
+     "EVgo",
+     0.28,
+     0
+    ]
+   ]
+  },
+  "ca": {
+   "cur": "CA$",
+   "suffix": 0,
+   "src": "Operator pages: BC Hydro (effective 1 April 2026, before 5% GST), Circuit électrique (taxes included; DC 0.38–0.62 by station power, 50–100 kW band of a 100 kW station shown), Nova Scotia Power (180 kW network, before HST). Petro-Canada charges per minute ($0.50/min), not per kWh, so it is not listed.",
+   "idleSrc": "BC Hydro ($0.40/min after 5 min, fast chargers only), Nova Scotia Power ($1/min 15 min after charging ends)",
+   "links": {
+    "BC Hydro": "https://www.bchydro.com/powersmart/electric-vehicles/public-charging/charging-rates-roaming.html",
+    "Circuit électrique": "https://lecircuitelectrique.com/en/costkWh",
+    "Nova Scotia Power": "https://nspower.ca/charging-stations"
+   },
+   "nets": [
+    [
+     "BC Hydro",
+     0.3083,
+     0.3969,
+     {
+      "g": 5,
+      "pmac": 0,
+      "pmdc": 0.4
+     }
+    ],
+    [
+     "Circuit électrique",
+     0,
+     0.44
+    ],
+    [
+     "Nova Scotia Power",
+     0,
+     0.6,
+     {
+      "g": 15,
+      "pm": 1
+     }
+    ]
+   ]
   }
  }
 }

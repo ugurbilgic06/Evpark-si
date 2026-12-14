@@ -19,14 +19,14 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar]
+        lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar, us, ca]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: OpenStreetMap country file (Geofabrik, updated daily)
-        if: ${{ !contains(fromJSON('["tr","de","fr","nl"]'), matrix.lang) }}
+        if: ${{ !contains(fromJSON('["tr","de","fr","nl","us","ca"]'), matrix.lang) }}
         run: |
           case "${{ matrix.lang }}" in
             en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;;
@@ -51,6 +51,8 @@ jobs:
           rm -f /tmp/c.osm.pbf
           echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"
       - run: node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs ${{ matrix.lang }}
+        env:
+          NREL_API_KEY: ${{ secrets.NREL_API_KEY }}
       - run: |
           git config user.name "evpark-stations"
           git config user.email "evpark-stations@users.noreply.github.com"

@@ -13,7 +13,9 @@ const CITIES = {
   nl: [['Amsterdam', 52.37, 4.9], ['Rotterdam', 51.92, 4.48], ['Utrecht', 52.09, 5.12], ['Eindhoven', 51.44, 5.47]],
   pl: [['Warszawa', 52.23, 21.01], ['Kraków', 50.06, 19.94], ['Wrocław', 51.11, 17.04], ['Gdańsk', 54.35, 18.65]],
   ru: [['Москва', 55.76, 37.62], ['Санкт-Петербург', 59.94, 30.31], ['Казань', 55.79, 49.12], ['Сочи', 43.6, 39.73]],
-  ar: [['دبي', 25.2, 55.27], ['أبو ظبي', 24.45, 54.38], ['الشارقة', 25.35, 55.39], ['العين', 24.21, 55.74]] };
+  ar: [['دبي', 25.2, 55.27], ['أبو ظبي', 24.45, 54.38], ['الشارقة', 25.35, 55.39], ['العين', 24.21, 55.74]],
+  us: [['New York', 40.71, -74.01], ['Los Angeles', 34.05, -118.24], ['San Francisco', 37.77, -122.42], ['Chicago', 41.88, -87.63]],
+  ca: [['Toronto', 43.65, -79.38], ['Vancouver', 49.28, -123.12], ['Montréal', 45.5, -73.57], ['Calgary', 51.05, -114.07]] };
 const ENDPOINTS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const SITES = 6, NEAR_M = 320, PER_KIND = 2, MAX_NEAR = 6;
 const SOCK = { type2: 'Type 2', type2_cable: 'Type 2', type2_combo: 'CCS', chademo: 'CHAdeMO', tesla_supercharger: 'Tesla', tesla_supercharger_ccs: 'CCS', ccs: 'CCS', type1: 'Type 1', type1_combo: 'CCS1', schuko: 'Schuko', gb_dc: 'GB/T DC', gb_ac: 'GB/T AC', type3c: 'Type 3C' };

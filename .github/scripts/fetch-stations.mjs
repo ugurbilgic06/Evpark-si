@@ -3,6 +3,8 @@
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
 // nl: DOT-NL, NDW national access point (official, open under AFIR)
+// us, ca: NREL Alternative Fuels Data Center (U.S. Department of Energy, covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
+//         OpenStreetMap when it does not answer.
 // others: OpenStreetMap (ODbL), the whole country.
 // Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW], ...]}
 // On any failure the previous file is kept.
@@ -10,7 +12,7 @@ import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import https from 'node:https';
 
 const UA = 'evpark-stations/1.0 (https://evpark.si; info@vardan.systems)';
-const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE' };
+const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE', us: 'US', ca: 'CA' };
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -152,7 +154,8 @@ function osmRow(e) {
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
 const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5], it: [35.4, 6.6, 47.1, 18.6, 2.5], pt: [32.6, -31.3, 42.2, -6.2, 3],
-  nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2] };
+  nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2],
+  us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5] };
 // Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
 function fromFile(f) {
   const rows = [];
@@ -193,7 +196,26 @@ async function nl() {
   return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', ...pack(rows) };
 }
 
-const SRC = { tr, de, fr, nl };
+// ---------- United States and Canada: NREL Alternative Fuels Data Center (public domain, U.S. DOE) ----------
+const NETN = { 'Non-Networked': '', 'NON_NETWORKED': '', 'EVGO': 'EVgo', 'eVgo Network': 'EVgo', 'ChargePoint Network': 'ChargePoint', 'CHARGEPOINT': 'ChargePoint', 'Blink Network': 'Blink', 'BLINK': 'Blink',
+  'ELECTRIFY_AMERICA': 'Electrify America', 'ELECTRIFY_CANADA': 'Electrify Canada', 'CIRCUIT_ELECTRIQUE': 'Circuit électrique', 'BCHYDRO': 'BC Hydro', 'FLO': 'FLO', 'IONNA': 'IONNA', 'TESLA': 'Tesla', 'TESLA_DESTINATION': 'Tesla Destination', 'PETROCAN': 'Petro-Canada' };
+const netName = x => { const s = String(x || '').trim(); return s in NETN ? NETN[s] : s.replace(/_/g, ' ').replace(/\s+Network$/i, ''); };
+// Highest power anywhere in the record's charging units, where the feed gives it.
+function topKw(o, d = 0) { let m = 0; if (!o || typeof o !== 'object' || d > 5) return 0;
+  for (const [k, v] of Object.entries(o)) { if (typeof v === 'number' && /power_kw|^kw$|_kw$/i.test(k) && v > 0 && v <= 1000) m = Math.max(m, v); else if (typeof v === 'object') m = Math.max(m, topKw(v, d + 1)); } return m; }
+async function nrel(lang) {
+  const cc = OSM[lang], key = process.env.NREL_API_KEY || 'DEMO_KEY';
+  try { console.log('  nrel', cc);
+    const j = await (await get('https://developer.nrel.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
+    for (const r of j.fuel_stations || []) { if (r.country && r.country !== cc) continue;
+      const dc = parseInt(r.ev_dc_fast_num, 10) || 0, l2 = parseInt(r.ev_level2_evse_num, 10) || 0, l1 = parseInt(r.ev_level1_evse_num, 10) || 0, top = topKw(r.ev_charging_units);
+      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: r.station_name, dp: dc, ak: 0 }); }
+    if (rows.length < 1000) throw new Error('only ' + rows.length + ' stations');
+    return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', ...pack(rows) };
+  } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }
+}
+
+const SRC = { tr, de, fr, nl, us: nrel, ca: nrel };
 async function main() {
   mkdirSync('stations', { recursive: true });
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);

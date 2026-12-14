@@ -47,5 +47,5 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 - **Google Play:** Form faktörleri → Android Auto ekli olmalı. Kategori: şarj (Charging, uygulama içinde `androidx.car.app.category.CHARGING`). Araç ekranı görüntüsü: en az 1, Desktop Head Unit'ten. Araç ekranında reklam ve animasyon yok; bu Google'ın araç kalitesi kuralıdır, eklenmemeli.
 - Veri güvenliği formu değişmez: konum araç ekranında da yalnız telefonda kullanılıyor, sunucuya gönderilmiyor.
 
-## Satılık bandı (inceleme notu)
-Uygulamanın üstünde "Bu marka satılık" bandı var ve evpark.si satış sayfasını tarayıcıda açar. Uygulama içinde satın alma yok. App Store inceleme notuna ekle: "The top banner links to our website, where the evpark.si brand and domain are offered for sale to businesses. No purchases happen inside the app." Ret gelirse bandı uygulamada kapatmak için `index.html` içinde `.native .sale-band{display:none!important}` eklemek yeterli.
+## Satış bandı
+Site ve uygulama artık satılık değil (14.12.2026): üstteki satış bandı ve satış sayfası kaldırıldı. App Store inceleme notuna satışla ilgili bir açıklama eklemeye gerek yok.
