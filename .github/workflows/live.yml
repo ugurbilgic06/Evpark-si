@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/live.yml', '.github/scripts/fetch-live.mjs']
+    paths: ['.github/workflows/live.yml', '.github/scripts/fetch-live.mjs', '.github/scripts/fetch-parking.mjs']
 permissions:
   contents: write
   actions: write
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: .github }
@@ -28,14 +28,17 @@ jobs:
         run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with: { path: /tmp/frmap.json, key: 'frmap-${{ steps.day.outputs.d }}' }
+      - uses: actions/cache@v4
+        with: { path: /tmp/nlpark.json, key: 'nlpark-${{ steps.day.outputs.d }}', restore-keys: 'nlpark-' }
       - name: Previous files
         run: |
           mkdir -p out
-          if git fetch -q --depth 1 origin live; then for f in fr nl; do git show FETCH_HEAD:$f.json > out/$f.json 2>/dev/null || rm -f out/$f.json; done; fi
+          if git fetch -q --depth 1 origin live; then for f in fr nl park-de park-nl; do git show FETCH_HEAD:$f.json > out/$f.json 2>/dev/null || rm -f out/$f.json; done; fi
       - name: Refresh and publish three times, 13 minutes apart
         run: |
           for round in 1 2 3; do
             OUT=out node --max-old-space-size=6000 .github/scripts/fetch-live.mjs fr nl
+            OUT=out timeout 300 node .github/scripts/fetch-parking.mjs || true
             rm -rf /tmp/pub && cp -r out /tmp/pub && cd /tmp/pub
             git init -q && git checkout -q -b live
             git config user.name "evpark-live" && git config user.email "evpark-live@users.noreply.github.com"
