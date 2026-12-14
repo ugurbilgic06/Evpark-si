@@ -3,7 +3,7 @@
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
 // nl: DOT-NL, NDW national access point (official, open under AFIR)
-// us, ca: NREL Alternative Fuels Data Center (U.S. Department of Energy, covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
+// us, ca: Alternative Fuels Data Center API at developer.nlr.gov (U.S. DOE; covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
 //         OpenStreetMap when it does not answer.
 // others: OpenStreetMap (ODbL), the whole country.
 // Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW], ...]}
@@ -207,7 +207,7 @@ function topKw(o, d = 0) { let m = 0; if (!o || typeof o !== 'object' || d > 5) 
 async function nrel(lang) {
   const cc = OSM[lang], key = process.env.NREL_API_KEY || 'DEMO_KEY';
   try { console.log('  nrel', cc);
-    const j = await (await get('https://developer.nrel.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
+    const j = await (await get('https://developer.nlr.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
     for (const r of j.fuel_stations || []) { if (r.country && r.country !== cc) continue;
       const dc = parseInt(r.ev_dc_fast_num, 10) || 0, l2 = parseInt(r.ev_level2_evse_num, 10) || 0, l1 = parseInt(r.ev_level1_evse_num, 10) || 0, top = topKw(r.ev_charging_units);
       rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: r.station_name, dp: dc, ak: 0 }); }
