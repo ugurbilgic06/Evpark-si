@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-13",
+ "checked": "2026-12-14",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
@@ -159,7 +159,46 @@
     [
      "Beefull",
      9.9,
-     13.99
+     13.99,
+     {
+      "g": 15,
+      "ac": [
+       [
+        60,
+        150
+       ],
+       [
+        120,
+        300
+       ],
+       [
+        180,
+        450
+       ],
+       [
+        240,
+        500
+       ]
+      ],
+      "dc": [
+       [
+        15,
+        150
+       ],
+       [
+        30,
+        300
+       ],
+       [
+        45,
+        450
+       ],
+       [
+        60,
+        600
+       ]
+      ]
+     }
     ],
     [
      "OnCharge",
@@ -172,7 +211,7 @@
      11.99
     ]
    ],
-   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge (operatör sayfaları); Eşarj: Elektrikli Türkiye (11.12.2026)",
+   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (11.12.2026)",
    "links": {
     "Trugo": "https://trugo.com.tr/price",
     "ZES": "https://zes.net/tr/fiyatlandirma",
@@ -264,12 +303,12 @@
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola, Zunder: testcoches.es",
+   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola (7,5–22 kW y 61–200 kW), Zunder: testcoches.es",
    "nets": [
     [
      "Iberdrola",
      0.39,
-     0.49
+     0.6
     ],
     [
      "Repsol",
@@ -426,7 +465,7 @@
     ]
    ],
    "links": {
-    "DEWA Green Charger": "https://dewa.gov.ae/en/about-us/service-guide/consumer-services/ev-charging"
+    "DEWA Green Charger": "https://www.dewa.gov.ae/en/consumer/ev-community/ev-smart-charging"
    }
   }
  }
