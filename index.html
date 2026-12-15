@@ -106,7 +106,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 </style>
 <style>
 .sil{border-top:1px solid var(--line);font-size:.78rem;line-height:1.2;color:var(--muted)}
-.sil .wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-block:6px}
+.sil .wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-block:6px}@media (max-width:480px){.sil .wrap{flex-wrap:nowrap}.sil .wrap > span{display:none}.sil .wrap > b{white-space:nowrap}.sil-f{padding:8px 12px}.sil-m{padding:8px 16px}}@media (max-width:340px){.sil-f span + span{display:none}}
 .sil b{color:var(--ink);font-weight:700;letter-spacing:.01em}.sil-dot{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px color-mix(in srgb,#22C55E 25%,transparent);animation:silp 2.4s ease-in-out infinite;flex:none}
 @keyframes silp{50%{box-shadow:0 0 0 6px color-mix(in srgb,#22C55E 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.sil-dot{animation:none}}
@@ -122,7 +122,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .fav-b{font:600 .86rem/1 var(--body);padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;margin:8px 0 4px}.fav-b[aria-pressed=true]{border-color:#F5B800;background:color-mix(in srgb,#F5B800 22%,var(--surface))}
 .favs{margin:0 0 14px;padding:16px 18px}.favs[hidden]{display:none}#fav-list:empty{display:none}.fav-empty{margin:6px 0 0}.fav-st{border:0;background:none;font-size:1.35rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:#F5B800}.fav-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fav-r button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:start}.fav-r small{display:block;color:var(--muted)}.fav-x{color:var(--muted)!important;font-size:.82rem!important}
 .fmc-ph{display:block;max-width:220px;border-radius:12px;margin-top:10px}.fmc-left.late{color:#DC2626;font-weight:700}
-.sil-m{font-weight:800;color:#0B0D10;background:#F5B800;text-decoration:none;border-radius:999px;padding:8px 22px;font-size:.8rem;margin-inline-start:auto;position:relative}.sil-m::after{content:'';position:absolute;inset:-7px 0}
+.sil-m{font-weight:800;color:#0B0D10;background:#F5B800;text-decoration:none;border-radius:999px;padding:8px 22px;font-size:.8rem;position:relative}.sil-f{margin-inline-start:auto;margin-inline-end:8px;font:800 .8rem/1 var(--body, inherit);color:#fff;background:linear-gradient(135deg,#FF5A7A,#C2185B);border:0;border-radius:999px;padding:8px 16px;min-height:34px;cursor:pointer;position:relative;white-space:nowrap}.sil-f::after{content:'';position:absolute;inset:-6px 0}.fav-dlg{border:0;padding:0;background:transparent;width:min(520px,94vw);max-height:80vh}.fav-dlg::backdrop{background:rgba(11,13,16,.5)}.fav-dlg .favs{position:relative;margin:0;max-height:78vh;overflow:auto}.fav-dlg h3{margin:0 40px 8px 0}.fav-c{position:absolute;top:6px;inset-inline-end:6px}.loc-car{margin:0 0 14px}.sil-m::after{content:'';position:absolute;inset:-7px 0}
 .hdr-t{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:4px;row-gap:2px;margin-inline-end:8px;padding:4px 2px;min-height:44px;border:0;background:none;cursor:pointer;color:var(--ink);white-space:nowrap}
 .hdr-t svg{width:22px;height:22px}.hdr-t b{font:800 1.02rem/1 var(--body)}
 .hdr-t span{grid-column:1/-1;font:600 .66rem/1 var(--body);color:var(--muted);max-width:92px;overflow:hidden;text-overflow:ellipsis;text-align:end}
@@ -162,7 +162,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
     </div>
   </div>
   <div class="chg" id="chg" hidden role="status" aria-live="polite"><div class="wrap"><i class="chg-dot" aria-hidden="true"></i><span class="chg-t" id="chg-t" data-raw></span><button type="button" id="chg-b"></button></div></div>
-  <div class="sil" id="sil"><div class="wrap"><i class="sil-dot" aria-hidden="true"></i><b dir="ltr">Super Intelligence</b><span>live data</span><a class="sil-m" href="#market">Market</a></div></div>
+  <div class="sil" id="sil"><div class="wrap"><i class="sil-dot" aria-hidden="true"></i><b dir="ltr">Super Intelligence</b><span>live data</span><button class="sil-f" id="fav-open" type="button" aria-haspopup="dialog"><span aria-hidden="true">★</span> <span>Favourites</span></button><a class="sil-m" href="#market">Market</a></div></div>
   <nav class="tabs" aria-label="Pages"><div><i class="ind"></i><a href="#locations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Find charger</span></a><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></a><a href="#pricing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4h8.5l9.5 9.5L13.5 21z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg><span>Pricing</span></a><a href="#weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6z"/></svg><span>City guide</span></a><a href="#invest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M13 9l-3 5h4l-3 5"/></svg><span>Investment</span></a><a href="#help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.700 2.400c-.8.5-1.2 1-1.2 2M12 17h.01"/></svg><span>Help</span></a></div></nav>
 </header>
 
@@ -229,50 +229,6 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 </section>
 <section id="today">
   <div class="wrap">
-    <button class="planner" id="car-open" type="button" hidden aria-expanded="false" aria-controls="car-card">
-      <span class="pl-car"><span class="code">Your car</span><b id="hw-car" data-raw></b><span class="pl-km" id="pl-km"></span></span>
-      <ol class="pl-steps"><li>Choose your car</li><li>Plan your route</li><li>See what it costs</li></ol>
-      <svg class="pl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-    <div class="card" id="car-card" hidden style="margin-top:16px">
-      <div class="two" style="margin-top:0">
-        <div>
-          <div class="field"><label for="car-make">Make</label><select id="car-make"></select></div>
-          <div class="field"><label for="car-model">Model</label><select id="car-model"></select></div>
-          <div class="field"><label for="car-year">Model year</label><select id="car-year"></select></div>
-          <div class="tags" id="car-spec" style="margin-top:14px"></div>
-          <div class="field"><label for="car-start">Starting with <b id="car-start-v"></b></label><input type="range" id="car-start" min="10" max="100" value="80"></div>
-          <div class="field"><label for="car-a">From</label><input type="text" id="car-a" autocomplete="off"></div>
-          <div class="field"><label for="car-b">To</label><input type="text" id="car-b" autocomplete="off"></div>
-          <button class="btn" id="car-route" type="button" style="margin-top:14px">Calculate route</button>
-          <p id="car-route-out" style="font-size:.9rem;margin-top:10px;min-height:1.2em"></p>
-          <div class="field"><label for="car-trip" data-mi="Trip length (mi)">Trip length (km)</label><input type="number" id="car-trip" min="1" max="2000" value="150"></div>
-          <div class="field" data-tool="speed"><label for="car-speed">Motorway speed <b id="car-speed-v" data-raw></b></label><input type="range" id="car-speed" min="80" max="140" step="10" value="120"></div>
-        </div>
-        <div class="out">
-          <span class="code">Trip check</span>
-          <span class="total" id="car-range" data-raw></span>
-          <p id="car-trip-out" style="margin-top:6px"></p>
-          <p id="car-speed-out" style="margin-top:10px;font-size:.92rem"></p>
-          <p style="font-size:.8rem;color:var(--muted);margin-top:6px">Estimate from a physics model of air drag and rolling resistance, scaled to your car's rated range.</p>
-        </div>
-      </div>
-      <div class="two">
-        <div>
-          <span class="code">Charging cost</span>
-          <div class="field"><label for="car-from">Arriving with <b id="car-from-v"></b></label><input type="range" id="car-from" min="0" max="90" value="20"></div>
-          <div class="field"><label for="car-to">Leaving with <b id="car-to-v"></b></label><input type="range" id="car-to" min="10" max="100" value="80"></div>
-          <div class="field" id="car-price-f"><label for="car-price">Price per kWh</label><input type="number" id="car-price" min="0" step="0.01"></div>
-        </div>
-        <div class="out">
-          <span class="code">Energy</span>
-          <span class="total" id="car-kwh" data-raw></span>
-          <div id="car-costs"></div>
-          <p id="car-note" style="font-size:.8rem;color:var(--muted);margin-top:10px"></p>
-        </div>
-      </div>
-      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
-    </div>
     <a class="btn app-only app-next" href="#locations">Find a charger</a>
     <div class="today">
       <a class="card cheap" href="#pricing" data-feat="tariffs"><span class="code">Cheapest right now</span><span class="big" id="hp-price"></span><span id="hp-where" style="color:var(--muted)"></span></a>
@@ -497,10 +453,51 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <button class="btn primary rp-go" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>Draw the route</button>
       <p class="note" id="rp-out" data-raw aria-live="polite"></p>
     </form>
-    <div class="card favs" id="favs">
-      <span class="code">Favourite places</span>
-      <div id="fav-list"></div>
-      <p class="note fav-empty" id="fav-empty">Tap ☆ next to a station or a route to keep it here. It is saved on this phone, no account needed.</p>
+<div class="loc-car">
+    <button class="planner" id="car-open" type="button" hidden aria-expanded="false" aria-controls="car-card">
+      <span class="pl-car"><span class="code">Your car</span><b id="hw-car" data-raw></b><span class="pl-km" id="pl-km"></span></span>
+      <ol class="pl-steps"><li>Choose your car</li><li>See what it costs</li></ol>
+      <svg class="pl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="card" id="car-card" hidden style="margin-top:16px">
+      <div class="two" style="margin-top:0">
+        <div>
+          <div class="field"><label for="car-make">Make</label><select id="car-make"></select></div>
+          <div class="field"><label for="car-model">Model</label><select id="car-model"></select></div>
+          <div class="field"><label for="car-year">Model year</label><select id="car-year"></select></div>
+          <div class="tags" id="car-spec" style="margin-top:14px"></div>
+          <div class="field"><label for="car-start">Starting with <b id="car-start-v"></b></label><input type="range" id="car-start" min="10" max="100" value="80"></div>
+          <div class="field"><label for="car-a">From</label><input type="text" id="car-a" autocomplete="off"></div>
+          <div class="field"><label for="car-b">To</label><input type="text" id="car-b" autocomplete="off"></div>
+          <button class="btn" id="car-route" type="button" style="margin-top:14px">Calculate route</button>
+          <p id="car-route-out" style="font-size:.9rem;margin-top:10px;min-height:1.2em"></p>
+          <div class="field"><label for="car-trip" data-mi="Trip length (mi)">Trip length (km)</label><input type="number" id="car-trip" min="1" max="2000" value="150"></div>
+          <div class="field" data-tool="speed"><label for="car-speed">Motorway speed <b id="car-speed-v" data-raw></b></label><input type="range" id="car-speed" min="80" max="140" step="10" value="120"></div>
+        </div>
+        <div class="out">
+          <span class="code">Trip check</span>
+          <span class="total" id="car-range" data-raw></span>
+          <p id="car-trip-out" style="margin-top:6px"></p>
+          <p id="car-speed-out" style="margin-top:10px;font-size:.92rem"></p>
+          <p style="font-size:.8rem;color:var(--muted);margin-top:6px">Estimate from a physics model of air drag and rolling resistance, scaled to your car's rated range.</p>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <span class="code">Charging cost</span>
+          <div class="field"><label for="car-from">Arriving with <b id="car-from-v"></b></label><input type="range" id="car-from" min="0" max="90" value="20"></div>
+          <div class="field"><label for="car-to">Leaving with <b id="car-to-v"></b></label><input type="range" id="car-to" min="10" max="100" value="80"></div>
+          <div class="field" id="car-price-f"><label for="car-price">Price per kWh</label><input type="number" id="car-price" min="0" step="0.01"></div>
+        </div>
+        <div class="out">
+          <span class="code">Energy</span>
+          <span class="total" id="car-kwh" data-raw></span>
+          <div id="car-costs"></div>
+          <p id="car-note" style="font-size:.8rem;color:var(--muted);margin-top:10px"></p>
+        </div>
+      </div>
+      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
+    </div>
     </div>
     <div class="card rt" id="rt" hidden aria-live="polite">
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
@@ -1180,6 +1177,11 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 </div>
 </main>
 <a class="wa" href="https://wa.me/905054831860" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M3.600 20.400l1.500-4.600A8.600 8.600 0 1 1 8.300 19z"/><path class="d" d="M8.700 11.900h.01M12 11.900h.01M15.300 11.900h.01"/></svg><span>WhatsApp</span></a>
+    <dialog class="fav-dlg" id="fav-dlg" aria-labelledby="fav-t"><div class="card favs" id="favs"><button class="rt-x fav-c" id="fav-c" type="button" aria-label="Close">×</button>
+      <h3 id="fav-t">Favourite places</h3>
+      <div id="fav-list"></div>
+      <p class="note fav-empty" id="fav-empty">Tap ☆ next to a station or a route to keep it here. It is saved on this phone, no account needed.</p>
+    </div></dialog>
 <dialog class="sheet site" id="site" aria-labelledby="si-name"><button class="btn x" id="site-x">Close</button><span class="code" id="si-sub"></span><h3 id="si-name" data-raw></h3><div id="si-body"></div></dialog>
 <style>
 .site{width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto}
@@ -1945,6 +1947,9 @@ function simDraw(){ $('sw-why').textContent = Tf($('sw-why').dataset.k, '€129'
 function simLoad(){ if (SIMD) return simDraw(); simDraw(); dfetch('data/home-energy.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ SIMD = j; simDraw(); }).catch(function(){}); }
 ['sw-km','sp-m2','sp-km'].forEach(function(id){ $(id).addEventListener('input', simDraw); });
 window.addEventListener('hashchange', function(){ if (location.hash === '#invest') simLoad(); }); if (location.hash === '#invest') setTimeout(simLoad, 300);
+$('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
+$('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
+$('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
 $('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.me), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
@@ -2216,11 +2221,11 @@ function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 
 function favHas(c){ return favs().some(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; }); }
 function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; });
   if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
-function favDraw(){ var a = favs(), box = $('fav-list'); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
+function favDraw(){ var a = favs(), box = $('fav-list'); $('fav-open').querySelector('span').textContent = a.length ? '★' : '☆'; $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
   box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([f.op && f.op !== f.n ? f.op : '', (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
 $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var a = favs();
   if (b.dataset.x != null){ a.splice(+b.dataset.x, 1); favSave(a); return; }
-  var f = a[+b.dataset.i]; if (!f) return; var go = function(){ routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
+  var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
   if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
 favDraw();
 /* ---------- My charge: Start turns the bar green, Stop turns it red; the driver's own entries drive it ---------- */
