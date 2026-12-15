@@ -70,7 +70,7 @@ const only = process.argv.slice(2).filter(l => CITIES[l]);
 for (const lang of only.length ? only : Object.keys(CITIES)) {
   const file = `guide/cats-${lang}.json`, prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [];
   for (let i = 0; i < CITIES[lang].length; i++) {
-    try { const r = await city(lang, CITIES[lang][i]); const tot = Object.values(r.c).reduce((s, x) => s + x.length, 0); console.log(lang, r.n, tot, 'places'); cities.push(tot || !prev ? r : prev.cities[i]); }
+    try { const r = await city(lang, CITIES[lang][i]); const tot = Object.values(r.c).reduce((s, x) => s + x.length, 0); console.log(lang, r.n, tot, 'places'); const old = prev && prev.cities[i]; if (old) for (const k of Object.keys(r.c)) if (!r.c[k].length && old.c[k] && old.c[k].length) r.c[k] = old.c[k]; cities.push(tot || !old ? r : old); }
     catch (e) { console.log(lang, CITIES[lang][i][0], 'failed:', String(e.message || e)); if (prev && prev.cities[i]) cities.push(prev.cities[i]); }
     await sleep(4000);
   }
