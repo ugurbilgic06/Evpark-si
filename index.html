@@ -2365,7 +2365,7 @@ function camNative(fail){ ARG.available().then(function(r){ if (!r || !r.ok) thr
       setTimeout(function(){ var list = camPlaces().slice(0, 60).map(function(p){ return {n:p.n, la:p.la, lo:p.lo, t:p.t, x:(p.x || '').slice(0, 300)}; });
         ARG.open({places:list, title:Tf('Camera guide'), hint:Tf('Hold the phone up and look at the buildings around you.')}).catch(fail); }, 2500); }, fail, {enableHighAccuracy:true, timeout:15000, maximumAge:10000}); }).catch(fail); }
 $('cam-open').addEventListener('click', function(){ if (ARG && !this.__web){ var b = this; return camNative(function(){ b.__web = 1; b.click(); b.__web = 0; }); } camWeb(); });
-function camWeb(){ $('air-note').hidden = false; var box = $('g-cam-msg');
+function camWeb(){ var box = $('g-cam-msg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.geolocation){ box.hidden = false; box.textContent = Tf('This browser cannot use the camera guide.'); return; }
   var ask = window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function' ? DeviceOrientationEvent.requestPermission().catch(function(){ return 'denied'; }) : Promise.resolve('granted');
   ask.then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}); }).then(function(st){
