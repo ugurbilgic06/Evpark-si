@@ -19,19 +19,27 @@ for f in sorted(glob.glob('guide/cats-*.json')):
     j = json.load(open(f, encoding='utf-8')); changed = False
     for c in j['cities']:
         for k, cats in KIND.items():
-            if c['c'].get(k):
+            seen, uniq = set(), []
+            for x in c['c'].get(k) or []:
+                if x[0].casefold() not in seen: seen.add(x[0].casefold()); uniq.append(x)
+            if len(uniq) != len(c['c'].get(k) or []): c['c'][k] = uniq; changed = True
+            if len(uniq) >= 6:
                 continue
             la, lo = c['la'], c['lo']
             q = f"""SELECT names.primary AS n, ST_Y(geometry) AS la, ST_X(geometry) AS lo FROM {SRC}
                    WHERE bbox.xmin BETWEEN {lo - D} AND {lo + D} AND bbox.ymin BETWEEN {la - D} AND {la + D}
                    AND {CAT} IN {cats} AND names.primary IS NOT NULL AND confidence >= .8
-                   ORDER BY confidence DESC LIMIT 12"""
+                   ORDER BY confidence DESC LIMIT 120"""
             try:
                 db.execute("INSTALL spatial; LOAD spatial;")
                 rows = db.execute(q).fetchall()
             except Exception as e:
                 print(' ', f, c['n'], k, 'failed:', str(e)[:160]); continue
-            c['c'][k] = [[str(n)[:60], round(a, 5), round(b, 5), ''] for n, a, b in rows]
-            changed = changed or bool(rows); print(' ', f, c['n'], k, len(rows))
+            out = []
+            for n, a, b in rows:
+                if str(n).casefold() in seen: continue
+                seen.add(str(n).casefold()); out.append([str(n)[:60], round(a, 5), round(b, 5), ''])
+                if len(uniq) + len(out) >= 12: break
+            c['c'][k] = uniq + out; changed = changed or bool(out); print(' ', f, c['n'], k, len(c['c'][k]))
     if changed:
         json.dump(j, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

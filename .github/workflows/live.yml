@@ -66,5 +66,6 @@ jobs:
           kick guide.yml 10020
           kick cams.yml 10020
           kick guide-cats.yml 1380
+          kick fill-cats.yml 1380
           # Next live run (one at a time: this job's own run is the only one not completed).
           if [ "$(busy live.yml)" -le 1 ]; then gh workflow run live.yml -R "$R" --ref main && echo "started live.yml"; fi
