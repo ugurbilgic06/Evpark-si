@@ -1,0 +1,23 @@
+name: Exchange rates
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '20 16 * * 1-5' }]
+permissions:
+  contents: write
+concurrency:
+  group: fx
+  cancel-in-progress: false
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: |
+          node .github/scripts/fetch-fx.mjs
+          git config user.name "evpark-fx"
+          git config user.email "evpark-fx@users.noreply.github.com"
+          git add data/fx.json
+          git diff --cached --quiet || (git commit -m "Exchange rates" && git pull --rebase -X theirs && git push)
