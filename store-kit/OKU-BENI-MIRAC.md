@@ -12,12 +12,13 @@ Miraç, uygulama hazır. Senin işin: hesap ve bağlantıları kurmak, derlemeyi
 | Doğal özellikler | Telefon bildirimleri: şarj bitti ve "işgaliye 5 dk sonra" (uygulama kapalıyken de gelir); konum (yakındaki istasyonlar) |
 | Veri | Uygulama açılınca güncel veriyi evpark.si'den çeker; internet yoksa uygulamanın içindeki kopyayı kullanır |
 | Uygulama akışı | İlk açılışta **Arabam** (araç seçimi), ardından **Şarj yeri bul** düğmesiyle **Yer bul**. Araç seçildiyse uygulama doğrudan Yer bul ile açılır. Alt menü: Arabam, Yer bul, Araçlar (fiyat listesi, fatura kontrolü), Hava, **Site** (evpark.si tarayıcıda açılır). |
-| Satılık bandı | "Bu marka satılık" bandı uygulamada da görünür; dokununca satış sayfası evpark.si üzerinde tarayıcıda açılır (satış sayfası uygulamanın içinde değil). Ana sayfa tanıtımı, haberler, yardım ve PWA kurulum kartı uygulamada yok, sitede. |
+| Satılık bandı | Kaldırıldı (14.12.2026): site ve uygulama artık satılık değil. Eski not: dokununca satış sayfası evpark.si üzerinde tarayıcıda açılır (satış sayfası uygulamanın içinde değil). Ana sayfa tanıtımı, haberler, yardım ve PWA kurulum kartı uygulamada yok, sitede. |
 | Mağaza metinleri TR + EN | `store-kit/store/ios/*`, `store-kit/store/android/*` (fastlane klasör düzeni) |
 | Ekran görüntüleri (taslak) | `store-kit/store/screenshots/` · iPhone 6.9", iPad 13", Android telefon, Play öne çıkan görsel 1024×500 |
 | Gizlilik politikası | https://evpark.si/privacy.html (TR + EN) |
 | Form cevapları | `store-kit/MAGAZA-FORMLARI.md` (App Privacy, Data safety, yaş derecesi, ihracat uyumu) |
 | Araç ekranı | CarPlay (`ios/App/App/CarPlay.swift`) ve Android Auto (`android/app/src/main/java/si/evpark/app/car/`): yakındaki şarj noktaları araç haritasında, Fransa ve Hollanda'da canlı boş/dolu, liste fiyatı, yol tarifi. Ayrıntı: aşağıda 3. adım |
+| Kazanç modeli ve rakip analizi | `store-kit/KAZANC-MODELI-VE-RAKIP-ANALIZI.md` (canlı belge: https://claude.ai/artifact/Qzbf42w5kLWVQEq4Y972Uk) |
 | Otomatik derleme | GitHub Actions: **App · Android build**, **App · iOS build and upload**, **App · build check (no signing)** (secret gerektirmez; iki uygulamayı derleyip Android test APK'sı verir) |
 
 ## Senin yapacakların
