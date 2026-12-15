@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera guide shows what is in front of you: places from the city guide and nearby chargers. Nothing is recorded or sent.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>The compass tells the camera guide which way the phone points.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used on your phone to sort charging stations by distance. It is not sent anywhere.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

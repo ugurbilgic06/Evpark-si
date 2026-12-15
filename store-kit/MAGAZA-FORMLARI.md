@@ -49,3 +49,8 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 
 ## Satış bandı
 Site ve uygulama artık satılık değil (14.12.2026): üstteki satış bandı ve satış sayfası kaldırıldı. App Store inceleme notuna satışla ilgili bir açıklama eklemeye gerek yok.
+
+## Kamera ve hareket sensörü (15.12.2026)
+- Kamera rehberi telefonun kamerasını ve pusulasını kullanır. Görüntü kaydedilmez, hiçbir yere gönderilmez; yalnızca ekranda gösterilir.
+- App Privacy / Data safety: kamera ve sensör verisi toplanmıyor (cihazda işlenip atılıyor), formdaki cevaplar değişmez.
+- iOS: NSCameraUsageDescription ve NSMotionUsageDescription metinleri Info.plist'te. Android: CAMERA izni (kamera zorunlu değil).
