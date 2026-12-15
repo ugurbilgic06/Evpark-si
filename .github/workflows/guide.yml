@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/guide.yml', '.github/scripts/fetch-guide.mjs', '.github/scripts/cities.json', '.github/scripts/fetch-cats.mjs']
+    paths: ['.github/workflows/guide.yml', '.github/scripts/fetch-guide.mjs', '.github/scripts/cities.json']
 permissions:
   contents: write
 concurrency:
@@ -25,7 +25,6 @@ jobs:
           git config user.email "evpark-guide@users.noreply.github.com"
           for l in us ca au sg ko zh ja tr en de es fr it pt nl pl ru ar; do
             node .github/scripts/fetch-guide.mjs $l || true
-            node .github/scripts/fetch-cats.mjs $l || true
             git add guide
             git diff --cached --quiet || (git commit -m "Refresh city guide ($l)" && git pull --rebase && git push) || true
           done

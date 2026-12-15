@@ -1,0 +1,30 @@
+name: Refresh city guide categories
+on:
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/guide-cats.yml', '.github/scripts/fetch-cats.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: guide-cats
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config user.name "evpark-guide-cats"
+          git config user.email "evpark-guide@users.noreply.github.com"
+          for l in tr ar en us de es fr it pt nl pl ru ca au sg ko zh ja; do
+            node .github/scripts/fetch-cats.mjs $l || true
+            git add guide
+            git diff --cached --quiet || (git commit -m "Refresh guide categories ($l)" && git pull --rebase && git push) || true
+          done
