@@ -718,7 +718,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 <style>
 .fix{margin-top:18px;border-top:3px solid var(--ink);padding-top:16px}
 .fix ol{margin:10px 0 0;padding-left:1.2em;display:grid;gap:8px}
-.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq-g{margin:34px 0 0;padding-bottom:10px;border-bottom:3px solid var(--ink);font:800 .78rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.faq-g:first-child{margin-top:20px}.faq details{border-bottom:1px solid var(--line);padding:16px 0}
 .faq summary{cursor:pointer;font:800 1.3rem/1.1 var(--display);text-transform:uppercase}
 .faq p{color:var(--muted);margin-top:10px;max-width:40rem}
 </style>
@@ -738,26 +738,45 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
   <div class="wrap">
     <span class="code">Questions</span>
     <h2>Frequently asked questions</h2>
-    <div style="margin-top:20px;border-top:3px solid var(--ink)">
+    <div class="faq-l">
+      <h3 class="faq-g">Getting started</h3>
       <details><summary>What is evpark.si?</summary><p>A free guide for electric car drivers: every public charger on one map, what a charge costs on each network, how far your car goes in today's weather, and where you parked. No account is needed.</p></details>
+      <details><summary>How do I choose my country?</summary><p>Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick.</p></details>
+      <details><summary>Which languages and currencies does evpark.si use?</summary><p>Thirteen languages. Prices are shown in euros in euro countries and in US dollars everywhere else, converted with the European Central Bank's daily rate.</p></details>
+      <details><summary>Is it free? Do I need an account?</summary><p>Finding chargers, prices, routes and the city guides are free and need no account. Only the personal reports and SI Live are paid. There are no ads and no tracking.</p></details>
+      <details><summary>How do I put evpark.si on my phone?</summary><p>On Discover, tap Install the app. On iPhone, tap Share and then Add to Home Screen. It opens like an app, with no store and no account.</p></details>
       <details><summary>Where does the information come from?</summary><p>Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from Open-Meteo. Every page names its source and when it was updated.</p></details>
       <details><summary>What does Super Intelligence · live data mean?</summary><p>evpark.si works with a super intelligence that keeps it current on its own: it refreshes the stations and checks the prices every day, and updates charger and car park availability every 15 minutes where a country publishes it. The strip at the top shows how fresh each part is.</p></details>
-      <details><summary>How do I choose my country?</summary><p>Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick.</p></details>
-      <details><summary>How do I find a charger near me?</summary><p>Open Find a bay, tap Stations near me and allow your location. Tap a station to see its power, its network and today's price.</p></details>
-      <details><summary>How do I see what a charge will cost?</summary><p>On My car, pick your car and set the battery level you start and finish at. The page works out the energy and the cost on each network from today's prices.</p></details>
-      <details><summary>What is an idle fee?</summary><p>Some networks charge by the minute if the car stays plugged in after charging ends. We show the free minutes and the fee where the network publishes them. Move the car as soon as it is done.</p></details>
-      <details><summary>Why do I see live availability only in some places?</summary><p>We show free and busy chargers and free car park spaces only where a country or city publishes them as open data. More places appear as they open their data.</p></details>
-      <details><summary>How does Find my car work?</summary><p>When you park, open Find a bay, tap Save where I parked and add the level or bay if you like. The spot stays on your phone only. Tap Walk back to my car for walking directions.</p></details>
-      <details><summary>Is it free? Do I need an account?</summary><p>Yes, it is free and there is no account. There are no ads and no tracking.</p></details>
+      <h3 class="faq-g">Chargers and routes</h3>
+      <details><summary>How do I find a charger near me?</summary><p>Open Find charger, tap Stations near me under the map and allow your location. The nearest stations appear in a list; tap one to see its power, network and price, or to draw the route to it.</p></details>
+      <details><summary>How do I plan a route?</summary><p>At the top of Find charger, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Start navigation.</p></details>
+      <details><summary>What happens when I tap the map?</summary><p>Google Maps opens: a station gives directions to it, the drawn route opens the same route, and any other spot opens that place.</p></details>
+      <details><summary>Which navigation app opens?</summary><p>Google Maps, or Waze in the United Arab Emirates so you hear camera warnings. You can switch between Google Maps, Waze and Apple Maps next to Start navigation.</p></details>
       <details><summary>Do I see speed cameras while I navigate?</summary><p>Our map shows them. Google Maps does not show them in every country; where it does not, we open Waze, which warns you. With SI Live, the evpark.si app will also warn you by voice while you drive with Google Maps, even with the phone locked, where the law allows it.</p></details>
-      <details><summary>Is the information on evpark.si always correct?</summary><p>We take it from official and open sources and update it every day, but we cannot guarantee that it is complete or current. Check the price and the plug at the station, follow road signs and the speed limit, and see our legal notice for the details.</p></details>
       <details><summary>Do I need an account for my favourite places?</summary><p>No. Tap ☆ next to a station or a route and it is saved on this phone. Keeping favourites on all your devices will come with SI Live.</p></details>
-      <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you and is never sent to us.</p></details>
-      <details><summary>A price or a station is wrong. What do I do?</summary><p>Check the network's own page: its link sits next to the price. Then tell us on WhatsApp and we correct it.</p></details>
+      <details><summary>Where do I find my favourites?</summary><p>Tap ☆ next to a station or a route to save it. The star button at the top of Find charger opens your list; tap a place to draw the route to it.</p></details>
+      <details><summary>How does Find my car work?</summary><p>When you park, go to Where did I park? on Find charger, tap Save where I parked and add the level or bay if you like. The spot stays on your phone only. Tap Walk back to my car for walking directions.</p></details>
+      <details><summary>Why do I see live availability only in some places?</summary><p>We show free and busy chargers and free car park spaces only where a country or city publishes them as open data. More places appear as they open their data.</p></details>
+      <h3 class="faq-g">Prices and costs</h3>
+      <details><summary>Where do I compare prices?</summary><p>Pricing shows each network's published price for AC and DC, the cheapest charge near you, idle fees and what a visit will cost. Each price links to the network's own page.</p></details>
+      <details><summary>How do I see what a charge will cost?</summary><p>On Find charger, open Your car, choose your car and set the battery level you start and finish at. You see the energy, the charging time and the cost on each network from today's prices.</p></details>
+      <details><summary>What is an idle fee?</summary><p>Some networks charge by the minute if the car stays plugged in after charging ends. We show the free minutes and the fee where the network publishes them. Move the car as soon as it is done.</p></details>
       <details><summary>Why does my range drop in cold weather?</summary><p>A cold battery holds and delivers less energy and the cabin heater draws from it. The range weather page estimates the effect for today's temperature.</p></details>
+      <details><summary>A price or a station is wrong. What do I do?</summary><p>Check the network's own page: its link sits next to the price. Then tell us on WhatsApp and we correct it.</p></details>
+      <h3 class="faq-g">City guide and Discover</h3>
+      <details><summary>What is in the City guide?</summary><p>Sights, restaurants, cafés, museums, history, parks, shopping and chargers in your nearest city, each with a route button. A category appears only where we have data for it.</p></details>
       <details><summary>What is the camera guide?</summary><p>On City guide, tap Camera guide and point your phone down the street. Sights, chargers and car parks in that direction appear on the picture. It works from your location and compass, not by recognising the building.</p></details>
+      <details><summary>What is on Discover?</summary><p>EV news with a link to each source, the cheapest charge right now, today's range weather and the app.</p></details>
       <details><summary>Can I see the temperature in Fahrenheit?</summary><p>Yes. Tap the temperature at the top of the page to switch between °C and °F.</p></details>
-      <details><summary>What are Market and SI Live?</summary><p>Market lists every tool and lets you hide the ones you do not use. Most are free. SI Live is a subscription with alerts and extras that opens with the app.</p></details>
+      <h3 class="faq-g">Reports, Market and SI Live</h3>
+      <details><summary>What are the Wallbox and solar reports?</summary><p>Personal reports we prepare for your car and home. Wallbox: the right charger, cable and fuse for your car and fuse box, with models and prices. Solar: how many panels fit, the inverter, a year of yield, the cost and the payback. Investment shows a sample of each; prices are on Market.</p></details>
+      <details><summary>How do I order and pay for a report?</summary><p>Tap Get the report. We reply on WhatsApp, ask what we need and confirm the exact price in writing; you pay only then. We never ask for card numbers or passwords in messages.</p></details>
+      <details><summary>What are Market and SI Live?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. SI Live is a subscription that adds alerts, spoken speed camera warnings and favourites on all your devices; it opens with the app.</p></details>
+      <h3 class="faq-g">Privacy and safety</h3>
+      <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you and is never sent to us.</p></details>
+      <details><summary>What does evpark.si do with my personal data?</summary><p>The site and app collect none. If you write to us, we use your details only to answer you and delete them when they are no longer needed. Your rights under KVKK and GDPR are explained in our privacy policy and legal notice.</p></details>
+      <details><summary>Is the information on evpark.si always correct?</summary><p>We take it from official and open sources and update it every day, but we cannot guarantee that it is complete or current. Check the price and the plug at the station, follow road signs and the speed limit, and see our legal notice for the details.</p></details>
+      <details><summary>How do I contact you?</summary><p>On WhatsApp with the green button at the bottom right, or by e-mail at info@vardan.systems.</p></details>
     </div>
   </div>
 </section>
