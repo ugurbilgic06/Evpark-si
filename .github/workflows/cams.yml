@@ -1,0 +1,30 @@
+name: Refresh speed cameras
+on:
+  schedule:
+    - cron: '41 4 * * 2'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cams.yml', '.github/scripts/fetch-cams.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: cams
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config user.name "evpark-cams"
+          git config user.email "evpark-cams@users.noreply.github.com"
+          for l in tr ar en es it pt nl pl ru us ca au sg ko zh ja; do
+            node .github/scripts/fetch-cams.mjs $l || true
+            git add cams 2>/dev/null || true
+            git diff --cached --quiet || (git commit -m "Refresh speed cameras ($l)" && git pull --rebase && git push) || true
+          done

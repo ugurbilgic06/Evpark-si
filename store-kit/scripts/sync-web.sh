@@ -8,7 +8,7 @@ rm -rf www && mkdir -p www
 for f in index.html manifest.webmanifest favicon.png apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png bay06.mp4 bay06.jpg og-image.jpg tariffs.json cars.json privacy.html; do
   [ -e "$ROOT/$f" ] && cp "$ROOT/$f" www/
 done
-for d in vendor fonts img stations news places guide data video; do
+for d in vendor fonts img stations news places guide data video cams; do
   [ -d "$ROOT/$d" ] && cp -r "$ROOT/$d" www/
 done
 # No service worker inside the app: the app shell is already on the device.
