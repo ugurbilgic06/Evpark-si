@@ -1779,8 +1779,8 @@ function pkLayer(){ if (!MAP || !MAP.isStyleLoaded || !MAP.getSource('st')) retu
   MAP.on('mouseenter', 'pk-pt', function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', 'pk-pt', function(){ MAP.getCanvas().style.cursor = ''; }); }
 /* Speed cameras from OpenStreetMap as a map layer the driver switches on. Off by default, and not offered in Germany and France,
    where the law does not allow showing camera positions to drivers. Loaded for the area in view, again after the map moves far. */
-var SCAM = {l:null, busy:false};
-function camOk(){ return !!stShown && stShown !== 'de' && stShown !== 'fr'; }
+var SCAM = {l:null, busy:false, no:{}};
+function camOk(){ return !!stShown && stShown !== 'de' && stShown !== 'fr' && !SCAM.no[stShown]; }
 function camLoad(){ if (!MAP || SCAM.busy || SCAM.l === stShown) return; var l = stShown; SCAM.busy = true;
   dfetch('cams/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
     var fc = {type:'FeatureCollection', features:(j.c || []).map(function(e){ return {type:'Feature', geometry:{type:'Point', coordinates:[e[1], e[0]]}, properties:{ms:e[2] || ''}}; })};
@@ -1789,7 +1789,7 @@ function camLoad(){ if (!MAP || SCAM.busy || SCAM.l === stShown) return; var l =
     MAP.addLayer({id:'cam-pt', type:'circle', source:'cam', minzoom:8, paint:{'circle-color':'#DC2626', 'circle-radius':['interpolate',['linear'],['zoom'],8,3,13,7], 'circle-stroke-color':'#FFFFFF', 'circle-stroke-width':2}});
     MAP.addLayer({id:'cam-tx', type:'symbol', source:'cam', minzoom:12, layout:{'text-field':['get','ms'], 'text-size':11, 'text-font':['Noto Sans Bold'], 'text-offset':[0,1.3]}, paint:{'text-color':'#B91C1C', 'text-halo-color':'#FFFFFF', 'text-halo-width':1.5}});
     layApply(); })
-    .catch(function(){ SCAM.busy = false; SCAM.l = l; var src = MAP && MAP.getSource('cam'); if (src) src.setData({type:'FeatureCollection', features:[]}); }); }
+    .catch(function(){ SCAM.busy = false; SCAM.no[l] = 1; layApply(); }); }
 /* Map layers the driver can switch off, so the map stays readable; the choice is kept in this browser */
 var LAY = {st:1, pk:1, car:1, cam:0}; try { var lv0 = JSON.parse(localStorage.getItem('evpark-layers') || 'null'); if (lv0) LAY = Object.assign(LAY, lv0); } catch(e){}
 function layApply(){ [].forEach.call($('map-lay').children, function(b){ var k = b.dataset.l; b.setAttribute('aria-pressed', LAY[k] ? 'true' : 'false');
