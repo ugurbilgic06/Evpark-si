@@ -117,3 +117,9 @@ Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guide
 | Düzen, erişilebilirlik | 8 sayfa, 712 ekran durumu + telefon genişliklerinde 816; axe 3 dil | 0 taşma, 0 hata, 0 ihlal (6 sekmeli alt menüde bulunan taşma düzeltildi) |
 
 Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); ondalık ayırıcı dile göre değil ("36.0 kWh"); şarj süresi hesabı sabit 150 kW DC / 11 kW AC varsayıyor; Lighthouse performans 67 (düzen kayması).
+
+### 15.12.2026 · Son canlı kontrol (hız kameraları, rehber, Yatırım)
+- Canlı sitede doğrulandı: ana sayfada "En yakın şarja yol tarifi", Fiyat sayfasında tüm başlıklar kapalı, Yatırım sekmesi (3 başlık), Şehir rehberinde "Kamera rehberi" ve "Havadan gör" (Yer bul'da yok), Almanca'da hız kamerası düğmesi gizli.
+- **Bulgu ve düzeltme:** hız kameraları tarayıcıdan canlı Overpass sunucusuna soruluyordu; sunucu kontrol sırasında dolu yanıt verdi (502), yedek sunucular da hata verdi. Katman artık haftalık GitHub Actions işinin yazdığı `cams/<ülke>.json` dosyasından okunuyor (konum hiçbir yere gönderilmez). İlk çalışma: Türkiye 794, BAE 1.198, Birleşik Krallık 3.519 kamera.
+- **Açık kalan:** kamera rehberindeki "çevredeki adı olan yerler" hâlâ canlı Overpass'a bağlı; sunucu doluyken rehber yalnız şehir rehberi yerlerini, istasyonları ve otoparkları gösterir.
+- Uygulama derleme kontrolü (iOS + Android, imzasız): başarılı.
