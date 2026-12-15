@@ -2106,7 +2106,10 @@ $('g-cam-b').addEventListener('click', function(){ location.hash = '#locations';
 var AIR = {raf:0, t:0};
 function airStop(){ if (!AIR.raf) return; cancelAnimationFrame(AIR.raf); AIR.raf = 0; $('air-open').textContent = Tf('See from the air'); }
 $('air-open').addEventListener('click', function(){ $('air-note').hidden = false; if (AIR.raf) return airStop(); if (!MAP) return;
-  var me = CAM.me || NEARME, c = me ? [me[1], me[0]] : MAP.getCenter(); $('map3d').scrollIntoView({block:'center', behavior:'smooth'});
+  var me = CAM.me || NEARME, c = me ? [me[1], me[0]] : MAP.getCenter(), g = GUIDE[plL()];
+  // No position yet: circle the guide sight nearest to the middle of the map, so the tour shows a real place and not open water.
+  if (!me && g && g.cities){ var mc = [c.lat, c.lng], bd = 30; g.cities.forEach(function(ct){ (ct.sights || []).forEach(function(x){ var k = km(mc, [x.la, x.lo]); if (k < bd){ bd = k; c = [x.lo, x.la]; } }); }); }
+  $('map3d').scrollIntoView({block:'center', behavior:'smooth'});
   MAP.flyTo({center:c, zoom:Math.max(MAP.getZoom(), 16.2), pitch:65, speed:.9});
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   $('air-open').textContent = Tf('Stop the tour'); AIR.t = 0;
