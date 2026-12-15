@@ -1,14 +1,14 @@
 # Mağaza formlarının cevapları
 
 Uygulama hesap açtırmaz, reklam ve analitik içermez, sunucumuza kişisel veri göndermez.
-Konum yalnız telefonda istasyonları sıralamak için kullanılır. Ayarlar (dil, araç) telefonda saklanır.
+Konum, istasyonları sıralamak için telefonda kullanılır ve sunucumuza gönderilmez. **15.12.2026 değişikliği:** üç araç konumu dış servise gönderir: hava durumu ve GES tahmini (Open-Meteo, yaklaşık 1 km'ye yuvarlanmış), kamera rehberi (OpenStreetMap Overpass, yalnız rehber açıkken). Bu servisleri biz işletmiyoruz. Ayarlar (dil, araç) telefonda saklanır.
 Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye gider; bunlar bizim saklamadığımız, isteği o anda cevaplayan servislerdir.
 
 ## App Store Connect
 
 **App Privacy (Uygulama gizliliği)**
-- "Do you or your third-party partners collect data from this app?" → **No, we do not collect data from this app** (Veri toplanmıyor).
-  Gerekçe: Apple'ın tanımına göre "toplama", verinin cihazdan, isteği anında karşılamaktan daha uzun süre erişilebilecek şekilde gönderilmesidir. Konum cihazda kalır; diğer istekler anlık karşılanır.
+- "Do you or your third-party partners collect data from this app?" → **Temkinli cevap (önerilen): Yes** → Location → Precise Location → amaç: App Functionality → kullanıcıya bağlı değil (Not linked to you) → izleme için kullanılmıyor (Not used for tracking).
+  Gerekçe: Apple'ın tanımına göre "toplama", verinin cihazdan, isteği anında karşılamaktan daha uzun süre erişilebilecek şekilde gönderilmesidir. Konum artık dış servislere (Open-Meteo, Overpass) gidiyor ve onların kayıt süresini biz garanti edemeyiz. "No" cevabı savunulabilir ama riskli; karar Uğur'da, hukuki görüş değildir.
 - Privacy Policy URL: https://evpark.si/privacy.html
 
 **Age Rating (Yaş derecesi)** → tüm sorulara "None / No"; kullanıcı üretimli içerik yok, sınırsız web erişimi yok (dış bağlantılar Safari'de açılır). Sonuç: **4+**.
@@ -23,8 +23,8 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 ## Google Play Console
 
 **Data safety (Veri güvenliği)**
-- Uygulamanız gerekli kullanıcı verisi türlerini topluyor veya paylaşıyor mu? → **Hayır**
-- (Konum izni var ama konum cihazdan çıkmıyor: Google'ın tanımında cihazda işlenen veri "toplama" sayılmaz.)
+- Uygulamanız gerekli kullanıcı verisi türlerini topluyor veya paylaşıyor mu? → **Temkinli cevap (önerilen): Evet** → Konum (yaklaşık ve kesin) → **Paylaşılıyor** (toplanmıyor) → amaç: Uygulama işlevi → isteğe bağlı (kullanıcı aracı açınca).
+- (Konum sunucumuza gelmiyor; ama hava, GES tahmini ve kamera rehberi için üçüncü taraf servislere gidiyor. Google'ın tanımında üçüncü tarafa aktarım "paylaşım" sayılabilir. Karar Uğur'da, hukuki görüş değildir.)
 - Aktarılan tüm veriler şifreleniyor mu? → Evet (HTTPS)
 - Kullanıcılar verilerinin silinmesini isteyebilir mi? → Toplanan veri yok.
 
@@ -45,12 +45,13 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 ## Araç ekranı
 - **App Store:** CarPlay için ayrı form yok; izin Apple'ın CarPlay başvurusuyla gelir (`carplay/APPLE-IZIN-BASVURUSU.md`). İnceleme notuna ekle: "CarPlay: EV Charging entitlement. Grid template with two or three tools (nearest, fast, free now), each opening a point-of-interest template with nearby charging stations; Directions opens the navigation app."
 - **Google Play:** Form faktörleri → Android Auto ekli olmalı. Kategori: şarj (Charging, uygulama içinde `androidx.car.app.category.CHARGING`). Araç ekranı görüntüsü: en az 1, Desktop Head Unit'ten. Araç ekranında reklam ve animasyon yok; bu Google'ın araç kalitesi kuralıdır, eklenmemeli.
-- Veri güvenliği formu değişmez: konum araç ekranında da yalnız telefonda kullanılıyor, sunucuya gönderilmiyor.
+- Araç ekranı veri güvenliği cevabını değiştirmez: konum araç ekranında yalnız telefonda kullanılıyor, hiçbir yere gönderilmiyor.
 
 ## Satış bandı
 Site ve uygulama artık satılık değil (14.12.2026): üstteki satış bandı ve satış sayfası kaldırıldı. App Store inceleme notuna satışla ilgili bir açıklama eklemeye gerek yok.
 
 ## Kamera ve hareket sensörü (15.12.2026)
 - Kamera rehberi telefonun kamerasını ve pusulasını kullanır. Görüntü kaydedilmez, hiçbir yere gönderilmez; yalnızca ekranda gösterilir.
-- App Privacy / Data safety: kamera ve sensör verisi toplanmıyor (cihazda işlenip atılıyor), formdaki cevaplar değişmez.
+- Rehber açıkken çevredeki adı olan yerleri bulmak için **konum** OpenStreetMap Overpass'a, bir yerin tanıtımı için **yer adı** Wikipedia'ya gönderilir.
+- App Privacy / Data safety: kamera ve sensör verisi toplanmıyor (cihazda işlenip atılıyor). Konum için yukarıdaki güncel cevaplara bak.
 - iOS: NSCameraUsageDescription ve NSMotionUsageDescription metinleri Info.plist'te. Android: CAMERA izni (kamera zorunlu değil).

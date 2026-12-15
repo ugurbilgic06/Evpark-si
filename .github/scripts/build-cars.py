@@ -30,6 +30,7 @@ for make in sorted(os.listdir(src)):
               byc = {r.get('cycle'): r.get('range_km') for r in rated if r.get('range_km')}
               cyc = next((c for c in ('wltp', 'epa', 'cltc', 'nedc') if c in byc), None)
               if not kwh or not cyc: continue
+              if byc.get(cyc) and kwh / byc[cyc] * 100 < 6: continue  # under 6 kWh/100 km is a range-extender total, not electric range
               mk = (v.get('make') or {}).get('name'); mo = (v.get('model') or {}).get('name')
               if not mk or not mo: continue
               trim = (v.get('trim') or {}).get('name') or (v.get('variant') or {}).get('name') or ''

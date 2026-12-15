@@ -97,5 +97,7 @@ npm run screenshots
 ## Bilinmesi gerekenler
 - **Ad kontrolü:** App Store'da "EVParking" adlı, Moldova'da otopark bulmaya yönelik bir uygulama var; bizim adımız "evpark.si". ABD marka kayıtlarında "EVPARK" bulunmadı (EVARK, EPARK gibi benzerleri var). **TÜRKPATENT'te sorgu yapılamadı**; yayından önce TÜRKPATENT marka araştırmasında "evpark" sorgulanmalı.
 - **Apple 4.2 (asgari işlev) kuralı:** Web sitesini saran uygulamalar reddedilebiliyor. Riski azaltmak için uygulamaya telefon bildirimleri, konum ve çevrimdışı veri eklendi. Reddedilirse inceleme notunda bu üç özelliği vurgula.
-- **Togg yok:** Araç listesi açık veri setinden geliyor ve Togg o sette yok. Türkiye için önemli; Uğur isterse eklenebilir.
+- **Togg eklendi (15.12.2026):** T10X ve T10F, Standart ve Uzun Menzil. Açık veri setinde olmadığı için değerler `build-cars.py` içinde elle tutuluyor.
+- **Konum ve mağaza formları (15.12.2026):** Hava durumu, GES tahmini ve kamera rehberi konumu dış servislere (Open-Meteo, OpenStreetMap Overpass) gönderiyor. `MAGAZA-FORMLARI.md` içindeki App Privacy ve Data safety cevapları buna göre değişti; formu doldurmadan önce o bölümü oku.
+- **Yeni özellikler uygulamada da var:** kamera rehberi (çevredeki adı olan yerler, canlı), Yer bul'da Havadan gör, Market'te ev şarjı ve GES hesabı. `npm run web` artık `data` ve `video` klasörlerini de kopyalıyor; eski bir `www` klasörüyle derleme yapma.
 - Şifreleri, anahtar dosyalarını ve .p8'i hiçbir zaman depoya koyma; yalnız GitHub Secrets.

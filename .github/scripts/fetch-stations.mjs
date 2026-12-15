@@ -190,7 +190,7 @@ async function nl() {
   const j = JSON.parse(buf.toString('utf8')), rows = [];
   for (const l of Array.isArray(j) ? j : j.data || []) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
     if (!ev.length) continue;
-    const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => (x.max_electric_power || 0) / 1000)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
+    const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => { const k = (x.max_electric_power || 0) / 1000; return k > 2000 ? k / 1000 : k; })), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip((l.operator && l.operator.name) || l.party_id, 40), n: l.name,
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)) }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
@@ -210,7 +210,7 @@ async function nrel(lang) {
     const j = await (await get('https://developer.nlr.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
     for (const r of j.fuel_stations || []) { if (r.country && r.country !== cc) continue;
       const dc = parseInt(r.ev_dc_fast_num, 10) || 0, l2 = parseInt(r.ev_level2_evse_num, 10) || 0, l1 = parseInt(r.ev_level1_evse_num, 10) || 0, top = topKw(r.ev_charging_units);
-      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: r.station_name, dp: dc, ak: 0 }); }
+      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0 }); }
     if (rows.length < 1000) throw new Error('only ' + rows.length + ' stations');
     return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', ...pack(rows) };
   } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }

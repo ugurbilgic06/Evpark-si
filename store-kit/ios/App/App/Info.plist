@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera guide shows what is in front of you: places from the city guide and nearby chargers. Nothing is recorded or sent.</string>
+	<string>The camera guide shows what is in front of you: places around you and nearby chargers. The picture is not recorded or sent.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>The compass tells the camera guide which way the phone points.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is used on your phone to sort charging stations by distance. It is not sent anywhere.</string>
+	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. evpark.si does not store it.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleAllowMixedLocalizations</key>
