@@ -105,3 +105,14 @@ npm run screenshots
 - **Çeviriler (15.12.2026):** 13 dilin metinleri artık depo kökündeki `i18n.js` dosyasında; `scripts/sync-web.sh` bunu da `www/` içine kopyalar. `index.html` tek başına çalışmaz, ikisi birlikte gider.
 
 - **Kamera rehberi, ARCore (15.12.2026):** Android uygulamasında `ar/ArGuideActivity.java` var: ARCore Geospatial, Google'ın sokak görüntüleriyle telefonun konumunu ve yönünü birkaç metre/derece hassasiyetle bulur, sayfanın gönderdiği yer adlarını kameradaki binaların üstüne koyar. Çalışması için Google Cloud'da **ARCore API** açılıp bir API anahtarı alınmalı ve GitHub Secrets'a `ARCORE_API_KEY` adıyla eklenmeli (anahtar depoya yazılmaz; sürüm derlemesi onu ortamdan okur). Anahtar yoksa ya da telefon desteklemiyorsa uygulama web kamera rehberine döner. iOS sürümü henüz yok (ARCore iOS SDK'sı CocoaPods ile eklenecek).
+
+## ARCore anahtarı (kamera rehberi) — Vardan Studios hesabından alınacak
+
+Kamera rehberinin binaları tanıması için Google'ın ARCore anahtarı gerekiyor. Uygulama Vardan Studios adıyla yayımlanacağı için anahtar **Vardan Studios'un Google hesabında** açılmalı (fatura, devir ve erişim o hesapta kalsın; kişisel hesap kullanılmasın).
+
+1. Vardan Studios Google hesabıyla https://console.cloud.google.com adresine girin, yeni proje açın (ör. `evpark`).
+2. APIs & Services → Library → **ARCore API** → Enable.
+3. APIs & Services → Credentials → Create credentials → API key. "API restrictions" kısmında yalnız **ARCore API** seçili olsun.
+4. İsteğe bağlı, önerilir: "Application restrictions" → Android apps → paket adı `si.evpark.app` ve sürüm imzasının SHA-1 parmak izi (Play Console → Setup → App signing'de yazar).
+5. GitHub → Evpark-si → Settings → Secrets and variables → Actions → New repository secret: ad `ARCORE_API_KEY`, değer anahtar. Anahtarı depoya ya da mesajlara yazmayın.
+6. Android sürüm derlemesini (`app-android.yml`) yeniden çalıştırın. Anahtar yoksa uygulama web kamera rehberine döner, yani anahtarsız da çalışır.
