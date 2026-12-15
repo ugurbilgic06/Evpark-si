@@ -102,3 +102,18 @@ Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guide
 - Market tablosuna SI Live ile gelecek üç özellik eklendi: havadan gör (ücretsiz deneme), bina tanıma (ücretsiz deneme), yakındaki restoranlar.
 - Şehir rehberinin üstündeki boş bant kaldırıldı.
 - Kontroller: tüm başlıklar açıkken 623 ekran durumu tarandı; Market tablosunda 4 taşma bulundu (Rusça, Almanca, Felemenkçe) → düzeltildi, dar ekranlar 17 dilde yeniden tarandı: 0. axe 0 ihlal. Yeni metinler 13 dilde.
+
+### 15.12.2026, A'dan Z'ye denetim
+
+| Alan | Ne yapıldı | Sonuç |
+|---|---|---|
+| İstasyon verisi | 18 ülke dosyası: tarih, sayı, koordinat kutusu, yinelenen, güç değeri, yazı kodlaması | 386.000+ istasyon. Bulunanlar: Hollanda'da 4 kayıtta güç watt olarak gelmiş (7.360 ve 120.000 "kW") → çekme betiği düzeltildi; Kanada'da 2 bozuk ad → onarım eklendi; Fransa dosyasında aynı yerin her şarj noktası ayrı satır (11.208) → "en yakın" listesi artık yer başına tek satır. Almanya ve BAE dosyalarının tarihi eski görünüyor çünkü kaynak değişmemiş (BNetzA dosyası 08.12 tarihli) |
+| Tarife, araç, ev enerji verisi | 16 ülke tarifesi, 361 araç, 58 şarj cihazı | Tarifeler bugün kontrol edilmiş, aykırı değer yok. Araçlarda 1 hatalı kayıt (40 kWh ile 1.645 km) çıkarıldı. Not: açık veri seti bazı modellerde yalnız küçük bataryayı veriyor (ör. Renault 5: 38 kWh) |
+| Haber, yerler, rehber | 14 + 18 + 18 dosya | Haber 1–3 saatlik, yerler bugün, rehber haftalık; boş dosya yok |
+| Dil paketi | 919 anahtar × 13 dil: uzunluk, boş, yer tutucu; 8 sayfa × 13 dilde İngilizce kalan metin taraması | Yer tutucu hatası yok. 2 eksik bulundu ve düzeltildi (ses düğmesi etiketi, "DC 6 mA" filtresi) |
+| Konum ve mesafe | 11 konum simülasyonu (Ankara, İstanbul, Berlin, Londra, New York, Tokyo, Sidney, Paris, Amsterdam, Seul, Türkçe sitede Berlin) | En yakın 5 istasyonun mesafesi bağımsız büyük daire hesabıyla 11/11 uyuştu; ülke verisi ve şehir adı doğru değişti |
+| Hesaplar | Menzil, yol, hız, şarj maliyeti, bekleme ücreti, ev şarjı | Elle hesapla birebir (ör. Togg T10X UM, 7,6 °C, %80: 373 km; 36 kWh × ₺11,99 = ₺432) |
+| Kamera rehberi | Sahte kamera + Ankara konumu + 4 yön pusula simülasyonu | Eski hâli yalnız 3 km içindeki 32 rehber yerini ve 400 m içindeki istasyonu gösteriyordu; çoğu yerde boş kalıyordu. Artık çevredeki adı olan yerler canlı geliyor |
+| Düzen, erişilebilirlik | 8 sayfa, 712 ekran durumu + telefon genişliklerinde 816; axe 3 dil | 0 taşma, 0 hata, 0 ihlal (6 sekmeli alt menüde bulunan taşma düzeltildi) |
+
+Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); ondalık ayırıcı dile göre değil ("36.0 kWh"); şarj süresi hesabı sabit 150 kW DC / 11 kW AC varsayıyor; Lighthouse performans 67 (düzen kayması).

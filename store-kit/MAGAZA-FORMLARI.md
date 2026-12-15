@@ -50,6 +50,12 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 ## Satış bandı
 Site ve uygulama artık satılık değil (14.12.2026): üstteki satış bandı ve satış sayfası kaldırıldı. App Store inceleme notuna satışla ilgili bir açıklama eklemeye gerek yok.
 
+## Hız kameraları katmanı (15.12.2026)
+- Yer bul haritasında, kullanıcı açarsa OpenStreetMap'teki sabit hız kameraları kırmızı nokta olarak görünür. Varsayılan kapalı. Sürüş sırasında sesli ya da görsel uyarı vermez; yalnızca harita katmanıdır.
+- Almanya ve Fransa'da düğme hiç görünmez (bu ülkelerde sürücüye kamera konumu göstermek yasak). Bir kaynak Türkiye'yi de yasaklı ülkeler arasında sayıyor; yayından önce Türkiye için hukuki teyit alınmalı, gerekirse `camOk()` içine `tr` eklenir.
+- Apple ve Google incelemesinde sorulursa: "Optional map layer of fixed speed camera locations from OpenStreetMap, off by default, not offered where prohibited (DE, FR). No alerts while driving."
+- Araç ekranında (CarPlay, Android Auto) hız kamerası yok: Apple'ın şarj kategorisi yalnız şarj noktalarına izin veriyor.
+
 ## Kamera ve hareket sensörü (15.12.2026)
 - Kamera rehberi telefonun kamerasını ve pusulasını kullanır. Görüntü kaydedilmez, hiçbir yere gönderilmez; yalnızca ekranda gösterilir.
 - Rehber açıkken çevredeki adı olan yerleri bulmak için **konum** OpenStreetMap Overpass'a, bir yerin tanıtımı için **yer adı** Wikipedia'ya gönderilir.

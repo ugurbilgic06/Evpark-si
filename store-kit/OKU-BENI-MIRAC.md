@@ -11,7 +11,7 @@ Miraç, uygulama hazır. Senin işin: hesap ve bağlantıları kurmak, derlemeyi
 | Simge, açılış ekranı, Android bildirim simgesi | `store-kit/assets` (kaynak), projelere işlenmiş hâlde |
 | Doğal özellikler | Telefon bildirimleri: şarj bitti ve "işgaliye 5 dk sonra" (uygulama kapalıyken de gelir); konum (yakındaki istasyonlar) |
 | Veri | Uygulama açılınca güncel veriyi evpark.si'den çeker; internet yoksa uygulamanın içindeki kopyayı kullanır |
-| Uygulama akışı | İlk açılışta **Arabam** (araç seçimi), ardından **Şarj yeri bul** düğmesiyle **Yer bul**. Araç seçildiyse uygulama doğrudan Yer bul ile açılır. Alt menü: Arabam, Yer bul, Araçlar (fiyat listesi, fatura kontrolü), Hava, **Site** (evpark.si tarayıcıda açılır). |
+| Uygulama akışı | İlk açılışta **Arabam** (araç seçimi), ardından **Şarj yeri bul** düğmesiyle **Yer bul**. Araç seçildiyse uygulama doğrudan Yer bul ile açılır. Alt menü (15.12.2026): Arabam, Yer bul, Araçlar (fiyat listesi, fatura kontrolü), Şehir rehberi (kamera rehberi ve havadan gör burada), **Yatırım** (ev şarjı, GES hesabı, cihaz ve parça fiyatları), **Site** (evpark.si tarayıcıda açılır). Yer bul haritasında aç-kapa **Hız kameraları** katmanı var (Almanya ve Fransa'da yok). |
 | Satılık bandı | Kaldırıldı (14.12.2026): site ve uygulama artık satılık değil. Eski not: dokununca satış sayfası evpark.si üzerinde tarayıcıda açılır (satış sayfası uygulamanın içinde değil). Ana sayfa tanıtımı, haberler, yardım ve PWA kurulum kartı uygulamada yok, sitede. |
 | Mağaza metinleri TR + EN | `store-kit/store/ios/*`, `store-kit/store/android/*` (fastlane klasör düzeni) |
 | Ekran görüntüleri (taslak) | `store-kit/store/screenshots/` · iPhone 6.9", iPad 13", Android telefon, Play öne çıkan görsel 1024×500 |
