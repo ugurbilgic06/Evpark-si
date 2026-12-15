@@ -506,6 +506,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
       <p class="rt-m" id="rt-m" data-raw></p>
       <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
+      <p class="note rt-cam" id="rt-cam" hidden>Waze warns you about speed cameras on the way.</p>
       <div class="rt-al" id="rt-al"></div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
@@ -751,6 +752,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>Why do I see live availability only in some places?</summary><p>We show free and busy chargers and free car park spaces only where a country or city publishes them as open data. More places appear as they open their data.</p></details>
       <details><summary>How does Find my car work?</summary><p>When you park, open Find a bay, tap Save where I parked and add the level or bay if you like. The spot stays on your phone only. Tap Walk back to my car for walking directions.</p></details>
       <details><summary>Is it free? Do I need an account?</summary><p>Yes, it is free and there is no account. There are no ads and no tracking.</p></details>
+      <details><summary>Do I see speed cameras while I navigate?</summary><p>Our map shows them. Google Maps does not show them in every country; where it does not, we open Waze, which warns you. With SI Live, the evpark.si app will also warn you by voice while you drive with Google Maps, even with the phone locked, where the law allows it.</p></details>
       <details><summary>Do I need an account for my favourite places?</summary><p>No. Tap ☆ next to a station or a route and it is saved on this phone. Keeping favourites on all your devices will come with SI Live.</p></details>
       <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you and is never sent to us.</p></details>
       <details><summary>A price or a station is wrong. What do I do?</summary><p>Check the network's own page: its link sits next to the price. Then tell us on WhatsApp and we correct it.</p></details>
@@ -878,7 +880,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
         <tr><td>Alert when a charger or car park you watch frees up</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Alert when a network changes its price</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Idle fee and parking alerts with the phone locked</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Speed camera alerts, where the law allows them</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
+        <tr><td>Speed camera voice alerts while you drive with Google Maps or Waze, even with the phone locked, where the law allows them</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Favourites and cars on all your devices</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Discount on a personal home charging and solar report</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>See a place from the air: a drone-style 3D tour of the sights</td><td class="c mk-soon">Free trial</td><td class="c mk-soon">Coming with SI Live</td></tr>
@@ -1866,7 +1868,10 @@ $('st-list').addEventListener('click', function(e){ if (e.target.closest('a')) r
 // Home: one tap from "where am I" to the map app's route to the nearest charger.
 /* ---------- Route preview on our own map; the driver's navigation app (Google Maps, Waze or Apple Maps) does the driving ---------- */
 var RT = null, rtMk = null, NAV = 'g'; try { NAV = localStorage.getItem('evpark-nav') || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'); } catch(e){}
-$('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} });
+var NAVSET = false; try { NAVSET = !!localStorage.getItem('evpark-nav'); } catch(e){}
+var NOGCAM = {ar:1}; /* countries where Google Maps gives no speed camera alerts but Waze does */
+function navPick(c){ if (!NAVSET && NOGCAM[c]){ NAV = 'w'; $('rt-app').value = 'w'; } $('rt-cam').hidden = !(NOGCAM[c] && NAV === 'w'); }
+$('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; NAVSET = true; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} navPick(stShown); });
 function navUrl(d, me){ var ll = d.la+','+d.lo;
   if (NAV === 'w') return 'https://waze.com/ul?ll='+ll+'&navigate=yes';
   if (NAV === 'a') return 'https://maps.apple.com/?daddr='+ll+'&dirflg=d'+(me ? '&saddr='+me[0]+','+me[1] : '');
@@ -1899,7 +1904,7 @@ function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (
 function rtClear(){ RT = null; $('rt').hidden = true; $('rt-al').innerHTML = ''; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
-  box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); $('rt-m').textContent = Tf('Finding where you are…');
+  box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…');
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = ''; var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
     fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })

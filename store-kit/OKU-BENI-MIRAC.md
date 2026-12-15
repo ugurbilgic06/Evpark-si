@@ -116,3 +116,15 @@ Kamera rehberinin binaları tanıması için Google'ın ARCore anahtarı gerekiy
 4. İsteğe bağlı, önerilir: "Application restrictions" → Android apps → paket adı `si.evpark.app` ve sürüm imzasının SHA-1 parmak izi (Play Console → Setup → App signing'de yazar).
 5. GitHub → Evpark-si → Settings → Secrets and variables → Actions → New repository secret: ad `ARCORE_API_KEY`, değer anahtar. Anahtarı depoya ya da mesajlara yazmayın.
 6. Android sürüm derlemesini (`app-android.yml`) yeniden çalıştırın. Anahtar yoksa uygulama web kamera rehberine döner, yani anahtarsız da çalışır.
+
+## SI Live özelliği: navigasyon sırasında hız kamerası sesli uyarısı (yapılacak)
+
+Amaç: Kullanıcı Google Maps (ya da Waze) ile giderken evpark.si uygulaması arka planda konumu izler ve bizim kamera verisindeki (`cams/<ülke>.json`, haftalık güncellenir) bir kameraya yaklaşınca sesli uyarı verir: "400 metre sonra hız kamerası, sınır 80". Ücretli SI Live özelliğidir; Market'te ve SSS'te yazıyor.
+
+- **Android:** ön planda çalışan konum servisi (foreground service, `FOREGROUND_SERVICE_LOCATION`), TextToSpeech ile uyarı; isteğe bağlı küçük kamera balonu (`SYSTEM_ALERT_WINDOW`, Google Maps'in üstünde).
+- **iOS:** arka plan konum (`UIBackgroundModes: location`), AVSpeechSynthesizer ile sesli uyarı ve yerel bildirim. Başka uygulamanın üstüne çizim yok.
+- **Araç ekranı:** CarPlay / Android Auto'da ekrana çizilmez; ses araç hoparlöründen gelir.
+- **Mantık:** yalnız gidiş yönündeki kameralar (yön ±45°), 400 m ve 150 m'de iki uyarı, aynı kamera için tek sefer; hız sınırını aşıyorsa uyarı tonu.
+- **Yasal:** Almanya ve Fransa'da kapalı (`camOk()` mantığı); diğer ülkeler kullanıcıya bilgi notuyla.
+- **Mağaza:** Play Console'da arka plan konum beyanı ve video; App Store'da konum izni açıklaması güncellenmeli.
+- **Bugünkü durum (site):** Google Maps'in kamera göstermediği BAE'de "Navigasyonu başlat" varsayılan olarak Waze'i açar (kullanıcı başka uygulama seçmediyse).
