@@ -123,3 +123,11 @@ Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); on
 - **Bulgu ve düzeltme:** hız kameraları tarayıcıdan canlı Overpass sunucusuna soruluyordu; sunucu kontrol sırasında dolu yanıt verdi (502), yedek sunucular da hata verdi. Katman artık haftalık GitHub Actions işinin yazdığı `cams/<ülke>.json` dosyasından okunuyor (konum hiçbir yere gönderilmez). İlk çalışma: Türkiye 794, BAE 1.198, Birleşik Krallık 3.519 kamera.
 - **Açık kalan:** kamera rehberindeki "çevredeki adı olan yerler" hâlâ canlı Overpass'a bağlı; sunucu doluyken rehber yalnız şehir rehberi yerlerini, istasyonları ve otoparkları gösterir.
 - Uygulama derleme kontrolü (iOS + Android, imzasız): başarılı.
+
+### 15.12.2026 · Birimler, ondalık ayırıcı, şarj süresi, rehber yedeği
+- **Mil:** ABD ve Birleşik Krallık'ta mesafeler mil (yakın mesafe ABD'de ft, İngiltere'de yd), hız mph, tüketim kWh/100 mi, "100 mi maliyeti". Yol uzunluğu, günlük mesafe ve hız kaydırıcısı da mil ile girilir. Diğer ülkeler km.
+- **Ondalık ayırıcı:** TR, DE, ES, FR, IT, PT, NL, PL, RU'da virgül (73,2 kWh, ₺11,99); diğerlerinde nokta.
+- **Şarj süresi:** sabit 150 kW / 11 kW yerine aracın kendi sınırı kullanılır; DC'de %80'e kadar tepe gücün ~%70'i, üstünde ~%30'u, AC'de %10 kayıp. Örnek: 122 kWh, %20→%80, 150 kW DC: 42 dk (eskiden 29 dk); %20→%100: 1,2 saat.
+- **Kamera rehberi yedeği:** OpenStreetMap sunucusu 9 sn içinde yanıt vermezse çevredeki yerler Wikipedia'nın yakındaki yerler aramasından gelir (kartta kaynak "Wikipedia" yazar). Gizlilik metni güncellendi.
+- Simülasyon: ABD, İngiltere, Almanya, Türkiye sürümleri; 125 ekran durumu, sayfa taşması 0, hata 0.
+- **Yapılamayan:** binayı görüntüden tanıma. Google ARCore Geospatial anahtarı ve yerel uygulama kodu gerekir; anahtar hesap sahibinden bekleniyor.

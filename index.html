@@ -246,7 +246,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <div class="field"><label for="car-b">To</label><input type="text" id="car-b" autocomplete="off"></div>
           <button class="btn" id="car-route" type="button" style="margin-top:14px">Calculate route</button>
           <p id="car-route-out" style="font-size:.9rem;margin-top:10px;min-height:1.2em"></p>
-          <div class="field"><label for="car-trip">Trip length (km)</label><input type="number" id="car-trip" min="1" max="2000" value="150"></div>
+          <div class="field"><label for="car-trip" data-mi="Trip length (mi)">Trip length (km)</label><input type="number" id="car-trip" min="1" max="2000" value="150"></div>
           <div class="field" data-tool="speed"><label for="car-speed">Motorway speed <b id="car-speed-v" data-raw></b></label><input type="range" id="car-speed" min="80" max="140" step="10" value="120"></div>
         </div>
         <div class="out">
@@ -748,8 +748,8 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <summary><span class="code">Home charging and solar · free estimate</span><h3>What your home needs for your car</h3></summary>
       <div class="two">
         <div>
-          <div class="field"><label for="he-km">Kilometres a day</label><input type="number" id="he-km" min="1" max="1000" value="40"></div>
-          <div class="field"><label for="he-use">Consumption (kWh/100 km)</label><input type="number" id="he-use" min="8" max="40" step="0.5" value="18"></div>
+          <div class="field"><label for="he-km" data-mi="Miles a day">Kilometres a day</label><input type="number" id="he-km" min="1" max="1000" value="40"></div>
+          <div class="field"><label for="he-use" data-mi="Consumption (kWh/100 mi)">Consumption (kWh/100 km)</label><input type="number" id="he-use" min="8" max="40" step="0.5" value="18"></div>
           <div class="field"><label for="he-ac">Car's AC charging (kW)</label><input type="number" id="he-ac" min="2" max="22" step="0.1" value="11"></div>
           <div id="he-cars" data-raw></div>
           <button type="button" class="btn he-add" id="he-add" hidden>Add another car</button>
@@ -1676,7 +1676,7 @@ function loadPlaces(){ var l = plL(), use = function(){ var d = realPlaces[l], o
     realPlaces[l] = j && j.cities && j.cities.length ? j : null; if (l === plL()) use(); }).catch(function(){ realPlaces[l] = null; if (l === plL()) use(); }); }
 /* After 'Stations near me' or the map's locate button: the city list, the city guide and the weather follow where the driver is. */
 function farNote(){ var n = $('loc-far'), d = RP && NEARME ? km(NEARME, [RP.la, RP.lo]) : 0;
-  n.hidden = !(d > 80); if (d > 80) n.textContent = Tf('Nearest city we cover: %s, %s km from you.', RP.n, Math.round(d)); }
+  n.hidden = !(d > 80); if (d > 80) n.textContent = uT(Tf('Nearest city we cover: %s, %s km from you.', RP.n, Math.round(dv(d)))); }
 function followMe(me, l){ NEARME = me; PL = l === ctry ? '' : l; loadPlaces(); loadGuide();
   var w = WXC[l]; if (w){ CITIES = w; city = w.slice().sort(function(a, b){ return km(me, [a.la, a.lo]) - km(me, [b.la, b.lo]); })[0];
     if (km(me, [city.la, city.lo]) > 80) city = {n:Tf('Your location'), la:+me[0].toFixed(2), lo:+me[1].toFixed(2)};
@@ -1709,6 +1709,19 @@ var ST = {}, stShown = '', CC = {tr:[39,35], en:[54,-2.5], de:[51,10], es:[40,-3
   ca:[[43.7,-79.4],[45.4,-75.7],[45.5,-73.6],[46.8,-71.2],[44.6,-63.6],[47.6,-52.7],[49.9,-97.1],[50.4,-104.6],[52.1,-106.7],[51,-114],[53.5,-113.5],[49.3,-123.1],[48.4,-123.4],[60.7,-135],[62.5,-114.4]]};
 /* A country is one centre, or several cities for the wide ones */
 function ccKm(me, k){ var c = CC[k]; return Array.isArray(c[0]) ? Math.min.apply(null, c.map(function(p){ return km(me, p); })) : km(me, c); }
+var MIK = .621371, UNIT = 'km';
+function mi(){ return ctry === 'us' || ctry === 'en'; }
+function dU(){ return mi() ? 'mi' : 'km'; }
+function dv(k){ return mi() ? k * MIK : k; }
+function dk(v){ return mi() ? v / MIK : v; }
+function uT(t){ return mi() ? t.replace(/km\/h/g, 'mph').replace(/\bkm\b/g, 'mi') : t; }
+function fx(v, d){ var t = v.toFixed(d); return /^(tr|de|es|fr|it|pt|nl|pl|ru)$/.test(lang) ? t.replace('.', ',') : t; }
+/* Miles for the United States and the United Kingdom: labels, the speed slider and the typed distances switch together */
+function unitLabels(){ var u = dU(); [].forEach.call(document.querySelectorAll('[data-mi]'), function(el){ var n = el.firstChild; if (!el.dataset.km) el.dataset.km = n.__en !== undefined ? n.__en : n.nodeValue; n.__en = u === 'mi' ? el.dataset.mi : el.dataset.km; n.nodeValue = n.__en; });
+  if (u === UNIT) return; var f = u === 'mi' ? MIK : 1 / MIK; UNIT = u;
+  ['car-trip','he-km'].forEach(function(id){ var e = $(id); if (e && e.value) e.value = Math.max(1, Math.round(e.value * f)); });
+  var hu = $('he-use'); if (hu){ hu.max = u === 'mi' ? 65 : 40; hu.min = u === 'mi' ? 13 : 8; if (hu.value) hu.value = (hu.value / f).toFixed(1); }
+  var sp = $('car-speed'); if (sp){ var w = u === 'mi' ? [50, 90, 5, 75] : [80, 140, 10, 120]; sp.min = w[0]; sp.max = w[1]; sp.step = w[2]; sp.value = w[3]; } }
 function nf(n){ try { return n.toLocaleString(lang === 'ar' ? 'ar-AE' : lang); } catch (e) { return String(n); } }
 function km(a, b){ var p = Math.PI/180, x = (b[1]-a[1])*p*Math.cos((a[0]+b[0])*p/2), y = (b[0]-a[0])*p; return Math.sqrt(x*x+y*y)*6371; }
 /* Live free / busy / out of order: only for countries whose official open data carries it (built every 15 min by live.yml) */
@@ -1814,7 +1827,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
       followMe(me, use);
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
-        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', (n[0] < 1 ? Math.round(n[0]*1000)+' m' : n[0].toFixed(1)+' km')].filter(Boolean).join(' · '))+'</small></span>'+
+        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
           '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+me[0]+','+me[1]+'&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a></div>'; }).join('');
       if (MAP && !(b && b.__geo)){ if (meMk) meMk.remove(); var el = document.createElement('span'); el.className = 'me-dot'; meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); if (!b || !b.__geo) MAP.flyTo({center:[me[1], me[0]], zoom:13, pitch:45}); } }); }
 /* end of near-me */
@@ -2065,11 +2078,11 @@ function chgKwh(s, t1){ var h = (t1 - s.t0) / 3600e3, cap = s.bat ? s.bat * Math
 function chgState(s){ var now = Date.now();
   if (!s.t1) return s.bat && chgKwh(s, now) >= s.bat * Math.max(0, (s.to || 100) - (s.from || 0)) / 100 - .05 ? 'wait' : 'on';
   return s.g != null && mins(now - s.t1) < s.g ? 'wait' : 'off'; }
-function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.price ? ' · ' + Tf('about %s', s.cur ? (s.suf ? (k * s.price).toFixed(2) + ' ' + s.cur : s.cur + (k * s.price).toFixed(2)) : (k * s.price).toFixed(2)) : '';
-  if (!s.t1 && chgState(s) === 'wait') return '<b>' + hesc(Tf('Target reached: stop and move the car')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh (estimate)', k.toFixed(1))) + hesc(cost);
-  if (!s.t1) return '<b>' + hesc(Tf('Charging')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh so far (estimate)', k.toFixed(1))) + hesc(cost);
+function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.price ? ' · ' + Tf('about %s', s.cur ? (s.suf ? fx(k * s.price, 2) + ' ' + s.cur : s.cur + fx(k * s.price, 2)) : fx(k * s.price, 2)) : '';
+  if (!s.t1 && chgState(s) === 'wait') return '<b>' + hesc(Tf('Target reached: stop and move the car')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh (estimate)', fx(k, 1))) + hesc(cost);
+  if (!s.t1) return '<b>' + hesc(Tf('Charging')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh so far (estimate)', fx(k, 1))) + hesc(cost);
   var since = mins(Date.now() - s.t1), idle = s.g != null ? (since < s.g ? ' · ' + Tf('Idle fee starts in %s min', s.g - since) : ' · ' + Tf('Idle fee running')) : '';
-  return '<b>' + hesc(Tf('Stopped')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(s.t1 - s.t0)) + ' · ' + hesc(Tf('%s kWh (estimate)', k.toFixed(1))) + hesc(cost) + hesc(idle); }
+  return '<b>' + hesc(Tf('Stopped')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(s.t1 - s.t0)) + ' · ' + hesc(Tf('%s kWh (estimate)', fx(k, 1))) + hesc(cost) + hesc(idle); }
 function chgBar(){ var s = chgGet(), bar = $('chg'); clearInterval(chgTick); if (!s){ bar.hidden = true; return; }
   bar.hidden = false; bar.className = 'chg ' + chgState(s); $('chg-t').innerHTML = chgText(s); $('chg-b').textContent = s.t1 ? Tf('I have unplugged') : Tf('Stop charging');
   chgTick = setInterval(function(){ var x = chgGet(); if (x){ $('chg-t').innerHTML = chgText(x); $('chg').className = 'chg ' + chgState(x); var bx = $('si-chg-box'); if (bx) bx.className = 'si-chg ' + chgState(x); } var box = $('si-chg-st'); if (box && x) box.innerHTML = chgText(x); }, 20000); }
@@ -2117,11 +2130,19 @@ var OSMP = {at:null, list:[], busy:false}, WIKI = {};
 function osmKind(t){ return t.tourism === 'museum' ? 'Museum' : t.historic || t.tourism === 'attraction' ? 'History' : t.amenity === 'restaurant' ? 'Restaurant' : t.amenity === 'cafe' ? 'Café' : t.tourism === 'hotel' ? 'Hotels' : t.leisure === 'park' ? 'Park' : t.shop ? 'Shop' : ''; }
 function osmNear(me){ if (OSMP.busy || (OSMP.at && km(me, OSMP.at) < .12)) return; OSMP.busy = true;
   var q = '[out:json][timeout:12];nwr(around:350,'+me[0].toFixed(5)+','+me[1].toFixed(5)+')[name][~"^(tourism|historic|amenity|shop|leisure|office|building|railway)$"~"."];out center tags 150;', l2 = (document.documentElement.lang || 'en').slice(0, 2);
-  fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)})
+  var oc = new AbortController(); setTimeout(function(){ oc.abort(); }, 9000);
+  fetch('https://overpass-api.de/api/interpreter', {method:'POST', signal:oc.signal, headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)})
     .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var seen = {};
       OSMP.list = (j.elements || []).map(function(e){ var t = e.tags || {}, la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon, n = t['name:'+l2] || t.name;
         if (la == null || !n || /^(bench|waste_basket|parking|parking_space|parking_entrance|bicycle_parking|charging_station|toilets|atm|vending_machine|post_box|telephone)$/.test(t.amenity || '') || seen[n]) return null; seen[n] = 1;
         return {n:n, la:la, lo:lo, kind:osmKind(t), wp:t.wikipedia || ''}; }).filter(Boolean);
+      OSMP.at = me; OSMP.busy = false; if (CAM.on) camDraw(); })
+    .catch(function(){ wikiNear(me, l2); }); }
+// When the OpenStreetMap server is busy: the places around the driver that have a Wikipedia article, from Wikipedia's own nearby search.
+function wikiNear(me, l2){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 8000);
+  fetch('https://'+l2+'.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord='+me[0].toFixed(5)+'%7C'+me[1].toFixed(5)+'&gsradius=400&gslimit=40&format=json&origin=*', {signal:ctl.signal})
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
+      OSMP.list = ((j.query && j.query.geosearch) || []).map(function(e){ return {n:e.title.replace(/\s*\([^)]*\)$/, ''), la:e.lat, lo:e.lon, kind:'', wp:l2+':'+e.title, src:'w'}; });
       OSMP.at = me; OSMP.busy = false; if (CAM.on) camDraw(); })
     .catch(function(){ OSMP.at = me; OSMP.busy = false; }); }
 function camWiki(p){ var m = /^([a-z-]{2,10}):(.+)$/.exec(p.wp || ''); if (!m) return; var key = p.wp;
@@ -2133,9 +2154,9 @@ function camPlaces(){ var out = [], me = CAM.me, g = GUIDE[plL()], d = ST[stShow
   if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
   if (d) d.s.forEach(function(x, i){ if (Math.abs(x[0]-me[0]) > .012 || Math.abs(x[1]-me[1]) > .018) return; var k = km(me, x); if (k <= 1) out.push({t:'s', i:i, n:x[5] || d.ops[x[4]] || Tf('Charging station'), kw:x[2], la:x[0], lo:x[1], k:k}); });
   var j = PK[stShown]; if (j) j.p.forEach(function(x){ var k = km(me, x); if (k <= 1) out.push({t:'p', n:x[4] || Tf('Car park'), free:x[2], tot:x[3], la:x[0], lo:x[1], k:k}); });
-  OSMP.list.forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= .35 && !out.some(function(o){ return o.t === 'g' && o.n === x.n; })) out.push({t:'o', n:x.n, kind:x.kind, wp:x.wp, la:x.la, lo:x.lo, k:k}); });
+  OSMP.list.forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= .35 && !out.some(function(o){ return o.t === 'g' && o.n === x.n; })) out.push({t:'o', n:x.n, kind:x.kind, wp:x.wp, src:x.src, la:x.la, lo:x.lo, k:k}); });
   return out; }
-function dist(k){ return k < 1 ? Math.round(k*1000) + ' m' : k.toFixed(1) + ' km'; }
+function dist(k){ if (!mi()) return k < 1 ? Math.round(k*1000) + ' m' : fx(k, 1) + ' km'; var m = k * MIK; return m < .1 ? (ctry === 'us' ? Math.max(10, Math.round(k*328.084)*10) + ' ft' : Math.max(10, Math.round(k*109.361)*10) + ' yd') : fx(m, 1) + ' mi'; }
 function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), msg = $('cam-msg'), card = $('cam-card');
   if (!CAM.me){ msg.textContent = Tf('Finding where you are…'); return; }
   if (CAM.hd == null){ msg.textContent = Tf('Turn the phone slowly: the compass is starting.'); return; }
@@ -2151,7 +2172,7 @@ function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), 
   var best = vis.filter(function(v){ return Math.abs(v[1]) < (v[0].t === 'g' ? 20 : 12); }).sort(function(a, b){ return a[0].k * (a[0].t === 'g' ? .3 : 1) - b[0].k * (b[0].t === 'g' ? .3 : 1); })[0], key = best ? best[0].n : '';
   if (key === CAM.last) return; CAM.last = key; card.hidden = !best; if (!best) return; var p = best[0];
   card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">Wikipedia</a></p>' : '')
-    : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · OpenStreetMap</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
+    : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · '+(p.src === 'w' ? 'Wikipedia' : 'OpenStreetMap')+'</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
     : p.t === 's' ? '<h3>⚡ '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+(p.kw ? ' · '+p.kw+' kW' : '')+'</small><p><a href="#" id="cam-st">'+hesc(Tf('Open this station'))+'</a></p>'
     : '<h3>P '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.tot ? Tf('%s of %s spaces free', nf(p.free), nf(p.tot)) : Tf('%s spaces free', nf(p.free)))+'</p>';
   if (p.t === 'o') camWiki(p);
@@ -2213,41 +2234,41 @@ function heSun(la, lo, tilt, az, fn){ var k = la.toFixed(1)+','+lo.toFixed(1)+',
     .catch(function(){ heGhi(la, lo, function(g){ fn(g ? {kwh:Math.round(g.kwh * (tilt === 0 ? 1 : 1 + (({0:1.15, 45:1.1, 90:.95, 180:.7})[az] - 1) * Math.min(tilt, 35) / 30 - Math.max(0, tilt - 35) * .004)), y:g.y, flat:1} : null); }); }); }
 // Other cars in the same home: [make, model, km a day]; consumption and AC power come from the car data.
 var HEC = []; try { HEC = JSON.parse(localStorage.getItem('evpark-he-cars') || '[]') || []; } catch(e){}
-function heCarRow(c){ var mk = null; (CARS || []).forEach(function(m){ if (m[0] === c[0]) mk = m; }); if (!mk) return null; var md = mk[1][0]; mk[1].forEach(function(x){ if (x[0] === c[1]) md = x; }); return {mk:mk, md:md, use:md[1] / md[2] * 100 * 1.15, ac:md[5] || 0, km:+c[2] || 0}; }
+function heCarRow(c){ var mk = null; (CARS || []).forEach(function(m){ if (m[0] === c[0]) mk = m; }); if (!mk) return null; var md = mk[1][0]; mk[1].forEach(function(x){ if (x[0] === c[1]) md = x; }); return {mk:mk, md:md, use:md[1] / md[2] * 100 * 1.15, ac:md[5] || 0, km:dk(+c[2] || 0), raw:+c[2] || 0}; }
 function heCarsDraw(){ var box = $('he-cars'); if (!CARS || !CARS.length){ box.innerHTML = ''; return; } $('he-add').hidden = HEC.length >= 3;
   box.innerHTML = HEC.map(function(c, i){ var r = heCarRow(c); if (!r) return '';
-    return '<div class="he-car" data-i="'+i+'"><select data-k="0" aria-label="'+hesc(Tf('Make'))+'">'+CARS.map(function(m){ return '<option'+(m === r.mk ? ' selected' : '')+'>'+hesc(m[0])+'</option>'; }).join('')+'</select><select data-k="1" aria-label="'+hesc(Tf('Model'))+'">'+r.mk[1].map(function(x){ return '<option'+(x === r.md ? ' selected' : '')+'>'+hesc(x[0])+'</option>'; }).join('')+'</select><input type="number" data-k="2" min="1" max="1000" value="'+r.km+'" placeholder="km" aria-label="'+hesc(Tf('Kilometres a day'))+'"><button type="button" aria-label="'+hesc(Tf('Remove'))+'">×</button></div>'; }).join(''); }
+    return '<div class="he-car" data-i="'+i+'"><select data-k="0" aria-label="'+hesc(Tf('Make'))+'">'+CARS.map(function(m){ return '<option'+(m === r.mk ? ' selected' : '')+'>'+hesc(m[0])+'</option>'; }).join('')+'</select><select data-k="1" aria-label="'+hesc(Tf('Model'))+'">'+r.mk[1].map(function(x){ return '<option'+(x === r.md ? ' selected' : '')+'>'+hesc(x[0])+'</option>'; }).join('')+'</select><input type="number" data-k="2" min="1" max="1000" value="'+r.raw+'" placeholder="'+dU()+'" aria-label="'+hesc(Tf('Kilometres a day'))+'"><button type="button" aria-label="'+hesc(Tf('Remove'))+'">×</button></div>'; }).join(''); }
 function heCarsSave(){ try { localStorage.setItem('evpark-he-cars', JSON.stringify(HEC)); } catch(e){} }
 $('he-add').addEventListener('click', function(){ if (!CARS || HEC.length >= 3) return; var mk = myCar && $('car-make') ? CARS[$('car-make').value] : CARS[0]; HEC.push([mk[0], mk[1][0][0], 30]); heCarsSave(); heCarsDraw(); heDraw(); });
 $('he-cars').addEventListener('input', function(e){ var row = e.target.closest('.he-car'); if (!row || !e.target.dataset.k) return; var c = HEC[+row.dataset.i], k = +e.target.dataset.k; c[k] = e.target.value; if (k === 0){ var r = heCarRow([c[0], '', c[2]]); c[1] = r ? r.md[0] : ''; } heCarsSave(); if (k < 2) heCarsDraw(); heDraw(); });
 $('he-cars').addEventListener('click', function(e){ var row = e.target.closest('.he-car'); if (!row || e.target.tagName !== 'BUTTON') return; HEC.splice(+row.dataset.i, 1); heCarsSave(); heCarsDraw(); heDraw(); });
-function heDraw(){ var km_ = +$('he-km').value || 0, use = +$('he-use').value || 18, ac = +$('he-ac').value || 11, sp = $('he-sup').value.split('|'), ph = +sp[0], amp = +sp[1], roof = +$('he-roof').value || 0, flat = $('he-or').value === 'flat', tilt = flat ? 0 : +$('he-tilt').value, az = flat ? 0 : +$('he-or').value;
+function heDraw(){ var km_ = dk(+$('he-km').value || 0), use = (+$('he-use').value || (mi() ? 29 : 18)) * (mi() ? MIK : 1), ac = +$('he-ac').value || 11, sp = $('he-sup').value.split('|'), ph = +sp[0], amp = +sp[1], roof = +$('he-roof').value || 0, flat = $('he-or').value === 'flat', tilt = flat ? 0 : +$('he-tilt').value, az = flat ? 0 : +$('he-or').value;
   var more = HEC.map(heCarRow).filter(Boolean), day = km_ * use / 100; more.forEach(function(r){ day += r.km * r.use / 100; ac = Math.max(ac, r.ac); });
   var sup = 230 * amp * ph / 1000, kw = Math.min(ac, sup, ph === 1 ? 7.4 : 22), hrs = day / (kw * .92);
   HEL = Object.assign(HEL || {}, {sup:Math.min(sup, ph === 1 ? 7.4 : 22), ph:ph, kw:kw}); if (typeof hxDraw === 'function' && HXD) hxDraw();
-  $('he-tilt').disabled = flat; $('he-tilt-v').textContent = tilt + '°'; $('he-day').textContent = day.toFixed(1) + ' kWh / ' + Tf('day') + ' · ' + Math.round(day * 365) + ' kWh / ' + Tf('year');
-  $('he-chg').textContent = kw <= 3.7 ? Tf('Portable charger, %s kW', kw.toFixed(1)) : Tf('Wallbox, %s kW', kw.toFixed(1));
-  $('he-h').textContent = hrs < 1 ? Math.max(1, Math.round(hrs * 60)) + ' ' + Tf('min') : hrs.toFixed(1) + ' ' + Tf('h');
+  $('he-tilt').disabled = flat; $('he-tilt-v').textContent = tilt + '°'; $('he-day').textContent = fx(day, 1) + ' kWh / ' + Tf('day') + ' · ' + Math.round(day * 365) + ' kWh / ' + Tf('year');
+  $('he-chg').textContent = kw <= 3.7 ? Tf('Portable charger, %s kW', fx(kw, 1)) : Tf('Wallbox, %s kW', fx(kw, 1));
+  $('he-h').textContent = hrs < 1 ? Math.max(1, Math.round(hrs * 60)) + ' ' + Tf('min') : fx(hrs, 1) + ' ' + Tf('h');
   $('he-chg-n').textContent = (more.length ? Tf('With one charger the cars take turns; the time shown is for all of them.') + ' ' : '') + (ac > sup ? Tf('Your car could take %s kW, but the supply limits it.', ac) + ' ' : '') + Tf('A dedicated circuit with a type A residual-current device and DC fault protection (or type B) is the usual rule.');
   var c = typeof WXC === 'object' && WXC ? (WXC[ctry] || WXC.en)[0] : {n:'', la:51.51, lo:-0.13}, la = (CAM.me || NEARME || [c.la, c.lo])[0], lo = (CAM.me || NEARME || [c.la, c.lo])[1], seq = heDraw.seq = (heDraw.seq || 0) + 1;
   clearTimeout(heDraw.t); heDraw.t = setTimeout(function(){ heSun(la, lo, tilt, az, function(g){ if (seq !== heDraw.seq) return; var poa = g ? g.kwh : null, at = (NEARME || CAM.me) ? Tf('your location') : c.n;
     $('he-ghi').textContent = !g ? Tf('Sunshine data did not load; try again later.') : g.flat ? Tf('Sunshine at %s: %s kWh/m² in %s (Open-Meteo).', at, nf(poa), g.y) : Tf("Sun on your roof plane at %s: %s kWh/m² in %s, worked out hour by hour from the sun's position (Open-Meteo).", at, nf(poa), g.y);
     if (!poa) return; var yld = poa * .8 * (+$('he-sh').value || 1), kwp = day * 365 / yld, pan = Math.max(1, Math.ceil(kwp / .43)), area = pan * 1.95 * 1.1, fit = Math.floor(roof / (1.95 * 1.1)), inst = Math.min(pan, fit) * .43;
     HEL.kwp = kwp; HEL.pan = pan; if (HXD) hxDraw();
-    $('he-kwp').textContent = kwp.toFixed(1) + ' kWp · ' + Math.round(yld) + ' kWh/kWp'; $('he-pan').textContent = pan; $('he-area').textContent = Math.round(area) + ' m²';
+    $('he-kwp').textContent = fx(kwp, 1) + ' kWp · ' + Math.round(yld) + ' kWh/kWp'; $('he-pan').textContent = pan; $('he-area').textContent = Math.round(area) + ' m²';
     $('he-inv').textContent = Tf('about %s kW', Math.max(1, Math.round(kwp * .9 * 2) / 2)) + (kwp > 4.6 ? ' · ' + Tf('three phase') : '');
-    $('he-cap').textContent = fit + ' × 430 W · ' + (fit * .43).toFixed(1) + ' kWp · ' + nf(Math.round(fit * .43 * yld)) + ' kWh / ' + Tf('year');
+    $('he-cap').textContent = fit + ' × 430 W · ' + fx(fit * .43, 1) + ' kWp · ' + nf(Math.round(fit * .43 * yld)) + ' kWh / ' + Tf('year');
     $('he-low-r').hidden = !(g.m && inst > 0 && day > 0); if (g.m && inst > 0 && day > 0){ var mi = 0; g.m.forEach(function(x, i){ if (x < g.m[mi]) mi = i; }); var mn = ''; try { mn = new Date(2001, mi, 1).toLocaleDateString(document.documentElement.lang || 'en', {month:'long'}); } catch(e){}
       $('he-low').textContent = mn + ' · ' + pct(Math.min(100, Math.round(inst * g.m[mi] * .8 / (day * new Date(2001, mi + 1, 0).getDate()) * 100))); }
     $('he-fit').textContent = pan <= fit ? Tf('It fits: the roof takes up to %s panels.', fit) : Tf('The roof takes %s panels, enough for about %s of the driving.', fit, pct(Math.round(fit / pan * 100)));
     $('he-sk').innerHTML = heSketch(Math.min(pan, Math.max(fit, 1)), Math.max(roof, area));
-    $('he-rep').href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si report: ' + km_ + ' km/day, ' + use + ' kWh/100 km, AC ' + ac + ' kW' + more.map(function(r){ return ' + ' + r.mk[0] + ' ' + r.md[0] + ' ' + r.km + ' km/day'; }).join('') + ', supply ' + ph + 'x' + amp + ' A, roof ' + roof + ' m², ' + $('he-or').selectedOptions[0].textContent + ', ' + tilt + '°, shade x' + $('he-sh').value + ', ~' + kwp.toFixed(1) + ' kWp, ' + pan + ' panels. ' + c.n); }); }, HES[la.toFixed(1)+','+lo.toFixed(1)+','+tilt+','+az] ? 0 : 350); }
+    $('he-rep').href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si report: ' + Math.round(km_) + ' km/day, ' + (+use.toFixed(1)) + ' kWh/100 km, AC ' + ac + ' kW' + more.map(function(r){ return ' + ' + r.mk[0] + ' ' + r.md[0] + ' ' + Math.round(r.km) + ' km/day'; }).join('') + ', supply ' + ph + 'x' + amp + ' A, roof ' + roof + ' m², ' + $('he-or').selectedOptions[0].textContent + ', ' + tilt + '°, shade x' + $('he-sh').value + ', ~' + kwp.toFixed(1) + ' kWp, ' + pan + ' panels. ' + c.n); }); }, HES[la.toFixed(1)+','+lo.toFixed(1)+','+tilt+','+az] ? 0 : 350); }
 ['he-km','he-use','he-ac','he-sup','he-roof','he-or','he-tilt','he-sh'].forEach(function(id){ $(id).addEventListener('input', heDraw); });
-function heCar(){ if (myCar){ $('he-use').value = (myCar[1] / myCar[2] * 100 * 1.15).toFixed(1); if (myCar[5]) $('he-ac').value = myCar[5]; } heDraw(); }
+function heCar(){ if (myCar){ $('he-use').value = (myCar[1] / myCar[2] * 100 * 1.15 / (mi() ? MIK : 1)).toFixed(1); if (myCar[5]) $('he-ac').value = myCar[5]; } heDraw(); }
 setTimeout(heDraw, 0);
 /* ---------- Wallbox and solar: prices from the shops, installers with outside ratings (data/home-energy.json) ---------- */
 var HXD = null, HEL = null, WBF = 'all';
-function hxMoney(v, cur){ var t = v >= 100 ? nf(Math.round(v)) : v.toFixed(2); return cur === 'zł' || cur === '₽' ? t + ' ' + cur : cur + t; }
+function hxMoney(v, cur){ var t = v >= 100 ? nf(Math.round(v)) : fx(v, 2); return cur === 'zł' || cur === '₽' ? t + ' ' + cur : cur + t; }
 function hxLoad(){ if (HXD !== null) return hxDraw(); HXD = undefined; dfetch('data/home-energy.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ HXD = j; hxDraw(); }).catch(function(){ HXD = null; }); }
 function hxInst(list){ return list.length ? list.map(function(x){ return '<div class="hx-r hx-in" data-raw><div><b>'+hesc(x.n)+'</b><small>'+hesc(x.city)+'</small>'+
   '<div class="hx-c">'+(x.tel ? '<a href="tel:'+hesc(x.tel.split('/')[0].replace(/[^+\d]/g, ''))+'">☎ '+hesc(x.tel)+'</a>' : '')+(x.mail ? '<a href="mailto:'+hesc(x.mail)+'">✉ '+hesc(x.mail)+'</a>' : '')+(x.web ? '<a target="_blank" rel="noopener nofollow" href="'+hesc(safeU(x.web))+'">'+hesc(Tf('Website'))+' ↗</a>' : '')+'</div>'+
@@ -2271,7 +2292,7 @@ function hxDraw(){ var wb = $('wb'), pv = $('pv'); if (!HXD){ wb.hidden = pv.hid
         (opts.length > 1 ? '<details><summary>'+hesc(Tf('Compare %s offers', opts.length))+'</summary>'+opts.map(function(o){ return '<div class="hx-alt" data-raw><span>'+hesc(o.x.n)+' · '+hesc(o.x.s)+' · '+hxMoney(o.x.p, d.cur)+' / '+hesc(o.x.unit || '')+'</span><a target="_blank" rel="noopener nofollow" href="'+hesc(safeU(o.x.u))+'">'+hxMoney(o.t, d.cur)+' ↗</a></div>'; }).join('')+'</details>' : '')+'</div>'; }).join('');
   var kit = d.solar.filter(function(x){ return x.part === 'kit'; });
   if (kit.length) $('pv-list').innerHTML += kit.map(function(x){ return '<div class="hx-r"><div><b>'+hesc(Tf('Ready-made balcony kit'))+'</b><small data-raw>'+hesc(x.n)+' · '+hesc(x.spec || '')+'</small></div><div class="hx-p"><b data-raw>'+hxMoney(x.p, d.cur)+'</b><a target="_blank" rel="noopener nofollow" href="'+hesc(safeU(x.u))+'" data-raw>'+hesc(x.s)+' ↗</a></div></div>'; }).join('');
-  $('pv-sum').textContent = Tf('For %s kWp (%s panels) from the estimate above: cheapest parts together about %s, without installation.', kwp.toFixed(1), pan, hxMoney(total, d.cur)); }
+  $('pv-sum').textContent = Tf('For %s kWp (%s panels) from the estimate above: cheapest parts together about %s, without installation.', fx(kwp, 1), pan, hxMoney(total, d.cur)); }
 var PVN = {panel:'Panels', inverter:'Inverter', mount:'Roof mounting', cable:'Solar cable', mc4:'MC4 connectors', protection:'DC protection'};
 $('wb-f').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; WBF = b.dataset.f; [].forEach.call(this.children, function(x){ x.setAttribute('aria-pressed', x === b); }); hxDraw(); });
 /* ---------- Your tools: each driver shows only what they use; instant alerts stay on and start with SI Live ---------- */
@@ -2383,9 +2404,9 @@ function billCheck(){ var box = $('b-out'), t = tarNow(); if (!box || !t || lang
   var car = myCar;
   if (!car) add('info', 'Enerji kontrolü için aracınızı seçin', 'Ana sayfadan aracınızı seçerseniz, fişteki enerjinin bataryanıza sığıp sığmadığını da kontrol ederiz.');
   else if (s0 != null && s1 != null && s1 > s0){ var gain = car[1] * (s1 - s0) / 100, max = gain * (dc ? 1.12 : 1.18) + car[1] * .04;
-    if (kwh > max) add('bad', 'Fişteki enerji bataryanın alabileceğinden fazla', car[0]+' bataryası %'+s0+' → %'+s1+' arasında yaklaşık '+gain.toFixed(1)+' kWh alır. Şarj kayıpları ve göstergedeki yuvarlama payıyla en fazla '+max.toFixed(1)+' kWh beklenir; fişte '+kwh+' kWh yazıyor.', 'Aracım ('+car[0]+', '+car[1]+' kWh batarya) %'+s0+' ile %'+s1+' arasında şarj oldu; bu yaklaşık '+gain.toFixed(1)+' kWh eder, kayıplarla birlikte en fazla '+max.toFixed(1)+' kWh. Fişte '+kwh+' kWh faturalandırılmış.');
-    else add('ok', 'Enerji makul', '%'+s0+' → %'+s1+' arası yaklaşık '+gain.toFixed(1)+' kWh; kayıplarla '+max.toFixed(1)+' kWh\'e kadar normal. Fişte '+kwh+' kWh.'); }
-  else if (kwh > car[1] * 1.15) add('bad', 'Fişteki enerji bataryanın tamamından fazla', car[0]+' bataryası '+car[1]+' kWh; boştan doluya kayıplarla bile '+(car[1] * 1.15).toFixed(1)+' kWh\'i geçmez. Fişte '+kwh+' kWh yazıyor.', 'Aracımın bataryası '+car[1]+' kWh; boştan tam dolana kadar bile en fazla '+(car[1] * 1.15).toFixed(1)+' kWh çekebilir. Fişte '+kwh+' kWh faturalandırılmış.');
+    if (kwh > max) add('bad', 'Fişteki enerji bataryanın alabileceğinden fazla', car[0]+' bataryası %'+s0+' → %'+s1+' arasında yaklaşık '+fx(gain, 1)+' kWh alır. Şarj kayıpları ve göstergedeki yuvarlama payıyla en fazla '+fx(max, 1)+' kWh beklenir; fişte '+kwh+' kWh yazıyor.', 'Aracım ('+car[0]+', '+car[1]+' kWh batarya) %'+s0+' ile %'+s1+' arasında şarj oldu; bu yaklaşık '+fx(gain, 1)+' kWh eder, kayıplarla birlikte en fazla '+fx(max, 1)+' kWh. Fişte '+kwh+' kWh faturalandırılmış.');
+    else add('ok', 'Enerji makul', '%'+s0+' → %'+s1+' arası yaklaşık '+fx(gain, 1)+' kWh; kayıplarla '+fx(max, 1)+' kWh\'e kadar normal. Fişte '+kwh+' kWh.'); }
+  else if (kwh > car[1] * 1.15) add('bad', 'Fişteki enerji bataryanın tamamından fazla', car[0]+' bataryası '+car[1]+' kWh; boştan doluya kayıplarla bile '+fx(car[1] * 1.15, 1)+' kWh\'i geçmez. Fişte '+kwh+' kWh yazıyor.', 'Aracımın bataryası '+car[1]+' kWh; boştan tam dolana kadar bile en fazla '+fx(car[1] * 1.15, 1)+' kWh çekebilir. Fişte '+kwh+' kWh faturalandırılmış.');
   else add('info', 'Batarya yüzdelerini girerseniz enerjiyi de kontrol ederiz', 'Başlangıç ve bitiş yüzdesini aracın ekranından girin.');
   if (oth > 0) add('bad', 'Ayrı ücret alınmış: '+tl(oth), 'Bağlanma, işlem başlatma ya da ekipman kullanımı gibi adlarla ayrı ücret alınamaz (Şarj Hizmeti Yönetmeliği değişikliği, Resmî Gazete 23.03.2026).', 'Şarj bedeli dışında '+tl(oth)+' tutarında ayrı bir ücret alınmış. Şarj Hizmeti Yönetmeliği\'nde 23.03.2026\'da yapılan değişiklikle bağlanma, işlem başlatma ya da ekipman kullanımı gibi adlarla ayrı ücret alınamıyor.');
   if (dup) add('bad', 'Aynı işlem için iki tahsilat', 'Banka hareketlerinizin ekran görüntüsünü itiraza ekleyin.', 'Aynı şarj işlemi için kartımdan iki kez tahsilat yapıldı; banka hareketlerimin ekran görüntüsünü ekliyorum.');
@@ -2449,18 +2470,23 @@ $('idle-btn').addEventListener('click', function(){
   }, 100);
 });
 
+/* Charging time: the charger or the car's own limit, whichever is lower; on DC the car takes about 70% of its peak up to 80% and about 30% above it. AC loses about 10%. */
+function chgHrs(batt, from, to, dc){ var car = typeof myCar !== 'undefined' && myCar && Math.round(myCar[1]) === Math.round(batt) ? myCar : null; if (to <= from) return 0;
+  if (!dc) return batt * (to - from) / 100 / (Math.min(11, (car && car[5]) || 11) * .9);
+  var p = Math.min(150, (car && car[4]) || 150), a = Math.max(0, Math.min(to, 80) - Math.min(from, 80)), b = Math.max(0, to - Math.max(from, 80));
+  return batt * a / 100 / (p * .7) + batt * b / 100 / (p * .3); }
 function calc(){
   var batt = +$('c-batt').value || 0, from = +$('c-from').value, to = +$('c-to').value, dc = $('c-type').value === 'dc', mem = $('c-mem').checked, stay = +$('c-stay').value || 0;
   $('c-from-v').textContent = from+'%'; $('c-to-v').textContent = to+'%';
-  var kwh = Math.max(0, batt*(to-from)/100), rate = dc ? (mem?.52:.59) : (mem?.35:.39), energy = kwh*rate, park = mem ? 0 : stay*1.5, hrs = kwh/(dc?150:11), t = tarNow();
+  var kwh = Math.max(0, batt*(to-from)/100), rate = dc ? (mem?.52:.59) : (mem?.35:.39), energy = kwh*rate, park = mem ? 0 : stay*1.5, hrs = chgHrs(batt, from, to, dc), t = tarNow();
   if (t){ var n = t.nets[$('c-net').value] || t.nets[0], nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); }); n = nets[$('c-net').value] || nets[0];
     var r = dc ? (n[2] || n[1]) : (n[1] || n[2]), used = dc ? (n[2] ? 'DC' : 'AC') : (n[1] ? 'AC' : 'DC');
-    $('c-total').innerHTML = '<span data-raw>'+cfmt(kwh*r, t)+'</span>'; $('c-energy').innerHTML = '<span data-raw>'+kwh.toFixed(1)+' kWh × '+cfmt(r, t)+'</span>';
-    $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+hrs.toFixed(1)+' h';
+    $('c-total').innerHTML = '<span data-raw>'+cfmt(kwh*r, t)+'</span>'; $('c-energy').innerHTML = '<span data-raw>'+fx(kwh, 1)+' kWh × '+cfmt(r, t)+'</span>';
+    $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
     $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : (used !== (dc ? 'DC' : 'AC') ? Tf('%s publishes no price for this charger type, so its other price is used.', n[0]) : Tf('Published tariff of %s. Parking is charged by the car park.', n[0])); return; }
   $('c-total').textContent = eur(energy+park); $('c-energy').textContent = kwh.toFixed(1)+' kWh × '+eur(rate)+' = '+eur(energy);
   $('c-park').textContent = mem ? 'Free for members' : stay+' h × €1.50 = '+eur(park);
-  $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+hrs.toFixed(1)+' h';
+  $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
   $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : (!dc && hrs > stay ? 'At 11 kW this needs longer than your stay. Use DC or leave with less.' : 'Estimate at full charger power. Cars slow down above 80%.');
 }
 function earn(){ var h = +$('e-hours').value, m = Math.min(60, h*4.33/250*60); $('e-hours-v').textContent = h+' hours a week'; $('e-month').textContent = eur(m); $('e-year').textContent = '€'+Math.round(m*12)+' a year'; }
@@ -2506,12 +2532,12 @@ $('hdr-t').addEventListener('click', function(){ try { localStorage.setItem('evp
 function drawWx(){
   var f = wx.live ? factor(wx.t) : 1, rated = +$('wx-rated').value, k = kind(wx.code);
   $('wx-src').textContent = Tf(wx.live ? '%s · live from Open-Meteo' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(city.n));
-  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(city.n))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+Math.round(wx.wind)+' km/h' : '';
+  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(city.n))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
   var d0 = new Date(); $('wx-days').innerHTML = wx.days.map(function(d,i){ var day = new Date(d0.getTime()+i*864e5); return '<div>'+(i?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()]:'Today')+icon(kind(d.code)).replace('class="ic"','')+'<b>'+deg(d.hi)+'°</b><span>'+deg(d.lo)+'°</span></div>'; }).join('');
   if (typeof carDraw === 'function' && myCar) carDraw();
-  $('wx-rated-v').textContent = rated+' km'; $('wx-km').textContent = Math.round(rated*f)+' km'; $('wx-bar').style.width = (f*100)+'%';
+  $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
   $('wx-tip').textContent = wx.t < 5 ? 'Cold day. Warm the cabin while still plugged in and you keep that energy for the road.' : wx.t > 30 ? 'Hot day. Park covered and cool the cabin on the charger before you leave.' : 'Good battery weather. You should see close to the rated figure.';
-  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(rated*f)+' km today';
+  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today';
 }
 function loadWx(){
   wx = sample(city); drawWx();
@@ -2643,30 +2669,30 @@ try {
 
 /* ---------- Your myCar: factory figures (OpenEV Data), trip check, charging cost ---------- */
 var CARS = null, myCar = null, CARDATE = '', TAR = {}, TARDAY = 0;
-function cfmt(v, tar){ var c = tar ? [tar.cur, 1, tar.suffix] : (CUR[lang] || ['€',1,0]), t = v >= 100 || /^[¥₩]$/.test(c[0]) ? String(Math.round(v)) : v.toFixed(2); return c[2] ? t+' '+c[0] : c[0]+t; }
+function cfmt(v, tar){ var c = tar ? [tar.cur, 1, tar.suffix] : (CUR[lang] || ['€',1,0]), t = v >= 100 || /^[¥₩]$/.test(c[0]) ? String(Math.round(v)) : fx(v, 2); return c[2] ? t+' '+c[0] : c[0]+t; }
 function pct(n){ return lang === 'tr' ? '%'+n : n+'%'; }
 /* Motorway energy per metre at a speed, relative: rolling resistance + air drag + a small constant load (heating, electronics) */
 function spd(kmh){ var v = kmh / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * v * v; return (f * v / .88 + 600) / v; }
 function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he = 1; heCar(); } $('wx-car').textContent = Tf('Your car: %s', $('hw-car').textContent);
-  var f = wx && wx.live ? factor(wx.t) : 1, start = +$('car-start').value, trip = +$('car-trip').value || 0, from = +$('car-from').value, to = +$('car-to').value;
+  var f = wx && wx.live ? factor(wx.t) : 1, start = +$('car-start').value, trip = dk(+$('car-trip').value || 0), from = +$('car-from').value, to = +$('car-to').value;
   var usable = myCar[2]*f*start/100, kwh = Math.max(0, myCar[1]*(to-from)/100), per100 = myCar[1]/(myCar[2]*f)*100, tar = TAR[ctry], nets = tar && tar.nets;
-  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+myCar[1]+' kWh</b></span><span>Rated range <b data-raw>'+myCar[2]+' km '+myCar[3].toUpperCase()+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
+  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+myCar[1]+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
   $('car-start-v').textContent = pct(start); $('car-from-v').textContent = pct(from); $('car-to-v').textContent = pct(to);
-  $('car-range').textContent = Math.round(usable)+' km';
-  $('car-trip-out').textContent = trip <= usable ? Tf('You arrive with about %s left.', pct(Math.round(start*(1 - trip/usable)))) : Tf('You need a charging stop after about %s.', Math.round(usable*.9)+' km');
-  var v = +$('car-speed').value, at = function(s){ return usable * spd(90) / spd(s); }, rv = at(v), arr = Math.round(start * (1 - trip / rv)), best = 0;
-  for (var s2 = 80; s2 <= 140; s2 += 10) if (start * (1 - trip / at(s2)) >= 10) best = s2;
-  $('car-speed-v').textContent = v + ' km/h';
-  $('car-speed-out').textContent = Tf('At %s km/h: about %s range.', v, Math.round(rv) + ' km') + ' ' + (trip ? (arr >= 0 ? Tf('You arrive with about %s left.', pct(arr)) : Tf('You need a charging stop after about %s.', Math.round(rv * .9) + ' km')) + ' ' + (best ? Tf('Keep to %s km/h or less to arrive with 10% without stopping.', best) : Tf('Not even at 80 km/h: plan a charging stop.')) : '');
-  $('car-kwh').textContent = kwh.toFixed(1)+' kWh';
+  $('car-range').textContent = Math.round(dv(usable))+' '+dU();
+  $('car-trip-out').textContent = trip <= usable ? Tf('You arrive with about %s left.', pct(Math.round(start*(1 - trip/usable)))) : Tf('You need a charging stop after about %s.', Math.round(dv(usable*.9))+' '+dU());
+  var vs = +$('car-speed').value, v = dk(vs), at = function(s){ return usable * spd(90) / spd(s); }, rv = at(v), arr = Math.round(start * (1 - trip / rv)), best = 0, sl = $('car-speed');
+  for (var s2 = +sl.min; s2 <= +sl.max; s2 += +sl.step) if (start * (1 - trip / at(dk(s2))) >= 10) best = s2;
+  $('car-speed-v').textContent = vs + (mi() ? ' mph' : ' km/h');
+  $('car-speed-out').textContent = uT(Tf('At %s km/h: about %s range.', vs, Math.round(dv(rv)) + ' ' + dU())) + ' ' + (trip ? (arr >= 0 ? Tf('You arrive with about %s left.', pct(arr)) : Tf('You need a charging stop after about %s.', Math.round(dv(rv * .9)) + ' ' + dU())) + ' ' + (best ? uT(Tf('Keep to %s km/h or less to arrive with 10% without stopping.', best)) : uT(Tf('Not even at 80 km/h: plan a charging stop.')).replace('80 mph', '50 mph')) : '');
+  $('car-kwh').textContent = fx(kwh, 1)+' kWh'; var u100 = mi() ? 1 / MIK : 1;
   $('car-price-f').hidden = !!nets;
   if (nets){ var lo = 1e9, hi = 0;
     $('car-costs').innerHTML = nets.map(function(n){ [n[1],n[2]].forEach(function(p){ if (p){ lo = Math.min(lo,p); hi = Math.max(hi,p); } });
       return '<div class="ln2"><span data-raw>'+n[0]+'</span><span data-raw>'+[n[1] ? 'AC '+cfmt(kwh*n[1], tar) : '', n[2] ? 'DC '+cfmt(kwh*n[2], tar) : ''].filter(Boolean).join(' · ')+'</span></div>'; }).join('')+
-      '<div class="ln2"><span>Cost per 100 km</span><span data-raw>'+cfmt(per100*lo, tar)+' – '+cfmt(per100*hi, tar)+'</span></div>';
+      '<div class="ln2"><span>Cost per 100 '+dU()+'</span><span data-raw>'+cfmt(per100*u100*lo, tar)+' – '+cfmt(per100*u100*hi, tar)+'</span></div>';
     $('car-note').textContent = Tf("Published network tariffs, checked on %s. They change: confirm in the operator's app.", CARDATE)+' ('+tar.src+')';
   } else { var pr = +$('car-price').value || 0;
-    $('car-costs').innerHTML = '<div class="ln2"><span>Charging cost</span><span data-raw>'+cfmt(kwh*pr)+'</span></div><div class="ln2"><span>Cost per 100 km</span><span data-raw>'+cfmt(per100*pr)+'</span></div>';
+    $('car-costs').innerHTML = '<div class="ln2"><span>Charging cost</span><span data-raw>'+cfmt(kwh*pr)+'</span></div><div class="ln2"><span>Cost per 100 '+dU()+'</span><span data-raw>'+cfmt(per100*u100*pr)+'</span></div>';
     $('car-note').textContent = 'Enter the price shown at your charger.'; }
 }
 function carPrice(){ var c = CUR[lang] || ['€',1,0]; $('car-price').value = (.39*c[1]).toFixed(2); }
@@ -2693,13 +2719,13 @@ $('car-open').addEventListener('click', function(){ var c = $('car-card'), open 
   if (open){ carDraw(); if (M && !calm) M.animate(c, {opacity:[0,1], y:[10,0]}, {duration:.3}); } });
 $('car-route').addEventListener('click', function(){ var a = $('car-a').value.trim(), b = $('car-b').value.trim(), out = $('car-route-out'); if (!a || !b) return; out.textContent = '…';
   Promise.all([geo(a), geo(b)]).then(function(p){ return fetch('https://router.project-osrm.org/route/v1/driving/'+p[0].longitude+','+p[0].latitude+';'+p[1].longitude+','+p[1].latitude+'?overview=false').then(function(r){ return r.json(); }); })
-    .then(function(j){ if (!j.routes || !j.routes[0]) throw 0; var km = Math.max(1, Math.round(j.routes[0].distance/1000)); $('car-trip').value = km; carDraw();
-      out.innerHTML = '<b data-raw>'+km+' km</b> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'">Open in Google Maps</a>'; })
+    .then(function(j){ if (!j.routes || !j.routes[0]) throw 0; var km = Math.max(1, Math.round(j.routes[0].distance/1000)); $('car-trip').value = Math.round(dv(km)); carDraw();
+      out.innerHTML = '<b data-raw>'+Math.round(dv(km))+' '+dU()+'</b> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'">Open in Google Maps</a>'; })
     .catch(function(){ out.textContent = 'Route not found. Type the distance instead.'; }); });
 
 function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
   try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; drawPricing(); if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
+  PL = ''; NEARME = null; unitLabels(); drawPricing(); if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
