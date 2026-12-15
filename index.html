@@ -22,6 +22,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="bay06.jpg" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin-600-normal.woff2" crossorigin>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="evpark">
 <meta name="theme-color" content="#0B0D10">
 <script type="application/ld+json">
@@ -169,6 +171,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 <div class="view on" id="home">
 <style>
 .hero{padding:40px 0 36px;overflow:hidden}
+.hero-logo{width:112px;aspect-ratio:1/1;margin:0 0 18px}@media (min-width:900px){.hero-logo{width:150px;margin-bottom:24px}}
 .hero .wrap{display:grid;gap:28px;align-items:center}.hero .wrap > *{min-width:0}.hero h1{overflow-wrap:break-word}
 html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=pt] .hero h1,html[lang=it] .hero h1{font-size:clamp(2.5rem,10.5vw,5.6rem)}
 .hero h1{font-size:clamp(3.4rem,12vw,7rem);font-weight:900}
