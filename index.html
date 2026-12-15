@@ -1728,7 +1728,7 @@ function unitLabels(){ var u = dU(); [].forEach.call(document.querySelectorAll('
 function nf(n){ try { return n.toLocaleString(lang === 'ar' ? 'ar-AE' : lang); } catch (e) { return String(n); } }
 function km(a, b){ var p = Math.PI/180, x = (b[1]-a[1])*p*Math.cos((a[0]+b[0])*p/2), y = (b[0]-a[0])*p; return Math.sqrt(x*x+y*y)*6371; }
 /* Live free / busy / out of order: only for countries whose official open data carries it (built every 15 min by live.yml) */
-var PK = {}, LV = {}, LVC = {fr:1, nl:1}, LVURL = 'https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/';
+var PK = {}, LV = {}, LVC = {fr:1, nl:1}, PKC = {de:1, nl:1}, LVURL = 'https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/';
 function lvGet(l, fn){ if (!LVC[l]){ LV[l] = null; return fn && fn(null); }
   if (LV[l] && Date.now() - LV[l].__t < 240000) return fn && fn(LV[l]);
   fetch(LVURL+l+'.json?t='+Math.floor(Date.now()/240000)).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
@@ -1765,7 +1765,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
   $('st-key').hidden = false; }
 /* Live free spaces in car parks, wherever a city or country publishes them as open data (built with the live charger status) */
-function pkGet(l, fn){ if (PK[l] && Date.now() - PK[l].__t < 240000) return fn(PK[l]);
+function pkGet(l, fn){ if (!PKC[l]){ PK[l] = null; return fn(null); } if (PK[l] && Date.now() - PK[l].__t < 240000) return fn(PK[l]);
   fetch(LVURL+'park-'+l+'.json?t='+Math.floor(Date.now()/240000)).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
     if (!j || !j.p || !j.p.length || !(Date.now() - Date.parse(j.d) < 3*3600e3)) throw 0; j.__t = Date.now(); PK[l] = j; fn(j); }).catch(function(){ PK[l] = null; fn(null); }); }
 function pkData(){ var j = PK[stShown], f = [];
