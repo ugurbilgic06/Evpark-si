@@ -93,3 +93,12 @@ Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guide
 - Yeni satırlar: çatının alabileceği panel/kWp/yıllık üretim ve en zayıf ayda karşılanan sürüş.
 - Bulunan eski hata: ev bağlantısı ve çatı yönü seçenekleri çevrilmiyordu → düzeltildi.
 - Kontroller: 623 ekran durumu 0 taşma/0 hata; axe 0 ihlal; yeni metinler 13 dilde. Hesap sahte veriyle denendi; gerçek Open-Meteo yanıtı test ortamından erişilemediği için canlıda doğrulanmalı.
+
+### 15.12.2026, üçüncü tur (sayfa düzeni)
+
+- Fiyat sayfası açılır başlıklara çevrildi: Bugün şarj ne kadar (açık gelir), Bugün en ucuz ağ, Şarj bitince takılı kalırsanız, Size fazla para çekildi mi? (yalnız TR), Bu ziyaret ne tutar?
+- Ev şarj + GES hesabı, ev şarj cihazı ve GES parçaları Market sayfasına taşındı, açılır başlık olarak.
+- GES hesabına kaba gölge seçeneği eklendi (yok / biraz ×0,90 / çok ×0,75).
+- Market tablosuna SI Live ile gelecek üç özellik eklendi: havadan gör (ücretsiz deneme), bina tanıma (ücretsiz deneme), yakındaki restoranlar.
+- Şehir rehberinin üstündeki boş bant kaldırıldı.
+- Kontroller: tüm başlıklar açıkken 623 ekran durumu tarandı; Market tablosunda 4 taşma bulundu (Rusça, Almanca, Felemenkçe) → düzeltildi, dar ekranlar 17 dilde yeniden tarandı: 0. axe 0 ihlal. Yeni metinler 13 dilde.
