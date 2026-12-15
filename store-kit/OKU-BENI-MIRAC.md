@@ -128,3 +128,12 @@ Amaç: Kullanıcı Google Maps (ya da Waze) ile giderken evpark.si uygulaması a
 - **Yasal:** Almanya ve Fransa'da kapalı (`camOk()` mantığı); diğer ülkeler kullanıcıya bilgi notuyla.
 - **Mağaza:** Play Console'da arka plan konum beyanı ve video; App Store'da konum izni açıklaması güncellenmeli.
 - **Bugünkü durum (site):** Google Maps'in kamera göstermediği BAE'de "Navigasyonu başlat" varsayılan olarak Waze'i açar (kullanıcı başka uygulama seçmediyse).
+
+## Google Map Tiles anahtarı (Havadan gör: fotogerçekçi 3D) — Vardan Studios hesabından
+
+"Havadan gör" (drone gibi 3D tur) şu an gizli: ücretsiz haritamız binaları gri blok gösterdiği için kroki gibi duruyordu. Fotogerçekçi sürüm Google **Photorealistic 3D Tiles** ile gelecek (SI Live özelliği, kullanım başına ücretli).
+
+1. ARCore anahtarını açtığınız aynı Google Cloud projesinde (Vardan Studios hesabı) APIs & Services → Library → **Map Tiles API** → Enable. Bu API için projede fatura hesabı (billing) açık olmalı.
+2. Credentials → Create credentials → API key. API restrictions: yalnız **Map Tiles API**. Application restrictions: Websites → `https://evpark.si/*` (uygulama için ayrı anahtar: Android apps / iOS apps).
+3. Google Cloud'da Map Tiles API için günlük kota sınırı koyun (ör. günde 1.000 istek), fatura sürprizi olmasın.
+4. Anahtarı GitHub Secrets'a `GOOGLE_TILES_KEY` adıyla ekleyin ve bize haber verin; site ve uygulama tarafını biz bağlarız, "Havadan gör" düğmesi o zaman açılır.

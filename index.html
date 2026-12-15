@@ -659,7 +659,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <div class="chips g-cats" id="g-cats" role="group" aria-label="Categories"><button class="chip" aria-pressed="true" data-c="sights">Sights</button><button class="chip" aria-pressed="false" data-c="food">Food</button><button class="chip" aria-pressed="false" data-c="cafe">Café</button><button class="chip" aria-pressed="false" data-c="museum">Museums</button><button class="chip" aria-pressed="false" data-c="history">History</button><button class="chip" aria-pressed="false" data-c="park">Green spaces</button><button class="chip" aria-pressed="false" data-c="shop">Shopping</button><button class="chip" aria-pressed="false" data-c="ev">Chargers</button></div>
       <div class="sights" id="sights"></div>
       <div class="g-list" id="g-list" hidden></div>
-      <div class="g-cam" data-tool="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><div><b>Point your phone at it</b><span>Standing in front of one of these places? Open the camera guide and its story appears on your screen.</span></div><button class="btn" id="cam-open" type="button">Camera guide</button><button class="btn" id="air-open" type="button">See from the air</button><p class="st-air" id="air-note" hidden>Free trial: a 3D map tour around this spot. The photorealistic version and building recognition come with SI Live. <a href="#market">Market</a></p><p class="st-air" id="g-cam-msg" hidden data-raw></p></div>
+      <div class="g-cam" data-tool="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><div><b>Point your phone at it</b><span>Standing in front of one of these places? Open the camera guide and its story appears on your screen.</span></div><button class="btn" id="cam-open" type="button">Camera guide</button><button class="btn" id="air-open" type="button" hidden>See from the air</button><p class="st-air" id="air-note" hidden>Free trial: a 3D map tour around this spot. The photorealistic version and building recognition come with SI Live. <a href="#market">Market</a></p><p class="st-air" id="g-cam-msg" hidden data-raw></p></div>
       <p class="code g-src">Places: OpenStreetMap. Stories and pictures: Wikipedia. Updated every week.</p>
     </div>
     <p class="lead" id="g-none">The city guide fills in as soon as this country's guide data is ready.</p>
@@ -880,7 +880,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
         <tr><td>Speed camera voice alerts while you drive with Google Maps or Waze, even with the phone locked, where the law allows them</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Favourites and cars on all your devices</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Discount on a personal home charging and solar report</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>See a place from the air: a drone-style 3D tour of the sights</td><td class="c mk-soon">Free trial</td><td class="c mk-soon">Coming with SI Live</td></tr>
+        <tr><td>See a place from the air: a drone-style 3D tour of the sights</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Point the camera at a building and the guide recognises it</td><td class="c mk-soon">Free trial</td><td class="c mk-soon">Coming with SI Live</td></tr>
         <tr><td>Nearby restaurants by traveller rating</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
       </tbody>
@@ -2343,7 +2343,7 @@ $('cam-x').addEventListener('click', camClose);
 // Free aerial trial: the 3D map tilts and circles slowly around the driver's position (or the map centre) until it is touched.
 var AIR = {raf:0, t:0};
 function airStop(){ if (!AIR.raf) return; cancelAnimationFrame(AIR.raf); AIR.raf = 0; $('air-open').textContent = Tf('See from the air'); }
-$('air-open').addEventListener('click', function(){ $('air-note').hidden = false; if (AIR.raf) return airStop();
+$('air-open').addEventListener('click', function(){  if (AIR.raf) return airStop();
   // the tour runs on the map page: go there, wait for the map, then start (after the page change has settled)
   var gc = RP && RP.la != null ? [RP.lo, RP.la] : null, tries = 0; location.hash = '#locations';
   setTimeout(function start(){ if (!MAP){ if (++tries < 40) setTimeout(start, 250); return; }
