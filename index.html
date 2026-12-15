@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -467,6 +467,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .st-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 12px}.st-bar .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}.st-meta{font-size:.88rem;color:var(--muted);margin:0;min-width:0;flex:1 1 16rem}.st-air{font-size:.86rem;color:var(--muted);margin:0 0 12px}.st-air[hidden]{display:none}.st-air a{color:var(--ink);font-weight:700}
 .st-list{display:grid;gap:8px;margin:0 0 14px}.st-list[hidden]{display:none}.st-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.st-row .kw{font:700 .82rem/1 var(--body);padding:7px 9px;border-radius:999px;background:var(--line);white-space:nowrap}.st-row .kw.dc{background:var(--accent);color:#0B0D10}.st-row b{display:block;font-weight:600;overflow-wrap:anywhere}.st-row small{color:var(--muted);font-size:.8rem}.st-row a{font-weight:600;font-size:.88rem;color:inherit;white-space:nowrap}.st-row[data-i]{cursor:pointer}.st-row[data-i]:hover{border-color:var(--accent)}
 .st-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:.82rem;color:var(--muted)}.st-key[hidden]{display:none}.st-key span{display:inline-flex;align-items:center;gap:7px}.st-key i{display:inline-grid;place-items:center;border-radius:50%;font:700 .62rem/1 var(--body);font-style:normal}.k-dc{width:14px;height:14px;background:#F5B800;box-shadow:0 0 0 2px #0B0D10}.k-ac{width:9px;height:9px;background:#fff;box-shadow:0 0 0 2px #0B0D10}.k-cl{width:20px;height:20px;background:#0B0D10;color:#F5B800}
+.rp{margin:0 0 12px;padding:16px 18px;display:grid;gap:6px}.rp[hidden]{display:none}.rp input{min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;width:100%}.rp label{font-weight:600;font-size:.9rem;margin-top:6px}#rp-open svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}.st-bar{flex-wrap:wrap;gap:10px}.rt-al{margin:12px 0 0;display:grid;gap:6px}.rt-al:empty{display:none}.rt-al a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}.rt-al small{color:var(--muted);white-space:nowrap}
 .rt{margin:0 0 12px;padding:16px 18px}.rt[hidden]{display:none}.rt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.rt-hd b{display:block;font-size:1.15rem;margin-top:4px;overflow-wrap:anywhere}.rt-x{border:0;background:transparent;font-size:1.7rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:inherit}.rt-m{margin:8px 0 0;font-size:.95rem}.rt .cta{margin-top:12px;align-items:center}.rt select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit}.rt-pin{width:22px;height:22px;border-radius:50%;background:#2F6BFF;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .g-cats{margin-top:16px}.sights[hidden],.g-list[hidden]{display:none}.g-list{display:grid;gap:8px;margin-top:16px}.g-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.g-row b{display:block;overflow-wrap:anywhere}.g-row small{color:var(--muted)}.g-row .btn{padding:10px 14px;font-size:.88rem;min-height:44px}
 .locs-h{margin:26px 0 12px;font-size:1.25rem}@media (max-width:859px){#loc-lead{display:none}#locations h2{font-size:2.1rem}}#loc-filters{margin-top:18px}.me-dot{width:16px;height:16px;border-radius:50%;background:#2F6BFF;box-shadow:0 0 0 4px #fff,0 0 0 10px rgba(47,107,255,.25)}
@@ -482,12 +483,19 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <span class="code" id="loc-code">Every public charging point · live map</span>
     <h2>Find a charger</h2>
     <p class="lead" id="loc-lead">Each site shows what drivers ask about first: free bays, the price, whether the chargers work, and what is there while you wait: food, coffee, toilets, somewhere for the children.</p>
-    <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><p class="st-meta" id="st-meta"></p></div>
+    <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><button class="btn" id="rp-open" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a3 3 0 0 1 3-3h7M18 9v6a3 3 0 0 1-3 3H8"/></svg>Plan a route</button><p class="st-meta" id="st-meta"></p></div>
+    <form class="card rp" id="rp" hidden autocomplete="off">
+      <label for="rp-a">From</label><input id="rp-a" data-tr placeholder="My location" enterkeyhint="next">
+      <label for="rp-b">To</label><input id="rp-b" data-tr required placeholder="Address, place or city" enterkeyhint="go">
+      <div class="cta"><button class="btn primary" type="submit">Draw the route</button></div>
+      <p class="note" id="rp-out" data-raw aria-live="polite"></p>
+    </form>
     <div id="st-list" class="st-list" hidden></div>
     <div class="card rt" id="rt" hidden aria-live="polite">
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
       <p class="rt-m" id="rt-m" data-raw></p>
       <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
+      <div class="rt-al" id="rt-al"></div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
     <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
@@ -1566,6 +1574,7 @@ function applyLang(){
     if (n.__en === undefined) n.__en = n.nodeValue; if (p.closest && p.closest('[data-raw]')) return; var raw = n.__en, t = raw.replace(/\s+/g,' ').trim(); if (!t || !/[A-Za-z€$]/.test(t)) return;
     var out = money(i18(t)), nv = out === t ? raw : raw.match(/^\s*/)[0] + out + raw.match(/\s*$/)[0]; if (n.nodeValue !== nv) n.nodeValue = nv; });
   [].forEach.call(document.querySelectorAll('[aria-label]'), function(el){ if (!el.__en) el.__en = el.getAttribute('aria-label'); el.setAttribute('aria-label', i18(el.__en)); });
+  [].forEach.call(document.querySelectorAll('input[placeholder][data-tr]'), function(el){ if (!el.__ph) el.__ph = el.getAttribute('placeholder'); el.setAttribute('placeholder', i18(el.__ph)); });
 }
 
 function chips(box, fn){ box.addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (b) fn(b); }); }
@@ -1842,17 +1851,39 @@ function rtInfo(k, min){ var s = dist(k) + ' · ' + (min != null ? fmtMin(min) :
   if (myCar){ var f = wx && wx.live ? factor(wx.t) : 1, st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
   $('rt-m').textContent = s; }
-function rtClear(){ RT = null; $('rt').hidden = true; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
+/* Fast chargers within about 1.5 km of a longer route, in the order you reach them */
+function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (!l || ccKm([co[0][1], co[0][0]], k) < ccKm([co[0][1], co[0][0]], l)) l = k; });
+  var pts = [], km0 = 0; for (var i = 0; i < co.length; i++){ if (i) km0 += km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]); if (!pts.length || km0 - pts[pts.length-1][2] > .8) pts.push([co[i][1], co[i][0], km0]); }
+  var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [90, 180, -90, -180]);
+  stGet(l, function(dd){ if (!dd || RT !== d) return; var seen = {}, out = [];
+    dd.s.forEach(function(x){ if (x[2] < 50 || x[0] < b[0] - .02 || x[0] > b[2] + .02 || x[1] < b[1] - .02 || x[1] > b[3] + .02) return;
+      var best = 9, at = 0; pts.forEach(function(p){ var k = km(p, x); if (k < best){ best = k; at = p[2]; } }); if (best > 1.5) return;
+      var key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1; out.push([at, x]); });
+    out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
+    for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
+    $('rt-al').innerHTML = pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
+      return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''; }); }
+function rtClear(){ RT = null; $('rt').hidden = true; $('rt-al').innerHTML = ''; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); $('rt-m').textContent = Tf('Finding where you are…');
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
-  var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
+  var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = ''; var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
     fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); })
+      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (r.distance > 15000) rtAlong(r.geometry.coordinates, d); })
       .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:60000, timeout:15000}); }
+/* Plan a route: from my location or a typed place, to a typed address, place or city */
+function find(q){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
+  return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; })
+    .catch(function(){ return geo(q).then(function(g){ return {la:g.latitude, lo:g.longitude, n:g.name}; }); }); }
+$('rp-open').addEventListener('click', function(){ var f = $('rp'); f.hidden = !f.hidden; this.setAttribute('aria-expanded', f.hidden ? 'false' : 'true'); if (!f.hidden) $('rp-b').focus(); });
+$('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('rp-a').value.trim(), b = $('rp-b').value.trim(), out = $('rp-out'); if (!b) return;
+  out.textContent = Tf('Working out the route…');
+  Promise.all([a ? find(a) : Promise.resolve(null), find(b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
+    .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
 $('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.me), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
