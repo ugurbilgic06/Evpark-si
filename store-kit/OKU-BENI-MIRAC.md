@@ -101,3 +101,5 @@ npm run screenshots
 - **Konum ve mağaza formları (15.12.2026):** Hava durumu, GES tahmini ve kamera rehberi konumu dış servislere (Open-Meteo, OpenStreetMap Overpass) gönderiyor. `MAGAZA-FORMLARI.md` içindeki App Privacy ve Data safety cevapları buna göre değişti; formu doldurmadan önce o bölümü oku.
 - **Yeni özellikler uygulamada da var:** kamera rehberi (çevredeki adı olan yerler, canlı), Yer bul'da Havadan gör, Market'te ev şarjı ve GES hesabı. `npm run web` artık `data` ve `video` klasörlerini de kopyalıyor; eski bir `www` klasörüyle derleme yapma.
 - Şifreleri, anahtar dosyalarını ve .p8'i hiçbir zaman depoya koyma; yalnız GitHub Secrets.
+
+- **Çeviriler (15.12.2026):** 13 dilin metinleri artık depo kökündeki `i18n.js` dosyasında; `scripts/sync-web.sh` bunu da `www/` içine kopyalar. `index.html` tek başına çalışmaz, ikisi birlikte gider.

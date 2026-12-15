@@ -131,3 +131,8 @@ Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); on
 - **Kamera rehberi yedeği:** OpenStreetMap sunucusu 9 sn içinde yanıt vermezse çevredeki yerler Wikipedia'nın yakındaki yerler aramasından gelir (kartta kaynak "Wikipedia" yazar). Gizlilik metni güncellendi.
 - Simülasyon: ABD, İngiltere, Almanya, Türkiye sürümleri; 125 ekran durumu, sayfa taşması 0, hata 0.
 - **Yapılamayan:** binayı görüntüden tanıma. Google ARCore Geospatial anahtarı ve yerel uygulama kodu gerekir; anahtar hesap sahibinden bekleniyor.
+
+### 15.12.2026 · Hız turu
+- Ana sayfada logonun yeri ilk çizimde ayrıldı: yerleşim kayması (CLS) 0,451 → 0,004 (PageSpeed, mobil).
+- Çeviriler `index.html` içinden `i18n.js` dosyasına taşındı (sayfa 1,0 MB → 0,34 MB; sıkıştırılmış 396 KB → 100 KB). Çevrimdışı çalışan ve uygulama kopyalama betiği güncellendi. **Yeni metin eklerken çeviri artık `i18n.js` içine yazılır.**
+- Kapak görseli ve ana yazı tipi önden yükleniyor.
