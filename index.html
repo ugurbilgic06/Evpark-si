@@ -129,7 +129,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .cam-tags{position:absolute;left:0;right:0;top:38%;height:0}.cam-tag{position:absolute;transform:translateX(-50%);white-space:nowrap;font:600 .8rem/1.2 var(--body);background:rgba(11,13,16,.78);border:1.5px solid #F5B800;border-radius:12px;padding:6px 9px;max-width:46vw;overflow:hidden;text-overflow:ellipsis}.cam-tag.st{border-color:#16A34A}.cam-tag small{display:block;font-weight:400;opacity:.8}
 .cam-card{background:rgba(255,255,255,.96);color:#0B0D10;border-radius:18px;padding:14px;max-height:46vh;overflow:auto}.cam-card[hidden]{display:none}.cam-card img{float:right;width:84px;height:84px;object-fit:cover;border-radius:12px;margin:0 0 6px 10px}.cam-card h3{margin:0 0 4px;font-size:1.1rem}.cam-card p{margin:6px 0 0;font-size:.9rem;line-height:1.4}.cam-card a{color:#0B0D10;font-weight:600}
 .cam-msg{background:rgba(0,0,0,.6);border-radius:12px;padding:8px 12px;font-size:.88rem;text-align:center}.cam-msg:empty{display:none}
-.he .two{margin-top:6px}.he-out .ln2 b{font-variant-numeric:tabular-nums}.he-sk{margin-top:12px;background:#F3F4F6;border-radius:12px;padding:8px}.he-sk svg{display:block;width:100%;height:auto}.he-note{font-size:.8rem;color:var(--muted);margin-top:8px}
+.he-vids{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.he-vids[hidden]{display:none}.he-vids video{width:100%;aspect-ratio:9/16;border-radius:14px;background:#0B0D10}.he .two{margin-top:6px}.he-out .ln2 b{font-variant-numeric:tabular-nums}.he-sk{margin-top:12px;background:#F3F4F6;border-radius:12px;padding:8px}.he-sk svg{display:block;width:100%;height:auto}.he-note{font-size:.8rem;color:var(--muted);margin-top:8px}
 .mk-grid{display:grid;gap:12px;margin-top:20px}@media (min-width:760px){.mk-grid{grid-template-columns:1fr 1fr 1fr}}
 .mk-plan{border:1.5px solid var(--line);border-radius:18px;padding:18px;background:var(--surface);display:grid;gap:8px;align-content:start}.mk-plan.top{border-color:#F5B800;box-shadow:0 0 0 3px color-mix(in srgb,#F5B800 25%,transparent)}.mk-plan .pr{font:800 1.8rem/1 var(--display)}.mk-plan small{color:var(--muted)}
 .mk-t{width:100%;border-collapse:collapse;margin-top:18px;font-size:.92rem}.mk-t th,.mk-t td{text-align:start;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}.mk-t th{font:600 .74rem/1.2 var(--body);color:var(--muted)}.mk-t td.c{text-align:center;white-space:nowrap}.mk-on{color:#16A34A;font-weight:700}.mk-soon{color:#B45309;font-weight:600;font-size:.8rem}
@@ -588,6 +588,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
         </div>
       </div>
       <p class="he-note">Estimate from last year's sunshine at your location (Open-Meteo), typical panel and inverter sizes and your car's data. Local rules, the roof's shade and the fuse box decide the final design: a licensed electrician must check the installation.</p>
+      <div class="he-vids" id="he-vids" data-raw hidden><video src="video/ges-tr.mp4" poster="video/ges-tr.jpg" controls playsinline preload="none" aria-label="Güneşle şarj: 20 saniyelik anlatım"></video><video src="video/evde-sarj-tr.mp4" poster="video/evde-sarj-tr.jpg" controls playsinline preload="none" aria-label="Evde hangi şarj cihazı: 24 saniyelik anlatım"></video></div>
       <div class="cta"><a class="btn primary" id="he-rep" target="_blank" rel="noopener" href="https://wa.me/905054831860">Get a priced report with a sketch</a></div>
     </div>
     <div class="card" data-feat="tariffs" style="margin-top:20px">
@@ -2512,7 +2513,7 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
 
 function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
   try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; drawPricing(); if (typeof heDraw === 'function') setTimeout(heDraw, 0); wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
+  PL = ''; NEARME = null; drawPricing(); if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
