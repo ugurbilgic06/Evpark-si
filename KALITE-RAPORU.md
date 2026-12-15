@@ -67,3 +67,21 @@ Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guide
 - **App · build check (no signing):** iOS simülatör derlemesi başarılı; Android debug derlemesi + `lintVitalRelease` başarılı.
 - Kurallar: canlı boş/dolu yalnız Fransa ve Hollanda'da ve 3 saatten yeni ise; fiyat yalnız listede olan operatörlerde, "liste fiyatı, teyit edin" notuyla; araç ekranında reklam ve animasyon yok.
 - Yapılamadı: gerçek CarPlay/Android Auto ekranında deneme (Apple izni ve test cihazı gerekiyor; adımlar OKU-BENI-MIRAC.md 3. bölümde).
+
+## 15.12.2026 kontrolü (sabah eklenen araçlar + bu turdaki değişiklikler)
+
+| Kapı | Nasıl ölçüldü | Sonuç |
+|---|---|---|
+| Düzen | Playwright: 11 genişlik (320–2560 px) × 7 sayfa; 320, 390, 673, 1280 px'te 17 dil/ülke seçeneği, diğerlerinde 3 dil; 623 ekran durumu | İlk taramada 3 taşma bulundu (320 px: mağaza bağlantıları ABD ve Almanya, Market tablosu Rusça) → düzeltildi; son tarama 0 taşma, 0 kesik, 0 sayfa hatası, 0 eksik dosya ✅ |
+| Çeviri | Yeni 12 metin 13 dilde; her dilde SSS ve şehir rehberi kartı tarandı | Çevrilmemiş metin yok ✅ |
+| Erişilebilirlik | axe-core, EN/TR/AR, 7 sayfa, kritik ve ciddi kurallar | İlk taramada 2 bulgu (üstteki sıcaklık düğmesinin adı, çatı krokisi etiketi) → düzeltildi; 0 ihlal ✅ |
+| Yinelenen id, bağlantılar | Sayfa taraması | 0 yinelenen id; `target=_blank` bağlantıların hepsi `rel=noopener`; `http:` bağlantı yok ✅ |
+| CSP | Tarayıcı konsolu, 3 dil × 7 sayfa | 0 ihlal ✅ |
+| Gizli anahtar | Dosyalar + 250 commit geçmişi, 7 anahtar kalıbı | Bulgu yok ✅ |
+| GitHub Actions | 10 iş akışı | Hepsinde `permissions` tanımlı; `pull_request_target` yok ✅ |
+| Veri güncelliği | Dosya tarihleri | Haber, yerler, tarifeler bugün ✅. Almanya, Rusya ve BAE istasyon dosyaları 13.12 tarihli (14.12 akşamı bir çalıştırma hata verdi, biri iptal oldu) → istasyon yenilemesi yeniden başlatıldı, izlenecek ⚠️ |
+
+Ölçülemeyenler: Lighthouse puanı ve canlı dış servisler (hava, harita karoları, Wikipedia görselleri) bu test ortamından erişilemediği için ölçülmedi; hava durumu sahte yanıtla denendi. CarPlay ve Android Auto gerçek araç ekranında denenmedi.
+
+Bu turda değişenler: Togg (T10X, T10F; Standart ve Uzun Menzil) araç listesine eklendi; araç ekranı resimli araç düğmeleriyle açılıyor (En yakın şarj, Hızlı şarj, canlı veri olan ülkelerde Şu an boş); üstteki sıcaklık simge + birim + yer adıyla ve °C/°F seçimiyle; "canlı veri" altındaki veri yaşı satırı kaldırıldı; şehir rehberinde görsele dokununca harita açılıyor ve kamera rehberi kartı eklendi; SSS'ye 5 yeni soru.
+Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guidelines.

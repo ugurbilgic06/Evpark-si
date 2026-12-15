@@ -3,8 +3,9 @@ import CoreLocation
 import MapKit
 import UIKit
 
-// CarPlay screen for evpark.si: nearby charging places on the car's map, with live free/busy status
-// where the country publishes it (France, Netherlands) and the operator's list price where we have one.
+// CarPlay screen for evpark.si: a home grid with one large picture button per tool (nearest, fast, free now),
+// each opening charging places on the car's map, with live free/busy status where the country publishes it
+// (France, Netherlands) and the operator's list price where we have one.
 // Uses the same files as the app: https://evpark.si/stations/<country>.json, tariffs.json and the live branch.
 // Shows only after Apple adds the CarPlay EV Charging entitlement (com.apple.developer.carplay-charging)
 // to the developer account; see store-kit/carplay/APPLE-IZIN-BASVURUSU.md.
@@ -22,7 +23,9 @@ enum CarText {
     }()
     // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     static let table: [String: [String]] = [
-        "Charging nearby": ["Yakındaki şarj", "Laden in der Nähe", "Carga cercana", "Recharge à proximité", "Ricarica vicina", "Carregamento por perto", "Laden in de buurt", "Ładowanie w pobliżu", "Зарядка рядом", "شحن قريب", "주변 충전소", "附近充電", "近くの充電"],
+        "Nearest charger": ["En yakın şarj", "Nächste Ladestation", "Cargador más cercano", "Borne la plus proche", "Colonnina più vicina", "Carregador mais próximo", "Dichtstbijzijnde lader", "Najbliższa ładowarka", "Ближайшая зарядка", "أقرب شاحن", "가장 가까운 충전소", "最近的充電站", "最寄りの充電器"],
+        "Fast charger": ["Hızlı şarj", "Schnelllader", "Carga rápida", "Recharge rapide", "Ricarica rapida", "Carregamento rápido", "Snellader", "Szybka ładowarka", "Быстрая зарядка", "شحن سريع", "급속 충전", "快充", "急速充電"],
+        "Free now": ["Şu an boş", "Jetzt frei", "Libre ahora", "Libre maintenant", "Libero ora", "Livre agora", "Nu vrij", "Wolne teraz", "Свободно сейчас", "متاح الآن", "지금 사용 가능", "目前空閒", "空きあり"],
         "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات", "길찾기", "路線", "経路"],
         "Free now: %d of %d": ["Şu an boş: %d / %d", "Jetzt frei: %d von %d", "Libres ahora: %d de %d", "Libres maintenant : %d sur %d", "Liberi ora: %d su %d", "Livres agora: %d de %d", "Nu vrij: %d van %d", "Wolne teraz: %d z %d", "Свободно сейчас: %d из %d", "متاح الآن: %d من %d", "지금 빈자리: %d / %d", "目前空位：%d / %d", "今空き：%d / %d"],
         "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d", "DC 급속 빈자리: %d / %d", "直流快充空位：%d / %d", "DC急速の空き：%d / %d"],
@@ -128,7 +131,8 @@ final class CarData {
     }
 
     /// Country file for this spot: of the two nearest country centres, the one with a station closest to it.
-    func sites(near lat: Double, _ lon: Double, max n: Int) -> (String, [CarSite]) {
+    /// fast: only stations with a DC charger of 50 kW or more.
+    func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false) -> (String, [CarSite]) {
         let cands = CarData.centers.sorted {
             CarData.km(lat, lon, $0.value.0, $0.value.1) < CarData.km(lat, lon, $1.value.0, $1.value.1)
         }.prefix(2).map { $0.key }
@@ -138,7 +142,7 @@ final class CarData {
             let m = s.reduce(Double.infinity) { min($0, CarData.km(lat, lon, $1.lat, $1.lon)) }
             if m < best.2 { best = (l, s, m) }
         }
-        let near = best.1.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < 50 }.sorted { $0.1 < $1.1 }
+        let near = best.1.filter { !fast || ($0.dc > 0 && $0.kw >= 50) }.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < 50 }.sorted { $0.1 < $1.1 }
         var out: [CarSite] = []
         for (s, dist) in near {
             if let i = out.firstIndex(where: { CarData.km($0.lat, $0.lon, s.lat, s.lon) <= 0.15 }) {
@@ -228,6 +232,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var interface: CPInterfaceController?
     private var scene: CPTemplateApplicationScene?
     private var poi: CPPointOfInterestTemplate?
+    private var grid: CPGridTemplate?
+    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now
+    private var here: CLLocationCoordinate2D?
     private let location = CLLocationManager()
     private var lastCenter: CLLocationCoordinate2D?
     private var pending: DispatchWorkItem?
@@ -236,10 +243,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         scene = templateApplicationScene
-        let t = CPPointOfInterestTemplate(title: CarText.t("Charging nearby"), pointsOfInterest: [], selectedIndex: NSNotFound)
-        t.pointOfInterestDelegate = self
-        poi = t
-        interfaceController.setRootTemplate(t, animated: false, completion: nil)
+        let g = CPGridTemplate(title: "evpark.si", gridButtons: tools(live: false))
+        grid = g
+        interfaceController.setRootTemplate(g, animated: false, completion: nil)
         location.delegate = self
         location.desiredAccuracy = kCLLocationAccuracyHundredMeters
         location.distanceFilter = 300
@@ -251,6 +257,29 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         location.stopUpdatingLocation()
         interface = nil
         poi = nil
+        grid = nil
+    }
+
+    private static let labels = ["Nearest charger", "Fast charger", "Free now"]
+
+    // Home grid. "Free now" appears only where the country publishes live status.
+    private func tools(live: Bool) -> [CPGridButton] {
+        let icons = ["location.fill", "bolt.fill", "checkmark.circle.fill"]
+        return (0..<(live ? 3 : 2)).map { m in
+            let img = UIImage(systemName: icons[m], withConfiguration: UIImage.SymbolConfiguration(pointSize: 44, weight: .semibold)) ?? UIImage()
+            return CPGridButton(titleVariants: [CarText.t(Self.labels[m])], image: img) { [weak self] _ in self?.open(m) }
+        }
+    }
+
+    private func open(_ m: Int) {
+        guard let ic = interface else { return }
+        mode = m
+        lastCenter = nil
+        let t = CPPointOfInterestTemplate(title: CarText.t(Self.labels[m]), pointsOfInterest: [], selectedIndex: NSNotFound)
+        t.pointOfInterestDelegate = self
+        poi = t
+        ic.pushTemplate(t, animated: true, completion: nil)
+        if let c = here { reload(c) }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -263,7 +292,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let c = locations.last?.coordinate else { return }
-        if lastCenter == nil { reload(c) }
+        let first = here == nil
+        here = c
+        if first {
+            let data = CarData.shared
+            data.queue.async { [weak self] in
+                let live = CarData.liveCountries.contains(data.sites(near: c.latitude, c.longitude, max: 1).0)
+                DispatchQueue.main.async { if live, let s = self { s.grid?.updateGridButtons(s.tools(live: true)) } }
+            }
+            if poi != nil { reload(c) }
+        }
     }
 
     // The driver moved the map: show the places around the new centre.
@@ -285,12 +323,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func reload(_ c: CLLocationCoordinate2D) {
         if let l = lastCenter, CarData.km(l.latitude, l.longitude, c.latitude, c.longitude) < 0.5 { return }
         lastCenter = c
-        let data = CarData.shared
+        let data = CarData.shared, m = mode
         data.queue.async { [weak self] in
-            let (country, sites) = data.sites(near: c.latitude, c.longitude, max: 12)
+            var (country, sites) = data.sites(near: c.latitude, c.longitude, max: m == 2 ? 40 : 12, fast: m == 1)
+            if m == 2 { sites = Array(sites.filter { (data.liveAt(country, $0.lat, $0.lon)?.0.f ?? 0) > 0 }.prefix(12)) }
             let infos = sites.compactMap { self?.info($0, country) }
             DispatchQueue.main.async {
-                guard let self = self, let t = self.poi else { return }
+                guard let self = self, let t = self.poi, m == self.mode else { return }
                 let items = infos.map { self.item($0) }
                 t.setPointsOfInterest(items, selectedIndex: NSNotFound)
                 if items.isEmpty { self.emptyNote() }

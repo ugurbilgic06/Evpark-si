@@ -165,11 +165,15 @@ final class CarData {
     }
 
     /** Nearest charging places (stations within 150 m merged into one place), up to n, within 50 km. */
-    synchronized List<Site> sites(String l, double lat, double lon, int n) {
+    static boolean hasLive(String l) { return LIVE.contains(l); }
+
+    /** fast: only stations with a DC charger of 50 kW or more. */
+    synchronized List<Site> sites(String l, double lat, double lon, int n, boolean fast) {
         List<double[]> near = new ArrayList<>();
         List<St> all = load(l);
         for (int i = 0; i < all.size(); i++) {
             St s = all.get(i);
+            if (fast && (s.dc <= 0 || s.kw < 50)) continue;
             double d = km(lat, lon, s.lat, s.lon);
             if (d < 50) near.add(new double[]{d, i});
         }

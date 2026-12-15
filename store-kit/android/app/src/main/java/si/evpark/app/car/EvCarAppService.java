@@ -25,7 +25,7 @@ public final class EvCarAppService extends CarAppService {
             @NonNull
             @Override
             public Screen onCreateScreen(@NonNull Intent intent) {
-                return new NearScreen(getCarContext());
+                return new HomeScreen(getCarContext());
             }
         };
     }

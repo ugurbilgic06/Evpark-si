@@ -55,7 +55,7 @@ Uğur'a sor: uygulama hangi geliştirici hesabından çıkacak (öneri: Pixelsiu
 9. İncelemeye gönder.
 
 ### 3. Araç ekranı (CarPlay ve Android Auto)
-Kod hazır; iki onay senden. Araç ekranında: yakındaki 12 şarj noktası (Android Auto'da arabanın izin verdiği kadar, genelde 6), mesafe, en yüksek güç, operatör, Fransa ve Hollanda'da "şu an boş x / y", operatörün liste fiyatı ve **Yol tarifi** düğmesi. Fatura kontrolü ve satış bölümü araç ekranında yok. "Şarj bitti" hatırlatıcısı zaten bildirim olarak araç ekranına düşer.
+Kod hazır; iki onay senden. Araç ekranı büyük resimli düğmelerle açılır: **En yakın şarj**, **Hızlı şarj** (DC 50 kW ve üstü) ve yalnız canlı veri olan ülkelerde **Şu an boş**. Düğmeye basınca haritada: yakındaki 12 şarj noktası (Android Auto'da arabanın izin verdiği kadar, genelde 6), mesafe, en yüksek güç, operatör, Fransa ve Hollanda'da "şu an boş x / y", operatörün liste fiyatı ve **Yol tarifi** düğmesi. Fatura kontrolü ve satış bölümü araç ekranında yok. "Şarj bitti" hatırlatıcısı zaten bildirim olarak araç ekranına düşer.
 
 **CarPlay (iPhone)**
 1. **Hemen başvur**, onay haftalar sürebilir: `store-kit/carplay/APPLE-IZIN-BASVURUSU.md` içindeki metinle https://developer.apple.com/contact/carplay → EV Charging. Başvuruyu hesap sahibi yapar.

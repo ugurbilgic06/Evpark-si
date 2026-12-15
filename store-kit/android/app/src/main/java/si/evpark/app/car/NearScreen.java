@@ -35,7 +35,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Nearby charging places on the car's map. The list is refreshed when it opens and when the driver taps Refresh. */
+/** Charging places on the car's map for one tool of the home grid: nearest, fast (DC 50 kW+) or free now. */
 public final class NearScreen extends Screen implements DefaultLifecycleObserver {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -44,9 +44,12 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     private String message;
     private boolean loading = true;
     private LocationListener once;
+    static final int NEAR = 0, FAST = 1, FREE = 2;
+    private final int mode;
 
-    NearScreen(@NonNull CarContext c) {
+    NearScreen(@NonNull CarContext c, int mode) {
         super(c);
+        this.mode = mode;
         getLifecycle().addObserver(this);
     }
 
@@ -106,8 +109,17 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         IO.execute(() -> {
             CarData d = CarData.get(getCarContext());
             String l = d.country(lat, lon);
-            List<CarData.Site> s = d.sites(l, lat, lon, max);
-            main.post(() -> { country = l; show(s, s.isEmpty() ? CarText.t("No stations here. Move the map.") : null); });
+            List<CarData.Site> s = d.sites(l, lat, lon, mode == FREE ? 40 : max, mode == FAST);
+            if (mode == FREE) {
+                List<CarData.Site> free = new ArrayList<>();
+                for (CarData.Site x : s) {
+                    CarData.Live lv = d.liveAt(l, x.lat, x.lon);
+                    if (lv != null && lv.f > 0 && free.size() < max) free.add(x);
+                }
+                s = free;
+            }
+            final List<CarData.Site> out = s;
+            main.post(() -> { country = l; show(out, out.isEmpty() ? CarText.t("No stations here. Move the map.") : null); });
         });
     }
 
@@ -139,8 +151,8 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     @Override
     public Template onGetTemplate() {
         PlaceListMapTemplate.Builder b = new PlaceListMapTemplate.Builder()
-                .setTitle(CarText.t("Charging nearby"))
-                .setHeaderAction(Action.APP_ICON);
+                .setTitle(CarText.t(mode == FAST ? "Fast charger" : mode == FREE ? "Free now" : "Nearest charger"))
+                .setHeaderAction(Action.BACK);
         if (loading) return b.setLoading(true).build();
         b.setActionStrip(new ActionStrip.Builder().addAction(new Action.Builder().setTitle(CarText.t("Refresh"))
                 .setOnClickListener(() -> { loading = true; invalidate(); start(); }).build()).build());

@@ -37,6 +37,14 @@ for make in sorted(os.listdir(src)):
               dc = (ch.get('dc') or {}).get('max_power_kw') or 0; ac = (ch.get('ac') or {}).get('max_power_kw') or 0
               name = mo if not trim or trim.lower() in ('base', 'standard') else mo + ' ' + trim
               cars.setdefault(mk, {}).setdefault(name, {})[year] = [round(float(kwh), 1), int(round(byc[cyc])), cyc, int(round(dc)), round(float(ac), 1)]
+# Togg is not in OpenEV Data. Added by hand from Togg's published figures (checked 15.12.2026); dropped when the data set adds the make.
+# The 4More (AWD) trims are left out for now.
+if 'Togg' not in cars:
+    cars['Togg'] = {n: {y: [kwh, km, 'wltp', 180, ac] for y in ys} for n, kwh, km, ac, ys in (
+        ('T10X Standard Range', 52.4, 314, 11.0, ('2023', '2024', '2025')),
+        ('T10X Long Range', 88.5, 523, 11.0, ('2023', '2024', '2025')),
+        ('T10F Standard Range', 52.4, 335, 11.0, ('2025',)),
+        ('T10F Long Range', 88.5, 623, 11.0, ('2025',)))}
 # Each car: [name, newest year's kWh, range, cycle, DC kW, AC kW, {year: [kWh, range, cycle, DC kW, AC kW]}]
 res = {'source': 'OpenEV Data (CDLA-Permissive-2.0)', 'makes': [[mk, [[n] + ys[max(ys)] + [ys] for n, ys in sorted(ms.items())]] for mk, ms in sorted(cars.items()) if ms]}
 json.dump(res, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
