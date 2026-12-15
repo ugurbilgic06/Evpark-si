@@ -1,0 +1,21 @@
+name: Screenshots for review
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: .github }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node .github/scripts/shots.mjs
+      - run: |
+          cd shots && git init -q && git checkout -q -b shots
+          git config user.name "evpark-shots" && git config user.email "evpark-shots@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
