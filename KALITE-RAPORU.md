@@ -142,3 +142,7 @@ Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); on
 - Yer bul sayfası: "Yakınımdaki istasyonlar" → rota kartı → harita sırası; "Arabam nerede" ve favoriler haritanın altına alındı.
 - **Şehir rehberi kategorileri:** Görülecek yerler, Yemek, Kafe, Müzeler, Tarih, Parklar, Alışveriş, Şarj noktaları. Yerler haftalık `guide/cats-<ülke>.json` dosyasından (OpenStreetMap; puan yok, bilgi zenginliğine göre sıralı), şarj noktaları istasyon verisinden. Her satırda "Yol tarifi".
 - Simülasyon (390 ve 1280 px, Türkçe, Ankara konumu): rota önizlemesi, Waze bağlantısı, kategori listeleri ve rehberden rotaya geçiş çalıştı; taşma 0, hata 0.
+
+### 15.12.2026 · Boşluklar ve rehber verisi
+- Telefonda bölüm boşlukları 84 px → 40 px; sayfanın ilk bölümünün üstü ve son bölümünün altı daraltıldı (önceki kural kapanmamış bir medya sorgusunun içinde kaldığı için hiç uygulanmıyordu).
+- Rehber kategorileri: müze, tarih, park ve AVM Wikidata'dan (kaç Vikipedi'de yazıldığına göre sıralı), restoran ve kafe OpenStreetMap'ten. Türkiye verisi geldi: İstanbul ve Ankara'da 6 kategori dolu; İzmir ve Antalya'da yemek/kafe OSM kesintisi yüzünden boş, o sekmeler o şehirde gizli.
