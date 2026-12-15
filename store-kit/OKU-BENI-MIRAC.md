@@ -103,3 +103,5 @@ npm run screenshots
 - Şifreleri, anahtar dosyalarını ve .p8'i hiçbir zaman depoya koyma; yalnız GitHub Secrets.
 
 - **Çeviriler (15.12.2026):** 13 dilin metinleri artık depo kökündeki `i18n.js` dosyasında; `scripts/sync-web.sh` bunu da `www/` içine kopyalar. `index.html` tek başına çalışmaz, ikisi birlikte gider.
+
+- **Kamera rehberi, ARCore (15.12.2026):** Android uygulamasında `ar/ArGuideActivity.java` var: ARCore Geospatial, Google'ın sokak görüntüleriyle telefonun konumunu ve yönünü birkaç metre/derece hassasiyetle bulur, sayfanın gönderdiği yer adlarını kameradaki binaların üstüne koyar. Çalışması için Google Cloud'da **ARCore API** açılıp bir API anahtarı alınmalı ve GitHub Secrets'a `ARCORE_API_KEY` adıyla eklenmeli (anahtar depoya yazılmaz; sürüm derlemesi onu ortamdan okur). Anahtar yoksa ya da telefon desteklemiyorsa uygulama web kamera rehberine döner. iOS sürümü henüz yok (ARCore iOS SDK'sı CocoaPods ile eklenecek).

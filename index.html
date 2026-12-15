@@ -2264,7 +2264,14 @@ $('air-open').addEventListener('click', function(){ $('air-note').hidden = false
     (function spin(now){ if (!AIR.raf) return; if (AIR.t) MAP.setBearing(MAP.getBearing() + (now - AIR.t) * .006); AIR.t = now; AIR.raf = requestAnimationFrame(spin); })(0); });
   AIR.raf = -1; }, 350); });
 window.addEventListener('hashchange', airStop);
-$('cam-open').addEventListener('click', function(){ $('air-note').hidden = false; var box = $('g-cam-msg');
+/* In the app, the camera guide uses ARCore Geospatial when the device and the app's key support it: the street view around the phone fixes its position and heading to a few metres and degrees, so the labels sit on the right buildings. Otherwise the web guide below. */
+var ARG = NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ArGuide;
+function camNative(fail){ ARG.available().then(function(r){ if (!r || !r.ok) throw 0;
+    navigator.geolocation.getCurrentPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude]; osmNear(CAM.me); loadGuide();
+      setTimeout(function(){ var list = camPlaces().slice(0, 60).map(function(p){ return {n:p.n, la:p.la, lo:p.lo, t:p.t, x:(p.x || '').slice(0, 300)}; });
+        ARG.open({places:list, title:Tf('Camera guide'), hint:Tf('Hold the phone up and look at the buildings around you.')}).catch(fail); }, 2500); }, fail, {enableHighAccuracy:true, timeout:15000, maximumAge:10000}); }).catch(fail); }
+$('cam-open').addEventListener('click', function(){ if (ARG && !this.__web){ var b = this; return camNative(function(){ b.__web = 1; b.click(); b.__web = 0; }); } camWeb(); });
+function camWeb(){ $('air-note').hidden = false; var box = $('g-cam-msg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.geolocation){ box.hidden = false; box.textContent = Tf('This browser cannot use the camera guide.'); return; }
   var ask = window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function' ? DeviceOrientationEvent.requestPermission().catch(function(){ return 'denied'; }) : Promise.resolve('granted');
   ask.then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}); }).then(function(st){
@@ -2274,7 +2281,7 @@ $('cam-open').addEventListener('click', function(){ $('air-note').hidden = false
       var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
       if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stShown = use; PL = use === ctry ? '' : use; loadGuide(); pkGet(use, function(){}); } });
       camDraw(); }, function(){ $('cam-msg').textContent = Tf('Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
-    camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf('The camera is off. Allow it in your browser to use the camera guide.'); }); });
+    camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf('The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */
 var HEG = {};
 function heGhi(la, lo, fn){ var k = la.toFixed(1)+','+lo.toFixed(1); if (HEG[k]) return fn(HEG[k]);
