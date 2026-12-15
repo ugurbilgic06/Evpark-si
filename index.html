@@ -1515,7 +1515,7 @@ footer{padding:36px 0 120px}
 
 /* 3D map */
 .mapbox{position:relative;margin:18px 0 20px;border-radius:24px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);height:clamp(300px,52vh,460px)}
-#map3d{position:absolute;inset:0}
+#map3d{cursor:pointer;position:absolute;inset:0}
 .map-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);margin:0}
 .mapbox.live .map-off{display:none}
 .map-cap{position:absolute;inset-inline-start:14px;top:12px;padding:7px 11px;border-radius:999px;background:rgba(11,13,16,.78);color:#fff;z-index:2}
@@ -1788,8 +1788,14 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
   MAP.addLayer({id:'st-cn', type:'symbol', source:'st', filter:['has','point_count'], layout:{'text-field':['get','point_count_abbreviated'], 'text-size':12, 'text-font':['Noto Sans Bold']}, paint:{'text-color':'#F5B800'}});
   MAP.addLayer({id:'st-pt', type:'circle', source:'st', filter:['!',['has','point_count']], paint:{'circle-color':['case',['==',['get','dc'],1],'#F5B800','#FFFFFF'], 'circle-radius':['case',['==',['get','dc'],1],7,4.5], 'circle-stroke-color':['match',['get','lv'],1,'#22C55E',2,'#EAB308',3,'#6B7280','#0B0D10'], 'circle-stroke-width':['case',['>',['get','lv'],0],3,2]}});
   MAP.on('click', 'st-cl', function(e){ var f = e.features[0], src = MAP.getSource('st'), cid = f.properties.cluster_id;
-    src.getClusterExpansionZoom(cid).then(function(z){ if (z > 16 || MAP.getZoom() >= 15) return src.getClusterLeaves(cid, 1, 0).then(function(l){ if (l[0]) siteOpen(l[0].properties.i); }); MAP.easeTo({center:f.geometry.coordinates, zoom:z}); }).catch(function(){}); });
-  MAP.on('click', 'st-pt', function(e){ siteOpen(e.features[0].properties.i); });
+    src.getClusterExpansionZoom(cid).then(function(z){ if (z > 16 || MAP.getZoom() >= 15) return src.getClusterLeaves(cid, 1, 0).then(function(l){ if (l[0]){ var c = l[0].geometry.coordinates; window.open('https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving', '_blank', 'noopener'); } }); MAP.easeTo({center:f.geometry.coordinates, zoom:z}); }).catch(function(){}); });
+  /* The map is a picture you tap: a station, the drawn route or the spot you tap opens in Google Maps */
+  MAP.on('click', function(e){ if (MAP.queryRenderedFeatures(e.point, {layers:['st-cl']}).length) return;
+    var hit = MAP.queryRenderedFeatures(e.point, {layers:['st-pt']})[0], u;
+    if (hit){ var c = hit.geometry.coordinates; u = 'https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving'; }
+    else if (RT) u = 'https://www.google.com/maps/dir/?api=1&destination='+RT.la+','+RT.lo+'&travelmode=driving'+(RT.me ? '&origin='+RT.me[0]+','+RT.me[1] : '');
+    else u = 'https://www.google.com/maps/search/?api=1&query='+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);
+    window.open(u, '_blank', 'noopener'); });
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
   $('st-key').hidden = false; }
 /* Live free spaces in car parks, wherever a city or country publishes them as open data (built with the live charger status) */
@@ -2452,7 +2458,7 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
   css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.appendChild(css);
   sc.src = 'vendor/maplibre-gl.js';
   sc.onload = function(){ try {
-    var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, cooperativeGestures:true});
+    var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:false, dragRotate:false, scrollZoom:false, touchZoomRotate:false, touchPitch:false, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right');
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}, trackUserLocation:false, showAccuracyCircle:false}); map.addControl(gc, 'top-right');
     gc.on('geolocate', function(p){ nearFrom([p.coords.latitude, p.coords.longitude], {__geo:1}); });
