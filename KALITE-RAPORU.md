@@ -147,3 +147,8 @@ Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); on
 - Telefonda bölüm boşlukları 84 px → 40 px; sayfanın ilk bölümünün üstü ve son bölümünün altı daraltıldı (önceki kural kapanmamış bir medya sorgusunun içinde kaldığı için hiç uygulanmıyordu).
 - Rehber kategorileri: müze, tarih, park ve AVM Wikidata'dan (kaç Vikipedi'de yazıldığına göre sıralı), restoran ve kafe OpenStreetMap'ten. Türkiye verisi geldi: İstanbul ve Ankara'da 6 kategori dolu; İzmir ve Antalya'da yemek/kafe OSM kesintisi yüzünden boş, o sekmeler o şehirde gizli.
 - **Yemek ve kafe yedeği:** OpenStreetMap yanıt vermediğinde restoran ve kafe listeleri Overture Maps açık verisinden (CDLA-Permissive-2.0) dolduruluyor; aynı isimli zincir şubeleri tek satır. Sonuç: veri gelen 8 ülkenin tüm şehirlerinde yemek ve kafe dolu (en az 6 yer). Günlük çalışır.
+
+### 15.12.2026 · Şarj bul açılış sayfası
+- Site ve uygulama artık doğrudan **Şarj bul** sayfasında açılıyor; alt menüde ilk sekme o, eski giriş sayfası "Keşfet" oldu.
+- Sayfa sırası: Yakınımdaki istasyonlar (konum izni varsa kendiliğinden açılır) → rota kartı → harita → şehir ve olanak filtreleri → "şarj ederken yapılacaklar" kartları → Arabam nerede.
+- Android uygulamasına ARCore Geospatial kamera rehberi eklendi (anahtar `ARCORE_API_KEY` sırrından; yoksa web rehberi). Derleme kontrolü iOS + Android geçti.
