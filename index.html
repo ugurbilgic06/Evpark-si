@@ -1872,7 +1872,7 @@ function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = $('g-h
       .filter(function(x){ var k = x[0].toFixed(3)+','+x[1].toFixed(3); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 12)
       .map(function(x){ return {n:x[5] || d.ops[x[4]] || Tf('Charging station'), la:x[0], lo:x[1], dt:x[2] ? x[2]+' kW' : 'AC'}; })); });
   gcLoad(l, function(j){ var cc = j && j.cities.filter(function(x){ return x.n === name; })[0], list = cc && cc.c[cat] || [];
-    draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, ordered by how well documented they are (no ratings). Updated every week.'); }); }
+    draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, Wikidata and Overture Maps, best-documented first (no ratings). Updated every week.'); }); }
 $('home-dir').addEventListener('click', function(){ var b = this, out = $('home-dir-out'); if (!navigator.geolocation){ out.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); return; }
   b.disabled = true; out.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(g){ var me = [g.coords.latitude, g.coords.longitude], best = null; Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
