@@ -467,6 +467,8 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .st-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 12px}.st-bar .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}.st-meta{font-size:.88rem;color:var(--muted);margin:0;min-width:0;flex:1 1 16rem}.st-air{font-size:.86rem;color:var(--muted);margin:0 0 12px}.st-air[hidden]{display:none}.st-air a{color:var(--ink);font-weight:700}
 .st-list{display:grid;gap:8px;margin:0 0 14px}.st-list[hidden]{display:none}.st-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.st-row .kw{font:700 .82rem/1 var(--body);padding:7px 9px;border-radius:999px;background:var(--line);white-space:nowrap}.st-row .kw.dc{background:var(--accent);color:#0B0D10}.st-row b{display:block;font-weight:600;overflow-wrap:anywhere}.st-row small{color:var(--muted);font-size:.8rem}.st-row a{font-weight:600;font-size:.88rem;color:inherit;white-space:nowrap}.st-row[data-i]{cursor:pointer}.st-row[data-i]:hover{border-color:var(--accent)}
 .st-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:.82rem;color:var(--muted)}.st-key[hidden]{display:none}.st-key span{display:inline-flex;align-items:center;gap:7px}.st-key i{display:inline-grid;place-items:center;border-radius:50%;font:700 .62rem/1 var(--body);font-style:normal}.k-dc{width:14px;height:14px;background:#F5B800;box-shadow:0 0 0 2px #0B0D10}.k-ac{width:9px;height:9px;background:#fff;box-shadow:0 0 0 2px #0B0D10}.k-cl{width:20px;height:20px;background:#0B0D10;color:#F5B800}
+.rt{margin:0 0 12px;padding:16px 18px}.rt[hidden]{display:none}.rt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.rt-hd b{display:block;font-size:1.15rem;margin-top:4px;overflow-wrap:anywhere}.rt-x{border:0;background:transparent;font-size:1.7rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:inherit}.rt-m{margin:8px 0 0;font-size:.95rem}.rt .cta{margin-top:12px;align-items:center}.rt select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit}.rt-pin{width:22px;height:22px;border-radius:50%;background:#2F6BFF;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.g-cats{margin-top:16px}.sights[hidden],.g-list[hidden]{display:none}.g-list{display:grid;gap:8px;margin-top:16px}.g-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.g-row b{display:block;overflow-wrap:anywhere}.g-row small{color:var(--muted)}.g-row .btn{padding:10px 14px;font-size:.88rem;min-height:44px}
 .locs-h{margin:26px 0 12px;font-size:1.25rem}.me-dot{width:16px;height:16px;border-radius:50%;background:#2F6BFF;box-shadow:0 0 0 4px #fff,0 0 0 10px rgba(47,107,255,.25)}
 .cguide{margin-top:0}#weather > section{padding-top:28px}.cguide[hidden]{display:none}.sights{display:grid;gap:14px;margin-top:18px}@media (max-width:699px){.sights{grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin-inline:-20px;padding-inline:20px;scroll-padding-inline:20px;scrollbar-width:thin}.sight{scroll-snap-align:start}}@media (min-width:700px){.sights{grid-template-columns:1fr 1fr}}@media (min-width:1100px){.sights{grid-template-columns:repeat(3,1fr)}}
 .sight{display:grid;grid-template-rows:auto 1fr;overflow:hidden;border-radius:var(--r,16px);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh,none)}.sight figure{margin:0;aspect-ratio:16/10;background:linear-gradient(135deg,var(--line),var(--surface));overflow:hidden}.sight img{width:100%;height:100%;object-fit:cover;display:block}.sight figure a{display:block;height:100%}
@@ -490,6 +492,16 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <button class="chip" aria-pressed="false" data-f="WC">WC</button>
       <button class="chip" aria-pressed="false" data-f="h24">Open 24 h</button>
     </div>
+    <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><p class="st-meta" id="st-meta"></p></div>
+    <div id="st-list" class="st-list" hidden></div>
+    <div class="card rt" id="rt" hidden aria-live="polite">
+      <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
+      <p class="rt-m" id="rt-m" data-raw></p>
+      <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
+    </div>
+    <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
+    <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
+    <div class="st-key" id="st-key" hidden><span><i class="k-dc"></i>Fast DC, 50 kW and above</span><span><i class="k-ac"></i>AC and slower</span><span><i class="k-cl">#</i>Group of stations: tap to zoom in</span><span data-feat="live" hidden><i class="k-lf"></i>Free now</span><span data-feat="live" hidden><i class="k-lb"></i>All in use</span><span data-feat="live" hidden><i class="k-lo"></i>Out of order</span></div>
     <div class="card fmc" id="fmc" data-tool="findcar">
       <span class="code">Find my car</span>
       <h3>Where did I park?</h3>
@@ -506,11 +518,6 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <span class="code">Favourite places</span>
       <div id="fav-list"></div>
     </div>
-    <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><p class="st-meta" id="st-meta"></p></div>
-    <div id="st-list" class="st-list" hidden></div>
-    <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
-    <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
-    <div class="st-key" id="st-key" hidden><span><i class="k-dc"></i>Fast DC, 50 kW and above</span><span><i class="k-ac"></i>AC and slower</span><span><i class="k-cl">#</i>Group of stations: tap to zoom in</span><span data-feat="live" hidden><i class="k-lf"></i>Free now</span><span data-feat="live" hidden><i class="k-lb"></i>All in use</span><span data-feat="live" hidden><i class="k-lo"></i>Out of order</span></div>
     <h3 class="locs-h" id="locs-h">Charge and enjoy: stations with things to do nearby</h3>
     <p class="note" id="loc-far" data-raw hidden></p>
     <div class="locs" id="locs"></div>
@@ -634,7 +641,9 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <span class="code" id="g-code">City guide</span>
       <h2 id="g-h" data-raw></h2>
       <p class="lead">While the car charges: the places this city is known for, with a short story and the way there.</p>
+      <div class="chips g-cats" id="g-cats" role="group" aria-label="Categories"><button class="chip" aria-pressed="true" data-c="sights">Sights</button><button class="chip" aria-pressed="false" data-c="food">Food</button><button class="chip" aria-pressed="false" data-c="cafe">Café</button><button class="chip" aria-pressed="false" data-c="museum">Museums</button><button class="chip" aria-pressed="false" data-c="history">History</button><button class="chip" aria-pressed="false" data-c="park">Green spaces</button><button class="chip" aria-pressed="false" data-c="shop">Shopping</button><button class="chip" aria-pressed="false" data-c="ev">Chargers</button></div>
       <div class="sights" id="sights"></div>
+      <div class="g-list" id="g-list" hidden></div>
       <div class="g-cam" data-tool="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><div><b>Point your phone at it</b><span>Standing in front of one of these places? Open the camera guide and its story appears on your screen.</span></div><button class="btn" id="cam-open" type="button">Camera guide</button><button class="btn" id="air-open" type="button">See from the air</button><p class="st-air" id="air-note" hidden>Free trial: a 3D map tour around this spot. The photorealistic version and building recognition come with SI Live. <a href="#market">Market</a></p><p class="st-air" id="g-cam-msg" hidden data-raw></p></div>
       <p class="code g-src">Places: OpenStreetMap. Stories and pictures: Wikipedia. Updated every week.</p>
     </div>
@@ -1659,7 +1668,7 @@ function drawReal(){
       '<div class="lm-ic">'+['food','cafe','wc','kids','stay','shop'].filter(function(k){ return s.kinds.indexOf(k) > -1; }).map(function(k){ return '<span>'+NK[k]+'</span>'; }).join('')+'<span class="lm-more-l">'+(s.near.length ? Tf('%s places nearby', s.near.length) : '')+'</span></div><div class="lm-more">'+
       '<div class="meta">'+(s.so.length ? '<span data-raw>'+s.so.map(function(x){ return hesc(x[0])+' ×'+x[1]; }).join(' · ')+'</span>' : '')+(s.dc ? '<span>DC fast</span>' : '')+(s.h24 ? '<span>Open 24 h</span>' : '')+(s.fee === 1 ? '<span>Paid</span>' : s.fee === 0 ? '<span>No fee</span>' : '')+(s.a && s.op ? '<span data-raw>'+hesc(s.a)+'</span>' : '')+'</div>'+
       (s.near.length ? '<ul class="rnear">'+s.near.map(function(v){ return '<li><span>'+NK[v.k]+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' min</small></li>'; }).join('')+'</ul>' : '')+
-      '<div class="lm-act"><button class="btn primary lm-open" type="button">Charging details</button><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+s.la+','+s.lo+'">Directions</a></div></div></article>';
+      '<div class="lm-act"><button class="btn primary lm-open" type="button">Charging details</button><a class="btn go-rt" data-la="'+s.la+'" data-lo="'+s.lo+'" data-n="'+hesc(s.n)+'" href="https://www.google.com/maps/dir/?api=1&destination='+s.la+','+s.lo+'">Directions</a></div></div></article>';
   }).join('') : '<p class="lead">No site matches all of those. Remove a filter to see more.</p>';
   MKROWS = rows.map(function(s){ return {g:[s.lo, s.la], t:s.kw ? s.kw+' kW' : (s.cap || ''), n:s.n}; }); setMarkers(); }
 function plL(){ return PL || ctry; }
@@ -1809,13 +1818,64 @@ setInterval(function(){ if (document.visibilityState === 'visible' && LVC[stShow
 var meMk = null;
 $('st-list').addEventListener('click', function(e){ if (e.target.closest('a')) return; var r = e.target.closest('.st-row'); if (r) siteOpen(+r.dataset.i); });
 // Home: one tap from "where am I" to the map app's route to the nearest charger.
+/* ---------- Route preview on our own map; the driver's navigation app (Google Maps, Waze or Apple Maps) does the driving ---------- */
+var RT = null, rtMk = null, NAV = 'g'; try { NAV = localStorage.getItem('evpark-nav') || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'); } catch(e){}
+$('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} });
+function navUrl(d, me){ var ll = d.la+','+d.lo;
+  if (NAV === 'w') return 'https://waze.com/ul?ll='+ll+'&navigate=yes';
+  if (NAV === 'a') return 'https://maps.apple.com/?daddr='+ll+'&dirflg=d'+(me ? '&saddr='+me[0]+','+me[1] : '');
+  return 'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'+(me ? '&origin='+me[0]+','+me[1] : ''); }
+function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d) return; if (!MAP || !MAP.isStyleLoaded()){ if (++n < 60) setTimeout(wait, 250); return; }
+  var pts = geo ? geo.coordinates : me ? [[me[1], me[0]], [d.lo, d.la]] : [[d.lo, d.la], [d.lo, d.la]];
+  var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:pts}, properties:{}}]}, src = MAP.getSource('rt');
+  if (src) src.setData(fc); else { MAP.addSource('rt', {type:'geojson', data:fc});
+    MAP.addLayer({id:'rt-cs', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':'#FFFFFF', 'line-width':9}});
+    MAP.addLayer({id:'rt-ln', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':'#2F6BFF', 'line-width':5}}); }
+  if (rtMk) rtMk.remove(); var el = document.createElement('div'); el.className = 'rt-pin'; rtMk = new maplibregl.Marker({element:el}).setLngLat([d.lo, d.la]).addTo(MAP);
+  var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [180, 90, -180, -90]);
+  if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
+function rtInfo(k, min){ var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
+  if (myCar){ var f = wx && wx.live ? factor(wx.t) : 1, st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
+    s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
+  $('rt-m').textContent = s; }
+function rtClear(){ RT = null; $('rt').hidden = true; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
+function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
+  var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
+  box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); $('rt-m').textContent = Tf('Finding where you are…');
+  setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
+  var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
+    fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); })
+      .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
+  if (d.me) return go(d.me); if (!navigator.geolocation) return off();
+  navigator.geolocation.getCurrentPosition(function(g){ go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:60000, timeout:15000}); }
+$('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.me), '_blank', 'noopener'); });
+$('rt-x').addEventListener('click', rtClear);
+document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
+/* ---------- City guide categories: places from the weekly OpenStreetMap file, chargers from the station data; each with the way there ---------- */
+var GCAT = 'sights', GCATS = {};
+chips($('g-cats'), function(b){ GCAT = b.dataset.c; [].forEach.call($('g-cats').children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); gcDraw(); });
+function gcLoad(l, fn){ if (GCATS[l] !== undefined) return fn(GCATS[l]);
+  dfetch('guide/cats-'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GCATS[l] = j && j.cities ? j : null; fn(GCATS[l]); }).catch(function(){ GCATS[l] = null; fn(null); }); }
+function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = $('g-h').textContent, c0 = g && g.cities.filter(function(x){ return x.n === name; })[0];
+  $('sights').hidden = GCAT !== 'sights'; box.hidden = GCAT === 'sights'; if (GCAT === 'sights' || !c0) return; var cat = GCAT;
+  var from = NEARME && km(NEARME, [c0.la, c0.lo]) < 25 ? NEARME : null;
+  var draw = function(rows, src){ if (cat !== GCAT) return; box.innerHTML = rows.length ? rows.map(function(r){ var k = km(from || [c0.la, c0.lo], [r.la, r.lo]);
+      return '<div class="g-row"><div><b data-raw>'+hesc(r.n)+'</b><small data-raw>'+hesc([r.dt, Tf(from ? '%s from you' : '%s from the centre', dist(k))].filter(Boolean).join(' · '))+'</small></div><a class="btn primary go-rt" data-la="'+r.la+'" data-lo="'+r.lo+'" data-n="'+hesc(r.n)+'" href="https://www.google.com/maps/dir/?api=1&destination='+r.la+','+r.lo+'">'+hesc(Tf('Directions'))+'</a></div>'; }).join('') + (src ? '<p class="code" data-raw>'+hesc(Tf(src))+'</p>' : '')
+      : '<p class="note" data-raw>'+hesc(Tf('Nothing in this category here yet.'))+'</p>'; };
+  box.innerHTML = '<p class="note" data-raw>…</p>';
+  if (cat === 'ev') return stGet(l, function(d){ if (!d) return draw([]); var c = [c0.la, c0.lo], seen = {};
+    draw(d.s.filter(function(x){ return Math.abs(x[0] - c[0]) < .08 && Math.abs(x[1] - c[1]) < .1 && km(c, x) < 6; }).sort(function(a, b){ return (b[2] >= 50) - (a[2] >= 50) || km(c, a) - km(c, b); })
+      .filter(function(x){ var k = x[0].toFixed(3)+','+x[1].toFixed(3); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 12)
+      .map(function(x){ return {n:x[5] || d.ops[x[4]] || Tf('Charging station'), la:x[0], lo:x[1], dt:x[2] ? x[2]+' kW' : 'AC'}; })); });
+  gcLoad(l, function(j){ var cc = j && j.cities.filter(function(x){ return x.n === name; })[0], list = cc && cc.c[cat] || [];
+    draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, ordered by how well documented they are (no ratings). Updated every week.'); }); }
 $('home-dir').addEventListener('click', function(){ var b = this, out = $('home-dir-out'); if (!navigator.geolocation){ out.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); return; }
   b.disabled = true; out.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(g){ var me = [g.coords.latitude, g.coords.longitude], best = null; Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
     stGet(best, function(d){ b.disabled = false; if (!d || !d.s.length){ out.textContent = Tf('No station data for this area yet.'); return; }
       var bi = 0, bd = 1e9; d.s.forEach(function(x, i){ var k = km(me, x); if (k < bd){ bd = k; bi = i; } }); var x = d.s[bi];
-      out.textContent = Tf('Opening the route to %s…', (x[5] || d.ops[x[4]] || Tf('Charging station')) + ' (' + dist(bd) + ')');
-      location.href = 'https://www.google.com/maps/dir/?api=1&origin='+me[0]+','+me[1]+'&destination='+x[0]+','+x[1]+'&travelmode=driving'; }); },
+      out.textContent = ''; routeTo({la:x[0], lo:x[1], n:x[5] || d.ops[x[4]] || Tf('Charging station'), me:me}); }); },
     function(){ b.disabled = false; out.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:true, maximumAge:60000, timeout:15000}); });
 $('st-near').addEventListener('click', function(){ var b = this, box = $('st-list');
   if (!navigator.geolocation){ box.hidden = false; box.textContent = Tf('Your browser cannot share its location.'); return; }
@@ -1831,7 +1891,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
         return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
-          '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin='+me[0]+','+me[1]+'&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a></div>'; }).join('');
+          '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a></div>'; }).join('');
       if (MAP && !(b && b.__geo)){ if (meMk) meMk.remove(); var el = document.createElement('span'); el.className = 'me-dot'; meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); if (!b || !b.__geo) MAP.flyTo({center:[me[1], me[0]], zoom:13, pitch:45}); } }); }
 /* end of near-me */
 /* ---------- Station sheet: what is at this place, what your car gets there, what it costs, and the idle fees ---------- */
@@ -1888,7 +1948,7 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   if (featOn().idle) h += '<h4>'+hesc(Tf('If you stay plugged in after it is full'))+'</h4><div class="si-sl"><label for="si-idle"><span>'+hesc(Tf('Plugged in after it is full'))+'</span><b data-raw id="si-idle-v"></b></label><input type="range" id="si-idle" min="0" max="180" step="5" value="'+siIdle+'"></div><table class="si-tab"><tbody id="si-idles"></tbody></table>';
   if (t && t.idleSrc && featOn().idle) h += '<p class="note">'+hesc(Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc))+'</p>';
   h += chgBox(gs, t);
-  h += '<div class="si-foot"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'">'+hesc(Tf('Directions'))+'</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'">'+hesc(Tf('See it on Google Maps'))+'</a></div>';
+  h += '<div class="si-foot"><a class="btn primary go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'">'+hesc(Tf('Directions'))+'</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'">'+hesc(Tf('See it on Google Maps'))+'</a></div>';
   var fv = favHas(c); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + h;
   $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); siCalc(); chgWire(gs, t, c);
   $('si-fav').addEventListener('click', function(){ favToggle(c, $('si-name').textContent, gs[0] ? gs[0].op : ''); siteDraw(); });
@@ -2320,7 +2380,7 @@ function drawGuide(){ var g = GUIDE[plL()], box = $('cguide');
   $('sights').innerHTML = c.sights.map(function(x){
     var gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n+' '+c.n);
     return '<article class="sight"><figure>'+(x.img ? '<a target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" href="'+gm+'"><img src="'+hesc(safeU(x.img))+'" alt="'+hesc(x.n)+'" loading="lazy" referrerpolicy="no-referrer"></a>' : '')+'</figure><div class="sb"><span class="kd">'+hesc(Tf(GK[x.k] || 'Sight'))+'</span><h4 data-raw>'+hesc(x.n)+'</h4><p data-raw>'+hesc(x.x)+'</p>'+
-      '<div class="sl"><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">Wikipedia</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); }
+      '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">Wikipedia</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); gcDraw(); }
 function loadGuide(){ var l = plL(); if (GUIDE[l] !== undefined) return drawGuide();
   dfetch('guide/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GUIDE[l] = j && j.cities ? j : null; if (l === plL()) drawGuide(); }).catch(function(){ GUIDE[l] = null; if (l === plL()) drawGuide(); }); }
 $('locs').addEventListener('click', function(e){ var a = e.target.closest('.loc.mini'); if (!a || e.target.closest('a')) return;

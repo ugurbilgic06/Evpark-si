@@ -136,3 +136,9 @@ Açık bulgular: ABD ve Birleşik Krallık için mil birimi yok (her yer km); on
 - Ana sayfada logonun yeri ilk çizimde ayrıldı: yerleşim kayması (CLS) 0,451 → 0,004 (PageSpeed, mobil).
 - Çeviriler `index.html` içinden `i18n.js` dosyasına taşındı (sayfa 1,0 MB → 0,34 MB; sıkıştırılmış 396 KB → 100 KB). Çevrimdışı çalışan ve uygulama kopyalama betiği güncellendi. **Yeni metin eklerken çeviri artık `i18n.js` içine yazılır.**
 - Kapak görseli ve ana yazı tipi önden yükleniyor.
+
+### 15.12.2026 · Yol tarifi akışı ve kategorili şehir rehberi
+- **Tek akış:** Ana sayfadaki "En yakın şarja yol tarifi", Yer bul listesi, istasyon kartları, istasyon paneli ve şehir rehberindeki her yer artık önce **bizim haritamızda rota önizlemesi** açıyor (OSRM: yol mesafesi, süre, seçili araçla varıştaki batarya %). "Navigasyonu başlat" seçilen uygulamayı açar: Google Maps, Waze ya da Apple Haritalar (seçim telefonda hatırlanır; iPhone'da varsayılan Apple Haritalar).
+- Yer bul sayfası: "Yakınımdaki istasyonlar" → rota kartı → harita sırası; "Arabam nerede" ve favoriler haritanın altına alındı.
+- **Şehir rehberi kategorileri:** Görülecek yerler, Yemek, Kafe, Müzeler, Tarih, Parklar, Alışveriş, Şarj noktaları. Yerler haftalık `guide/cats-<ülke>.json` dosyasından (OpenStreetMap; puan yok, bilgi zenginliğine göre sıralı), şarj noktaları istasyon verisinden. Her satırda "Yol tarifi".
+- Simülasyon (390 ve 1280 px, Türkçe, Ankara konumu): rota önizlemesi, Waze bağlantısı, kategori listeleri ve rehberden rotaya geçiş çalıştı; taşma 0, hata 0.
