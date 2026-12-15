@@ -1290,6 +1290,9 @@ html .hero h1,html[lang] .hero h1{font-size:clamp(2.8rem,10vw,6.2rem);font-weigh
 .price{font-size:clamp(2.2rem,8vw,3.6rem)}.price .p3d{border-radius:14px;padding:.1em .35em!important}
 footer{padding:36px 0 120px}
 @media (min-width:1040px){footer{padding-bottom:48px}}
+/* Phones: less air between sections, none wasted above the first or below the last */
+@media (max-width:859px){section{padding:40px 0}.view > section:first-of-type:not(.hero){padding-top:18px}.view > section:last-of-type{padding-bottom:12px}footer{padding-top:16px}}
+@media (min-width:860px){.view > section:last-of-type{padding-bottom:40px}}
 
 /* colour layer: tabs, chips, tags */
 .tabs a:nth-of-type(1),[data-c=Charging],[data-f=dc]{--c:#F5B800}
