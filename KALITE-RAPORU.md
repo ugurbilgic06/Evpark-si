@@ -85,3 +85,11 @@ Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guide
 
 Bu turda değişenler: Togg (T10X, T10F; Standart ve Uzun Menzil) araç listesine eklendi; araç ekranı resimli araç düğmeleriyle açılıyor (En yakın şarj, Hızlı şarj, canlı veri olan ülkelerde Şu an boş); üstteki sıcaklık simge + birim + yer adıyla ve °C/°F seçimiyle; "canlı veri" altındaki veri yaşı satırı kaldırıldı; şehir rehberinde görsele dokununca harita açılıyor ve kamera rehberi kartı eklendi; SSS'ye 5 yeni soru.
 Skill'ler: kurumsal-kimlik-site (kalite ve güvenlik kapıları), karpathy-guidelines.
+
+### 15.12.2026, ikinci tur (GES hesabı)
+
+- GES tahmini artık çatının eğimi ve yönü için geçen yılın saatlik ışınımını kullanıyor (Open-Meteo `global_tilted_irradiance`, güneşin konumundan saat saat). Veri gelmezse eski yatay değer + katsayı yöntemine düşüyor ve not buna göre değişiyor.
+- Aynı evde en fazla 4 araç: ek araçların tüketimi ve AC gücü araç verisinden geliyor.
+- Yeni satırlar: çatının alabileceği panel/kWp/yıllık üretim ve en zayıf ayda karşılanan sürüş.
+- Bulunan eski hata: ev bağlantısı ve çatı yönü seçenekleri çevrilmiyordu → düzeltildi.
+- Kontroller: 623 ekran durumu 0 taşma/0 hata; axe 0 ihlal; yeni metinler 13 dilde. Hesap sahte veriyle denendi; gerçek Open-Meteo yanıtı test ortamından erişilemediği için canlıda doğrulanmalı.
