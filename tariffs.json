@@ -297,13 +297,15 @@
    "links": {
     "Aral pulse": "https://www.aral.de/de/global/retail/pulse/tarife-bezahlmethoden.html",
     "Allego": "https://www.allego.eu/de/preisgestaltung/",
-    "Ionity": "https://www.ionity.eu/network/access-and-payments"
-   }
+    "Ionity": "https://www.ionity.eu/network/access-and-payments",
+    "EnBW (Tarif S)": "https://www.enbw.com/elektromobilitaet/produkte/ladetarife"
+   },
+   "idleSrc": "EnBW (Betreiberseite): Blockiergebühr 0,10 €/Min. ab über 4 Stunden Anschlussdauer, höchstens 12 € pro Ladevorgang"
   },
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola (7,5–22 kW y 61–200 kW), Zunder: testcoches.es",
+   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola (7,5–22 kW y 61–200 kW; 0,35–0,67 según potencia), Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
    "nets": [
     [
      "Iberdrola",
@@ -420,7 +422,7 @@
   "pl": {
    "cur": "zł",
    "suffix": 1,
-   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, Ionity); Powerdot: elektromobilni.pl",
+   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, Ionity); Powerdot: finwire.pl, mediany cen bez umowy z rejestru UDT (stan na 15.12.2026): AC do 22 kW 1,91, DC 50–149 kW 2,71 (pokazano), DC od 150 kW 3,08",
    "nets": [
     [
      "Orlen Charge",
@@ -434,8 +436,8 @@
     ],
     [
      "Powerdot",
-     0,
-     3.14
+     1.91,
+     2.71
     ],
     [
      "Ionity",
@@ -677,7 +679,7 @@
   "ko": {
    "cur": "₩",
    "suffix": 0,
-   "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명).",
+   "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명). 환경부 요금은 teslacharger.co.kr 비교표(5단계 295.0~393.1원)로도 확인.",
    "links": {
     "대영채비 (Chaevi)": "https://www.chaevi.com/en/company/price.php",
     "GS차지비 (GS Chargev)": "https://www.gschargev.co.kr/pricing.html"
