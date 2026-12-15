@@ -12,7 +12,7 @@ import UIKit
 // MARK: - Labels in the app's 11 languages
 
 enum CarText {
-    static let langs = ["en", "tr", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "ar"]
+    static let langs = ["en", "tr", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "ar", "ko", "zh", "ja"]
     static let lang: String = {
         for p in Locale.preferredLanguages {
             let c = String(p.prefix(2)).lowercased()
@@ -20,19 +20,19 @@ enum CarText {
         }
         return "en"
     }()
-    // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar]
+    // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     static let table: [String: [String]] = [
-        "Charging nearby": ["Yakındaki şarj", "Laden in der Nähe", "Carga cercana", "Recharge à proximité", "Ricarica vicina", "Carregamento por perto", "Laden in de buurt", "Ładowanie w pobliżu", "Зарядка рядом", "شحن قريب"],
-        "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات"],
-        "Free now: %d of %d": ["Şu an boş: %d / %d", "Jetzt frei: %d von %d", "Libres ahora: %d de %d", "Libres maintenant : %d sur %d", "Liberi ora: %d su %d", "Livres agora: %d de %d", "Nu vrij: %d van %d", "Wolne teraz: %d z %d", "Свободно сейчас: %d из %d", "متاح الآن: %d من %d"],
-        "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d"],
-        "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة"],
-        "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة."],
-        "Location is off. Open evpark.si on your phone and allow location.": ["Konum kapalı. Telefonda evpark.si'yi açıp konuma izin verin.", "Standort ist aus. Öffne evpark.si auf dem Handy und erlaube den Standort.", "La ubicación está desactivada. Abre evpark.si en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez evpark.si sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri evpark.si sul telefono e consenti la posizione.", "A localização está desligada. Abra o evpark.si no telemóvel e permita a localização.", "Locatie staat uit. Open evpark.si op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz evpark.si w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте evpark.si на телефоне и разрешите доступ.", "الموقع متوقف. افتح evpark.si على هاتفك واسمح بالوصول إلى الموقع."],
-        "List price, checked %@. Confirm at the charger.": ["Liste fiyatı, kontrol %@. Şarj cihazında teyit edin.", "Listenpreis, geprüft am %@. An der Säule bestätigen.", "Precio de lista, revisado el %@. Confírmalo en el cargador.", "Prix catalogue, vérifié le %@. À confirmer sur la borne.", "Prezzo di listino, verificato il %@. Confermalo alla colonnina.", "Preço de tabela, verificado a %@. Confirme no carregador.", "Lijstprijs, gecontroleerd op %@. Controleer bij de laadpaal.", "Cena z cennika, sprawdzona %@. Potwierdź przy ładowarce.", "Цена по прайсу, проверена %@. Уточните на зарядке.", "سعر القائمة، تم التحقق في %@. تأكد منه عند الشاحن."],
-        "%d charge points": ["%d şarj noktası", "%d Ladepunkte", "%d puntos de carga", "%d points de charge", "%d punti di ricarica", "%d pontos de carregamento", "%d laadpunten", "%d punktów ładowania", "Точек зарядки: %d", "%d نقاط شحن"],
-        "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن"],
-        "OK": ["Tamam", "OK", "OK", "OK", "OK", "OK", "OK", "OK", "ОК", "حسنًا"],
+        "Charging nearby": ["Yakındaki şarj", "Laden in der Nähe", "Carga cercana", "Recharge à proximité", "Ricarica vicina", "Carregamento por perto", "Laden in de buurt", "Ładowanie w pobliżu", "Зарядка рядом", "شحن قريب", "주변 충전소", "附近充電", "近くの充電"],
+        "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات", "길찾기", "路線", "経路"],
+        "Free now: %d of %d": ["Şu an boş: %d / %d", "Jetzt frei: %d von %d", "Libres ahora: %d de %d", "Libres maintenant : %d sur %d", "Liberi ora: %d su %d", "Livres agora: %d de %d", "Nu vrij: %d van %d", "Wolne teraz: %d z %d", "Свободно сейчас: %d из %d", "متاح الآن: %d من %d", "지금 빈자리: %d / %d", "目前空位：%d / %d", "今空き：%d / %d"],
+        "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d", "DC 급속 빈자리: %d / %d", "直流快充空位：%d / %d", "DC急速の空き：%d / %d"],
+        "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة", "실시간 상태, %d분 전", "即時狀態，%d 分鐘前", "リアルタイム状況、%d分前"],
+        "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة.", "여기에는 충전소가 없습니다. 지도를 옮겨 주세요.", "這裡沒有充電站，請移動地圖。", "ここに充電スポットはありません。地図を動かしてください。"],
+        "Location is off. Open evpark.si on your phone and allow location.": ["Konum kapalı. Telefonda evpark.si'yi açıp konuma izin verin.", "Standort ist aus. Öffne evpark.si auf dem Handy und erlaube den Standort.", "La ubicación está desactivada. Abre evpark.si en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez evpark.si sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri evpark.si sul telefono e consenti la posizione.", "A localização está desligada. Abra o evpark.si no telemóvel e permita a localização.", "Locatie staat uit. Open evpark.si op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz evpark.si w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте evpark.si на телефоне и разрешите доступ.", "الموقع متوقف. افتح evpark.si على هاتفك واسمح بالوصول إلى الموقع.", "위치가 꺼져 있습니다. 휴대폰에서 evpark.si를 열고 위치를 허용하세요.", "定位已關閉。請在手機開啟 evpark.si 並允許定位。", "位置情報がオフです。スマートフォンで evpark.si を開き、位置情報を許可してください。"],
+        "List price, checked %@. Confirm at the charger.": ["Liste fiyatı, kontrol %@. Şarj cihazında teyit edin.", "Listenpreis, geprüft am %@. An der Säule bestätigen.", "Precio de lista, revisado el %@. Confírmalo en el cargador.", "Prix catalogue, vérifié le %@. À confirmer sur la borne.", "Prezzo di listino, verificato il %@. Confermalo alla colonnina.", "Preço de tabela, verificado a %@. Confirme no carregador.", "Lijstprijs, gecontroleerd op %@. Controleer bij de laadpaal.", "Cena z cennika, sprawdzona %@. Potwierdź przy ładowarce.", "Цена по прайсу, проверена %@. Уточните на зарядке.", "سعر القائمة، تم التحقق في %@. تأكد منه عند الشاحن.", "공시 요금, %@ 확인. 충전기에서 확인하세요.", "公告價格，%@ 查核。請在充電樁確認。", "公表料金、%@確認。充電器で確認してください。"],
+        "%d charge points": ["%d şarj noktası", "%d Ladepunkte", "%d puntos de carga", "%d points de charge", "%d punti di ricarica", "%d pontos de carregamento", "%d laadpunten", "%d punktów ładowania", "Точек зарядки: %d", "%d نقاط شحن", "충전기 %d기", "%d 個充電樁", "充電口 %d 口"],
+        "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن", "충전소", "充電站", "充電スポット"],
+        "OK": ["Tamam", "OK", "OK", "OK", "OK", "OK", "OK", "OK", "ОК", "حسنًا", "확인", "確定", "OK"],
     ]
     /// Translated label; %d and %@ are filled in order from args.
     static func t(_ key: String, _ args: CustomStringConvertible...) -> String {
@@ -63,7 +63,8 @@ final class CarData {
     static let shared = CarData()
     static let centers: [String: (Double, Double)] = [
         "tr": (39, 35), "en": (54, -2.5), "de": (51, 10), "es": (40, -3.7), "fr": (46.6, 2.4), "it": (42.8, 12.5),
-        "pt": (39.6, -8), "nl": (52.2, 5.3), "pl": (52, 19.4), "ru": (56, 38), "ar": (24.3, 54.4)]
+        "pt": (39.6, -8), "nl": (52.2, 5.3), "pl": (52, 19.4), "ru": (56, 38), "ar": (24.3, 54.4),
+        "us": (39.5, -98.5), "ca": (50, -96), "au": (-27, 140), "sg": (1.35, 103.82), "ko": (36.5, 127.8), "zh": (23.7, 121), "ja": (36.2, 138.3)]
     static let liveCountries: Set<String> = ["fr", "nl"]
 
     private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int }

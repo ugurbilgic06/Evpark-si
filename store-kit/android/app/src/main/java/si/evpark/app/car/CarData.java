@@ -48,6 +48,8 @@ final class CarData {
         CENTERS.put("es", new double[]{40, -3.7}); CENTERS.put("fr", new double[]{46.6, 2.4}); CENTERS.put("it", new double[]{42.8, 12.5});
         CENTERS.put("pt", new double[]{39.6, -8}); CENTERS.put("nl", new double[]{52.2, 5.3}); CENTERS.put("pl", new double[]{52, 19.4});
         CENTERS.put("ru", new double[]{56, 38}); CENTERS.put("ar", new double[]{24.3, 54.4});
+        CENTERS.put("us", new double[]{39.5, -98.5}); CENTERS.put("ca", new double[]{50, -96}); CENTERS.put("au", new double[]{-27, 140});
+        CENTERS.put("sg", new double[]{1.35, 103.82}); CENTERS.put("ko", new double[]{36.5, 127.8}); CENTERS.put("zh", new double[]{23.7, 121}); CENTERS.put("ja", new double[]{36.2, 138.3});
     }
     private static final List<String> LIVE = Arrays.asList("fr", "nl");
 
