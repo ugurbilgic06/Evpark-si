@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-15",
+ "checked": "2026-12-16",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
@@ -211,7 +211,7 @@
      11.99
     ]
    ],
-   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (11.12.2026)",
+   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (11.12.2026); OnCharge: şarj sonrası bekleme için şu an ücret alınmıyor (operatör sayfası)",
    "links": {
     "Trugo": "https://trugo.com.tr/price",
     "ZES": "https://zes.net/tr/fiyatlandirma",
@@ -263,7 +263,7 @@
    ],
    "links": {
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
-    "Osprey": "https://ospreycharging.co.uk/pricing/",
+    "Osprey": "https://www.ospreycharging.co.uk/pricing-and-payment",
     "bp pulse": "https://bppulse.co.uk/public-ev-charging/pricing",
     "InstaVolt": "https://instavolt.co.uk/pricing-terms-and-conditions/"
    }
@@ -300,7 +300,7 @@
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
     "EnBW (Tarif S)": "https://www.enbw.com/elektromobilitaet/produkte/ladetarife"
    },
-   "idleSrc": "EnBW (Betreiberseite): Blockiergebühr 0,10 €/Min. ab über 4 Stunden Anschlussdauer, höchstens 12 € pro Ladevorgang"
+   "idleSrc": "EnBW (Betreiberseite): Blockiergebühr 0,10 €/Min. ab über 4 Stunden Anschlussdauer, höchstens 12 € pro Ladevorgang; Aral pulse (Betreiberseite): Standzeitgebühr 0,15 €/Min. ab 360 Min. (AC) bzw. 45 Min. (DC) Steckzeit, nicht bei Zahlung per Karte oder QR-Code; Ionity (Betreiberseite): 0,10 €/Min. nach den ersten 60 Min. des Ladevorgangs (Start 6–22 Uhr), höchstens 50 €"
   },
   "es": {
    "cur": "€",
@@ -422,7 +422,7 @@
   "pl": {
    "cur": "zł",
    "suffix": 1,
-   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, Ionity); Powerdot: finwire.pl, mediany cen bez umowy z rejestru UDT (stan na 15.12.2026): AC do 22 kW 1,91, DC 50–149 kW 2,71 (pokazano), DC od 150 kW 3,08",
+   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, cennik od 15.10.2026, Ionity); Powerdot: finwire.pl, mediany cen bez umowy z rejestru UDT (stan na 15.12.2026): AC do 22 kW 1,91, DC 50–149 kW 2,71 (pokazano), DC od 150 kW 3,08",
    "nets": [
     [
      "Orlen Charge",
@@ -447,9 +447,10 @@
    ],
    "links": {
     "Orlen Charge": "https://orlencharge.pl/cennik/",
-    "GreenWay": "https://greenwaynetwork.com/wp-content/uploads/2026/04/GWPL_pricelist_PL_01_05_2026.pdf",
+    "GreenWay": "https://greenwaynetwork.com/wp-content/uploads/2026/10/GWP_pricelist_PL.pdf",
     "Ionity": "https://www.ionity.eu/network/access-and-payments"
-   }
+   },
+   "idleSrc": "Strony operatorów: Orlen Charge – opłata za postój 0,40 zł/min po 60 min (DC) i po 720 min (AC) od rozpoczęcia; GreenWay – 0,40 zł/min po 60 min (DC) i po 600 min (AC), na AC bez opłaty w godz. 21–7; Ionity – 0,44 zł/min po pierwszych 60 min (start 6–22), maks. 217,50 zł"
   },
   "ar": {
    "cur": "د.إ",
@@ -480,9 +481,9 @@
    "cur": "$",
    "suffix": 0,
    "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices: The Juice (2026-05-24), Electrify America non-member DC $0.48, Level 2 $0.14; Tesla non-member $0.42–0.49, upper value shown. US prices are before sales tax.",
-   "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min after charging ends: The Juice (2026-05-24)",
+   "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min after charging ends: The Juice (2026-05-24); IONNA charges no idle or session fees (own page)",
    "links": {
-    "IONNA": "https://www.ionna.com/blog/public-ev-charging-prices/",
+    "IONNA": "https://www.ionna.com/ev-charging-cost/",
     "EVgo": "https://evgo.com/pricing/",
     "Tesla Supercharger": "https://www.tesla.com/support/charging/supercharger/fees"
    },
@@ -525,8 +526,8 @@
    "idleSrc": "BC Hydro ($0.40/min after 5 min, fast chargers only), Nova Scotia Power ($1/min 15 min after charging ends)",
    "links": {
     "BC Hydro": "https://www.bchydro.com/powersmart/electric-vehicles/public-charging/charging-rates-roaming.html",
-    "Circuit électrique": "https://lecircuitelectrique.com/en/costkWh",
-    "Nova Scotia Power": "https://nspower.ca/charging-stations"
+    "Circuit électrique": "https://www.lecircuitelectrique.com/en/rates",
+    "Nova Scotia Power": "https://www.nspower.ca/cleanandgreen/innovation/electric-vehicle-network"
    },
    "nets": [
     [
@@ -681,7 +682,7 @@
    "suffix": 0,
    "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명). 환경부 요금은 teslacharger.co.kr 비교표(5단계 295.0~393.1원)로도 확인.",
    "links": {
-    "대영채비 (Chaevi)": "https://www.chaevi.com/en/company/price.php",
+    "대영채비 (Chaevi)": "https://chaevi.com/kr/service/price.php",
     "GS차지비 (GS Chargev)": "https://www.gschargev.co.kr/pricing.html"
    },
    "nets": [
@@ -712,8 +713,8 @@
    "suffix": 0,
    "src": "U-POWER：官方價格頁，非會員 14 元/度（直流）。iCharging（中興電工）：官方頁面，非會員 12 元/度；部分市區站以每分鐘 7 元計費。EVOASIS 源點：未公開價格頁，依新聞（科技新報 2025.12）尖峰 13.2 元/度（離峰 6.5）。",
    "links": {
-    "U-POWER": "https://www.u-power.com.tw/charge.html",
-    "iCharging": "https://www.icharging.com.tw/tw/about/33"
+    "U-POWER": "https://www.u-power.com.tw/qa/charge.html",
+    "iCharging": "https://www.icharging.com.tw/tw/about/%E8%B2%BB%E7%8E%87%E8%AA%AA%E6%98%8E"
    },
    "nets": [
     [
@@ -738,7 +739,7 @@
    "suffix": 0,
    "src": "e-Mobility Power：公式ビジター料金（税込）。kWh課金スポットは一般道110円/kWh（高速道路143円）、それ以外は分課金（一般道 50kW以下55円/分〜）。PowerX：公式アプリページ、一般利用65円〜/kWh。多くのネットワークは分課金または会員制のため掲載していません。",
    "links": {
-    "e-Mobility Power": "https://www.e-mobipower.co.jp/driver/visitor/",
+    "e-Mobility Power": "https://www.e-mobipower.co.jp/visitor-fee/",
     "PowerX": "https://power-x.jp/app"
    },
    "nets": [
