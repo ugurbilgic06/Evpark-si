@@ -271,12 +271,12 @@
   "de": {
    "cur": "€",
    "suffix": 0,
-   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW: electrive, inside digital",
+   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW Tarif S seit 15.12.2026 0,54 €/kWh an EnBW-Ladepunkten (Preis auf der Betreiberseite nur als Bild): electrive (02.12.2026), auto motor und sport (02.12.2026)",
    "nets": [
     [
      "EnBW (Tarif S)",
-     0.56,
-     0.56
+     0.54,
+     0.54
     ],
     [
      "Aral pulse",
@@ -336,7 +336,7 @@
   "fr": {
    "cur": "€",
    "suffix": 0,
-   "src": "Pages des opérateurs (Electra : 0,64 par carte bancaire, 0,39–0,64 dans l'appli selon l'affluence ; Ionity, Fastned, TotalEnergies)",
+   "src": "Pages des opérateurs (Electra : 0,64 par carte bancaire, 0,39–0,64 dans l'appli selon l'affluence ; Ionity, Fastned, TotalEnergies : 0,52–0,55 jusqu'à 50 kW et 0,62–0,65 au-delà de 50 kW, valeurs basses affichées)",
    "nets": [
     [
      "Electra",
@@ -481,11 +481,12 @@
    "cur": "$",
    "suffix": 0,
    "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices: The Juice (2026-05-24), Electrify America non-member DC $0.48, Level 2 $0.14; Tesla non-member $0.42–0.49, upper value shown. US prices are before sales tax.",
-   "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min after charging ends: The Juice (2026-05-24); IONNA charges no idle or session fees (own page)",
+   "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min starting 10 minutes after charging ends (own FAQ); IONNA charges no idle or session fees (own page)",
    "links": {
     "IONNA": "https://www.ionna.com/ev-charging-cost/",
     "EVgo": "https://evgo.com/pricing/",
-    "Tesla Supercharger": "https://www.tesla.com/support/charging/supercharger/fees"
+    "Tesla Supercharger": "https://www.tesla.com/support/charging/supercharger/fees",
+    "Electrify America": "https://www.electrifyamerica.com/mobile-faq/"
    },
    "nets": [
     [
@@ -498,7 +499,7 @@
      0.14,
      0.48,
      {
-      "g": 0,
+      "g": 10,
       "pm": 0.4
      }
     ],
@@ -643,7 +644,7 @@
     ],
     [
      "CDG ENERGY",
-     0.7,
+     0.69,
      0.76,
      {
       "g": 30,
