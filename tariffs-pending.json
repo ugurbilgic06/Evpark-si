@@ -1,0 +1,16 @@
+{
+ "updated": "2026-12-16",
+ "pending": [
+  {"country": "tr", "net": "ZES", "url": "https://zes.net/tr/fiyatlandirma", "since": "2026-12-16", "tries": 2, "reason": "robots.txt unreadable at 05:23, server error at 05:50 (zes.net not answering automated requests; looks temporary)"},
+  {"country": "tr", "net": "Eşarj", "url": "https://esarj.com/fiyatlandirma", "since": "2026-12-16", "tries": 1, "reason": "robots.txt disallows automated access; prices currently from news sources"},
+  {"country": "en", "net": "bp pulse", "url": "https://bppulse.co.uk/public-ev-charging/pricing", "since": "2026-12-16", "tries": 1, "reason": "price page did not come up in a domain search, so it could not be opened"},
+  {"country": "us", "net": "Electrify America", "url": "https://www.electrifyamerica.com/pricing/", "since": "2026-12-16", "tries": 1, "reason": "price page did not come up in a domain search, so it could not be opened"},
+  {"country": "ar", "net": "DEWA Green Charger", "url": "https://www.dewa.gov.ae/en/consumer/ev-community/ev-smart-charging", "since": "2026-12-16", "tries": 1, "reason": "tariff page did not come up in a domain search; the FAQ page that did returns a not-found page"},
+  {"country": "sg", "net": "CDG ENERGY", "url": "https://cdg-energy.com/faq/", "since": "2026-12-16", "tries": 1, "reason": "FAQ page did not come up in a domain search; for-drivers page shows no amounts (idle fee details at cdg-energy.com/wp-content/uploads/2026/09/idling-overnight-fees-1.html not opened)"},
+  {"country": "de", "net": "EnBW (Tarif S)", "url": "https://www.enbw.com/elektromobilitaet/produkte/ladetarife", "since": "2026-12-16", "tries": 1, "reason": "page loads but the Tarif S price is inside an image"},
+  {"country": "de", "net": "Allego", "url": "https://www.allego.eu/de/preisgestaltung/", "since": "2026-12-16", "tries": 1, "reason": "page loads but the price blocks come without country labels"},
+  {"country": "fr", "net": "TotalEnergies", "url": "https://services.totalenergies.fr/mes-deplacements/ma-pause-en-station/route-electrique-totalenergies", "since": "2026-12-16", "tries": 1, "reason": "page did not come up in a domain search; FAQ page shows only a general range"},
+  {"country": "au", "net": "NRMA", "url": "https://www.mynrma.com.au/ev", "since": "2026-12-16", "tries": 1, "reason": "page did not come up in a domain search; price-update article has no per-kWh table (location-based pricing in the app)"}
+ ],
+ "settled": []
+}
