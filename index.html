@@ -1216,7 +1216,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .si-rem{display:grid;gap:8px;margin-top:6px}.si-remr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem;font-weight:600}.si-remr select,.si-remr input{padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;max-width:60%}.si-remr input{width:5.5em;text-align:end}
 .si-sl{display:grid;gap:4px;margin-top:10px}.si-sl label{display:flex;justify-content:space-between;font-size:.86rem;font-weight:600}.si-sl input{width:100%;accent-color:var(--accent)}
 .si-tab{width:100%;border-collapse:collapse;margin-top:10px;font-size:.88rem}.si-tab th{text-align:start;font:600 .74rem/1.2 var(--body);color:var(--muted);padding:6px 4px;border-bottom:1px solid var(--line)}.si-tab td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}.si-tab td:not(:first-child){text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}.si-tab td small{display:block;color:var(--muted);font-size:.75rem;white-space:normal}
-.si-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.site .note{line-height:1.45}
+.si-quick{display:flex;gap:8px;margin:12px 0 18px}.si-quick .btn{min-height:44px;padding:0 14px;font-size:.92rem;white-space:nowrap;gap:8px;display:inline-flex;align-items:center}.si-quick svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.si-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.site .note{line-height:1.45}
 </style>
 <dialog class="sheet" id="place"><button class="btn x" id="pl-x">Close</button><span class="code" id="pl-sub"></span><h3 id="pl-name"></h3><div class="shots" id="pl-shots"></div><p class="note">Sample images in this preview. Real photos of each venue load from its live listing for your region.</p></dialog>
 
@@ -1765,6 +1765,7 @@ function farNote(){ var n = $('loc-far'), d = RP && NEARME ? km(NEARME, [RP.la, 
 function followMe(me, l){ NEARME = me; PL = l === ctry ? '' : l; loadPlaces(); loadGuide();
   var w = WXC[l]; if (w){ CITIES = w; city = w.slice().sort(function(a, b){ return km(me, [a.la, a.lo]) - km(me, [b.la, b.lo]); })[0];
     if (km(me, [city.la, city.lo]) > 80) city = {n:Tf('Your location'), la:+me[0].toFixed(2), lo:+me[1].toFixed(2)};
+    cityKeep(l);
     drawCities(); loadWx(); } }
 function drawLocs(){ stLayer(); var real = !!RP; $('locs-h').hidden = !real; $('locs').hidden = !real; $('loc-filters').hidden = !real;
   if (RP) return drawReal(); return;
@@ -2117,8 +2118,8 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   if (featOn().idle) h += '<h4>'+hesc(Tf('If you stay plugged in after it is full'))+'</h4><div class="si-sl"><label for="si-idle"><span>'+hesc(Tf('Plugged in after it is full'))+'</span><b data-raw id="si-idle-v"></b></label><input type="range" id="si-idle" min="0" max="180" step="5" value="'+siIdle+'"></div><table class="si-tab"><tbody id="si-idles"></tbody></table>';
   if (t && t.idleSrc && featOn().idle) h += '<p class="note">'+hesc(Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc))+'</p>';
   h += chgBox(gs, t);
-  h += '<div class="si-foot"><a class="btn primary go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'">'+hesc(Tf('Directions'))+'</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'">'+hesc(Tf('See it on Google Maps'))+'</a></div>';
-  var fv = favHas(c); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + h;
+  var qk = '<div class="si-quick"><a class="btn primary sm go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>'+hesc(Tf('Directions'))+'</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-raw>Google Maps</span></a></div>';
+  var fv = favHas(c); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + qk + h;
   $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); siCalc(); chgWire(gs, t, c);
   $('si-fav').addEventListener('click', function(){ favToggle(c, $('si-name').textContent, gs[0] ? gs[0].op : ''); siteDraw(); });
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
@@ -2787,9 +2788,11 @@ function loadWx(){
     .catch(function(){ if (c !== city) return; wx.fail = true; drawWx(); setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
 function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+c.n+'</button>'; }).join(''); }
-function wxLang(){ var list = WXC[ctry] || WXC.en; if (list === CITIES) return; CITIES = list; city = CITIES[0]; drawCities(); loadWx(); }
+function cityKeep(l){ try { localStorage.setItem('evpark-city', JSON.stringify({c:l, n:city.n, la:city.la, lo:city.lo})); } catch (e) {} }
+function cityLast(){ try { var k = JSON.parse(localStorage.getItem('evpark-city') || 'null'); if (!k || k.c !== ctry) return null; return CITIES.filter(function(x){ return x.n === k.n; })[0] || {n:k.n, la:+k.la, lo:+k.lo}; } catch (e) { return null; } }
+function wxLang(){ var list = WXC[ctry] || WXC.en; if (list === CITIES) return; CITIES = list; city = (!NEARME && cityLast()) || CITIES[0]; drawCities(); loadWx(); }
 drawCities();
-chips($('wx-cities'), function(b){ [].forEach.call($('wx-cities').children, function(x){ x.setAttribute('aria-pressed', x === b); }); if (b.dataset.i >= 0) city = CITIES[b.dataset.i]; loadWx(); });
+chips($('wx-cities'), function(b){ [].forEach.call($('wx-cities').children, function(x){ x.setAttribute('aria-pressed', x === b); }); if (b.dataset.i >= 0) city = CITIES[b.dataset.i]; cityKeep(ctry); loadWx(); });
 $('wx-rated').addEventListener('input', drawWx); loadWx();
 
 /* ---------- Status ---------- */
