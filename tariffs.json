@@ -5,7 +5,7 @@
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge; Petrol Ofisi e-POwer: Türkçe sayfa 17.12.2026'da açılamadı, önceki değer korundu); ZES (operatör sayfası açılamadı), Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (15.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge; Petrol Ofisi e-POwer: Türkçe sayfa 17.12.2026'da açılamadı, önceki değer korundu); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (15.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
    "nets": [
     [
      "Trugo",
