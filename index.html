@@ -1847,7 +1847,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
     var q = [[e.point.x-16, e.point.y-16], [e.point.x+16, e.point.y+16]], hit = MAP.queryRenderedFeatures(q, {layers:['st-pt']}).sort(function(a, b){ var pa = MAP.project(a.geometry.coordinates), pb = MAP.project(b.geometry.coordinates); return Math.hypot(pa.x-e.point.x, pa.y-e.point.y) - Math.hypot(pb.x-e.point.x, pb.y-e.point.y); })[0], u;
     if (hit){ var c = hit.geometry.coordinates; u = 'https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving'; }
     else if (RT) u = navUrl(RT, RT.gps ? null : RT.me);
-    else u = 'https://www.google.com/maps/search/?api=1&query='+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);
+    else u = 'https://www.google.com/maps/search/'+encodeURIComponent(Tf('Charging station'))+'/@'+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5)+','+Math.max(13, Math.min(16, Math.round(MAP.getZoom() + 1)))+'z';
     window.open(u, '_blank', 'noopener'); });
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
   $('st-key').hidden = false; }
