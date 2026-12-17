@@ -877,8 +877,8 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <h2>Everything evpark.si can do for you</h2>
     <p class="lead">Most tools are free and need no account. SI Live adds alerts and extras for drivers who want more. There is no charging commission and no advertising.</p>
     <div class="mk-grid">
-      <div class="mk-plan top"><span class="code">SI Live · monthly</span><span class="pr" data-raw data-eur="2.49">€2.49</span><small>per month</small><p>Alerts and extras, cancel any time.</p><a class="btn primary" id="mk-m" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
-      <div class="mk-plan"><span class="code">SI Live · yearly</span><span class="pr" data-raw data-eur="19.99">€19.99</span><small>per year, paid once a year</small><p>The same as monthly, for a third less.</p><a class="btn" id="mk-y" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
+      <div class="mk-plan top"><span class="code">SI Live · monthly</span><span class="pr" data-raw data-fix="19.90">€19,90</span><small>per month</small><p>Alerts and extras, cancel any time.</p><a class="btn primary" id="mk-m" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
+      <div class="mk-plan"><span class="code">SI Live · yearly</span><span class="pr" data-raw data-fix="159.20">€159,20</span><small>per year, paid once a year</small><p>The same as monthly, for a third less.</p><a class="btn" id="mk-y" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
     </div>
     <div class="card" style="margin-top:18px"><span class="code">Your tools</span><h3 style="margin-top:6px">Show only what you use</h3><p class="note">Free tools stay simple: switch off what you do not need and the pages stay clean. Kept on this phone.</p><div id="tg-list"></div></div>
     <p class="note" style="margin-top:12px">SI Live opens with the evpark.si app in the App Store and Google Play. Payment will go through the store you use.</p>
@@ -1604,7 +1604,7 @@ var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $ = function(id){ return document.getElementById(id); };
 var M = window.Motion;
 function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ e.textContent = dmon(conv(+e.dataset.eur)); });
-  document.querySelectorAll('[data-fix]').forEach(function(e){ e.textContent = dSym() + e.dataset.fix; });
+  document.querySelectorAll('[data-fix]').forEach(function(e){ var v = +e.dataset.fix; e.textContent = dSym() + (v % 1 ? fx(v, 2) : nf(v)); });
   document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), v = +w[1], t = Math.round(v) + (dSym() === '€' ? ' EUR' : ' USD');
     e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + w[0] + ' raporu (' + t + ')'); }); }
 function eur(v){ return dSym() + fx(conv(v), 2); }

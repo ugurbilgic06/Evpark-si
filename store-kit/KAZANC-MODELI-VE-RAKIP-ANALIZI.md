@@ -3,7 +3,7 @@
 15 Aralık 2026 · Canlı belge: https://claude.ai/artifact/Qzbf42w5kLWVQEq4Y972Uk
 
 ## Özet
-Site ve uygulama ücretsiz kalır; gelir üç kaynaktan gelir: **SI Live aboneliği** (2,49 €/ay, 19,99–24,99 €/yıl), **uzaktan ev şarj cihazı ve güneş paneli raporları** (49–249 €) ve otopark, belediye ve bayilere **beyaz etiketli fiyat ve doluluk widget'ları** (site başına ayda 49–199 €). Üçü de "komisyon, reklam ve affiliate yok" kuralına uyar. İlk adım: isteğe bağlı profil ve bildirim sunucusu.
+Site ve uygulama ücretsiz kalır; gelir üç kaynaktan gelir: **SI Live aboneliği** (19,90 €/$ ay, 159,20 €/$ yıl), **uzaktan ev şarj cihazı ve güneş paneli raporları** (49–249 €) ve otopark, belediye ve bayilere **beyaz etiketli fiyat ve doluluk widget'ları** (site başına ayda 49–199 €). Üçü de "komisyon, reklam ve affiliate yok" kuralına uyar. İlk adım: isteğe bağlı profil ve bildirim sunucusu.
 
 ## Elimizdeki araçlar
 | Araç | Ülkeler | Avantaj | Dezavantaj |
@@ -38,7 +38,7 @@ Site ve uygulama ücretsiz kalır; gelir üç kaynaktan gelir: **SI Live aboneli
 ## Kazanç modelleri
 | Sıra | Model | Fiyat önerisi | Kurala uygun |
 |---|---|---|---|
-| 1 | SI Live aboneliği | 2,49 €/ay, 19,99–24,99 €/yıl | Evet |
+| 1 | SI Live aboneliği | 19,90 €/$ ay, 159,20 €/$ yıl | Evet |
 | 2 | Uzaktan ev şarj ve güneş paneli raporu | 49–99 € temel, 149–249 € görüşmeli | Evet |
 | 3 | Beyaz etiketli widget (otopark, belediye, bayi) | 49–199 €/ay | Evet |
 | 4 | Fiyat ve işgal ücreti veri lisansı (API) | Yıllık sözleşme | Evet, kaynak lisansları kontrol edilerek |
