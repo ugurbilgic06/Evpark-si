@@ -427,7 +427,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .rp-go{width:100%;justify-content:center;gap:10px;min-height:54px;font-size:1.05rem}.rp-go svg{width:20px;height:20px;fill:currentColor}.rp #rp-out:empty{display:none}#st-near{margin-top:22px}.st-bar{flex-wrap:wrap;gap:10px}.st-bar > .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding-inline:14px;min-height:56px}.st-bar .st-meta{flex-basis:100%}.rt-al{margin:12px 0 0;display:grid;gap:6px}.rt-al:empty{display:none}.rt-al a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}.rt-al small{color:var(--muted);white-space:nowrap}
 .rt{margin:0 0 12px;padding:16px 18px}.rt[hidden]{display:none}.rt-hd{display:flex;align-items:flex-start;gap:4px}.rt-hd > div{flex:1;min-width:0}.rt-hd b{display:block;font-size:1.15rem;margin-top:4px;overflow-wrap:anywhere}.rt-x{border:0;background:transparent;font-size:1.7rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:inherit}.rt-m{margin:8px 0 0;font-size:.95rem}.rt .cta{margin-top:12px;align-items:center}.rt select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit}.rt-pin{width:22px;height:22px;border-radius:50%;background:#2F6BFF;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .g-cats{margin-top:16px}.sights[hidden],.g-list[hidden]{display:none}.g-list{display:grid;gap:8px;margin-top:16px}.g-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.g-row b{display:block;overflow-wrap:anywhere}.g-row small{color:var(--muted)}.g-row .btn{padding:10px 14px;font-size:.88rem;min-height:44px}
-.locs-h{margin:26px 0 12px;font-size:1.25rem}@media (max-width:859px){#loc-lead{display:none}#locations h2{font-size:2.1rem}}#loc-filters{margin-top:18px}.me-dot{width:16px;height:16px;border-radius:50%;background:#2F6BFF;box-shadow:0 0 0 4px #fff,0 0 0 10px rgba(47,107,255,.25)}
+.locs-h{margin:26px 0 12px;font-size:1.25rem}@media (max-width:859px){#loc-lead{display:none}#locations h2{font-size:2.1rem}}#loc-filters{margin-top:18px}#map3d,#map3d canvas{touch-action:pan-y!important}.me-dot{width:16px;height:16px;border-radius:50%;background:#2F6BFF;box-shadow:0 0 0 4px #fff,0 0 0 10px rgba(47,107,255,.25)}
 .cguide{margin-top:0}#weather > section{padding-top:28px}.cguide[hidden]{display:none}.sights{display:grid;gap:14px;margin-top:18px}@media (max-width:699px){.sights{grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin-inline:-20px;padding-inline:20px;scroll-padding-inline:20px;scrollbar-width:thin}.sight{scroll-snap-align:start}}@media (min-width:700px){.sights{grid-template-columns:1fr 1fr}}@media (min-width:1100px){.sights{grid-template-columns:repeat(3,1fr)}}
 .sight{display:grid;grid-template-rows:auto 1fr;overflow:hidden;border-radius:var(--r,16px);background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh,none)}.sight figure{margin:0;aspect-ratio:16/10;background:linear-gradient(135deg,var(--line),var(--surface));overflow:hidden}.sight img{width:100%;height:100%;object-fit:cover;display:block}.sight figure a{display:block;height:100%}
 .g-cam{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding:16px 18px;border-radius:var(--r,16px);background:var(--ink);color:var(--bg)}.g-cam svg{width:34px;height:34px;flex:none;fill:none;stroke:#F5B800;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.g-cam div{flex:1 1 200px;min-width:0}.g-cam b{display:block;font:800 1.05rem/1.2 var(--display)}.g-cam span{font-size:.9rem;opacity:.85}.g-cam .btn{background:#F5B800;color:#0B0D10;border-color:#F5B800}.g-cam .st-air{flex-basis:100%;margin:0;color:inherit;opacity:.85}.g-cam .st-air a{color:#F5B800}.sight .sb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}.sight h4{font:650 1.12rem/1.25 var(--display);margin:0;overflow-wrap:anywhere}.sight p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.5}.sight .sl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:auto;padding-top:6px;font-size:.86rem}.sight .sl a{color:inherit;font-weight:600}.sight .kd{font:600 .72rem/1 var(--body);color:var(--muted)}.g-src{display:block;margin-top:16px}
@@ -1844,9 +1844,9 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
     src.getClusterExpansionZoom(cid).then(function(z){ if (z > 16 || MAP.getZoom() >= 15) return src.getClusterLeaves(cid, 1, 0).then(function(l){ if (l[0]){ var c = l[0].geometry.coordinates; window.open('https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving', '_blank', 'noopener'); } }); MAP.easeTo({center:f.geometry.coordinates, zoom:z}); }).catch(function(){}); });
   /* The map is a picture you tap: a station, the drawn route or the spot you tap opens in Google Maps */
   MAP.on('click', function(e){ if (MAP.queryRenderedFeatures(e.point, {layers:['st-cl']}).length) return;
-    var hit = MAP.queryRenderedFeatures(e.point, {layers:['st-pt']})[0], u;
+    var q = [[e.point.x-16, e.point.y-16], [e.point.x+16, e.point.y+16]], hit = MAP.queryRenderedFeatures(q, {layers:['st-pt']}).sort(function(a, b){ var pa = MAP.project(a.geometry.coordinates), pb = MAP.project(b.geometry.coordinates); return Math.hypot(pa.x-e.point.x, pa.y-e.point.y) - Math.hypot(pb.x-e.point.x, pb.y-e.point.y); })[0], u;
     if (hit){ var c = hit.geometry.coordinates; u = 'https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving'; }
-    else if (RT) u = 'https://www.google.com/maps/dir/?api=1&destination='+RT.la+','+RT.lo+'&travelmode=driving'+(RT.me ? '&origin='+RT.me[0]+','+RT.me[1] : '');
+    else if (RT) u = navUrl(RT, RT.gps ? null : RT.me);
     else u = 'https://www.google.com/maps/search/?api=1&query='+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5);
     window.open(u, '_blank', 'noopener'); });
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
@@ -1942,7 +1942,7 @@ function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close();
       .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); })
       .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
-  navigator.geolocation.getCurrentPosition(function(g){ go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:60000, timeout:15000}); }
+  navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
 function find(q){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
   return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ if (!r.ok) throw 0; return r.json(); })
@@ -1980,7 +1980,7 @@ function favVis(){ $('fav-open').hidden = location.hash !== '#locations'; } wind
 $('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
 $('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
 $('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
-$('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.me), '_blank', 'noopener'); });
+$('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
 /* ---------- City guide categories: places from the weekly OpenStreetMap file, chargers from the station data; each with the way there ---------- */
@@ -2008,7 +2008,7 @@ $('st-near').addEventListener('click', function(){ var b = this, box = $('st-lis
   if (!navigator.geolocation){ box.hidden = false; box.textContent = Tf('Your browser cannot share its location.'); return; }
   b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
-  function(){ b.disabled = false; box.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:false, timeout:12000, maximumAge:300000}); });
+  function(){ b.disabled = false; box.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:true, timeout:15000, maximumAge:15000}); meTrack(); });
 function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = false; if (b) b.disabled = true;
     Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
     var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < 60; }) ? stShown : best;
@@ -2019,7 +2019,18 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
         return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
           '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]]) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]]) ? '★' : '☆')+'</button></div>'; }).join('');
-      if (MAP && !(b && b.__geo)){ if (meMk) meMk.remove(); var el = document.createElement('span'); el.className = 'me-dot'; meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); if (!b || !b.__geo) MAP.flyTo({center:[me[1], me[0]], zoom:13, pitch:45}); } }); }
+      meDot(me, !(b && b.__quiet)); }); }
+/* Your position on our map follows you while Find charger is open, as it does in the navigation app */
+function meDot(me, fly){ if (!MAP) return; if (!meMk){ var el = document.createElement('span'); el.className = 'me-dot'; meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); } else meMk.setLngLat([me[1], me[0]]);
+  if (fly) MAP.flyTo({center:[me[1], me[0]], zoom:Math.max(MAP.getZoom(), 13), pitch:45}); else if (!RT) MAP.easeTo({center:[me[1], me[0]], duration:800}); }
+var meW = null, meList = null;
+function meTrack(){ if (meW !== null || !navigator.geolocation || !$('locations').classList.contains('on')) return;
+  meW = navigator.geolocation.watchPosition(function(g){ if (g.coords.accuracy > 2000) return; var me = [g.coords.latitude, g.coords.longitude];
+    NEARME = me; if (RT && RT.gps) RT.me = me; meDot(me, false);
+    if (!meList || km(meList, me) > .5){ meList = me; nearFrom(me, {__quiet:1}); } }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:20000}); }
+function meStop(){ if (meW !== null){ navigator.geolocation.clearWatch(meW); meW = null; } }
+window.addEventListener('hashchange', function(){ if (location.hash === '#locations') meTrack(); else meStop(); });
+document.addEventListener('visibilitychange', function(){ if (document.hidden) meStop(); else if (location.hash === '#locations' && meList) meTrack(); });
 /* end of near-me */
 /* ---------- Station sheet: what is at this place, what your car gets there, what it costs, and the idle fees ---------- */
 var siIdx = -1, siFrom = 20, siTo = 80, siIdle = 30;
@@ -2543,7 +2554,7 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
     var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:false, dragRotate:false, scrollZoom:false, touchZoomRotate:false, touchPitch:false, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right');
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}, trackUserLocation:false, showAccuracyCircle:false}); map.addControl(gc, 'top-right');
-    gc.on('geolocate', function(p){ nearFrom([p.coords.latitude, p.coords.longitude], {__geo:1}); });
+    gc.on('geolocate', function(p){ nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
     map.on('load', function(){ box.classList.add('live');
       try { var ls = map.getStyle().layers, has3d = ls.some(function(l){ return l.type === 'fill-extrusion'; }), src = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type === 'vector'; })[0];
         if (!has3d && src) map.addLayer({id:'ev-buildings', type:'fill-extrusion', source:src, 'source-layer':'building', minzoom:13, paint:{'fill-extrusion-color':'#cfd4da', 'fill-extrusion-height':['coalesce',['get','render_height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0], 'fill-extrusion-opacity':.85}}); } catch (e) {}
