@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-16",
+ "checked": "2026-12-17",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (11.12.2026), DonanımHaber, bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi)",
+   "src": "Operatör sayfaları (Trugo, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge; Petrol Ofisi e-POwer: Türkçe sayfa 17.12.2026'da açılamadı, önceki değer korundu); ZES (operatör sayfası açılamadı), Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (15.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
    "nets": [
     [
      "Trugo",
@@ -211,7 +211,7 @@
      11.99
     ]
    ],
-   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (11.12.2026); OnCharge: şarj sonrası bekleme için şu an ücret alınmıyor (operatör sayfası)",
+   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (15.12.2026); OnCharge: şarj sonrası bekleme için şu an ücret alınmıyor (operatör sayfası)",
    "links": {
     "Trugo": "https://trugo.com.tr/price",
     "ZES": "https://zes.net/tr/fiyatlandirma",
@@ -228,7 +228,7 @@
   "en": {
    "cur": "£",
    "suffix": 0,
-   "src": "Operator pages (Ionity, Osprey, bp pulse, InstaVolt); Pod Point, Tesla: Which?, bestchargers.co.uk",
+   "src": "Operator pages (Ionity Direct, Osprey contactless, bp pulse contactless, InstaVolt); Pod Point: bestchargers.co.uk (1 Nov 2026, 50 kW; 75 kW 0.69); Tesla publishes no price list, non-member 0.55–0.90 by site and time (Zapmap, Dec 2026; Which?, Oct 2026), previous figure kept",
    "nets": [
     [
      "Pod Point (Tesco)",
@@ -238,7 +238,12 @@
     [
      "Tesla Supercharger",
      0,
-     0.69
+     0.69,
+     {
+      "g": 5,
+      "pm": 0.5,
+      "busy": 1
+     }
     ],
     [
      "Ionity",
@@ -266,12 +271,13 @@
     "Osprey": "https://www.ospreycharging.co.uk/pricing-and-payment",
     "bp pulse": "https://bppulse.co.uk/public-ev-charging/pricing",
     "InstaVolt": "https://instavolt.co.uk/pricing-terms-and-conditions/"
-   }
+   },
+   "idleSrc": "Tesla congestion fee (own page: busy sites only, £0.50/min after a 5-minute grace period); Ionity (own page): £0.09/min after the first 60 min of a session started 6:00–22:00, max £43.50; Osprey: no overstay or idle fees (own page)"
   },
   "de": {
    "cur": "€",
    "suffix": 0,
-   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW Tarif S seit 15.12.2026 0,54 €/kWh an EnBW-Ladepunkten (Preis auf der Betreiberseite nur als Bild): electrive (02.12.2026), auto motor und sport (02.12.2026)",
+   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW Tarif S seit 15.12.2026 0,54 €/kWh an EnBW-Ladepunkten (Preis auf der Betreiberseite nur als Bild): electrive (02.12.2026), auto motor und sport (02.12.2026); Aral pulse kündigt ab 01.01.2027 0,56 (AC) / 0,76 (DC über 50 kW) an",
    "nets": [
     [
      "EnBW (Tarif S)",
@@ -305,7 +311,7 @@
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Páginas de los operadores (Repsol, Ionity); Iberdrola (7,5–22 kW y 61–200 kW; 0,35–0,67 según potencia), Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
+   "src": "Páginas de los operadores (Iberdrola: precios orientativos, 7,5–22 kW y 61–200 kW mostrados; 0,35–0,67 según potencia; Repsol; Ionity); Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
    "nets": [
     [
      "Iberdrola",
@@ -330,7 +336,8 @@
    ],
    "links": {
     "Repsol": "https://www.repsol.es/particulares/vehiculos/movilidad-electrica/pago-por-recarga/",
-    "Ionity": "https://www.ionity.eu/network/access-and-payments"
+    "Ionity": "https://www.ionity.eu/network/access-and-payments",
+    "Iberdrola": "https://www.iberdrola.es/electric-mobility/recharge-outside-the-house"
    }
   },
   "fr": {
@@ -367,15 +374,15 @@
    "links": {
     "Electra": "https://www.go-electra.com/fr/price/",
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
-    "Fastned": "https://fastnedcharging.com/en/ev-charging-price",
-    "TotalEnergies": "https://services.totalenergies.fr/mes-deplacements/ma-pause-en-station/route-electrique-totalenergies"
+    "Fastned": "https://www.fastnedcharging.com/en/charging/tariffs",
+    "TotalEnergies": "https://services.totalenergies.fr/particuliers/energies-vehicules/electrique-rechargeable/pourquoi-choisir-electrique-totalenergies"
    },
    "idleSrc": "Electra (page de l'opérateur : 0,40 €/min au-delà de 80 % de charge lorsque la station est saturée, 5 min de tolérance, plafond 50 € par session) ; TotalEnergies : 0,50 €/min après 45 minutes consécutives de connexion (page de l'opérateur)"
   },
   "it": {
    "cur": "€",
    "suffix": 0,
-   "src": "Pagine degli operatori (Enel Pay Per Use Basic, tariffa diurna; Ionity)",
+   "src": "Pagine degli operatori (Enel Pay Per Use Basic, tariffa diurna, listino PDF aggiornato al 1 dicembre 2026: AC 0,73, DC fino a 99 kW 0,79, HPC 0,82 mostrato; Ionity)",
    "nets": [
     [
      "Enel X Way",
@@ -389,14 +396,14 @@
     ]
    ],
    "links": {
-    "Enel X Way": "https://www.enel.it/it-it/mobilita-elettrica/tariffe-abbonamenti",
+    "Enel X Way": "https://www.enel.it/content/dam/asset/documenti/enel-x-way/tariffe-abbonamenti/enelx-piani-di-ricarica.pdf",
     "Ionity": "https://www.ionity.eu/network/access-and-payments"
    }
   },
   "nl": {
    "cur": "€",
    "suffix": 0,
-   "src": "Pagina's van de aanbieders (Fastned, Ionity); Shell Recharge: rekenmachinepro.nl",
+   "src": "Pagina's van de aanbieders (Fastned, Ionity); Shell Recharge: rekenmachinepro.nl (bijgewerkt 24 juni 2026; eigen tariefpagina niet leesbaar)",
    "nets": [
     [
      "Fastned",
@@ -415,9 +422,10 @@
     ]
    ],
    "links": {
-    "Fastned": "https://fastnedcharging.com/en/ev-charging-price",
+    "Fastned": "https://www.fastnedcharging.com/en/charging/tariffs",
     "Ionity": "https://www.ionity.eu/network/access-and-payments"
-   }
+   },
+   "idleSrc": "Ionity (pagina van de aanbieder): € 0,10/min na de eerste 60 min van een laadsessie (start 6–22 uur), max. € 50"
   },
   "pl": {
    "cur": "zł",
@@ -480,7 +488,7 @@
   "us": {
    "cur": "$",
    "suffix": 0,
-   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices. Electrify America DC varies by station: network average $0.59/kWh (peak rates), $0.48–0.69 by state, DCFC Tracker (data as of 2026-12-16); Level 2 $0.14: The Juice (2026-05-24). Tesla non-member $0.42–0.49, upper value shown: The Juice (2026-05-24). US prices are before sales tax.",
+   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-16): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
    "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min starting 10 minutes after charging ends (own FAQ); IONNA charges no idle or session fees (own page)",
    "links": {
     "IONNA": "https://www.ionna.com/ev-charging-cost/",
@@ -506,7 +514,7 @@
     [
      "Tesla Supercharger",
      0,
-     0.49,
+     0.65,
      {
       "g": 5,
       "pm": 0.5,
@@ -563,7 +571,7 @@
    "src": "Most Australian networks publish prices only in their apps. NRMA: DC is priced per location, 0.69–0.99, most common rate 0.69 shown (evroadside.com.au, updated 16 Nov 2026; members save 5c/kWh in the app); AC 0.45 from own page (non-member, effective 1 Aug 2024, may be outdated). Tesla (non-member, DC 0.37–0.74 by site and time, peak shown), Chargefox (DC 0.59–0.79 by power, 150–240 kW shown), Evie (AC 22 kW, DC 150 kW shown), Ampol AmpCharge, bp pulse, Exploren: gridly.com.au comparison (Oct 2026). GST treatment not stated.",
    "idleSrc": "Tesla Supercharger congestion fee (own page: busy sites only, typical A$0.50/min, up to A$1.00)",
    "links": {
-    "NRMA": "https://www.mynrma.com.au/ev",
+    "NRMA": "https://www.mynrma.com.au/electric-vehicles/charging",
     "Tesla Supercharger": "https://www.tesla.com/en_AU/support/charging/supercharger/fees"
    },
    "nets": [
@@ -612,11 +620,12 @@
   "sg": {
    "cur": "S$",
    "suffix": 0,
-   "src": "Singapore networks publish prices only in their apps: typical app rates from misslobang.com (updated 29 Nov 2026) and motorist.sg (Sep 2026). Tesla non-member 0.63–0.91 by time of day at Dunearn Village (littlebigreddot.com, Dec 2026), midpoint shown. CDG ENERGY prices include GST (own FAQ).",
-   "idleSrc": "Tesla (own page: busy sites only, S$0.50/min, up to S$1.00); SP Mobility S$0.50/min after 30 min, cap S$40; Shell Recharge S$0.50/min after 15 min at Shell stations, cap S$40, not at HDB/condo chargers; CDG ENERGY S$0.50 per 5 min after 30 min, selected sites 8:30–22:00 (misslobang.com)",
+   "src": "Singapore networks publish prices only in their apps: typical app rates from misslobang.com (updated 29 Nov 2026) and motorist.sg (Sep 2026). Tesla non-member 0.63–0.91 by time of day at Dunearn Village (littlebigreddot.com, 26 Oct 2026), midpoint shown. CDG ENERGY prices include GST (own FAQ).",
+   "idleSrc": "Tesla (own page: busy sites only, S$0.50/min, up to S$1.00); SP Mobility (own page): S$0.50/min after 30 min, cap S$40, 10:00–22:00 at HDB sites and all day at petrol stations; Shell Recharge S$0.50/min after 15 min at Shell stations, cap S$40, not at HDB/condo chargers; CDG ENERGY S$0.50 per 5 min after 30 min, selected sites 8:30–22:00 (misslobang.com)",
    "links": {
     "Tesla Supercharger": "https://www.tesla.com/support/supercharger-idle-fee",
-    "CDG ENERGY": "https://cdg-energy.com/faq/"
+    "CDG ENERGY": "https://cdg-energy.com/faq/",
+    "SP Mobility": "https://www.spmobility.sg/news/Idle-Fees-Sep-2026"
    },
    "nets": [
     [
@@ -712,10 +721,11 @@
   "zh": {
    "cur": "NT$",
    "suffix": 0,
-   "src": "U-POWER：官方價格頁，非會員 14 元/度（直流）。iCharging（中興電工）：官方頁面，非會員 12 元/度；部分市區站以每分鐘 7 元計費。EVOASIS 源點：未公開價格頁，依新聞（科技新報 2025.12）尖峰 13.2 元/度（離峰 6.5）。",
+   "src": "U-POWER：官方價格頁，非會員 14 元/度（直流）。iCharging（中興電工）：官方頁面，非會員 12 元/度；部分市區站以每分鐘 7 元計費。EVOASIS 源點：官方頁面（星晴電價），尖峰 14.9 元/度（平日 15:00–20:59，此處顯示），星晴 6.5 元/度，假日 8.4 元/度，實際費率以 App 顯示為準。",
    "links": {
     "U-POWER": "https://www.u-power.com.tw/qa/charge.html",
-    "iCharging": "https://www.icharging.com.tw/tw/about/%E8%B2%BB%E7%8E%87%E8%AA%AA%E6%98%8E"
+    "iCharging": "https://www.icharging.com.tw/tw/about/%E8%B2%BB%E7%8E%87%E8%AA%AA%E6%98%8E",
+    "EVOASIS": "https://www.evoasis.com.tw/post/activity-day_night"
    },
    "nets": [
     [
@@ -731,9 +741,10 @@
     [
      "EVOASIS",
      0,
-     13.2
+     14.9
     ]
-   ]
+   ],
+   "idleSrc": "EVOASIS（官方公告）：充電完成後超過 10 分鐘未移車，每分鐘 10 元佔位費，僅限萬家福等指定站點（Audi 北區／中區站每分鐘 15 元）。iCharging（官方公告）：超時佔用費每分鐘 15 元，寬限 30 分鐘，僅限台北 3 個站點。"
   },
   "ja": {
    "cur": "¥",
