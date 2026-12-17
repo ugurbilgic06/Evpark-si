@@ -1,8 +1,5 @@
 // Translations for evpark.si: {englishKey: [tr,de,es,fr,it,pt,nl,pl,ru,ar,ko,zh,ja]}. Loaded before the page script.
 var I18N = {
-"Full screen":["Tam ekran", "Vollbild", "Pantalla completa", "Plein écran", "Schermo intero", "Ecrã inteiro", "Volledig scherm", "Pełny ekran", "Во весь экран", "ملء الشاشة", "전체 화면", "全螢幕", "全画面"],
-"Exit full screen":["Tam ekrandan çık", "Vollbild beenden", "Salir de pantalla completa", "Quitter le plein écran", "Esci da schermo intero", "Sair do ecrã inteiro", "Volledig scherm sluiten", "Zamknij pełny ekran", "Выйти из полноэкранного режима", "الخروج من ملء الشاشة", "전체 화면 종료", "結束全螢幕", "全画面を終了"],
-
 "Getting started":["Başlarken", "Erste Schritte", "Primeros pasos", "Pour commencer", "Per iniziare", "Primeiros passos", "Aan de slag", "Na start", "С чего начать", "البداية", "시작하기", "開始使用", "はじめに"],
 "Chargers and routes":["Şarj ve rota", "Laden und Routen", "Cargadores y rutas", "Bornes et itinéraires", "Colonnine e percorsi", "Postos e rotas", "Laadpunten en routes", "Ładowarki i trasy", "Зарядки и маршруты", "الشواحن والمسارات", "충전소와 경로", "充電站與路線", "充電とルート"],
 "Prices and costs":["Fiyat ve maliyet", "Preise und Kosten", "Precios y costes", "Prix et coûts", "Prezzi e costi", "Preços e custos", "Prijzen en kosten", "Ceny i koszty", "Цены и расходы", "الأسعار والتكاليف", "요금과 비용", "價格與費用", "料金と費用"],
