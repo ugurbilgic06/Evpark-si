@@ -2027,6 +2027,13 @@ function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = $('g-h
     draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, Wikidata and Overture Maps, best-documented first (no ratings). Updated every week.'); }); }
 function nearAuto(){ if (nearAuto.done || !navigator.permissions || !navigator.permissions.query) return;
   navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state === 'granted' && !nearAuto.done && $('locations').classList.contains('on')){ nearAuto.done = 1; $('st-near').click(); } }).catch(function(){}); }
+/* Weather, guide and places start from where you are, on every page, when location is already allowed (nothing is asked here) */
+function meStart(){ if (!navigator.permissions || !navigator.permissions.query || !navigator.geolocation) return;
+  navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state !== 'granted' || NEARME) return;
+    navigator.geolocation.getCurrentPosition(function(p){ if (NEARME) return; var me = [p.coords.latitude, p.coords.longitude], best = null;
+      Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
+      if (location.hash === '#locations') return; followMe(me, best); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:600000}); }).catch(function(){}); }
+setTimeout(meStart, 900);
 window.addEventListener('hashchange', function(){ if (location.hash === '#locations') setTimeout(nearAuto, 300); }); setTimeout(function(){ if (location.hash === '#locations') nearAuto(); }, 1200);
 $('st-near').addEventListener('click', function(){ var b = this, box = $('st-list');
   if (!navigator.geolocation){ box.hidden = false; box.textContent = Tf('Your browser cannot share its location.'); return; }
