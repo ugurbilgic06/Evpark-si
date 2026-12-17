@@ -2028,11 +2028,17 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
 (function(){ var b = $('map-fs'), box = b.parentNode, el = document.documentElement;
   if (!(el.requestFullscreen || el.webkitRequestFullscreen) || !matchMedia('(pointer:coarse)').matches) return; b.hidden = false;
   function done(){ box.classList.remove('fs'); b.__en = 'Full screen'; b.setAttribute('aria-label', Tf('Full screen')); try { screen.orientation.unlock(); } catch (e) {} setTimeout(function(){ if (MAP) MAP.resize(); }, 250); }
+  var side = matchMedia('(orientation:landscape) and (max-height:700px)');
+  /* Turned sideways without full screen: the first tap on the map hides the status and navigation bars */
+  box.addEventListener('click', function(e){ if (!side.matches || document.fullscreenElement || document.webkitFullscreenElement || !$('locations').classList.contains('on') || e.target.closest('.maplibregl-ctrl, .map-fs')) return;
+    e.stopPropagation(); e.preventDefault(); goFs(); }, true);
   b.addEventListener('click', function(){
     if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    goFs(); });
+  function goFs(){
     var r = (box.requestFullscreen || box.webkitRequestFullscreen).call(box, {navigationUI:'hide'});
     box.classList.add('fs'); b.__en = 'Exit full screen'; b.setAttribute('aria-label', Tf('Exit full screen'));
-    Promise.resolve(r).then(function(){ return screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : 0; }).catch(function(){}).then(function(){ setTimeout(function(){ if (MAP) MAP.resize(); }, 250); }); });
+    Promise.resolve(r).then(function(){ return screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : 0; }).catch(function(){}).then(function(){ setTimeout(function(){ if (MAP) MAP.resize(); }, 250); }); }
   ['fullscreenchange','webkitfullscreenchange'].forEach(function(t){ document.addEventListener(t, function(){ if (!(document.fullscreenElement || document.webkitFullscreenElement)) done(); }); });
   window.addEventListener('hashchange', function(){ if (document.fullscreenElement) document.exitFullscreen(); });
 })();
