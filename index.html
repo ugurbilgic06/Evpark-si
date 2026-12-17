@@ -421,7 +421,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .st-list{display:grid;gap:8px;margin:0 0 14px}.st-list[hidden]{display:none}.st-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.st-row .kw{font:700 .82rem/1 var(--body);padding:7px 9px;border-radius:999px;background:var(--line);white-space:nowrap}.st-row .kw.dc{background:var(--accent);color:#0B0D10}.st-row b{display:block;font-weight:600;overflow-wrap:anywhere}.st-row small{color:var(--muted);font-size:.8rem}.st-row a{font-weight:600;font-size:.88rem;color:inherit;white-space:nowrap}.st-row[data-i]{cursor:pointer}.st-row[data-i]:hover{border-color:var(--accent)}
 .st-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:.82rem;color:var(--muted)}.st-key[hidden]{display:none}.st-key span{display:inline-flex;align-items:center;gap:7px}.st-key i{display:inline-grid;place-items:center;border-radius:50%;font:700 .62rem/1 var(--body);font-style:normal}.k-dc{width:14px;height:14px;background:#F5B800;box-shadow:0 0 0 2px #0B0D10}.k-ac{width:9px;height:9px;background:#fff;box-shadow:0 0 0 2px #0B0D10}.k-cl{width:20px;height:20px;background:#0B0D10;color:#F5B800}
 .rp{margin:18px 0 14px;padding:18px;display:grid;gap:14px;border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(11,13,16,.08)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.rp-f{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:10px;align-items:center}.rp-in{display:grid;gap:8px}.rp input{min-height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:inherit;font:inherit;width:100%}.rp input:focus{outline:none;border-color:#F5B800;box-shadow:0 0 0 3px rgba(245,184,0,.25)}
+.rp-f{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:10px;align-items:center}#rt{scroll-margin-top:130px}.rp-in{display:grid;gap:8px}.rp-box{position:relative}.rp-sug{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline:0;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(11,13,16,.35);max-height:300px;overflow:auto}.rp-sug button{display:grid;gap:2px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.rp-sug button:hover,.rp-sug button[aria-selected=true]{background:var(--bg)}.rp-sug b{font-weight:650}.rp-sug small{color:var(--muted);font-size:.84rem}.rp input{min-height:50px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:inherit;font:inherit;width:100%}.rp input:focus{outline:none;border-color:#F5B800;box-shadow:0 0 0 3px rgba(245,184,0,.25)}
 .rp-dots{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:19px 0}.rp-dots i{width:12px;height:12px;border-radius:50%;flex:none}.rp-dots .rp-a{background:#2F6BFF;box-shadow:0 0 0 4px rgba(47,107,255,.18)}.rp-dots .rp-b{background:#F5B800;box-shadow:0 0 0 4px rgba(245,184,0,.25)}.rp-dots b{width:2px;flex:1;min-height:30px;background:repeating-linear-gradient(var(--muted) 0 4px,transparent 4px 8px);margin:4px 0}
 .rp-sw{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:inherit}.rp-sw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rp-go{width:100%;justify-content:center;gap:10px;min-height:54px;font-size:1.05rem}.rp-go svg{width:20px;height:20px;fill:currentColor}.rp #rp-out:empty{display:none}#st-near{margin-top:22px}.st-bar{flex-wrap:wrap;gap:10px}.st-bar > .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.2;padding-inline:14px;min-height:56px}.st-bar .st-meta{flex-basis:100%}.rt-al{margin:12px 0 0;display:grid;gap:6px}.rt-al:empty{display:none}.rt-al a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit}.rt-al small{color:var(--muted);white-space:nowrap}
@@ -445,14 +445,21 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <div class="rp-f">
         <div class="rp-dots" aria-hidden="true"><i class="rp-a"></i><b></b><i class="rp-b"></i></div>
         <div class="rp-in">
-          <label class="sr" for="rp-a">From</label><input id="rp-a" data-tr placeholder="My location" enterkeyhint="next">
-          <label class="sr" for="rp-b">To</label><input id="rp-b" data-tr required placeholder="Where to?" enterkeyhint="go">
+          <div class="rp-box"><label class="sr" for="rp-a">From</label><input id="rp-a" data-tr placeholder="My location" enterkeyhint="next" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rp-sa"><ul class="rp-sug" id="rp-sa" role="listbox" data-raw hidden></ul></div>
+          <div class="rp-box"><label class="sr" for="rp-b">To</label><input id="rp-b" data-tr required placeholder="Where to?" enterkeyhint="go" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rp-sb"><ul class="rp-sug" id="rp-sb" role="listbox" data-raw hidden></ul></div>
         </div>
         <button class="rp-sw" id="rp-sw" type="button" aria-label="Swap start and destination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
       </div>
       <button class="btn primary rp-go" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>Draw the route</button>
       <p class="note" id="rp-out" data-raw aria-live="polite"></p>
     </form>
+<div class="card rt" id="rt" hidden aria-live="polite">
+      <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
+      <p class="rt-m" id="rt-m" data-raw></p>
+      <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
+      <p class="note rt-cam" id="rt-cam" hidden>Waze warns you about speed cameras on the way.</p>
+      <div class="rt-al" id="rt-al"></div>
+    </div>
 <div class="loc-car">
     <button class="planner" id="car-open" type="button" hidden aria-expanded="false" aria-controls="car-card">
       <span class="pl-car"><span class="code">Your car</span><b id="hw-car" data-raw></b><span class="pl-km" id="pl-km"></span></span>
@@ -498,13 +505,6 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       </div>
       <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
     </div>
-    </div>
-    <div class="card rt" id="rt" hidden aria-live="polite">
-      <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
-      <p class="rt-m" id="rt-m" data-raw></p>
-      <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
-      <p class="note rt-cam" id="rt-cam" hidden>Waze warns you about speed cameras on the way.</p>
-      <div class="rt-al" id="rt-al"></div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
     <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
@@ -1949,10 +1949,32 @@ function find(q){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
   return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ if (!r.ok) throw 0; return r.json(); })
     .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; })
     .catch(function(){ return geo(q).then(function(g){ return {la:g.latitude, lo:g.longitude, n:g.name}; }); }); }
-$('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value; a.value = b.value; b.value = t; });
+$('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value, d = a.__p; a.value = b.value; b.value = t; a.__p = b.__p; b.__p = d; });
+/* Suggestions under the start and destination fields while you type, nearest first */
+function pick(inp, q){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q); }
+function sugName(p){ return [p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : ''))].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ') || p.city || ''; }
+function sugWhere(p){ return [p.district, p.city, p.state, p.country].filter(function(x, i, a){ return x && a.indexOf(x) === i && x !== p.name; }).slice(0, 2).join(', '); }
+['rp-a', 'rp-b'].forEach(function(id){ var inp = $(id), ul = inp.nextElementSibling, tm = 0, seq = 0, items = [], sel = -1;
+  function close(){ ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; }
+  function choose(i){ var f = items[i]; if (!f) return; inp.value = f.n; inp.__p = f; close();
+    if (id === 'rp-b') $('rp').requestSubmit ? $('rp').requestSubmit() : $('rp').dispatchEvent(new Event('submit', {cancelable:true})); else $('rp-b').focus(); }
+  inp.addEventListener('input', function(){ inp.__p = null; clearTimeout(tm); var q = inp.value.trim(); if (q.length < 2){ close(); return; }
+    tm = setTimeout(function(){ var my = ++seq, c = NEARME || null;
+      fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if (my !== seq || !j) return; var seen = {}; items = (j.features || []).map(function(f){ var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:sugName(p), w:sugWhere(p)}; })
+          .filter(function(x){ var k = x.n + '|' + x.w; if (!x.n || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+        if (!items.length || document.activeElement !== inp){ close(); return; }
+        ul.innerHTML = items.map(function(x, i){ return '<li role="presentation"><button type="button" role="option" id="'+id+'-o'+i+'" data-i="'+i+'"><b>'+esc(x.n)+'</b>'+(x.w ? '<small>'+esc(x.w)+'</small>' : '')+'</button></li>'; }).join('');
+        ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel = -1; }).catch(function(){}); }, 220); });
+  inp.addEventListener('keydown', function(e){ if (ul.hidden) return; var n = items.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; [].forEach.call(ul.querySelectorAll('button'), function(b, i){ b.setAttribute('aria-selected', i === sel ? 'true' : 'false'); }); inp.setAttribute('aria-activedescendant', id+'-o'+sel); }
+    else if (e.key === 'Enter' && sel >= 0){ e.preventDefault(); choose(sel); } else if (e.key === 'Escape') close(); });
+  ul.addEventListener('mousedown', function(e){ e.preventDefault(); });
+  ul.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (b) choose(+b.dataset.i); });
+  inp.addEventListener('blur', function(){ setTimeout(close, 150); }); });
 $('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('rp-a').value.trim(), b = $('rp-b').value.trim(), out = $('rp-out'); if (!b) return;
   out.textContent = Tf('Working out the route…');
-  Promise.all([a ? find(a) : Promise.resolve(null), find(b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
+  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
     .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[data-mk]'); if (!a) return; var id = a.dataset.mk; setTimeout(function(){ var t = $(id); if (t) t.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 350); });
 function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo]); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -2552,7 +2574,7 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
   css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.appendChild(css);
   sc.src = 'vendor/maplibre-gl.js';
   sc.onload = function(){ try {
-    var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:false, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
+    var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right'); map.touchZoomRotate.disableRotation();
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:false, maximumAge:120000, timeout:8000}, fitBoundsOptions:{maxZoom:14, duration:400}, trackUserLocation:false, showAccuracyCircle:false}); map.addControl(gc, 'top-right');
     gc.on('geolocate', function(p){ nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
