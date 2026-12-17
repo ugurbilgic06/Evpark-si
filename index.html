@@ -1561,8 +1561,6 @@ footer{padding:36px 0 120px}
 /* 3D map */
 .mapbox{position:relative;margin:18px 0 20px;border-radius:24px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);height:clamp(300px,52vh,460px)}
 #map3d{cursor:pointer;position:absolute;inset:0}
-/* Phone turned sideways on Find charger: the map fills the screen; turning it back restores the page */
-@media (orientation:landscape) and (max-height:700px) and (pointer:coarse){#locations.on .mapbox{position:fixed;inset:0;z-index:3000;margin:0;height:auto;border-radius:0;box-shadow:none}#locations.on .mapbox .map-cap{display:none}body:has(#locations.on) .wa{display:none}}
 .map-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);margin:0}
 .mapbox.live .map-off{display:none}
 .map-cap{position:absolute;inset-inline-start:14px;top:12px;padding:7px 11px;border-radius:999px;background:rgba(11,13,16,.78);color:#fff;z-index:2}
