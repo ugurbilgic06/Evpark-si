@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-17",
+ "checked": "2026-12-18",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
@@ -488,7 +488,7 @@
   "us": {
    "cur": "$",
    "suffix": 0,
-   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-16): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
+   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-17): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
    "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min starting 10 minutes after charging ends (own FAQ); IONNA charges no idle or session fees (own page)",
    "links": {
     "IONNA": "https://www.ionna.com/ev-charging-cost/",
