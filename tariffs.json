@@ -5,7 +5,7 @@
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (15.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (17.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
    "nets": [
     [
      "Trugo",
@@ -690,7 +690,7 @@
   "ko": {
    "cur": "₩",
    "suffix": 0,
-   "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명). 환경부 요금은 teslacharger.co.kr 비교표(5단계 295.0~393.1원)로도 확인.",
+   "src": "대영채비 (Chaevi): 자사 요금 페이지, 비회원. GS차지비: 자사 요금 페이지 (2026.8.1~, VAT 포함), 비회원 요금은 3 kW 콘센트만 공개. 환경부 공용 충전기: 2026.8.1 시행 요금 (세계일보·한국경제 보도; ev.or.kr 접속 불가), 완속 30 kW 미만 295.0, 급속 100–200 kW 348.4 표시. SK일렉링크: 보도 (2026.5, 회원 여부 불명). 환경부 요금은 teslacharger.co.kr 비교표(5단계 295.0~393.1원)와 겟차 요금 비교(2026.12.16 수정)로도 확인.",
    "links": {
     "대영채비 (Chaevi)": "https://chaevi.com/kr/service/price.php",
     "GS차지비 (GS Chargev)": "https://www.gschargev.co.kr/pricing.html"
