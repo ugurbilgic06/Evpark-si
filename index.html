@@ -2559,8 +2559,9 @@ $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('b
   if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
 favDraw();
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
-   Nothing is limited until the store keys below are set and the plans load from the store. ---------- */
-var PLUS = {keys:{ios:'', android:''}, ent:'plus', cfg:false, on:false, ready:false, err:false, busy:false, off:null, info:null, elig:{}, sel:0, msg:'', then:null};
+   The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
+   load from the store, so Plus stays hidden until the store products exist. ---------- */
+var PLUS = {keys:{ios:'appl_fLSNhxyTTaRHpednodLgybMxrhn', android:''}, ent:'plus', cfg:false, on:false, ready:false, err:false, busy:false, off:null, info:null, elig:{}, sel:0, msg:'', then:null};
 var PLUSC = {route:'This trip needs a charging stop. Plus shows where to stop and for how long.', alert:'Alerts at the charger come with Evpark Plus.', fav:'The free plan keeps 3 favourites.'};
 function plusP(){ return NATIVE && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Purchases || null; }
 function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
