@@ -1612,8 +1612,6 @@ if (NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capa
   if (navigator.permissions && navigator.permissions.query){ var q = navigator.permissions.query.bind(navigator.permissions);
     try { navigator.permissions.query = function(d){ return d && d.name === 'geolocation' ? G.checkPermissions().then(function(r){ return {state: r.location === 'granted' ? 'granted' : r.location === 'denied' ? 'denied' : 'prompt'}; }) : q(d); }; } catch(e){} }
 })(Capacitor.Plugins.Geolocation);
-/* The strip behind the iPhone status bar is the app's dark background, also in light mode: keep the clock white. */
-if (NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capacitor.Plugins && Capacitor.Plugins.StatusBar) Capacitor.Plugins.StatusBar.setStyle({style: 'DARK'}).catch(function(){});
 function dfetch(p){ return NATIVE ? fetch('https://evpark.si/'+p, {cache:'no-cache'}).then(function(r){ if (!r.ok) throw 0; return r; }).catch(function(){ return fetch(p); }) : fetch(p); }
 var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $ = function(id){ return document.getElementById(id); };
