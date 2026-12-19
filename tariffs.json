@@ -228,7 +228,7 @@
   "en": {
    "cur": "£",
    "suffix": 0,
-   "src": "Operator pages (Ionity Direct, Osprey contactless, bp pulse contactless, InstaVolt); Pod Point: bestchargers.co.uk (1 Nov 2026, 50 kW; 75 kW 0.69); Tesla publishes no price list, non-member 0.55–0.90 by site and time (Zapmap, Dec 2026; Which?, Oct 2026), previous figure kept",
+   "src": "Operator pages (Ionity Direct, Osprey contactless, bp pulse contactless (own location pages, Rapid/Ultra-fast £0.79–0.89, upper value shown), InstaVolt); Pod Point: bestchargers.co.uk (1 Nov 2026, 50 kW; 75 kW 0.69); Tesla publishes no price list, non-member 0.55–0.90 by site and time (Zapmap, Dec 2026; Which?, Oct 2026), previous figure kept",
    "nets": [
     [
      "Pod Point (Tesco)",
@@ -269,7 +269,7 @@
    "links": {
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
     "Osprey": "https://www.ospreycharging.co.uk/pricing-and-payment",
-    "bp pulse": "https://bppulse.co.uk/public-ev-charging/pricing",
+    "bp pulse": "https://uk-chargers.bppulse.com/en/uk/buckinghamshire/beaconsfield/warwick-road",
     "InstaVolt": "https://instavolt.co.uk/pricing-terms-and-conditions/"
    },
    "idleSrc": "Tesla congestion fee (own page: busy sites only, £0.50/min after a 5-minute grace period); Ionity (own page): £0.09/min after the first 60 min of a session started 6:00–22:00, max £43.50; Osprey: no overstay or idle fees (own page)"
