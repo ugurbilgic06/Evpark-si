@@ -38,6 +38,8 @@ jobs:
           git add -A && git commit -qm "Unsigned Android bundle 1.0.0 (1) from ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-kit-build
   shots:
+    # A commit whose message holds [bundle-only] rebuilds the bundle without retaking the screenshots.
+    if: ${{ !contains(github.event.head_commit.message, '[bundle-only]') }}
     # Playwright 1.57 has no browser build for ubuntu-latest (26.04) yet.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
