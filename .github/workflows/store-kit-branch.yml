@@ -35,7 +35,8 @@ jobs:
           gh release create "store-kit-unsigned-${{ github.run_number }}" evpark-1.0.0-1-unsigned.aab --draft \
             --target "${{ github.sha }}" --title "evpark.si 1.0.0 (1) unsigned bundle" --notes "Unsigned Android release bundle from ${{ github.sha }}. Not for installing; it is signed with the upload key outside CI."
   shots:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 has no browser build for ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
