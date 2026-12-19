@@ -12,10 +12,15 @@ main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
 h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:28px 0 6px}
 .lang{display:flex;gap:10px;margin:18px 0 8px}.lang a{color:#0B0D10;font-weight:600}
 .k{color:#5C6672;font-size:.9rem}a{color:#0B0D10}hr{border:0;border-top:1px solid #E1E4E8;margin:40px 0}
+.backbar{position:sticky;top:0;z-index:5;background:#F3F4F6;margin:-20px 0 8px;padding:10px 0 8px}
+.back{display:inline-block;padding:7px 14px;border-radius:999px;background:#0B0D10;color:#fff;font-weight:600;font-size:.95rem;text-decoration:none}
+.native .web-only{display:none}
 </style>
+<script>if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native')</script>
 </head>
 <body>
 <main>
+<div class="backbar"><a class="back" href="index.html" onclick="if(history.length>1&amp;&amp;document.referrer&amp;&amp;document.referrer.indexOf(location.host)>-1){history.back();return false}">← Back · Geri</a></div>
 <h1>Privacy policy</h1>
 <p class="k">evpark.si website and the evpark.si app for iOS and Android · Last updated: 19 December 2026</p>
 <nav class="lang"><a href="#en">English</a><a href="#tr">Türkçe</a></nav>

@@ -13,10 +13,15 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 .lang{display:flex;gap:10px;margin:18px 0 8px}.lang a{color:#0B0D10;font-weight:600}
 .k{color:#5C6672;font-size:.9rem}a{color:#0B0D10}hr{border:0;border-top:1px solid #E1E4E8;margin:40px 0}
 .box{background:#fff;border:1px solid #E1E4E8;border-left:4px solid #F5B800;border-radius:12px;padding:14px 18px;margin:18px 0}
+.backbar{position:sticky;top:0;z-index:5;background:#F3F4F6;margin:-20px 0 8px;padding:10px 0 8px}
+.back{display:inline-block;padding:7px 14px;border-radius:999px;background:#0B0D10;color:#fff;font-weight:600;font-size:.95rem;text-decoration:none}
+.native .web-only{display:none}
 </style>
+<script>if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native')</script>
 </head>
 <body>
 <main>
+<div class="backbar"><a class="back" href="index.html" onclick="if(history.length>1&amp;&amp;document.referrer&amp;&amp;document.referrer.indexOf(location.host)>-1){history.back();return false}">← Back · Geri</a></div>
 <h1>Legal notice and safety</h1>
 <p class="k">evpark.si website and the evpark.si app for iOS and Android · Last updated: 15 December 2026</p>
 <nav class="lang"><a href="#en">English</a><a href="#tr">Türkçe</a></nav>
@@ -29,10 +34,10 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 <p>Routes, driving times, range, charging times and costs are estimates. Weather, traffic, speed, load and the battery's condition change them. Plan a reserve, follow road signs and traffic rules, and do not handle your phone while driving.</p>
 <h2>Speed cameras</h2>
 <p>Camera locations come from OpenStreetMap and may be missing, moved or out of date. They never replace the speed limit on the road. We show them only in countries where we have data, and you are responsible for using such alerts only where the law allows them.</p>
-<h2>Wallbox and solar (PV) reports</h2>
-<p>The paid reports and the samples on the site are a pre-assessment based on the information you give and on public prices and sunshine data. They are not an engineering design, a quote from an installer, or financial or investment advice. Savings and payback periods are not guaranteed. A licensed electrician must check your building and install the equipment, and you may need permission from your grid operator, building management or local authority.</p>
+<h2 class="web-only">Wallbox and solar (PV) reports</h2>
+<p class="web-only">The paid reports and the samples on the site are a pre-assessment based on the information you give and on public prices and sunshine data. They are not an engineering design, a quote from an installer, or financial or investment advice. Savings and payback periods are not guaranteed. A licensed electrician must check your building and install the equipment, and you may need permission from your grid operator, building management or local authority.</p>
 <h2>Currencies</h2>
-<p>Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars elsewhere, converted with the European Central Bank's daily reference rates. Report prices are the same number in both currencies, and other converted amounts are approximate. Before any payment we confirm the exact amount and currency with you in writing.</p>
+<p>Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars elsewhere, converted with the European Central Bank's daily reference rates.<span class="web-only"> Report prices are the same number in both currencies, and other converted amounts are approximate.</span> Before any payment we confirm the exact amount and currency with you in writing.</p>
 <h2>Payments and security</h2>
 <p>The site runs over HTTPS, has no accounts and asks for no passwords. Favourites and settings stay on your device. We never ask for card numbers, passwords or one-time codes by WhatsApp, e-mail or phone. If someone does, it is not us.</p>
 <h2>Personal data (KVKK and GDPR)</h2>
@@ -56,10 +61,10 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 <p>Rota, yol süresi, menzil, şarj süresi ve maliyet tahmindir. Hava, trafik, hız, yük ve batarya durumu bunları değiştirir. Yedek pay bırakın, trafik işaretlerine ve kurallara uyun, araç kullanırken telefonu elinize almayın.</p>
 <h2>Hız kameraları</h2>
 <p>Kamera konumları OpenStreetMap'ten gelir; eksik, yeri değişmiş ya da eski olabilir. Yoldaki hız sınırının yerini asla tutmaz. Yalnız verimiz olan ülkelerde gösteririz; bu uyarıları yalnız yasanın izin verdiği yerlerde kullanmak sizin sorumluluğunuzdadır.</p>
-<h2>Wallbox ve GES raporları</h2>
-<p>Ücretli raporlar ve sitedeki örnekler, verdiğiniz bilgilere, kamuya açık fiyatlara ve güneşlenme verilerine dayanan bir ön değerlendirmedir. Mühendislik projesi, kurulumcu teklifi ya da finansal veya yatırım tavsiyesi değildir. Tasarruf ve geri ödeme süreleri garanti edilmez. Binanızı yetkili bir elektrikçi kontrol etmeli ve kurulumu o yapmalıdır; dağıtım şirketinden, site yönetiminden veya belediyeden izin gerekebilir.</p>
+<h2 class="web-only">Wallbox ve GES raporları</h2>
+<p class="web-only">Ücretli raporlar ve sitedeki örnekler, verdiğiniz bilgilere, kamuya açık fiyatlara ve güneşlenme verilerine dayanan bir ön değerlendirmedir. Mühendislik projesi, kurulumcu teklifi ya da finansal veya yatırım tavsiyesi değildir. Tasarruf ve geri ödeme süreleri garanti edilmez. Binanızı yetkili bir elektrikçi kontrol etmeli ve kurulumu o yapmalıdır; dağıtım şirketinden, site yönetiminden veya belediyeden izin gerekebilir.</p>
 <h2>Para birimi</h2>
-<p>Fiyatlar euro kullanılan ülkelerde euro, Türkiye'de Türk lirası (kuruşsuz, aşağı yuvarlanmış), diğer ülkelerde ABD doları olarak gösterilir; dönüşümde Avrupa Merkez Bankası'nın günlük referans kurları kullanılır. Rapor fiyatları iki para biriminde de aynı rakamdır; diğer çevrilen tutarlar yaklaşıktır. Her ödemeden önce kesin tutarı ve para birimini sizinle yazılı olarak teyit ederiz.</p>
+<p>Fiyatlar euro kullanılan ülkelerde euro, Türkiye'de Türk lirası (kuruşsuz, aşağı yuvarlanmış), diğer ülkelerde ABD doları olarak gösterilir; dönüşümde Avrupa Merkez Bankası'nın günlük referans kurları kullanılır.<span class="web-only"> Rapor fiyatları iki para biriminde de aynı rakamdır; diğer çevrilen tutarlar yaklaşıktır.</span> Her ödemeden önce kesin tutarı ve para birimini sizinle yazılı olarak teyit ederiz.</p>
 <h2>Ödeme ve güvenlik</h2>
 <p>Site HTTPS ile çalışır, hesap açtırmaz ve şifre istemez. Favoriler ve ayarlar cihazınızda kalır. WhatsApp, e-posta ya da telefonla asla kart numarası, şifre veya tek kullanımlık kod istemeyiz. İsteyen olursa o kişi biz değiliz.</p>
 <h2>Kişisel veriler (KVKK ve GDPR)</h2>

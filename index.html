@@ -1599,6 +1599,19 @@ footer{padding:36px 0 120px}
    with the copy shipped in the app as the offline fallback. The for-sale parts are web-only. */
 var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if (NATIVE) document.documentElement.classList.add('native');
+/* On iPhone the WebView's own location asks a second time, as "localhost". The app asks once, through the Geolocation plugin. */
+if (NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('Geolocation')) (function(G){
+  var pos = function(p){ var c = p.coords || {}; return {timestamp: p.timestamp, coords: {latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy, altitude: c.altitude, altitudeAccuracy: c.altitudeAccuracy, heading: c.heading, speed: c.speed}}; };
+  var fail = function(cb){ return function(e){ var m = String(e && e.message || e || ''); if (cb) cb({code: /denied|restricted|not enabled/i.test(m) ? 1 : /time/i.test(m) ? 3 : 2, message: m}); }; };
+  var n = 0, w = {};
+  try { Object.defineProperty(navigator, 'geolocation', {configurable: true, value: {
+    getCurrentPosition: function(ok, err, o){ G.getCurrentPosition(o || {}).then(function(p){ ok(pos(p)); }, fail(err)); },
+    watchPosition: function(ok, err, o){ var id = ++n; w[id] = Promise.resolve(G.watchPosition(o || {}, function(p, e){ if (e) fail(err)(e); else if (p && w[id]) ok(pos(p)); })); return id; },
+    clearWatch: function(id){ var c = w[id]; delete w[id]; if (c) c.then(function(cid){ G.clearWatch({id: cid}); }); }
+  }}); } catch(e){}
+  if (navigator.permissions && navigator.permissions.query){ var q = navigator.permissions.query.bind(navigator.permissions);
+    try { navigator.permissions.query = function(d){ return d && d.name === 'geolocation' ? G.checkPermissions().then(function(r){ return {state: r.location === 'granted' ? 'granted' : r.location === 'denied' ? 'denied' : 'prompt'}; }) : q(d); }; } catch(e){} }
+})(Capacitor.Plugins.Geolocation);
 function dfetch(p){ return NATIVE ? fetch('https://evpark.si/'+p, {cache:'no-cache'}).then(function(r){ if (!r.ok) throw 0; return r; }).catch(function(){ return fetch(p); }) : fetch(p); }
 var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $ = function(id){ return document.getElementById(id); };
