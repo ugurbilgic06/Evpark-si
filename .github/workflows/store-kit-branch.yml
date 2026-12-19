@@ -1,0 +1,57 @@
+name: Store kit · first store release (branch)
+# Runs only on the claude/project-thread-nch5km branch, never on main.
+# 1) Builds the Android release bundle WITHOUT signing and attaches it to a draft release
+#    (drafts are visible only to the repository's collaborators); it is signed outside CI with the upload key.
+# 2) Takes the store screenshots from the app's own content with live map and weather and commits them to this branch.
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['.github/workflows/store-kit-branch.yml', 'store-kit/scripts/store-shots.mjs', 'store-kit/android/**', 'store-kit/.store-kit-run']
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: store-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run web && npx cap sync android
+      - name: Unsigned release bundle (version code 1)
+        working-directory: store-kit/android
+        env: { VERSION_CODE: '1' }
+        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+      - name: Attach the bundle to a draft release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab evpark-1.0.0-1-unsigned.aab
+          gh release create "store-kit-unsigned-${{ github.run_number }}" evpark-1.0.0-1-unsigned.aab --draft \
+            --target "${{ github.sha }}" --title "evpark.si 1.0.0 (1) unsigned bundle" --notes "Unsigned Android release bundle from ${{ github.sha }}. Not for installing; it is signed with the upload key outside CI."
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: store-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run web
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/store-shots.mjs
+      - name: Commit the screenshots to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/screenshots
+          git commit -m "Store screenshots from the app with live map and weather" || exit 0
+          git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}"
