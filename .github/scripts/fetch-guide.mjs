@@ -39,6 +39,15 @@ function kindOf(t) {
   if (t.historic || t.building === 'mosque' || t.building === 'church' || t.building === 'cathedral' || t.amenity === 'place_of_worship') return 'history';
   if (t.leisure === 'park' || t.leisure === 'garden') return 'park'; return 'sight';
 }
+// Events are not sights. Without this, a memorial linked to its event showed "September 11 attacks" with a photo of the burning towers.
+// occurrence, planned event, historical event, terrorist attack, suicide attack, aircraft hijacking, hostage taking, massacre, mass murder,
+// mass shooting, school shooting, battle, siege, war, conflict, military campaign, military operation, offensive, rebellion, disaster,
+// natural disaster, earthquake, political crisis
+const EVENT = new Set(['Q1190554', 'Q1656682', 'Q13418847', 'Q2223653', 'Q217327', 'Q898712', 'Q1371150', 'Q3199915', 'Q750215',
+  'Q21480300', 'Q473853', 'Q178561', 'Q188055', 'Q198', 'Q180684', 'Q831663', 'Q645883', 'Q2001676', 'Q124734', 'Q3839081',
+  'Q8065', 'Q7944', 'Q3002772']);
+const EVENT_WORDS = /\b(attacks?|massacres?|shootings?|bombings?|terroris[mt]|genocide|pogrom|battle|war|siege|invasion|disaster|earthquake|explosion|assassination|hijacking|riots?|mass murder|killings?)\b/i;
+const PLACE_WORDS = /\b(museum|memorial|monument|park|garden|cemetery|square|building|church|cathedral|mosque|temple|castle|fort|tower|bridge|site|statue)\b/i;
 const WIKI = { us: 'en', ca: 'en', au: 'en', sg: 'en' }; // countries of the English site read the English Wikipedia
 async function city(site, c) {
   const lang = WIKI[site] || site;
@@ -54,9 +63,11 @@ async function city(site, c) {
   const ids = [...byQ.keys()], fame = new Map();
   const claim = (ent, p) => ((ent.claims || {})[p] || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean);
   for (let i = 0; i < ids.length; i += 20) {
-    const j = await json('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks|claims&ids=' + ids.slice(i, i + 20).join('|'));
+    const j = await json('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks|claims|descriptions&languages=en&ids=' + ids.slice(i, i + 20).join('|'));
     for (const [q, ent] of Object.entries(j.entities || {})) { const sl = ent.sitelinks || {};
-      if (claim(ent, 'P31').some(v => v.id === 'Q5' || v.id === 'Q4167410')) continue; // people and disambiguation pages are not places
+      if (claim(ent, 'P31').some(v => v.id === 'Q5' || v.id === 'Q4167410' || EVENT.has(v.id))) continue; // people, disambiguation pages and events are not places
+      const desc = ((ent.descriptions || {}).en || {}).value || '';
+      if (EVENT_WORDS.test(desc) && !PLACE_WORDS.test(desc)) continue; // a memorial in OpenStreetMap can link to the attack or massacre itself
       const img = claim(ent, 'P18').find(v => typeof v === 'string' && /\.(jpe?g|png|webp)$/i.test(v)) || '';
       fame.set(q, { img, n: Object.keys(sl).filter(k => /wiki$/.test(k) && !/commons|species|wikiquote|wikivoyage/.test(k)).length, title: sl[lang + 'wiki'] && sl[lang + 'wiki'].title }); }
     await sleep(500); }
