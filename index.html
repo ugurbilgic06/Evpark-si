@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -2173,7 +2173,7 @@ function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close();
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = ''; var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
     fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; rtAlong(r.geometry.coordinates, d); } catch(e){} })
+      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); cnt('route'); if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; rtAlong(r.geometry.coordinates, d); } catch(e){} })
       .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
@@ -2236,7 +2236,7 @@ function favVis(){ $('fav-open').hidden = location.hash !== '#locations'; } wind
 $('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
 $('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
 $('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
-$('rt-go').addEventListener('click', function(){ if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me), '_blank', 'noopener'); });
+$('rt-go').addEventListener('click', function(){ if (RT) cnt('nav'); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
 /* ---------- City guide categories: places from the weekly OpenStreetMap file, chargers from the station data; each with the way there ---------- */
@@ -2558,6 +2558,12 @@ $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('b
   var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
   if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
 favDraw();
+/* ---------- Counts (app only): five actions, sent without an ID to our counter at vardan.systems (Cloudflare):
+   welcome finished, location allowed in the welcome, route drawn, navigation started, Plus opened.
+   Each count carries the action, iPhone or Android and the region set on the phone. Nothing is stored on the phone. ---------- */
+function cnt(e){ if (!NATIVE || !window.fetch) return; try { var r = ((navigator.language || '').split('-')[1] || '').toUpperCase();
+  fetch('https://evpark-count.vardan.systems/c', {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({e:e, p:plusIos() ? 'ios' : 'android', r:/^[A-Z]{2}$/.test(r) ? r : ''})}).catch(function(){}); } catch(x){} }
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
    load from the store, so Plus stays hidden until the store products exist. ---------- */
@@ -2612,7 +2618,7 @@ function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null)
     '<p class="plus-d">' + hesc((td ? Tf(yr ? 'Free for %s days, then %s a year.' : 'Free for %s days, then %s a month.', td, pr.priceString) + ' ' : '') + Tf('Renews automatically at the same price unless you cancel at least 24 hours before the period ends.') + ' ' +
       Tf(plusIos() ? 'Payment is charged to your Apple account. Manage or cancel it in your App Store account settings.' : 'Payment is charged to your Google Play account. Manage or cancel it in Google Play under Subscriptions.')) + '</p>' + m;
   b.innerHTML = h; }
-function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = '';
+function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; cnt('plus'); var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = '';
   c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
   if (!PLUS.ready && !PLUS.busy) plusLoad().then(function(){ plusBody(); });
   plusBody(); if (!dl.open) dl.showModal(); dl.querySelector('.plus-s').scrollTop = 0; }
@@ -3346,7 +3352,7 @@ if (NATIVE) (function(){
     if (n === 1){ mk = -1; $('onb-q').value = ''; list(''); $('onb-res').scrollTop = 0; }
     if (n === 2){ var c = $('onb-car'); c.hidden = !myCar; c.textContent = myCar ? '✓ ' + $('hw-car').textContent : ''; }
     if (M && !calm) M.animate(ov.querySelector('.onb-s[data-s="' + n + '"]'), {opacity:[0, 1], y:[14, 0]}, {duration:.35}); }
-  function done(){ try { localStorage.setItem(KEY, '1'); } catch(e){} ov.hidden = true; document.documentElement.classList.remove('onb-open');
+  function done(){ var f = 0; try { f = !localStorage.getItem(KEY); localStorage.setItem(KEY, '1'); } catch(e){} if (f) cnt('onb'); ov.hidden = true; document.documentElement.classList.remove('onb-open');
     if (location.hash !== '#locations') history.pushState(null, '', '#locations'); route(); }
   ov.addEventListener('click', function(e){ var g = e.target.closest('[data-go]'); if (g) show(+g.getAttribute('data-go')); });
   $('onb-q').addEventListener('input', function(){ mk = -1; list(this.value); });
@@ -3355,9 +3361,9 @@ if (NATIVE) (function(){
     var p = r.getAttribute('data-car').split(','); $('car-make').value = p[0]; carModels(); $('car-model').value = p[1]; carYears(); carPick(); show(2); });
   /* Location: one Continue button, then the system question, once, through the same path as "Stations near me" (without its compass prompt).
      Apple turns down a screen before the system question that offers a way out or says "Allow". */
-  $('onb-loc').addEventListener('click', function(){ var b = $('st-near'), box = $('st-list'); done(); nearAuto.done = 1; nearScroll = scrollY + 1; if (!navigator.geolocation) return;
+  $('onb-loc').addEventListener('click', function(){ var b = $('st-near'), box = $('st-list'), first = 0; try { first = !localStorage.getItem(KEY); } catch(e){} done(); nearAuto.done = 1; nearScroll = scrollY + 1; if (!navigator.geolocation) return;
     b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
-    navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
+    navigator.geolocation.getCurrentPosition(function(p){ if (first) cnt('loc'); nearFrom([p.coords.latitude, p.coords.longitude], b); },
       function(e){ b.disabled = false; box.textContent = Tf(e && e.code === 3 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); if (nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
     meTrack(); });
   function open(){ ov.hidden = false; document.documentElement.classList.add('onb-open'); show(0); }
