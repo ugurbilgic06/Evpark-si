@@ -1,5 +1,5 @@
 /* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
-"NSLocationWhenInUseUsageDescription" = "Je locatie sorteert laadpunten op afstand op je telefoon. Het weer, de zonne-inschatting en de cameragids sturen haar naar weer- en kaartdiensten om je vraag te beantwoorden. evpark.si bewaart haar niet.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Je locatie sorteert laadpunten op afstand op je telefoon. Het weer, de zonne-inschatting en de cameragids sturen haar naar weer- en kaartdiensten om je vraag te beantwoorden. evpark.si bewaart haar niet.";
+"NSLocationWhenInUseUsageDescription" = "Je locatie sorteert laadpunten op afstand op je telefoon. Het weer, de zonne-inschatting en de cameragids sturen haar naar weer- en kaartdiensten om je vraag te beantwoorden. Evpark bewaart haar niet.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Je locatie sorteert laadpunten op afstand op je telefoon. Het weer, de zonne-inschatting en de cameragids sturen haar naar weer- en kaartdiensten om je vraag te beantwoorden. Evpark bewaart haar niet.";
 "NSCameraUsageDescription" = "De cameragids laat zien wat er voor je ligt: plekken om je heen en laadpunten in de buurt. Het beeld wordt niet opgenomen of verstuurd.";
 "NSMotionUsageDescription" = "Het kompas vertelt de cameragids welke kant de telefoon op wijst.";

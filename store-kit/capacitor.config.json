@@ -1,6 +1,6 @@
 {
   "appId": "si.evpark.app",
-  "appName": "evpark.si",
+  "appName": "Evpark",
   "webDir": "www",
   "server": { "androidScheme": "https", "iosScheme": "capacitor" },
   "ios": { "contentInset": "always" },

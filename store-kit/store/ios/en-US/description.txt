@@ -1,4 +1,4 @@
-evpark.si is a charging companion for electric car drivers.
+Evpark is a charging companion for electric car drivers.
 
 EVERY PUBLIC CHARGER, FROM OFFICIAL DATA
 Stations are refreshed every day from each country's official open data where it exists (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, the Netherlands NDW), and from OpenStreetMap elsewhere. Tap "near me" to sort them by distance.

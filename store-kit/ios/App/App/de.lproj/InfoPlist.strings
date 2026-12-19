@@ -1,5 +1,5 @@
 /* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
-"NSLocationWhenInUseUsageDescription" = "Ihr Standort sortiert Ladestationen auf Ihrem Telefon nach Entfernung. Wetter, Solarschätzung und Kameraführer senden ihn an Wetter- und Kartendienste, um Ihre Anfrage zu beantworten. evpark.si speichert ihn nicht.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Ihr Standort sortiert Ladestationen auf Ihrem Telefon nach Entfernung. Wetter, Solarschätzung und Kameraführer senden ihn an Wetter- und Kartendienste, um Ihre Anfrage zu beantworten. evpark.si speichert ihn nicht.";
+"NSLocationWhenInUseUsageDescription" = "Ihr Standort sortiert Ladestationen auf Ihrem Telefon nach Entfernung. Wetter, Solarschätzung und Kameraführer senden ihn an Wetter- und Kartendienste, um Ihre Anfrage zu beantworten. Evpark speichert ihn nicht.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Ihr Standort sortiert Ladestationen auf Ihrem Telefon nach Entfernung. Wetter, Solarschätzung und Kameraführer senden ihn an Wetter- und Kartendienste, um Ihre Anfrage zu beantworten. Evpark speichert ihn nicht.";
 "NSCameraUsageDescription" = "Der Kameraführer zeigt, was vor Ihnen liegt: Orte in der Umgebung und Ladestationen in der Nähe. Das Bild wird weder aufgezeichnet noch gesendet.";
 "NSMotionUsageDescription" = "Der Kompass sagt dem Kameraführer, in welche Richtung das Telefon zeigt.";

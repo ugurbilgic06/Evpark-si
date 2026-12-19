@@ -1,5 +1,5 @@
 /* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
-"NSLocationWhenInUseUsageDescription" = "يرتّب موقعك محطات الشحن حسب المسافة على هاتفك. يرسله الطقس وتقدير الطاقة الشمسية ودليل الكاميرا إلى خدمات الطقس والخرائط للإجابة عن طلبك. لا يحتفظ evpark.si به.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "يرتّب موقعك محطات الشحن حسب المسافة على هاتفك. يرسله الطقس وتقدير الطاقة الشمسية ودليل الكاميرا إلى خدمات الطقس والخرائط للإجابة عن طلبك. لا يحتفظ evpark.si به.";
+"NSLocationWhenInUseUsageDescription" = "يرتّب موقعك محطات الشحن حسب المسافة على هاتفك. يرسله الطقس وتقدير الطاقة الشمسية ودليل الكاميرا إلى خدمات الطقس والخرائط للإجابة عن طلبك. لا يحتفظ Evpark به.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يرتّب موقعك محطات الشحن حسب المسافة على هاتفك. يرسله الطقس وتقدير الطاقة الشمسية ودليل الكاميرا إلى خدمات الطقس والخرائط للإجابة عن طلبك. لا يحتفظ Evpark به.";
 "NSCameraUsageDescription" = "يعرض دليل الكاميرا ما أمامك: الأماكن من حولك والشواحن القريبة. لا تُسجَّل الصورة ولا تُرسَل.";
 "NSMotionUsageDescription" = "تُخبر البوصلة دليل الكاميرا بالاتجاه الذي يشير إليه الهاتف.";
