@@ -1591,6 +1591,16 @@ footer{padding:36px 0 120px}
 .snd[aria-pressed=true]{background:#F5B800;color:#0B0D10;box-shadow:none}
 /* App 1.0.1 (html.native only): four tabs with their names always shown, the Route and My car pages, a welcome on first launch */
 html.native .view{scroll-margin-top:200vh}
+html.native .mapbox{height:clamp(260px,38vh,420px)}
+/* App: on the light car card in dark mode the yellow range text was unreadable (contrast 1.4); a dark amber reads at 5.4 */
+@media (prefers-color-scheme:dark){html.native:not([data-theme="light"]) .planner .pl-km{color:#8A5A00}}
+html.native[data-theme="dark"] .planner .pl-km{color:#8A5A00}
+/* App: iPhone zooms into a field whose text is under 16 px and the page stays zoomed */
+html.native input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]),html.native textarea{font-size:16px}
+/* App: the car card drops the web's two-step hint; the route card keeps clear of the heading; WhatsApp lives in My car, not over the lists */
+html.native .pl-steps{display:none}
+html.native #rt{margin-top:16px}
+html.native .wa{display:none!important}
 html.native .tabs a svg{stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:1039px){
 html.native .tabs div{max-width:560px;gap:4px}
@@ -1735,7 +1745,7 @@ if (NATIVE){
     $('car-start').addEventListener('input', function(){ $('car-start-v').textContent = pct(+this.value); });
     $('trip-cc').addEventListener('click', function(){ setTimeout(function(){ if ($('car-card').hidden) $('car-open').click(); }, 80); });
     /* Map: the cheapest price and the city guide come right after the stations near you */
-    var tdy = document.querySelector('#today .today'); $('st-list').after(tdy);
+    var tdy = document.querySelector('#today .today'); $('st-list').after(tdy); $('st-list').after($('st-key'));
     var cg = el('a', 'card mc-go', '<span class="code">City guide</span><b>What to see while the car charges</b>'); cg.href = '#weather'; tdy.after(cg);
     /* My car: the car, where you parked, favourites, help and the legal pages */
     var mc = el('section', '', '<div class="wrap"><h2>My car</h2><div id="mc-car"></div><div class="mc-list">' +
@@ -1748,6 +1758,25 @@ if (NATIVE){
     mc.id = 'mycar'; $('home').insertBefore(mc, $('home').querySelector('section'));
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
+    /* WhatsApp: a row here instead of the round button over the lists */
+    var wa = document.querySelector('a.wa'); if (wa){ var wr = el('a', '', ico('<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.3 18.4z"/><path d="M9 9.5c.3 1.8 1.9 3.6 3.9 4.3l1.1-1 1.6.8-.4 1.4c-3.2.2-6.5-2.9-6.7-6l1.3-.6.9 1.5z"/>') + '<span>Write to us on WhatsApp</span>');
+      wr.href = wa.getAttribute('href'); wr.target = '_blank'; wr.rel = 'noopener'; mc.querySelector('a[href="#help"]').after(wr); }
+    /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
+    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a) a.setAttribute('href', a.getAttribute('href').split('#')[0] + (lang === 'tr' ? '#tr' : '')); }, true);
+    /* The reports are not sold in the app, so the notes under the two examples stop at the example */
+    var NOTE = {"An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.": 'An example from average sunshine in your country.', 'An example worked out from typical values. The report is made for your own car, home and fuse box.': 'An example worked out from typical values.'};
+    [].forEach.call(document.querySelectorAll('p.note'), function(n){ var t = NOTE[n.textContent.trim()]; if (t) n.textContent = t; });
+    /* Help speaks about the app's own tabs; questions about the website alone are left out */
+    var HELP = {'Is it free? Do I need an account?': 'Finding chargers, prices, routes and the city guides are free and need no account. There are no ads and no tracking.',
+      'How do I put evpark.si on my phone?': '', 'What does Super Intelligence · live data mean?': '', 'What is on Discover?': '',
+      'How do I find a charger near me?': 'Open Map and tap Stations near me under the map. The nearest stations appear in a list; tap one to see its power, network and price, or to draw the route to it.',
+      'How do I plan a route?': 'Open Route, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Start navigation.',
+      'Where do I find my favourites?': 'Tap ☆ next to a station or a route to save it. Open My car, then Favourites, to see your list; tap a place to draw the route to it.',
+      'How does Find my car work?': 'When you park, open My car, tap Save where I parked and add the level or bay if you like. The spot stays on your phone only. Tap Walk back to my car for walking directions.',
+      'Where do I compare prices?': "Tools shows each network's published price for AC and DC, idle fees and what a visit will cost; the cheapest charge near you is on Map. Each price links to the network's own page.",
+      'How do I see what a charge will cost?': "Open My car, tap Your car, choose your car and set the battery level you start and finish at. You see the energy, the charging time and the cost on each network from today's prices."};
+    [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), a = q ? HELP[q.textContent.trim()] : undefined; if (a === '') d.classList.add('web-only'); else if (a) d.querySelector('p').textContent = a; });
+    [].forEach.call(document.querySelectorAll('#help .faq-g'), function(h){ if (h.textContent.trim() === 'City guide and Discover') h.textContent = 'City guide'; });
     /* The car card asked for a route too; the Route page does that now */
     [$('car-a').closest('.field'), $('car-b').closest('.field'), $('car-route'), $('car-route-out')].forEach(function(x){ x.classList.add('web-only'); });
     /* Tools: home charging and solar is one more card at the end */
@@ -1772,6 +1801,7 @@ if (!NATIVE && !location.hash) history.replaceState(null, '', '#locations');
 function route(){ if (/^#(sale|offer|owners|board|status)/.test(location.hash)){ history.replaceState(null, '', '#home'); }
   var id = location.hash.slice(1) || 'home', el = $(id) || $('home'), v = el.closest('.view') || $('home');
   views.forEach(function(x){ x.classList.toggle('on', x === v); });
+  if (NATIVE && v.id === 'locations' && MAP) MAP.resize();
   var sg = $('sign'), slot = v.id === 'home' ? $('hero-logo') : document.querySelector('.kit-sign'); if (sg && slot && sg.parentNode !== slot) slot.appendChild(sg); setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 80);
   [].forEach.call(document.querySelectorAll('.tabs a'), function(a){ var on = a.getAttribute('href') === '#' + v.id || (' ' + (a.getAttribute('data-v') || '') + ' ').indexOf(' ' + v.id + ' ') > -1; a.classList.toggle('on', on); }); moveInd();
   if (el === v) window.scrollTo(0, 0); else el.scrollIntoView();
@@ -2155,12 +2185,18 @@ function meStart(){ if (!navigator.permissions || !navigator.permissions.query |
       if (location.hash === '#locations') return; followMe(me, best); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:600000}); }).catch(function(){}); }
 setTimeout(meStart, 900);
 window.addEventListener('hashchange', function(){ if (location.hash === '#locations') setTimeout(nearAuto, 300); }); setTimeout(function(){ if (location.hash === '#locations') nearAuto(); }, 1200);
-$('st-near').addEventListener('click', function(){ var b = this, box = $('st-list');
+$('st-near').addEventListener('click', function(e){ var b = this, box = $('st-list'); if (NATIVE && e && e.isTrusted) nearScroll = scrollY + 1;
   if (!navigator.geolocation){ box.hidden = false; box.textContent = Tf('Your browser cannot share its location.'); return; }
   b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
   function(){ b.disabled = false; box.textContent = Tf(NATIVE ? 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.' : 'Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:false, timeout:8000, maximumAge:120000}); meTrack(); });
+/* App: after you ask for the stations near you, the list comes into view under the map, unless you have scrolled since */
+var nearScroll = 0;
+function nearShow(){ var y = nearScroll - 1; nearScroll = 0; if (Math.abs(scrollY - y) > 40) return;
+  var r = $('st-list').getBoundingClientRect(), need = Math.min(r.top - innerHeight * .58, r.bottom - (innerHeight - 96));
+  if (need > 0) scrollBy({top: need, behavior: calm ? 'auto' : 'smooth'}); }
 function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = false; if (b) b.disabled = true;
+    if (NATIVE && !nearFrom.ok){ nearFrom.ok = 1; try { localStorage.setItem('evpark-loc-ok', '1'); } catch(e){} }
     Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
     var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < 60; }) ? stShown : best;
     stGet(use, function(d){ if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
@@ -2170,7 +2206,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
         return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
           '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]]) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]]) ? '★' : '☆')+'</button></div>'; }).join('');
-      meDot(me, !(b && b.__quiet)); }); }
+      meDot(me, !(b && b.__quiet)); if (nearScroll && !(b && b.__quiet)) nearShow(); }); }
 /* Your position on our map follows you while Find charger is open, as it does in the navigation app */
 /* The light beam on the blue dot points where you face (compass) or where you drive (GPS heading), like Google Maps */
 var meHd = null, meGpsHd = 0;
@@ -2182,7 +2218,7 @@ var meCompassOn = false;
 function meCompassStart(){ if (meCompassOn) return; meCompassOn = true;
   if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', meCompass); else window.addEventListener('deviceorientation', meCompass); }
 function meDot(me, fly){ if (!MAP) return; if (!meMk){ var el = document.createElement('span'); el.className = 'me-dot'; el.appendChild(document.createElement('i')); meCompassStart(); meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); } else meMk.setLngLat([me[1], me[0]]);
-  if (fly) MAP.easeTo({center:[me[1], me[0]], zoom:Math.max(MAP.getZoom(), 13), pitch:45, duration:calm ? 0 : 450}); else if (!RT) MAP.easeTo({center:[me[1], me[0]], duration:calm ? 0 : 350}); }
+  if (fly) MAP.easeTo({center:[me[1], me[0]], zoom:Math.max(MAP.getZoom(), 13), pitch:45, duration:calm ? 0 : 450}); else if (!RT && !(NATIVE && MAP.isMoving())) MAP.easeTo({center:[me[1], me[0]], duration:calm ? 0 : 350}); }
 var meW = null, meList = null;
 function meTrack(){ if (meW !== null || !navigator.geolocation || !$('locations').classList.contains('on')) return;
   meW = navigator.geolocation.watchPosition(function(g){ if (g.coords.accuracy > 2000) return; var me = [g.coords.latitude, g.coords.longitude];
@@ -2192,7 +2228,12 @@ function meTrack(){ if (meW !== null || !navigator.geolocation || !$('locations'
 /* iPhone asks once before giving the compass; the ask has to come from a tap */
 $('st-near').addEventListener('click', function(){ var D = window.DeviceOrientationEvent; if (D && D.requestPermission) D.requestPermission().then(function(r){ if (r === 'granted'){ meCompassOn = false; meCompassStart(); } }).catch(function(){}); });
 function meStop(){ if (meW !== null){ navigator.geolocation.clearWatch(meW); meW = null; } }
-window.addEventListener('hashchange', function(){ if (location.hash === '#locations') meTrack(); else meStop(); });
+/* In the app, coming back to the map follows you only when location is already allowed: it never asks by itself.
+   Android's WebView can report "prompt" after a yes, so there a fix that worked before counts as allowed. */
+function meTrackOk(){ if (!NATIVE) return meTrack(); var ok = false; try { ok = !!localStorage.getItem('evpark-loc-ok') && Capacitor.getPlatform() === 'android'; } catch(e){}
+  if (!navigator.permissions || !navigator.permissions.query){ if (ok) meTrack(); return; }
+  navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state === 'granted' || (ok && r.state === 'prompt')) meTrack(); }).catch(function(){}); }
+window.addEventListener('hashchange', function(){ if (location.hash === '#locations') meTrackOk(); else meStop(); });
 document.addEventListener('visibilitychange', function(){ if (document.hidden) meStop(); else if (location.hash === '#locations' && meList) meTrack(); });
 /* end of near-me */
 /* ---------- Station sheet: what is at this place, what your car gets there, what it costs, and the idle fees ---------- */
@@ -2413,7 +2454,7 @@ $('fmc-save').addEventListener('click', function(){ var b = this, out = $('fmc-o
     try { localStorage.setItem(FMCK, JSON.stringify(p)); } catch(e){ out.textContent = Tf('This browser does not allow saving. Write the spot down instead.'); return; }
     fmcDraw(); fmcLeft(); fmcPhoto(); layApply();
     if (p.end && 'Notification' in window && Notification.permission !== 'denied') Notification.requestPermission().then(function(ok){ if (ok === 'granted' && pm > 10) setTimeout(function(){ remNote(Tf('Parking time ends in 10 minutes'), p.n || ''); }, (pm - 10) * 60000); }); },
-  function(){ b.disabled = false; out.textContent = Tf('Location is off. Allow it in your browser to save where you parked.'); }, {enableHighAccuracy:true, timeout:15000, maximumAge:0}); });
+  function(){ b.disabled = false; out.textContent = Tf(NATIVE ? 'Location is off. Turn it on for Evpark in your phone settings to save where you parked.' : 'Location is off. Allow it in your browser to save where you parked.'); }, {enableHighAccuracy:true, timeout:15000, maximumAge:0}); });
 $('fmc-clear').addEventListener('click', function(){ try { localStorage.removeItem(FMCK); } catch(e){} $('fmc-note').value = ''; $('fmc-min').value = ''; fmcDraw(); fmcLeft(); fmcPhoto(); });
 $('fmc-map').addEventListener('click', function(){ var p = fmcGet(); if (!p) return; var m = $('map3d'); if (m) m.scrollIntoView({behavior:'smooth', block:'center'}); if (MAP){ fmcDraw(); MAP.flyTo({center:[p.lo, p.la], zoom:17}); } });
 (function(){ var p = fmcGet(); if (p && p.n) $('fmc-note').value = p.n; })();
@@ -2578,8 +2619,8 @@ function camWeb(){ var box = $('g-cam-msg');
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
       var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
       if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stShown = use; PL = use === ctry ? '' : use; loadGuide(); pkGet(use, function(){}); } });
-      camDraw(); }, function(){ $('cam-msg').textContent = Tf('Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
-    camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf('The camera is off. Allow it in your browser to use the camera guide.'); }); }
+      camDraw(); }, function(){ $('cam-msg').textContent = Tf(NATIVE ? 'Location is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+    camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf(NATIVE ? 'The camera is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */
 var HEG = {};
 function heGhi(la, lo, fn){ var k = la.toFixed(1)+','+lo.toFixed(1); if (HEG[k]) return fn(HEG[k]);
@@ -2909,7 +2950,7 @@ function drawWx(){
   if (typeof carDraw === 'function' && myCar) carDraw();
   $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
   $('wx-tip').textContent = wx.t < 5 ? 'Cold day. Warm the cabin while still plugged in and you keep that energy for the road.' : wx.t > 30 ? 'Hot day. Park covered and cool the cabin on the charger before you leave.' : 'Good battery weather. You should see close to the rated figure.';
-  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today';
+  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today'; if (NATIVE) $('pl-km').hidden = !myCar;
 }
 function loadWx(){
   wx = sample(city); drawWx();
@@ -3078,7 +3119,7 @@ function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m
   $('hw-car').textContent = m[0]+' '+myCar[0]+(y ? ' · '+y : ''); $('wx-car').hidden = false; var ph = $('car-make').querySelector('option[value=""]'); if (ph) ph.remove();
   var r = Math.max(200, Math.min(900, Math.round(myCar[2]/10)*10)); $('wx-rated').value = r; $('c-batt').value = Math.round(myCar[1]); calc(); drawWx(); carDraw(); tripCar(); }
 /* The Route page (app) says which car the arrival battery is worked out for */
-function tripCar(){ var n = $('trip-cn'), a = $('trip-cc'); if (!n) return; $('car-start-v').textContent = pct(+$('car-start').value);
+function tripCar(){ var n = $('trip-cn'), a = $('trip-cc'); if (!n) return; if (!myCar) $('hw-car').textContent = Tf('Choose your car'); $('car-start-v').textContent = pct(+$('car-start').value);
   n.textContent = myCar ? Tf('Your car: %s', $('hw-car').textContent) : ''; a.textContent = Tf(myCar ? 'Change car' : 'Choose your car to see the battery you arrive with.'); }
 function carModels(want){ var m = CARS[$('car-make').value][1], hit = -1; m.forEach(function(c, i){ if (hit < 0 && want && c[0].indexOf(want) === 0) hit = i; }); $('car-model').innerHTML = m.map(function(c, i){ return '<option value="'+i+'"'+(i === hit ? ' selected' : '')+'>'+hesc(c[0])+'</option>'; }).join(''); }
 dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ CARS = j.makes; if (!CARS || !CARS.length) return; heCarsDraw(); heDraw();
@@ -3126,7 +3167,7 @@ if (NATIVE) (function(){
       '<div class="onb-res" id="onb-res"></div><div class="onb-act"><button type="button" class="onb-b onb-2" data-go="2">Later</button></div></div>' +
     '<div class="onb-s" data-s="2" hidden><div class="onb-ic">' + ico(pin) + '</div>' +
       '<h2>See the stations nearest to you</h2><p class="onb-p">Your location sorts nearby stations by distance, on your phone. It is never sent to us.</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
-      '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Allow location</button><button type="button" class="onb-b onb-2" id="onb-no">Not now</button></div></div>';
+      '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Continue</button></div></div>';
   document.body.appendChild(ov);
   function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function row(i, j){ var m = CARS[i], c = m[1][j]; return '<button type="button" class="onb-row" data-car="' + i + ',' + j + '"><b data-raw>' + hesc(m[0] + ' ' + c[0]) + '</b><small data-raw>' + nf(c[1]) + ' kWh · ' + Math.round(dv(c[2])) + ' ' + dU() + '</small></button>'; }
@@ -3152,9 +3193,9 @@ if (NATIVE) (function(){
   $('onb-res').addEventListener('click', function(e){ var r = e.target.closest('.onb-row'); if (!r) return;
     if (r.hasAttribute('data-make')){ mk = +r.getAttribute('data-make'); list(''); $('onb-res').scrollTop = 0; return; }
     var p = r.getAttribute('data-car').split(','); $('car-make').value = p[0]; carModels(); $('car-model').value = p[1]; carYears(); carPick(); show(2); });
-  $('onb-no').addEventListener('click', done);
-  /* Location: asked here, once, through the same path as "Stations near me" (without its compass prompt) */
-  $('onb-loc').addEventListener('click', function(){ var b = $('st-near'), box = $('st-list'); done(); nearAuto.done = 1; if (!navigator.geolocation) return;
+  /* Location: one Continue button, then the system question, once, through the same path as "Stations near me" (without its compass prompt).
+     Apple turns down a screen before the system question that offers a way out or says "Allow". */
+  $('onb-loc').addEventListener('click', function(){ var b = $('st-near'), box = $('st-list'); done(); nearAuto.done = 1; nearScroll = scrollY + 1; if (!navigator.geolocation) return;
     b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
     navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
       function(){ b.disabled = false; box.textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
