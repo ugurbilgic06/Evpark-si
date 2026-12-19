@@ -11,8 +11,11 @@ const ROOT = new URL('../www/', import.meta.url).pathname, OUT = new URL('../sto
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (q, r) => { try { const p = normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^\/+/, '') || 'index.html'; const b = await readFile(join(ROOT, p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(8790);
 
-// [store, folder, CSS width, CSS height, pixel ratio, phone]: iPhone 6.9" (1320x2868), iPad 13" (2064x2752), Android phone (1080x2400)
-const DEVICES = [['ios', 'iphone-6.9', 440, 956, 3, true], ['ios', 'ipad-13', 1032, 1376, 2, false], ['android', 'phone', 360, 800, 3, true]];
+// [store, folder, CSS width, CSS height, pixel ratio, phone]: iPhone 6.9" (1320x2868), iPad 13" (2064x2752), Android phone (1080x1920:
+// Google Play refuses screenshots whose long side is more than twice the short side, and recommends 9:16).
+// SHOTS_ONLY=android (or ios) limits the run to one store.
+const DEVICES = [['ios', 'iphone-6.9', 440, 956, 3, true], ['ios', 'ipad-13', 1032, 1376, 2, false], ['android', 'phone', 360, 640, 3, true]]
+  .filter(([store]) => !process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === store);
 // [store language, country setting, car, where the user stands]
 const LANGS = [['tr', 'tr', 'BMW|i5 eDrive40|2025', { latitude: 41.0662, longitude: 29.0153 }], ['en', 'en', 'Tesla|Model Y Long Range|2025', { latitude: 51.5079, longitude: -0.1281 }]];
 const go = (p, h) => p.evaluate(h => { const d = document.querySelector('dialog[open]'); if (d) d.close(); location.hash = h; window.scrollTo(0, 0); }, h);

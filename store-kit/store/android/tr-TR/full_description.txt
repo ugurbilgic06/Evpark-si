@@ -21,6 +21,6 @@ Bugünkü hava durumuna göre aracınızın ne kadar gideceğini görün.
 BEKLERKEN
 İstasyonun çevresindeki kafe, restoran ve gezilecek yerler.
 
-11 dil ve ülke: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da gösterilir.
+14 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça, Korece, Çince ve Japonca. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da gösterilir.
 
-Hesap yok, reklam yok, veri toplanmaz. Konumunuz yalnızca telefonunuzda kullanılır.
+Hesap yok, reklam yok, takip yok. Konumunuz bize gönderilmez: yalnızca hava, rota ve kamera rehberi araçları onu isteğinizi yanıtlayan servise gönderir.

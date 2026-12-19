@@ -11,6 +11,8 @@ permissions:
   contents: write
 jobs:
   bundle:
+    # A commit whose message holds [shots-only] retakes the screenshots without rebuilding the bundle.
+    if: ${{ !contains(github.event.head_commit.message, '[shots-only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -50,6 +52,8 @@ jobs:
       - run: npm run web
       - run: npx playwright install --with-deps chromium
       - run: node scripts/store-shots.mjs
+        env:
+          SHOTS_ONLY: ${{ contains(github.event.head_commit.message, '[android-shots]') && 'android' || '' }}
       - name: Commit the screenshots to this branch
         run: |
           git config user.name "github-actions[bot]"
