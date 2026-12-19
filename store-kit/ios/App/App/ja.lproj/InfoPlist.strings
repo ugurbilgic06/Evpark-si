@@ -1,0 +1,3 @@
+/* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
+"NSLocationWhenInUseUsageDescription" = "位置情報は、スマートフォン上で充電ステーションを距離順に並べるために使います。天気、太陽光の試算、カメラガイドは、リクエストに応えるため位置情報を天気・地図サービスに送信します。evpark.si は位置情報を保存しません。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "位置情報は、スマートフォン上で充電ステーションを距離順に並べるために使います。天気、太陽光の試算、カメラガイドは、リクエストに応えるため位置情報を天気・地図サービスに送信します。evpark.si は位置情報を保存しません。";

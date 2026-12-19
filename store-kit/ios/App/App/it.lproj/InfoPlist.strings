@@ -1,0 +1,3 @@
+/* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
+"NSLocationWhenInUseUsageDescription" = "La tua posizione ordina le stazioni di ricarica per distanza sul telefono. Meteo, stima solare e guida con fotocamera la inviano a servizi meteo e di mappe per rispondere alla tua richiesta. evpark.si non la conserva.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "La tua posizione ordina le stazioni di ricarica per distanza sul telefono. Meteo, stima solare e guida con fotocamera la inviano a servizi meteo e di mappe per rispondere alla tua richiesta. evpark.si non la conserva.";

@@ -1,0 +1,3 @@
+/* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
+"NSLocationWhenInUseUsageDescription" = "Konumun, şarj istasyonlarını telefonunda mesafeye göre sıralar. Hava durumu, güneş tahmini ve kamera rehberi, isteğini yanıtlamak için konumu hava durumu ve harita servislerine gönderir. evpark.si konumunu saklamaz.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Konumun, şarj istasyonlarını telefonunda mesafeye göre sıralar. Hava durumu, güneş tahmini ve kamera rehberi, isteğini yanıtlamak için konumu hava durumu ve harita servislerine gönderir. evpark.si konumunu saklamaz.";
