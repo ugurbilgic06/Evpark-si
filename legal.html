@@ -16,7 +16,7 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 .backbar{position:sticky;top:0;z-index:5;background:#F3F4F6;margin:-20px 0 8px;padding:10px 0 8px}
 .back{display:inline-block;padding:7px 14px;border-radius:999px;background:#0B0D10;color:#fff;font-weight:600;font-size:.95rem;text-decoration:none}
 .native .web-only{display:none}
-#tr{scroll-margin-top:64px}
+#tr,#plus,#plus-tr{scroll-margin-top:64px}
 </style>
 <script>if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native')</script>
 </head>
@@ -24,7 +24,7 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 <main>
 <div class="backbar"><a class="back" href="index.html" onclick="if(history.length>1&amp;&amp;document.referrer&amp;&amp;document.referrer.indexOf(location.host)>-1){history.back();return false}">← Back · Geri</a></div>
 <h1>Legal notice and safety</h1>
-<p class="k">evpark.si website and the evpark.si app for iOS and Android · Last updated: 15 December 2026</p>
+<p class="k">evpark.si website and the evpark.si app for iOS and Android · Last updated: 19 December 2026</p>
 <nav class="lang"><a href="#en">English</a><a href="#tr">Türkçe</a></nav>
 
 <section id="en">
@@ -41,8 +41,10 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 <p>Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars elsewhere, converted with the European Central Bank's daily reference rates.<span class="web-only"> Report prices are the same number in both currencies, and other converted amounts are approximate.</span> Before any payment we confirm the exact amount and currency with you in writing.</p>
 <h2>Payments and security</h2>
 <p>The site runs over HTTPS, has no accounts and asks for no passwords. Favourites and settings stay on your device. We never ask for card numbers, passwords or one-time codes by WhatsApp, e-mail or phone. If someone does, it is not us.</p>
+<h2 id="plus">Evpark Plus subscription</h2>
+<p>Evpark Plus is an optional subscription sold in the app through the App Store or Google Play: monthly, or yearly with a free trial where the store offers one. The price, any free trial and the renewal period are shown before you buy. Apple or Google takes the payment when you confirm the purchase or, with a free trial, when the trial ends; if you cancel during the trial, you are not charged. The subscription renews automatically for the same period and price unless you cancel it at least 24 hours before the current period ends. You can manage or cancel it at any time in your App Store or Google Play account settings; deleting the app does not cancel it. After you cancel, Plus stays on until the end of the period you paid for. Refunds are handled by Apple or Google under their own rules. If the price changes, the store tells you in advance and, where the law requires it, asks for your consent.</p>
 <h2>Personal data (KVKK and GDPR)</h2>
-<p>The site and app collect no personal data. If you contact us by WhatsApp or e-mail, for example to order a report, we use your name, contact details and what you send us only to answer you and prepare the report, and we delete them when they are no longer needed. Under the Turkish Personal Data Protection Law (KVKK, Law No. 6698, Article 11) and the EU General Data Protection Regulation you can ask what we hold about you, have it corrected or deleted, and object to its use. Details are in our <a href="privacy.html">privacy policy</a>.</p>
+<p>The site collects no personal data. In the app, Evpark Plus uses a random ID and, if you subscribe, your purchase record, as our privacy policy explains. If you contact us by WhatsApp or e-mail, for example to order a report, we use your name, contact details and what you send us only to answer you and prepare the report, and we delete them when they are no longer needed. Under the Turkish Personal Data Protection Law (KVKK, Law No. 6698, Article 11) and the EU General Data Protection Regulation you can ask what we hold about you, have it corrected or deleted, and object to its use. Details are in our <a href="privacy.html">privacy policy</a>.</p>
 <h2>Other services</h2>
 <p>Links to Google Maps, Waze, Apple Maps, WhatsApp, Wikipedia and charging networks open those services. We are not responsible for their content or how they handle data.</p>
 <h2>Liability</h2>
@@ -68,8 +70,10 @@ h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}h2{font-size:1.15rem;margin:2
 <p>Fiyatlar euro kullanılan ülkelerde euro, Türkiye'de Türk lirası (kuruşsuz, aşağı yuvarlanmış), diğer ülkelerde ABD doları olarak gösterilir; dönüşümde Avrupa Merkez Bankası'nın günlük referans kurları kullanılır.<span class="web-only"> Rapor fiyatları iki para biriminde de aynı rakamdır; diğer çevrilen tutarlar yaklaşıktır.</span> Her ödemeden önce kesin tutarı ve para birimini sizinle yazılı olarak teyit ederiz.</p>
 <h2>Ödeme ve güvenlik</h2>
 <p>Site HTTPS ile çalışır, hesap açtırmaz ve şifre istemez. Favoriler ve ayarlar cihazınızda kalır. WhatsApp, e-posta ya da telefonla asla kart numarası, şifre veya tek kullanımlık kod istemeyiz. İsteyen olursa o kişi biz değiliz.</p>
+<h2 id="plus-tr">Evpark Plus aboneliği</h2>
+<p>Evpark Plus, uygulama içinde App Store ya da Google Play üzerinden satılan isteğe bağlı bir aboneliktir: aylık ya da, mağaza sunuyorsa ücretsiz denemeyle yıllık. Fiyat, varsa ücretsiz deneme ve yenileme dönemi satın almadan önce gösterilir. Ödemeyi Apple ya da Google, satın almayı onayladığınızda, ücretsiz denemede ise deneme bittiğinde alır; deneme sırasında iptal ederseniz ücret alınmaz. Abonelik, içinde bulunulan dönem bitmeden en az 24 saat önce iptal edilmezse aynı süre ve fiyatla kendiliğinden yenilenir. Aboneliği istediğiniz zaman App Store ya da Google Play hesap ayarlarınızdan yönetebilir veya iptal edebilirsiniz; uygulamayı silmek aboneliği iptal etmez. İptalden sonra Plus, ödediğiniz dönemin sonuna kadar açık kalır. İadeleri Apple ya da Google kendi kurallarına göre yapar. Fiyat değişirse mağaza sizi önceden bilgilendirir ve yasanın gerektirdiği durumlarda onayınızı ister.</p>
 <h2>Kişisel veriler (KVKK ve GDPR)</h2>
-<p>Site ve uygulama kişisel veri toplamaz. Bize WhatsApp veya e-postayla ulaşırsanız (örneğin rapor siparişi için) adınızı, iletişim bilgilerinizi ve gönderdiklerinizi yalnız size cevap vermek ve raporu hazırlamak için kullanır, gerek kalmayınca sileriz. 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 11. maddesi ve AB Genel Veri Koruma Tüzüğü uyarınca hakkınızda hangi verileri tuttuğumuzu öğrenebilir, düzeltilmesini veya silinmesini isteyebilir ve işlenmesine itiraz edebilirsiniz. Ayrıntılar <a href="privacy.html#tr">gizlilik politikamızda</a>.</p>
+<p>Site kişisel veri toplamaz. Uygulamada Evpark Plus, gizlilik politikamızda anlatıldığı gibi rastgele bir kimlik ve abone olursanız satın alma kaydınızı kullanır. Bize WhatsApp veya e-postayla ulaşırsanız (örneğin rapor siparişi için) adınızı, iletişim bilgilerinizi ve gönderdiklerinizi yalnız size cevap vermek ve raporu hazırlamak için kullanır, gerek kalmayınca sileriz. 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 11. maddesi ve AB Genel Veri Koruma Tüzüğü uyarınca hakkınızda hangi verileri tuttuğumuzu öğrenebilir, düzeltilmesini veya silinmesini isteyebilir ve işlenmesine itiraz edebilirsiniz. Ayrıntılar <a href="privacy.html#tr">gizlilik politikamızda</a>.</p>
 <h2>Diğer servisler</h2>
 <p>Google Haritalar, Waze, Apple Haritalar, WhatsApp, Wikipedia ve şarj ağlarına giden bağlantılar o servisleri açar. Onların içeriğinden ve verileri nasıl işlediklerinden sorumlu değiliz.</p>
 <h2>Sorumluluk</h2>

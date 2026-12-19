@@ -1655,6 +1655,65 @@ html.onb-open,html.onb-open body{overflow:hidden}
 html.native .fmc [hidden]{display:none!important}
 html.native .fmc input[type=file]{padding:8px;font-size:.88rem}
 html.native .fmc input[type=file]::file-selector-button{margin-inline-end:10px;padding:8px 14px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 .85rem/1 var(--body)}
+/* Route: the fast chargers on the way and the charging plan (app) */
+html.native .rt-al{margin-top:16px}
+html.native .rt-al > .code{margin-top:6px}
+html.native .rt-al a{align-items:baseline}
+html.native .rt-al a span{min-width:0;font-weight:600;overflow-wrap:anywhere}
+html.native .rt-al a small{flex:none}
+html.native .rt-plan{margin-bottom:6px}
+html.native .rt-plan > .code{display:block;margin-bottom:4px}
+html.native .rt-plan ol{list-style:none;margin:0;padding:0}
+html.native .rt-plan li{position:relative;padding:8px 0 10px;padding-inline-start:26px}
+html.native .rt-plan li::before{content:"";position:absolute;inset-inline-start:5px;top:14px;width:10px;height:10px;border-radius:50%;background:#F5B800;box-shadow:0 0 0 3px color-mix(in srgb,#F5B800 28%,transparent)}
+html.native .rt-plan li.end::before{background:#16A34A;box-shadow:0 0 0 3px color-mix(in srgb,#16A34A 25%,transparent)}
+html.native .rt-plan li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:9px;top:28px;bottom:-8px;width:2px;background:var(--line)}
+html.native .rt-plan a{display:block;padding:0;border:0;border-radius:0;color:inherit;text-decoration:none}
+html.native .rt-plan b{display:block;font-weight:700;overflow-wrap:anywhere}
+html.native .rt-plan small{display:block;margin-top:3px;white-space:normal;color:var(--muted);font-size:.86rem;line-height:1.35}
+html.native .rt-plus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,#F5B800 14%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#F5B800 50%,transparent);cursor:pointer}
+html.native .rt-plus .code{grid-column:1}
+html.native .rt-plus b{grid-column:1;margin-top:2px;font-weight:700}
+html.native .rt-plus i{grid-column:2;grid-row:1 / span 2;padding:7px 12px;border-radius:999px;background:#F5B800;color:#0B0D10;font:800 .78rem/1 var(--body);font-style:normal}
+html.native .rt-plus:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+html.native .mc-list > [hidden]{display:none!important}
+/* Evpark Plus: the subscription sheet (app) */
+.plus{box-sizing:border-box;width:100%;max-width:560px;max-height:94vh;margin:auto auto 0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--surface);color:var(--ink);overflow:hidden;box-shadow:0 -24px 60px -24px rgba(0,0,0,.5)}
+.plus[open]{display:flex;flex-direction:column}
+.plus::backdrop{background:rgba(8,9,11,.55)}
+.plus-s{position:relative;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 20px calc(env(safe-area-inset-bottom) + 18px)}
+.plus[open] .plus-s{animation:plus-in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes plus-in{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+.plus-h{display:block;width:36px;height:4px;margin:0 auto;border-radius:2px;background:var(--line)}
+.plus-x{all:unset;position:absolute;top:6px;inset-inline-end:8px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--muted);font-size:1.6rem;line-height:1;cursor:pointer}
+.plus-x:focus-visible{outline:3px solid #2F6BFF}
+.plus-ctx{margin:16px 0 0;padding-inline-end:40px;color:var(--muted);font-size:.875rem;line-height:1.35}
+.plus-ctx[hidden]{display:none}
+.plus h2{margin:16px 0 0;padding-inline-end:40px;font:800 1.75rem/2rem var(--display);letter-spacing:-.02em;color:var(--ink)}
+.plus-ctx:not([hidden]) + h2{margin-top:6px}
+.plus-sub{margin:8px 0 0;color:var(--muted);font-size:.9375rem;line-height:1.3125rem}
+.plus-ben{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.plus-ben li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;font-weight:600;font-size:.97rem;line-height:1.3}
+.plus-ben svg{display:block;width:44px;height:44px;padding:10px;box-sizing:border-box;border-radius:14px;background:color-mix(in srgb,#F5B800 22%,transparent);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plus-pl{display:grid;gap:12px;margin-top:22px}
+.plus-p{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:76px;padding:14px 16px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.plus-p[aria-checked=true]{box-shadow:inset 0 0 0 2px #2F6BFF;background:color-mix(in srgb,#2F6BFF 6%,transparent)}
+.plus-p:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+.plus-p i{width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line)}
+.plus-p[aria-checked=true] i{border:6px solid #2F6BFF}
+.plus-p b{display:block;font-weight:700}
+.plus-p small{display:block;margin-top:2px;color:var(--muted);font-size:.82rem;line-height:1.3}
+.plus-pr{font-weight:800;text-align:end;white-space:nowrap}
+.plus-pr small{font-weight:500}
+.plus-save{position:absolute;top:-10px;inset-inline-end:14px;padding:4px 10px;border-radius:999px;background:#F5B800;color:#0B0D10;font:800 .72rem/1.2 var(--body);font-style:normal}
+.plus .plus-go{width:100%;margin-top:18px}
+.plus .plus-go[disabled]{opacity:.6;cursor:default}
+.plus-d{margin:12px 0 0;color:var(--muted);font-size:.8125rem;line-height:1.125rem}
+.plus-msg{margin:12px 0 0;font-weight:600;text-align:center}
+.plus-st{margin:22px 0 0;padding:18px 0;color:var(--muted);text-align:center}
+.plus-f{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin-top:10px;font-size:.85rem}
+.plus-f a,.plus-f button{all:unset;padding:10px 2px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.plus[open] .plus-s{animation:none}}
 @media (prefers-reduced-motion:reduce){.onb-dots i{transition:none}}
 </style>
 <script src="vendor/three.min.js"></script>
@@ -1749,6 +1808,7 @@ if (NATIVE){
     var cg = el('a', 'card mc-go', '<span class="code">City guide</span><b>What to see while the car charges</b>'); cg.href = '#weather'; tdy.after(cg);
     /* My car: the car, where you parked, favourites, help and the legal pages */
     var mc = el('section', '', '<div class="wrap"><h2>My car</h2><div id="mc-car"></div><div class="mc-list">' +
+      '<button type="button" id="mc-plus" hidden>' + ico('<circle cx="12" cy="12" r="9"/><path d="M13 6.5 9 12.5h3.2L11 17.5l4-6h-3.2z"/>') + '<span>Evpark Plus</span><span class="mc-n" id="mc-plus-s" data-raw></span></button>' +
       '<button type="button" id="mc-fav">' + ico('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Favourites</span></button>' +
       '<a href="#help">' + ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.5-1.2 1-1.2 2M12 17h.01"/>') + '<span>Help</span></a>' +
       '<a href="privacy.html">' + ico('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>') + '<span>Privacy</span></a>' +
@@ -1758,11 +1818,12 @@ if (NATIVE){
     mc.id = 'mycar'; $('home').insertBefore(mc, $('home').querySelector('section'));
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
+    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
     /* WhatsApp: a row here instead of the round button over the lists */
     var wa = document.querySelector('a.wa'); if (wa){ var wr = el('a', '', ico('<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.3 18.4z"/><path d="M9 9.5c.3 1.8 1.9 3.6 3.9 4.3l1.1-1 1.6.8-.4 1.4c-3.2.2-6.5-2.9-6.7-6l1.3-.6.9 1.5z"/>') + '<span>Write to us on WhatsApp</span>');
       wr.href = wa.getAttribute('href'); wr.target = '_blank'; wr.rel = 'noopener'; mc.querySelector('a[href="#help"]').after(wr); }
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
-    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a) a.setAttribute('href', a.getAttribute('href').split('#')[0] + (lang === 'tr' ? '#tr' : '')); }, true);
+    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'); a.setAttribute('href', h[0] + ((h[1] || '').indexOf('plus') === 0 ? (lang === 'tr' ? '#plus-tr' : '#plus') : (lang === 'tr' ? '#tr' : ''))); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
     var NOTE = {"An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.": 'An example from average sunshine in your country.', 'An example worked out from typical values. The report is made for your own car, home and fuse box.': 'An example worked out from typical values.'};
     [].forEach.call(document.querySelectorAll('p.note'), function(n){ var t = NOTE[n.textContent.trim()]; if (t) n.textContent = t; });
@@ -2085,8 +2146,26 @@ function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (
       var key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1; out.push([at, x]); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
     for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
-    $('rt-al').innerHTML = pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
-      return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''; }); }
+    rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d, dd) + (pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
+      return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''); }); }
+/* Charging plan: stop at the last fast charger you reach with 10% left and charge to what the rest of the trip needs
+   (plus a little, at most 80%), until the destination is in reach. Factory range, today's temperature, the car's DC peak. */
+function rtPlan(out, k){ if (!myCar || !(k > 0)) return null; var f = wx && wx.live ? factor(wx.t) : 1, rf = myCar[2] * f, st = +$('car-start').value || 80, slow = siSlow(wx && wx.live ? wx.t : null);
+  if (!(rf > 0) || st - k / rf * 100 >= 10) return null;
+  var pos = 0, soc = st, stops = [];
+  while (soc - (k - pos) / rf * 100 < 10){ var reach = pos + (soc - 10) / 100 * rf, c = null;
+    out.forEach(function(o){ if (o[0] > pos + 5 && o[0] <= reach && (!c || o[0] > c[0])) c = o; });
+    if (!c || stops.length > 5) return {stops:stops, fail:true};
+    var arr = soc - (c[0] - pos) / rf * 100, to = Math.min(80, Math.max(arr + 10, Math.ceil((10 + (k - c[0]) / rf * 100) / 5) * 5 + 5));
+    stops.push({o:c, arr:arr, to:to, min:chargeMin(myCar[1], arr, to, Math.min(c[1][2], myCar[4] || c[1][2]) * slow, true)}); pos = c[0]; soc = to; }
+  return {stops:stops, left:soc - (k - pos) / rf * 100}; }
+function rtPlanHtml(out, d, dd){ var p = rtPlan(out, d.km); if (!p) return '';
+  if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>';
+  var nm = function(x){ return x[5] || dd.ops[x[4]] || Tf('Charging station'); };
+  return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1];
+      return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(nm(x))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+hesc(nm(x))+'</b><small data-raw>'+
+        hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)))+'</small></a></li>'; }).join('') +
+    '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b></li></ol></div>'; }
 function rtClear(){ RT = null; $('rt').hidden = true; $('rt-al').innerHTML = ''; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
@@ -2094,7 +2173,7 @@ function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close();
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = ''; var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
     fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); })
+      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; rtAlong(r.geometry.coordinates, d); } catch(e){} })
       .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
@@ -2319,7 +2398,7 @@ function remNative(p, msg){ var LN = window.Capacitor.Plugins && window.Capacito
     if (p.g != null && p.g > 5) n.push({id:102, title:Tf('Idle fee starts in 5 minutes'), body:p.op, schedule:{at:new Date(+p.at + (p.g - 5) * 60000), allowWhileIdle:true}});
     LN.cancel({notifications:[{id:101},{id:102}]}).catch(function(){}).then(function(){ return LN.schedule({notifications:n}); }).then(function(){ msg.textContent = remSay(p); }); });
   return true; }
-function remGo(){ var p = remPlan(), msg = $('si-rem-msg'); if (NATIVE && remNative(p, msg)) return;
+function remGo(){ if (plusGate()) return plusOpen('alert', remGo); var p = remPlan(), msg = $('si-rem-msg'); if (NATIVE && remNative(p, msg)) return;
   if (!('Notification' in window)){ msg.textContent = Tf('This browser cannot show alerts: use Add to calendar.'); return; }
   Notification.requestPermission().then(function(ok){ if (ok !== 'granted'){ msg.textContent = Tf('Alerts are blocked for this site: use Add to calendar.'); return; }
     remT.forEach(clearTimeout); remT = [setTimeout(function(){ remNote(Tf('Charging done: move the car'), p.op); }, p.m * 60000)];
@@ -2470,6 +2549,7 @@ function favs(){ try { var a = JSON.parse(localStorage.getItem(FAVK) || '[]'); r
 function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); }
 function favHas(c){ return favs().some(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; }); }
 function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; });
+  if (i < 0 && a.length >= 3 && plusGate()) return plusOpen('fav', function(){ favToggle(c, n, op); favMarks(); });
   if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
 function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn.hidden = !a.length; fn.textContent = a.length; $('fav-open').classList.toggle('on', !!a.length); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
   box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([f.op && f.op !== f.n ? f.op : '', (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
@@ -2478,6 +2558,80 @@ $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('b
   var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
   if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
 favDraw();
+/* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
+   Nothing is limited until the store keys below are set and the plans load from the store. ---------- */
+var PLUS = {keys:{ios:'', android:''}, ent:'plus', cfg:false, on:false, ready:false, err:false, busy:false, off:null, info:null, elig:{}, sel:0, msg:'', then:null};
+var PLUSC = {route:'This trip needs a charging stop. Plus shows where to stop and for how long.', alert:'Alerts at the charger come with Evpark Plus.', fav:'The free plan keeps 3 favourites.'};
+function plusP(){ return NATIVE && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Purchases || null; }
+function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
+/* Limits apply only while Plus can actually be bought */
+function plusGate(){ return PLUS.ready && !PLUS.on; }
+function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); }
+function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
+  a.forEach(function(p){ if (p.packageType === 'ANNUAL') y = y || p; else if (p.packageType === 'MONTHLY') m = m || p; }); return [y, m].filter(Boolean); }
+function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve();
+  return P.getOfferings().then(function(o){ PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
+      if (PLUS.ready && plusIos()) return P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ PLUS.elig = r || {}; }, function(){}); })
+    .catch(function(){}).then(function(){ PLUS.err = !PLUS.ready; plusRow(); }); }
+function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android']; if (!P || !k) return;
+  P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusSet)).catch(function(){}); return P.getCustomerInfo(); })
+    .then(function(r){ plusSet(r && r.customerInfo); }, function(){}).then(plusLoad); }
+/* A free trial is offered only to people the store says can still have one */
+function plusTrial(pr){ var t = pr && pr.introPrice, e = PLUS.elig[pr && pr.identifier]; if (!t || t.price !== 0 || (plusIos() && !(e && e.status === 2))) return 0;
+  var n = t.periodNumberOfUnits || 1; return t.periodUnit === 'DAY' ? n : t.periodUnit === 'WEEK' ? n * 7 : 0; }
+function plusErr(e){ if (e && (e.userCancelled || e.data && e.data.userCancelled)) return '1'; var c = e && (e.code != null ? e.code : e.data && e.data.code); return String(c == null ? '' : c); }
+function plusDlg(){ var dl = $('plus'); if (dl) return dl; var ic = function(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+  dl = document.createElement('dialog'); dl.className = 'plus'; dl.id = 'plus'; dl.setAttribute('aria-labelledby', 'plus-t');
+  dl.innerHTML = '<div class="plus-s"><span class="plus-h" aria-hidden="true"></span><button type="button" class="plus-x" id="plus-x" aria-label="Close">×</button>' +
+    '<p class="plus-ctx" id="plus-ctx" data-raw hidden></p><h2 id="plus-t">Evpark Plus</h2><p class="plus-sub">Plan your charging stops and avoid idle fees.</p><ul class="plus-ben">' +
+    '<li>' + ic('<circle cx="6" cy="18" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h5"/><path d="M18.8 2.5 16.2 6.6h3.3l-2.6 4.1"/>') + '<span>A charging plan for every trip: where to stop and for how long</span></li>' +
+    '<li>' + ic('<path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>') + '<span>Alerts when the charge is done and before idle fees start</span></li>' +
+    '<li>' + ic('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Unlimited favourites</span></li></ul>' +
+    '<div id="plus-body" data-raw aria-live="polite"></div>' +
+    '<div class="plus-f"><button type="button" id="plus-rs">Restore purchases</button><a id="plus-tos" target="_blank" rel="noopener">Terms of use</a><a href="privacy.html#plus">Privacy policy</a></div></div>';
+  document.body.appendChild(dl);
+  if (plusIos()) $('plus-tos').href = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'; else { $('plus-tos').href = 'legal.html#plus'; $('plus-tos').removeAttribute('target'); }
+  $('plus-x').addEventListener('click', plusClose); $('plus-rs').addEventListener('click', plusRestore);
+  dl.addEventListener('cancel', function(e){ e.preventDefault(); plusClose(); });
+  dl.addEventListener('click', function(e){ if (e.target === dl) plusClose(); });
+  $('plus-body').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.i != null){ PLUS.sel = +b.dataset.i; PLUS.msg = ''; plusBody(); } else if (b.id === 'plus-go') plusBuy(); else if (b.id === 'plus-re'){ plusBody(); plusLoad().then(function(){ plusBody(); }); } });
+  return dl; }
+function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null) PLUS.msg = msg; var k = plusPkgs(), m = PLUS.msg ? '<p class="plus-msg" role="status">' + hesc(PLUS.msg) + '</p>' : '', h;
+  if (!k.length){ b.innerHTML = (PLUS.err ? '<p class="plus-st">' + hesc(Tf("Couldn't load the plans. Check your connection and try again.")) + '</p><button type="button" class="onb-b plus-go" id="plus-re">' + hesc(Tf('Try again')) + '</button>' : '<p class="plus-st">' + hesc(Tf('Loading plans…')) + '</p>') + m; return; }
+  if (!k[PLUS.sel]) PLUS.sel = 0;
+  var y = k.filter(function(p){ return p.packageType === 'ANNUAL'; })[0], mo = k.filter(function(p){ return p.packageType === 'MONTHLY'; })[0],
+    save = y && mo && mo.product.price > 0 ? Math.round((1 - y.product.price / (mo.product.price * 12)) * 100) : 0;
+  h = '<div class="plus-pl" role="radiogroup" aria-labelledby="plus-t">' + k.map(function(p, i){ var yr = p.packageType === 'ANNUAL', pr = p.product;
+      return '<button type="button" class="plus-p" role="radio" aria-checked="' + (i === PLUS.sel) + '" data-i="' + i + '"><i aria-hidden="true"></i><span><b>' + hesc(Tf(yr ? 'Yearly' : 'Monthly')) + '</b><small>' +
+        hesc(yr ? (pr.pricePerMonthString ? Tf('%s a month, billed yearly', pr.pricePerMonthString) : '') : Tf('Billed monthly')) + '</small></span><span class="plus-pr">' + hesc(pr.priceString) + '<small>' + hesc(Tf(yr ? 'per year' : 'per month')) + '</small></span>' +
+        (yr && save >= 5 ? '<em class="plus-save">' + hesc(Tf('Save %s', pct(save))) + '</em>' : '') + '</button>'; }).join('') + '</div>';
+  var p = k[PLUS.sel], pr = p.product, yr = p.packageType === 'ANNUAL', td = plusTrial(pr);
+  h += '<button type="button" class="onb-b plus-go" id="plus-go"' + (PLUS.busy ? ' disabled' : '') + '>' + hesc(PLUS.busy ? Tf('One moment…') : td ? Tf('Try free for %s days', td) : Tf(yr ? 'Subscribe for %s a year' : 'Subscribe for %s a month', pr.priceString)) + '</button>' +
+    '<p class="plus-d">' + hesc((td ? Tf(yr ? 'Free for %s days, then %s a year.' : 'Free for %s days, then %s a month.', td, pr.priceString) + ' ' : '') + Tf('Renews automatically at the same price unless you cancel at least 24 hours before the period ends.') + ' ' +
+      Tf(plusIos() ? 'Payment is charged to your Apple account. Manage or cancel it in your App Store account settings.' : 'Payment is charged to your Google Play account. Manage or cancel it in Google Play under Subscriptions.')) + '</p>' + m;
+  b.innerHTML = h; }
+function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = '';
+  c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
+  if (!PLUS.ready && !PLUS.busy) plusLoad().then(function(){ plusBody(); });
+  plusBody(); if (!dl.open) dl.showModal(); dl.querySelector('.plus-s').scrollTop = 0; }
+function plusClose(){ var dl = $('plus'); PLUS.then = null; if (dl && dl.open) dl.close(); }
+/* After a purchase or a restore the sheet thanks you, closes, and finishes what you were doing */
+function plusDone(msg){ var t = PLUS.then; PLUS.then = null; plusBody(msg); setTimeout(function(){ var dl = $('plus'); if (dl && dl.open) dl.close(); if (t) t(); }, calm ? 700 : 1300); }
+function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || PLUS.busy) return; PLUS.busy = true; plusBody('');
+  P.purchasePackage({aPackage:p}).then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Welcome to Evpark Plus.')); else plusBody(Tf('Waiting for approval. Plus starts as soon as the payment is approved.')); },
+    function(e){ PLUS.busy = false; var c = plusErr(e); plusBody(c === '1' ? '' : c === '20' ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : Tf('The purchase did not go through. Please try again.')); }); }
+function plusRestore(){ var P = plusP(); if (!P || PLUS.busy) return; PLUS.busy = true; plusBody('');
+  P.restorePurchases().then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Evpark Plus is active again.')); else plusBody(Tf('No Evpark Plus subscription was found for this account.')); },
+    function(){ PLUS.busy = false; plusBody(Tf("Couldn't restore. Check your connection and try again.")); }); }
+function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : ''; }
+function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info && PLUS.info.managementURL || (plusIos() ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=si.evpark.app');
+  a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+/* Stars everywhere follow the list after a favourite is added from the Plus sheet */
+function favMarks(){ rtFav(); [].forEach.call(document.querySelectorAll('button[data-fav]'), function(b){ var on = favHas(b.dataset.fav.split(',').map(Number)); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  var sd = $('site'); if (sd && sd.open) siteDraw(); }
+$('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last; plusOpen('route', function(){ if (a && RT === a[1]) rtAlong(a[0], a[1]); }); });
+if (NATIVE) plusInit();
 /* ---------- My charge: Start turns the bar green, Stop turns it red; the driver's own entries drive it ---------- */
 var CHGK = 'evpark-charge', chgTick = null;
 function chgGet(){ try { var s = JSON.parse(localStorage.getItem(CHGK) || 'null'); return s && s.t0 ? s : null; } catch(e){ return null; } }
