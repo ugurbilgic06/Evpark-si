@@ -1,7 +1,7 @@
 name: Store kit · first store release (branch)
 # Runs only on the claude/project-thread-nch5km branch, never on main.
-# 1) Builds the Android release bundle WITHOUT signing and attaches it to a draft release
-#    (drafts are visible only to the repository's collaborators); it is signed outside CI with the upload key.
+# 1) Builds the Android release bundle WITHOUT signing and puts it on the store-kit-build branch;
+#    it is signed outside CI with the upload key (no signing secrets in CI).
 # 2) Takes the store screenshots from the app's own content with live map and weather and commits them to this branch.
 on:
   push:
@@ -28,12 +28,13 @@ jobs:
         working-directory: store-kit/android
         env: { VERSION_CODE: '1' }
         run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease
-      - name: Attach the bundle to a draft release
-        env: { GH_TOKEN: '${{ github.token }}' }
+      - name: Put the bundle on the store-kit-build branch (unsigned; signed outside CI)
         run: |
-          cp android/app/build/outputs/bundle/release/app-release.aab evpark-1.0.0-1-unsigned.aab
-          gh release create "store-kit-unsigned-${{ github.run_number }}" evpark-1.0.0-1-unsigned.aab --draft \
-            --target "${{ github.sha }}" --title "evpark.si 1.0.0 (1) unsigned bundle" --notes "Unsigned Android release bundle from ${{ github.sha }}. Not for installing; it is signed with the upload key outside CI."
+          mkdir -p "$RUNNER_TEMP/out" && cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/evpark-1.0.0-1-unsigned.aab"
+          cd "$RUNNER_TEMP/out" && git init -q && git checkout -q -b store-kit-build
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Unsigned Android bundle 1.0.0 (1) from ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-kit-build
   shots:
     # Playwright 1.57 has no browser build for ubuntu-latest (26.04) yet.
     runs-on: ubuntu-24.04
