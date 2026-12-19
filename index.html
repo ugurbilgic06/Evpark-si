@@ -768,10 +768,10 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>What is the camera guide?</summary><p>On City guide, tap Camera guide and point your phone down the street. Sights, chargers and car parks in that direction appear on the picture. It works from your location and compass, not by recognising the building.</p></details>
       <details><summary>What is on Discover?</summary><p>EV news with a link to each source, the cheapest charge right now, today's range weather and the app.</p></details>
       <details><summary>Can I see the temperature in Fahrenheit?</summary><p>Yes. Tap the temperature at the top of the page to switch between °C and °F.</p></details>
-      <h3 class="faq-g">Reports, Market and SI Live</h3>
-      <details><summary>What are the Wallbox and solar reports?</summary><p>Personal reports we prepare for your car and home. Wallbox: the right charger, cable and fuse for your car and fuse box, with models and prices. Solar: how many panels fit, the inverter, a year of yield, the cost and the payback. Investment shows a sample of each; prices are on Market.</p></details>
-      <details><summary>How do I order and pay for a report?</summary><p>Tap Get the report. We reply on WhatsApp, ask what we need and confirm the exact price in writing; you pay only then. We never ask for card numbers or passwords in messages.</p></details>
-      <details><summary>What are Market and SI Live?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. SI Live is a subscription that adds alerts, spoken speed camera warnings and favourites on all your devices; it opens with the app.</p></details>
+      <h3 class="faq-g web-only">Reports, Market and SI Live</h3>
+      <details class="web-only"><summary>What are the Wallbox and solar reports?</summary><p>Personal reports we prepare for your car and home. Wallbox: the right charger, cable and fuse for your car and fuse box, with models and prices. Solar: how many panels fit, the inverter, a year of yield, the cost and the payback. Investment shows a sample of each; prices are on Market.</p></details>
+      <details class="web-only"><summary>How do I order and pay for a report?</summary><p>Tap Get the report. We reply on WhatsApp, ask what we need and confirm the exact price in writing; you pay only then. We never ask for card numbers or passwords in messages.</p></details>
+      <details class="web-only"><summary>What are Market and SI Live?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. SI Live is a subscription that adds alerts, spoken speed camera warnings and favourites on all your devices; it opens with the app.</p></details>
       <h3 class="faq-g">Privacy and safety</h3>
       <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you and is never sent to us.</p></details>
       <details><summary>What does evpark.si do with my personal data?</summary><p>The site and app collect none. If you write to us, we use your details only to answer you and delete them when they are no longer needed. Your rights under KVKK and GDPR are explained in our privacy policy and legal notice.</p></details>
@@ -792,23 +792,23 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <h2>Charge at home, power it from your roof</h2>
     <div class="inv">
       <div class="card inv-c" id="inv-pv"><svg class="inv-sun" viewBox="0 0 320 180" role="img" aria-label="Solar"><rect width="320" height="180" fill="#0B0D10"/><circle cx="250" cy="48" r="20" fill="#F5B800"/><g stroke="#F5B800" stroke-width="4" stroke-linecap="round"><path d="M250 14v-6M250 88v-6M284 48h6M210 48h6M274 24l4-4M222 76l-4 4M274 72l4 4M222 20l4 4"/></g><path d="M70 100l70-48 70 48" fill="none" stroke="#fff" stroke-width="3"/><rect x="85" y="100" width="110" height="60" fill="none" stroke="#fff" stroke-width="3"/><rect x="128" y="124" width="24" height="36" fill="none" stroke="#fff" stroke-width="3"/><g fill="#2F6BFF" stroke="#cfe0ff" stroke-width="1.5"><path d="M98 86l22-15 9 6-22 15z"/><path d="M122 70l22-15 9 6-22 15z"/><path d="M146 54l14-9 9 6-14 9z"/></g><rect x="228" y="120" width="12" height="40" rx="3" fill="#F5B800"/><path d="M234 132l-4 8h6l-4 8" stroke="#0B0D10" stroke-width="2" fill="none"/></svg><span class="code">Solar (PV)</span><h3>Charge your car from your own roof</h3>
-        <p class="note" id="sp-why" data-raw data-k="For %s we prepare a personal report: how many panels fit your roof, the inverter size, a year of yield from real sunshine data at your address, the parts list with today's prices and how much of your driving the sun covers. Try a sample below."></p>
+        <p class="note web-only" id="sp-why" data-raw data-k="For %s we prepare a personal report: how many panels fit your roof, the inverter size, a year of yield from real sunshine data at your address, the parts list with today's prices and how much of your driving the sun covers. Try a sample below."></p>
         <div class="sim"><span class="code">Sample · simulation</span>
           <label for="sp-m2">Usable roof area (m²) <output id="sp-m2v" data-raw></output></label><input type="range" id="sp-m2" min="10" max="120" step="5" value="30">
           <label for="sp-km">Kilometres a day <output id="sp-kmv" data-raw></output></label><input type="range" id="sp-km" min="10" max="200" step="5" value="40">
           <div class="sim-g" id="sp-out" data-raw></div>
           <p class="note">An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.</p>
         </div>
-        <div class="inv-buy"><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
+        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
       </div>
       <div class="card inv-c" id="inv-wb"><img src="img/n-tech.jpg" alt="" loading="lazy"><span class="code">Wallbox</span><h3>The right charger for your car and fuse box</h3>
-        <p class="note" id="sw-why" data-raw data-k="For %s we prepare a personal report: which home charger suits your car and fuse box, the models that fit with today's shop prices and links, and what the electrician must check. Try a sample below."></p>
+        <p class="note web-only" id="sw-why" data-raw data-k="For %s we prepare a personal report: which home charger suits your car and fuse box, the models that fit with today's shop prices and links, and what the electrician must check. Try a sample below."></p>
         <div class="sim"><span class="code">Sample · simulation</span>
           <label for="sw-km">Kilometres a day <output id="sw-kmv" data-raw></output></label><input type="range" id="sw-km" min="10" max="200" step="5" value="50">
           <div class="sim-g" id="sw-out" data-raw></div>
           <p class="note">An example worked out from typical values. The report is made for your own car, home and fuse box.</p>
         </div>
-        <div class="inv-buy"><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
+        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
       </div>
     </div>
     <div class="acc-list" hidden>
@@ -847,7 +847,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       </div>
       <p class="he-note">Estimate from last year's sunshine at your location (Open-Meteo), typical panel and inverter sizes and your car's data. Local rules, the roof's shade and the fuse box decide the final design: a licensed electrician must check the installation.</p>
       <div class="he-vids" id="he-vids" data-raw hidden><video src="video/ges-tr.mp4" poster="video/ges-tr.jpg" controls playsinline preload="none" aria-label="Güneşle şarj: 20 saniyelik anlatım"></video><video src="video/evde-sarj-tr.mp4" poster="video/evde-sarj-tr.jpg" controls playsinline preload="none" aria-label="Evde hangi şarj cihazı: 24 saniyelik anlatım"></video></div>
-      <div class="cta"><a class="btn primary" id="he-rep" target="_blank" rel="noopener" href="https://wa.me/905054831860">Get a priced report with a sketch</a></div>
+      <div class="cta"><a class="btn primary web-only" id="he-rep" target="_blank" rel="noopener" href="https://wa.me/905054831860">Get a priced report with a sketch</a></div>
     </details>
 <details class="card acc hx" id="wb" data-tool="wallbox" hidden>
       <summary><span class="code">Home chargers · prices from the shops on <span id="wb-d" data-raw></span></span><h3>Buy a home charger</h3></summary>
@@ -875,14 +875,14 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
   <div class="wrap">
     <span class="code">Market · tools and plans</span>
     <h2>Everything evpark.si can do for you</h2>
-    <p class="lead">Most tools are free and need no account. SI Live adds alerts and extras for drivers who want more. There is no charging commission and no advertising.</p>
-    <div class="mk-grid">
+    <p class="lead web-only">Most tools are free and need no account. SI Live adds alerts and extras for drivers who want more. There is no charging commission and no advertising.</p>
+    <div class="mk-grid web-only">
       <div class="mk-plan top"><span class="code">SI Live · monthly</span><span class="pr" data-raw data-fix="19.90">€19,90</span><small>per month</small><p>Alerts and extras, cancel any time.</p><a class="btn primary" id="mk-m" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
       <div class="mk-plan"><span class="code">SI Live · yearly</span><span class="pr" data-raw data-fix="159.20">€159,20</span><small>per year, paid once a year</small><p>The same as monthly, for a third less.</p><a class="btn" id="mk-y" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
     </div>
     <div class="card" style="margin-top:18px"><span class="code">Your tools</span><h3 style="margin-top:6px">Show only what you use</h3><p class="note">Free tools stay simple: switch off what you do not need and the pages stay clean. Kept on this phone.</p><div id="tg-list"></div></div>
-    <p class="note" style="margin-top:12px">SI Live opens with the evpark.si app in the App Store and Google Play. Payment will go through the store you use.</p>
-    <table class="mk-t">
+    <p class="note web-only" style="margin-top:12px">SI Live opens with the evpark.si app in the App Store and Google Play. Payment will go through the store you use.</p>
+    <table class="mk-t web-only">
       <thead><tr><th>Tool</th><th>Free</th><th>SI Live</th></tr></thead>
       <tbody>
         <tr><td>Every public charger on one map, 18 countries</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
@@ -905,11 +905,11 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
         <tr><td>Nearby restaurants by traveller rating</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
       </tbody>
     </table>
-    <div class="mk-grid">
+    <div class="mk-grid web-only">
       <div class="mk-plan mk-svc" id="mk-pv"><span class="code">Solar (PV) · personal report</span><h3>Charge your car from your own roof</h3><ul class="mk-in"><li>Your roof: how many panels fit, the inverter size and a year of yield from real sunshine data</li><li>The parts list with local prices, and how much of your driving the sun covers</li></ul><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
       <div class="mk-plan mk-svc" id="mk-wb"><span class="code">Wallbox · personal report</span><h3>The right home charger for your car and home</h3><ul class="mk-in"><li>How much your car needs each day and how long it takes to charge at home</li><li>The home charger your car and fuse box can take, compared with shop prices</li><li>What the electrician needs to check before installing it</li></ul><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" id="mk-r" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
     </div>
-    <p class="note mk-legal">Reports are a pre-assessment, not an engineering design, an installer's quote or financial advice. A licensed electrician must install the equipment. Report prices are the same number in euros and in dollars; we confirm the exact amount before you pay. <a href="legal.html">Legal notice</a></p>
+    <p class="note mk-legal web-only">Reports are a pre-assessment, not an engineering design, an installer's quote or financial advice. A licensed electrician must install the equipment. Report prices are the same number in euros and in dollars; we confirm the exact amount before you pay. <a href="legal.html">Legal notice</a></p>
   </div>
 </section>
 </div>
@@ -2541,7 +2541,7 @@ var TOFF = {}; try { TOFF = JSON.parse(localStorage.getItem('evpark-tools-off') 
 var ALERT = true; try { ALERT = localStorage.getItem('evpark-alerts') !== 'off'; } catch(e){}
 function toolsApply(){ [].forEach.call(document.querySelectorAll('[data-tool]'), function(el){ el.classList.toggle('tool-off', !!TOFF[el.dataset.tool]); }); }
 function toolsDraw(){ $('tg-list').innerHTML = TOOLS.map(function(t){ return '<label class="tg"><span>'+hesc(Tf(t[1]))+'</span><input type="checkbox" data-t="'+t[0]+'"'+(TOFF[t[0]] ? '' : ' checked')+'></label>'; }).join('') +
-  '<label class="tg"><span>'+hesc(Tf('Instant alerts'))+'<small>'+hesc(Tf('On. They start working when SI Live opens.'))+'</small></span><input type="checkbox" id="tg-alert"'+(ALERT ? ' checked' : '')+'></label>'; }
+  '<label class="tg web-only"><span>'+hesc(Tf('Instant alerts'))+'<small>'+hesc(Tf('On. They start working when SI Live opens.'))+'</small></span><input type="checkbox" id="tg-alert"'+(ALERT ? ' checked' : '')+'></label>'; }
 $('tg-list').addEventListener('change', function(e){ var c = e.target; if (c.id === 'tg-alert'){ ALERT = c.checked; try { localStorage.setItem('evpark-alerts', ALERT ? 'on' : 'off'); } catch(x){} return; }
   if (c.checked) delete TOFF[c.dataset.t]; else TOFF[c.dataset.t] = 1; try { localStorage.setItem('evpark-tools-off', JSON.stringify(TOFF)); } catch(x){} toolsApply(); });
 toolsDraw(); toolsApply(); hxLoad();
