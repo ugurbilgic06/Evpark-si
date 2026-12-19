@@ -1597,7 +1597,7 @@ html.native .mapbox{height:clamp(260px,38vh,420px)}
 html.native[data-theme="dark"] .planner .pl-km{color:#8A5A00}
 /* App: iPhone zooms into a field whose text is under 16 px and the page stays zoomed */
 html.native input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]),html.native textarea{font-size:16px}
-/* App: the car card drops the web's two-step hint; the route card keeps clear of the heading; WhatsApp lives in My car, not over the lists */
+/* App: the car card drops the web's two-step hint; the route card keeps clear of the heading; the app has no WhatsApp button */
 html.native .pl-steps{display:none}
 html.native #rt{margin-top:16px}
 html.native .wa{display:none!important}html.native .me-dot{position:absolute}
@@ -1821,9 +1821,6 @@ if (NATIVE){
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
     $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
-    /* WhatsApp: a row here instead of the round button over the lists */
-    var wa = document.querySelector('a.wa'); if (wa){ var wr = el('a', '', ico('<path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.3 18.4z"/><path d="M9 9.5c.3 1.8 1.9 3.6 3.9 4.3l1.1-1 1.6.8-.4 1.4c-3.2.2-6.5-2.9-6.7-6l1.3-.6.9 1.5z"/>') + '<span>Write to us on WhatsApp</span>');
-      wr.href = wa.getAttribute('href'); wr.target = '_blank'; wr.rel = 'noopener'; mc.querySelector('a[href="#help"]').after(wr); }
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
     document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'); a.setAttribute('href', h[0] + ((h[1] || '').indexOf('plus') === 0 ? (lang === 'tr' ? '#plus-tr' : '#plus') : (lang === 'tr' ? '#tr' : ''))); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
@@ -1839,7 +1836,8 @@ if (NATIVE){
       'Where do I compare prices?': "Tools shows each network's published price for AC and DC, idle fees and what a visit will cost; the cheapest charge near you is on Map. Each price links to the network's own page.",
       'Do I see speed cameras while I navigate?': 'Turn on Speed cameras above the map and it shows them, except in Germany and France, where the law does not allow it. Google Maps does not show them in every country; where it does not, we open Waze, which warns you.',
       'Do I need an account for my favourite places?': 'No. Tap ☆ next to a station or a route and it is saved on this phone.',
-      'How do I contact you?': 'Open My car and tap Write to us on WhatsApp, or e-mail info@vardan.systems.',
+      'How do I contact you?': 'E-mail us at info@vardan.systems.',
+      'A price or a station is wrong. What do I do?': "Check the network's own page: its link sits next to the price. Then e-mail us at info@vardan.systems and we correct it.",
       'How do I see what a charge will cost?': "Open My car, tap Your car, choose your car and set the battery level you start and finish at. You see the energy, the charging time and the cost on each network from today's prices."};
     [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), a = q ? HELP[q.textContent.trim()] : undefined; if (a === '') d.classList.add('web-only'); else if (a) d.querySelector('p').textContent = a; });
     [].forEach.call(document.querySelectorAll('#help .faq-g'), function(h){ if (h.textContent.trim() === 'City guide and Discover') h.textContent = 'City guide'; });
