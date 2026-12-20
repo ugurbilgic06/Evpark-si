@@ -1,4 +1,6 @@
-/* EVPark Native B — Map-first */
+/* Evpark app look, direction B "map first" (Mirac chose it on 20 Dec 2026).
+   Drafted by GPT-6.3 Astra, checked and fixed by Claude. Loaded only in the app build: scripts/sync-web.sh
+   puts it in www/index.html when app-flags.json has "design": 1. Every rule starts with html.native. */
 html.native{
   --bg:#EDF0F3;--surface:#FFF;--ink:#0D151D;--muted:#52606E;
   --line:#DCE2E8;--accent:#F7BA00;--on-accent:#0D151D;
@@ -330,9 +332,12 @@ html.native #nav-sp small{color:var(--muted);font-size:11px}
 html.native #nav .nav-eta{flex:1 1 auto;min-width:0}
 html.native #nav-eta{font:780 19px/1.2 var(--display);color:var(--ink)}
 html.native #nav-rem{font:550 14px/1.4 var(--body);color:var(--muted)}
+/* Camera and voice float at the right edge of the map, above the bar (as the base app does since build 5) */
 html.native #nav .nav-b{
-  flex:0 0 44px;width:44px;height:48px;border-radius:16px;box-shadow:none
+  right:12px;bottom:calc(100% + 12px);width:52px;height:52px;border-radius:16px;
+  background:var(--surface);box-shadow:var(--float)
 }
+html.native #nav #nav-k{bottom:calc(100% + 74px)}
 html.native #nav-x{
   min-height:48px;border:0;border-radius:16px;padding:10px 16px;
   background:#BB2C23;color:#FFF;font-size:16px

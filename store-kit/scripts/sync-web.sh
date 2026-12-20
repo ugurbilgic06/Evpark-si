@@ -12,10 +12,15 @@ for d in vendor fonts img stations news places guide data video cams; do
   [ -d "$ROOT/$d" ] && cp -r "$ROOT/$d" www/
 done
 # Feature flags for this build, from app-flags.json: new features ship off and a build turns them on there
-# (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind).
+# (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind;
+# design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026).
+# The design goes in as a <style> right before i18n.js: after every style block of the page, so it wins where it should,
+# and only in the app copy, so the website does not carry it. Every selector in it starts with html.native.
 node -e '
 const fs = require("fs"), f = JSON.parse(fs.readFileSync("app-flags.json", "utf8")), p = "www/index.html", a = "<script src=\"i18n.js\"></script>";
 const h = fs.readFileSync(p, "utf8"); if (h.split(a).length !== 2) throw new Error("i18n.js script tag not found once in index.html");
-fs.writeFileSync(p, h.replace(a, "<script>window.EVP_FLAGS = " + JSON.stringify(f) + ";</script>\n" + a)); console.log("flags: " + JSON.stringify(f));'
+const d = f.design ? "<style id=\"app-design\">\n" + fs.readFileSync("app-design.css", "utf8") + "</style>\n" : "";
+if (h.lastIndexOf("</style>") > h.indexOf(a)) throw new Error("a style block comes after i18n.js: the design would not be last");
+fs.writeFileSync(p, h.replace(a, () => d + "<script>window.EVP_FLAGS = " + JSON.stringify(f) + ";</script>\n" + a)); console.log("flags: " + JSON.stringify(f) + (d ? ", design " + d.length + " bytes" : ""));'
 # No service worker inside the app: the app shell is already on the device.
 echo "www ready: $(du -sh www | cut -f1)"
