@@ -2197,7 +2197,7 @@ function rtPlan(out, k){ if (!myCar || !(k > 0)) return null; var f = wx && wx.l
   while (soc - (k - pos) / rf * 100 < 10){ var reach = pos + (soc - 10) / 100 * rf, c = null;
     out.forEach(function(o){ if (o[0] > pos + 5 && o[0] <= reach && (!c || o[0] > c[0])) c = o; });
     if (!c || stops.length > 5) return {stops:stops, fail:true};
-    var arr = soc - (c[0] - pos) / rf * 100, to = Math.min(80, Math.max(arr + 10, Math.ceil((10 + (k - c[0]) / rf * 100) / 5) * 5 + 5));
+    var arr = soc - (c[0] - pos) / rf * 100, to = Math.min(80, Math.max(Math.ceil(arr + 10), Math.ceil((10 + (k - c[0]) / rf * 100) / 5) * 5 + 5));
     stops.push({o:c, arr:arr, to:to, min:chargeMin(myCar[1], arr, to, Math.min(c[1][2], myCar[4] || c[1][2]) * slow, true)}); pos = c[0]; soc = to; }
   return {stops:stops, left:soc - (k - pos) / rf * 100}; }
 function rtPlanHtml(out, d, dd){ var p = rtPlan(out, d.km); if (!p) return '';
@@ -2349,7 +2349,9 @@ function meTrack(){ if (meW !== null || !navigator.geolocation || !$('locations'
   meW = navigator.geolocation.watchPosition(function(g){ if (g.coords.accuracy > 2000) return; var me = [g.coords.latitude, g.coords.longitude];
     if (g.coords.heading != null && !isNaN(g.coords.heading) && g.coords.speed > 1.5){ meHd = g.coords.heading; meGpsHd = Date.now(); meBeam(); }
     NEARME = me; if (RT && RT.gps) RT.me = me; meDot(me, false);
-    if (!meList || km(meList, me) > .5){ meList = me; nearFrom(me, {__quiet:1}); } }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:20000}); }
+    if (!meList || km(meList, me) > .5){ meList = me; nearFrom(me, {__quiet:1}); } }, function(e){
+    /* App: when no position comes in time (a garage, indoors) the iPhone plugin drops the watch for good, so a new one starts */
+    if (NATIVE && e && e.code === 3){ meStop(); setTimeout(function(){ if (!document.hidden) meTrackOk(); }, 3000); } }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000}); }
 /* iPhone asks once before giving the compass; the ask has to come from a tap */
 $('st-near').addEventListener('click', function(){ var D = window.DeviceOrientationEvent; if (D && D.requestPermission) D.requestPermission().then(function(r){ if (r === 'granted'){ meCompassOn = false; meCompassStart(); } }).catch(function(){}); });
 function meStop(){ if (meW !== null){ navigator.geolocation.clearWatch(meW); meW = null; } }
