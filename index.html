@@ -2179,8 +2179,9 @@ function navParse(j){ var r = j && j.routes && j.routes[0], co = r ? nvGeo(r.geo
   return {co:co, cum:cum, st:st, dist:tot}; }
 function navReq(from, to, hd){ var ctl = new AbortController(), url; setTimeout(function(){ ctl.abort(); }, 12000);
   if (NAVK === 'osrm') url = NAVU + '/route/v1/driving/' + from[1] + ',' + from[0] + ';' + to[1] + ',' + to[0] + '?overview=full&geometries=geojson&steps=true' + (hd != null ? '&bearings=' + Math.round(hd) + ',60;' : '');
-  else { var a = {lat:from[0], lon:from[1]}; if (hd != null){ a.heading = Math.round(hd); a.heading_tolerance = 60; }
-    url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify({locations:[a, {lat:to[0], lon:to[1]}], costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'})); }
+  /* search_cutoff: the server would snap a point to a road up to 35 km away, so a trip past the edge of its map ended short of the destination. Within 2 km (every station we checked) it routes; farther it answers 400 and the driver gets the map app */
+  else { var a = {lat:from[0], lon:from[1], search_cutoff:2000}; if (hd != null){ a.heading = Math.round(hd); a.heading_tolerance = 60; }
+    url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify({locations:[a, {lat:to[0], lon:to[1], search_cutoff:2000}], costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'})); }
   return fetch(url, {signal:ctl.signal}).then(function(r){ if (!r.ok){ var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429; throw e; } return r.json(); }).then(navParse); }
 /* No route from our server (its map does not cover this trip yet): say so and offer the driver's map app instead of an empty screen */
 var NAVAPPS = {g:'Google Maps', a:'Apple Maps', w:'Waze'};
@@ -2289,10 +2290,11 @@ function navPuck(p, b){ if (!MAP || !NV) return; if (!NV.mk){ var el = document.
   NV.mk.setLngLat(p); if (b != null) NV.mk.setRotation(b); }
 function navFollow(p, b){ if (!MAP || !NV || !NV.follow) return; var h = MAP.getContainer().clientHeight || 600;
   MAP.easeTo({center:p, bearing:b != null ? b : MAP.getBearing(), pitch:calm ? 0 : 55, zoom:NV.v > 25 ? 14.6 : NV.v > 14 ? 15.4 : 16.4, padding:{top:Math.round(h * .42), bottom:0, left:0, right:0}, duration:calm ? 0 : 950, easing:function(t){ return t; }}); }
-function navDraw(){ if (!MAP || !NV || !NV.r || !MAP.isStyleLoaded()) return; var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:NV.r.co}, properties:{}}]}, src = MAP.getSource('rt');
-  if (src) return src.setData(fc); MAP.addSource('rt', {type:'geojson', data:fc});
+/* The line you follow is always the route the voice reads: an answer can come while map tiles are still loading, so never skip it */
+function navDraw(){ var n = NV, k = 0; (function wait(){ if (!MAP || !n || NV !== n || !n.r) return; var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:n.r.co}, properties:{}}]}, src = MAP.getSource('rt');
+  if (src) return src.setData(fc); try { MAP.addSource('rt', {type:'geojson', data:fc}); } catch(e){ if (++k < 240) setTimeout(wait, 250); return; }
   MAP.addLayer({id:'rt-cs', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':'#FFFFFF', 'line-width':9}});
-  MAP.addLayer({id:'rt-ln', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':'#2F6BFF', 'line-width':5}}); }
+  MAP.addLayer({id:'rt-ln', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':'#2F6BFF', 'line-width':5}}); })(); }
 function navVoiceBtn(){ var b = $('nav-v'), on = NV && NV.voice; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', Tf(on ? 'Voice on' : 'Voice off'));
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>' + (on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>') + '</svg>';
   var k = $('nav-k'); k.hidden = !camOk(); k.setAttribute('aria-pressed', LAY.cam ? 'true' : 'false'); }
@@ -2371,7 +2373,7 @@ function navUrl(d, me, app){ var ll = d.la+','+d.lo, A = app || NAV;
   if (A === 'w') return 'https://waze.com/ul?ll='+ll+'&navigate=yes';
   if (A === 'a') return 'https://maps.apple.com/?daddr='+ll+'&dirflg=d'+(me ? '&saddr='+me[0]+','+me[1] : '');
   return 'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'+(me ? '&origin='+me[0]+','+me[1] : ''); }
-function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d) return; if (!MAP || !MAP.isStyleLoaded()){ if (++n < 60) setTimeout(wait, 250); return; }
+function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) return; if (!MAP || !MAP.isStyleLoaded()){ if (++n < 60) setTimeout(wait, 250); return; }
   var pts = geo ? geo.coordinates : me ? [[me[1], me[0]], [d.lo, d.la]] : [[d.lo, d.la], [d.lo, d.la]];
   var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:pts}, properties:{}}]}, src = MAP.getSource('rt');
   if (src) src.setData(fc); else { MAP.addSource('rt', {type:'geojson', data:fc});
