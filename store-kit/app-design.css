@@ -218,7 +218,9 @@ html.native #site::before,html.native #rt::before,html.native #rp::before{
   content:"";display:block;width:40px;height:4px;
   margin:0 auto 16px;border-radius:4px;background:var(--line)
 }
-html.native :is(dialog#site,dialog#plus)::backdrop{background:#07152270}
+html.native :is(dialog#site,dialog#plus,dialog#place,dialog#fav-dlg)::backdrop{background:#07152270}
+/* The header's cover in the strip under the clock (index.html) dims the same way */
+html.native:has(:is(dialog#site,dialog#plus,dialog#place,dialog#fav-dlg):modal) header.top::before{box-shadow:inset 0 0 0 120px #07152270}
 html.native dialog#site{
   box-sizing:border-box;margin:auto auto 0;width:min(100%,600px);
   max-width:100%;max-height:calc(94dvh - var(--t));

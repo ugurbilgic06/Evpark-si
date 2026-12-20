@@ -1287,6 +1287,10 @@ section{padding:84px 0}
 @media (min-width:760px){.sb-l{display:inline}.sb-go{height:28px;padding:0 10px}}.sale-band .wrap{gap:8px}@media (max-width:359px){.sale-band .pr small{display:none}}
 @media (prefers-reduced-motion:reduce){.sb-go svg{animation:none}}
 .top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line)}
+/* App, iPhone: the strip under the clock is outside the page (contentInset "always"), and a scrolled page slides up into it,
+   above the sticky header. The header carries a cover of its own colour up into the strip, dimmed like the page while a dialog is open. */
+html.native header.top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;pointer-events:none}
+html.native:has(#fav-dlg:modal) header.top::before{box-shadow:inset 0 0 0 120px rgba(11,13,16,.5)}html.native:has(.sheet:modal) header.top::before{box-shadow:inset 0 0 0 120px rgba(8,9,11,.62)}html.native:has(.plus:modal) header.top::before{box-shadow:inset 0 0 0 120px rgba(8,9,11,.55)}
 .hbar{height:64px}
 .brand{font-size:1.1rem;font-weight:700;letter-spacing:.01em}.brand svg{width:26px;height:26px}
 .lang{clip-path:none;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:9px 8px;margin-right:8px;font-weight:500;field-sizing:content}
@@ -1750,8 +1754,13 @@ var TINT = NATIVE && document.querySelector('meta[name="theme-color"]');
 function topTint(){ if (!TINT) return; var o = $('onb'), c,
     el = document.documentElement.classList.contains('nav-on') ? document.querySelector('#nav .nav-top') : o && !o.hidden ? o : document.querySelector('header.top');
   c = el && getComputedStyle(el).backgroundColor; if (!c || /^transparent$|^rgba\(.*,\s*0\)$/.test(c)) c = getComputedStyle(document.body).backgroundColor;
+  /* An open dialog dims the page under it: the header's cover carries the same dimming, so the strip takes it from there */
+  var hd = document.querySelector('header.top'), d = hd && tintRgb(getComputedStyle(hd, '::before').boxShadow), b = d && tintRgb(c);
+  if (b && d[3] > 0) c = 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(d[i] * d[3] + b[i] * (1 - d[3])); }).join(', ') + ')';
   if (TINT.content !== c) TINT.content = c; }
-if (TINT){ topTint(); var tintMq = window.matchMedia('(prefers-color-scheme: dark)'); if (tintMq.addEventListener) tintMq.addEventListener('change', function(){ requestAnimationFrame(topTint); }); }
+function tintRgb(s){ var m = s && /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+)(%?))?\s*\)/.exec(s); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : m[5] ? m[4] / 100 : +m[4]] : null; }
+if (TINT){ topTint(); var tintMq = window.matchMedia('(prefers-color-scheme: dark)'); if (tintMq.addEventListener) tintMq.addEventListener('change', function(){ requestAnimationFrame(topTint); });
+  new MutationObserver(function(){ requestAnimationFrame(topTint); }).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']}); }
 var M = window.Motion;
 function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ e.textContent = dmon(conv(+e.dataset.eur)); });
   document.querySelectorAll('[data-fix]').forEach(function(e){ e.textContent = fixS(+e.dataset.fix); });
