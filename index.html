@@ -1983,10 +1983,10 @@ $('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('r
   Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
     .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[data-mk]'); if (!a) return; var id = a.dataset.mk; setTimeout(function(){ var t = $(id); if (t) t.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 350); });
-function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo]); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo], RT.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 $('rt-fav').addEventListener('click', function(){ if (!RT) return; favToggle([RT.la, RT.lo], RT.n, ''); rtFav(); });
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('button[data-fav]'); if (!b) return; e.stopPropagation(); var c = b.dataset.fav.split(',').map(Number);
-  favToggle(c, b.dataset.n, b.dataset.op); var on = favHas(c); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }, true);
+  favToggle(c, b.dataset.n, b.dataset.op); var on = favHas(c, b.dataset.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }, true);
 /* ---------- Investment: sample simulations for the paid Wallbox and solar reports (real shop prices where we have them) ---------- */
 var SIMY = {tr:1450, de:950, en:900, us:1350}, SIMD = null;
 function simCur(d, v){ return d ? dSym() + nf(Math.round(conv(v, d.cur))) : ''; }
@@ -2054,7 +2054,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
         return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
-          '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]]) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]]) ? '★' : '☆')+'</button></div>'; }).join('');
+          '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]], x[5] || op) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]], x[5] || op) ? '★' : '☆')+'</button></div>'; }).join('');
       meDot(me, !(b && b.__quiet)); }); }
 /* Your position on our map follows you while Find charger is open, as it does in the navigation app */
 /* The light beam on the blue dot points where you face (compass) or where you drive (GPS heading), like Google Maps */
@@ -2137,9 +2137,9 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   if (t && t.idleSrc && featOn().idle) h += '<p class="note">'+hesc(Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc))+'</p>';
   h += chgBox(gs, t);
   var qk = '<div class="si-quick"><a class="btn primary sm go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>'+hesc(Tf('Directions'))+'</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-raw>Google Maps</span></a></div>';
-  var fv = favHas(c); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + qk + h;
+  var sn = c[5] || d.ops[c[4]] || '', fv = favHas(c, sn); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + qk + h;
   $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); siCalc(); chgWire(gs, t, c);
-  $('si-fav').addEventListener('click', function(){ favToggle(c, $('si-name').textContent, gs[0] ? gs[0].op : ''); siteDraw(); });
+  $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : ''); siteDraw(); });
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
   ['si-from','si-to','si-idle'].forEach(function(id){ var el = $(id); if (el) el.addEventListener('input', function(){ if (id === 'si-from') siFrom = +this.value; else if (id === 'si-to') siTo = +this.value; else siIdle = +this.value; siCalc(); }); });
@@ -2309,8 +2309,10 @@ fmcDraw();
 var FAVK = 'evpark-favs';
 function favs(){ try { var a = JSON.parse(localStorage.getItem(FAVK) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
 function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); }
-function favHas(c){ return favs().some(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; }); }
-function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4; });
+/* Same place and same name. Neighbours in one garage are listed on their own (one row per charger in the US), so each keeps its own star */
+function favIs(f, c, n){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4 && (!n || !f.n || f.n === String(n).slice(0, 60)); }
+function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
+function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
   if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
 function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn.hidden = !a.length; fn.textContent = a.length; $('fav-open').classList.toggle('on', !!a.length); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
   box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([f.op && f.op !== f.n ? f.op : '', (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
