@@ -1,0 +1,45 @@
+// Evpark station reports: one tap on a station ("working", "out of order", "queue", "price differs") or a speed camera
+// where the driver is. No name, account, device ID or IP address is stored: only the country file, the place
+// (4 decimals, about 11 m), the kind of report and the minute. Rows older than 30 days are deleted.
+// Deployed as the Cloudflare Worker "evpark-report" at https://evpark-report.vardan.systems (workers.dev off, logs off),
+// with the D1 database "evpark-report-db" bound as DB (schema.sql) and an in-memory rate limit per address bound as RL.
+//   POST /r {"c":"tr","k":"41.0123,28.9876","s":"ok"}  ->  204
+//   GET  /r?c=tr  ->  {"now":minute, "s":[[place, kind, count, lastMinute], ...], "cam":[[lat, lon, count, lastMinute], ...]}
+// Station reports count for 24 hours; a reported camera shows once two reports in different minutes agree, for 30 days.
+const KIND = new Set(['ok', 'broken', 'queue', 'price', 'cam']);
+const CC = /^[a-z]{2}$/;
+const KEY = /^-?\d{1,2}\.\d{4},-?\d{1,3}\.\d{4}$/;
+const OPEN = { 'Access-Control-Allow-Origin': '*' };
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (url.pathname !== '/r') return new Response('Not found', { status: 404 });
+    const now = Math.floor(Date.now() / 60000);
+    if (req.method === 'GET') {
+      const c = url.searchParams.get('c') || '';
+      if (!CC.test(c)) return new Response(null, { status: 400, headers: OPEN });
+      const s = await env.DB.prepare("SELECT k, s, COUNT(*) AS n, MAX(t) AS t FROM reports WHERE c = ?1 AND s != 'cam' AND t > ?2 GROUP BY k, s").bind(c, now - 1440).all();
+      const cam = await env.DB.prepare("SELECT k, COUNT(*) AS n, MAX(t) AS t FROM reports WHERE c = ?1 AND s = 'cam' AND t > ?2 GROUP BY k HAVING COUNT(*) >= 2").bind(c, now - 43200).all();
+      const body = JSON.stringify({
+        now,
+        s: s.results.map(r => [r.k, r.s, r.n, r.t]),
+        cam: cam.results.map(r => { const p = r.k.split(','); return [+p[0], +p[1], r.n, r.t]; })
+      });
+      return new Response(body, { headers: { ...OPEN, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+    }
+    if (req.method !== 'POST') return new Response(null, { status: 405, headers: OPEN });
+    if (env.RL) {
+      const { success } = await env.RL.limit({ key: req.headers.get('CF-Connecting-IP') || '-' });
+      if (!success) return new Response(null, { status: 429, headers: OPEN });
+    }
+    const t = await req.text();
+    if (t.length > 200) return new Response(null, { status: 413, headers: OPEN });
+    let b; try { b = JSON.parse(t); } catch (e) { return new Response(null, { status: 400, headers: OPEN }); }
+    const c = String(b && b.c || ''), k = String(b && b.k || ''), s = String(b && b.s || '');
+    if (!CC.test(c) || !KEY.test(k) || !KIND.has(s)) return new Response(null, { status: 400, headers: OPEN });
+    // The same place and kind twice in one minute counts once.
+    await env.DB.prepare('INSERT OR IGNORE INTO reports (c, k, s, t) VALUES (?1, ?2, ?3, ?4)').bind(c, k, s, now).run();
+    if (Math.random() < 0.02) ctx.waitUntil(env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(now - 43200).run());
+    return new Response(null, { status: 204, headers: OPEN });
+  }
+};

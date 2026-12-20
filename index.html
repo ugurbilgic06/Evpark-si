@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://evpark-report.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -506,7 +506,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
     </div>
     </div>
-    <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
+    <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div><button type="button" class="chip cam-rep" id="cam-rep" hidden>Report a speed camera here</button><span class="cam-rep-msg" id="cam-rep-msg" role="status"></span>
     <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
     <div class="st-key" id="st-key" hidden><span><i class="k-dc"></i>Fast DC, 50 kW and above</span><span><i class="k-ac"></i>AC and slower</span><span><i class="k-cl">#</i>Group of stations: tap to zoom in</span><span data-feat="live" hidden><i class="k-lf"></i>Free now</span><span data-feat="live" hidden><i class="k-lb"></i>All in use</span><span data-feat="live" hidden><i class="k-lo"></i>Out of order</span></div>
     <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><p class="st-meta" id="st-meta"></p></div>
@@ -1211,6 +1211,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .si-op b{font-weight:650;overflow-wrap:anywhere}.si-op small{color:var(--muted);font-size:.8rem}.si-op .pr{text-align:end;font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .si-chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}.si-chips span{font:600 .76rem/1 var(--body);padding:6px 9px;border-radius:999px;background:var(--line)}.si-chips span.dc{background:var(--accent);color:#0B0D10}
 .si-now{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.si-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line);margin:2px 0 10px}.si-bar i{display:block;min-width:0}.si-bar .f{background:#22C55E}.si-bar .b{background:#EAB308}.si-bar .o{background:#6B7280}.si-bar .u{background:var(--line)}.si-now p{margin:0;font-size:.95rem}.si-now p b{color:#16A34A}.si-now small{display:block;margin-top:6px;color:var(--muted);font-size:.8rem}.k-lf{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #22C55E}.k-lb{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #EAB308}.k-lo{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #6B7280}
+.si-rep{margin-top:8px}.si-rep-sum{margin:0 0 8px;font-size:.9rem}.si-rep-b{display:flex;flex-wrap:wrap;gap:8px}.si-rep-b .btn{min-height:44px}.cam-rep{margin-top:6px;--c:#F97316}.cam-rep-msg{display:block;font-size:.85rem;margin-top:4px}
 .si-live{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));font-size:.88rem}
 .si-car{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}.si-car a{font-size:.86rem;font-weight:600;color:inherit}
 .si-rem{display:grid;gap:8px;margin-top:6px}.si-remr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.86rem;font-weight:600}.si-remr select,.si-remr input{padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;max-width:60%}.si-remr input{width:5.5em;text-align:end}
@@ -2106,6 +2107,46 @@ function layApply(){ [].forEach.call($('map-lay').children, function(b){ var k =
 $('map-lay').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; LAY[b.dataset.l] = LAY[b.dataset.l] ? 0 : 1;
   try { localStorage.setItem('evpark-layers', JSON.stringify(LAY)); } catch(e){} layApply(); });
 var stLayer0 = stLayer; stLayer = function(){ stLayer0(); pkLayer(); layApply(); };
+/* ---------- Station reports: one tap on a station, or a speed camera where you are. No name, account or device ID; app only.
+   Off until a build turns it on (window.EVP_FLAGS.rep). Station reports show for 24 hours; a camera shows once two reports agree. ---------- */
+var REPON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.rep), REPU = 'https://evpark-report.vardan.systems/r', REP = {};
+var REPK = [['ok', 'Working'], ['broken', 'Out of order'], ['queue', 'Queue'], ['price', 'Price differs']];
+function repGet(l, cb){ var r = REP[l]; if (r && Date.now() - r.at < 120000) return cb && cb(r);
+  fetch(REPU + '?c=' + l).then(function(x){ if (!x.ok) throw 0; return x.json(); }).then(function(j){ var m = {};
+    (j.s || []).forEach(function(e){ var o = m[e[0]] = m[e[0]] || {t:0}; o[e[1]] = e[2]; o.t = Math.max(o.t, e[3]); });
+    REP[l] = {at:Date.now(), now:j.now, m:m, cam:j.cam || []}; if (cb) cb(REP[l]); }).catch(function(){}); }
+function repKey(ids){ var x = ST[stShown].s[Math.min.apply(null, ids)]; return x[0].toFixed(4) + ',' + x[1].toFixed(4); }
+function repSent(id){ try { return Date.now() - (+localStorage.getItem('evpark-rep-' + id) || 0) < 86400000; } catch(e){ return false; } }
+function repMark(id){ try { localStorage.setItem('evpark-rep-' + id, String(Date.now())); } catch(e){} }
+function repPost(l, k, s){ return fetch(REPU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({c:l, k:k, s:s})}).then(function(x){ if (!x.ok) throw 0; }); }
+function repBox(){ return '<h4>'+hesc(Tf('How is this station now?'))+'</h4><div class="si-rep"><p class="si-rep-sum" id="si-rep-sum" data-raw></p><div class="si-rep-b">'+
+  REPK.map(function(r){ return '<button type="button" class="btn sm" data-rep="'+r[0]+'">'+hesc(Tf(r[1]))+'</button>'; }).join('')+
+  '</div><p class="note" id="si-rep-msg" role="status" data-raw>'+hesc(Tf('Reports carry no name or account, and they show for 24 hours.'))+'</p></div>'; }
+function repFill(k){ var el = $('si-rep-sum'); if (!el) return; var r = REP[stShown], o = r && r.m[k];
+  if (!o){ el.textContent = r ? Tf('No driver has reported this station in the last 24 hours.') : ''; return; }
+  var ago = Math.max(1, r.now - o.t + (Date.now() - r.at) / 60000);
+  el.textContent = Tf('Drivers in the last 24 hours') + ': ' + REPK.filter(function(x){ return o[x[0]]; }).map(function(x){ return Tf(x[1]) + ' ' + o[x[0]]; }).join(' · ') + ' · ' + Tf('latest %s ago', fmtMin(ago)); }
+function repWire(ids){ var k = repKey(ids), l = stShown; repFill(k); repGet(l, function(){ if (l === stShown) repFill(k); });
+  [].forEach.call(document.querySelectorAll('#si-body [data-rep]'), function(b){ b.addEventListener('click', function(){ var s = b.dataset.rep, id = l + ':' + k + ':' + s, msg = $('si-rep-msg');
+    if (repSent(id)){ msg.textContent = Tf('You reported this a short while ago. Thanks.'); return; }
+    b.disabled = true; repPost(l, k, s).then(function(){ repMark(id); msg.textContent = Tf('Thanks. Other drivers will see it.'); var r = REP[l];
+      if (r){ var o = r.m[k] = r.m[k] || {t:0}; o[s] = (o[s] || 0) + 1; o.t = r.now + (Date.now() - r.at) / 60000; } repFill(k); })
+      .catch(function(){ msg.textContent = Tf('Could not send. Check your connection and try again.'); }).then(function(){ b.disabled = false; }); }); }); }
+/* A speed camera where you are: only where the camera layer is allowed and switched on */
+function camRepShow(){ var b = $('cam-rep'); if (!b) return; b.hidden = !(REPON && LAY.cam && camOk()); if (b.hidden) $('cam-rep-msg').textContent = ''; }
+function camRepLayer(){ if (!MAP) return; if (!(REPON && LAY.cam && camOk())){ if (MAP.getLayer('camr-pt')) MAP.setLayoutProperty('camr-pt', 'visibility', 'none'); return; } var l = stShown;
+  repGet(l, function(r){ if (l !== stShown || !MAP || !MAP.isStyleLoaded()) return;
+    var fc = {type:'FeatureCollection', features:r.cam.map(function(e){ return {type:'Feature', geometry:{type:'Point', coordinates:[e[1], e[0]]}, properties:{}}; })}, src = MAP.getSource('camr');
+    if (src) src.setData(fc); else { MAP.addSource('camr', {type:'geojson', data:fc});
+      MAP.addLayer({id:'camr-pt', type:'circle', source:'camr', minzoom:8, paint:{'circle-color':'#F97316', 'circle-radius':['interpolate',['linear'],['zoom'],8,3,13,7], 'circle-stroke-color':'#FFFFFF', 'circle-stroke-width':2}}); }
+    MAP.setLayoutProperty('camr-pt', 'visibility', 'visible'); }); }
+var layApply0 = layApply; layApply = function(){ layApply0(); camRepShow(); camRepLayer(); };
+$('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown, msg = $('cam-rep-msg'), b = this;
+  if (!me){ msg.textContent = Tf('Your location is not known yet.'); return; }
+  var id = l + ':cam:' + me[0].toFixed(3) + ',' + me[1].toFixed(3);
+  if (repSent(id)){ msg.textContent = Tf('You reported this a short while ago. Thanks.'); return; }
+  b.disabled = true; repPost(l, me[0].toFixed(4) + ',' + me[1].toFixed(4), 'cam').then(function(){ repMark(id); msg.textContent = Tf('Speed camera reported. It shows on the map once another driver reports it too.'); })
+    .catch(function(){ msg.textContent = Tf('Could not send. Check your connection and try again.'); }).then(function(){ b.disabled = false; }); });
 function loadStations(){ var l = ctry; pkGet(l, function(){ if (l !== stShown) return; stMeta(); pkLayer(); layApply(); }); stGet(l, function(){ if (l !== ctry) return; stShown = l; stMeta(); stLayer(); $('st-list').hidden = true;
   lvGet(l, function(){ if (l !== ctry) return; stMeta(); stLayer(); feat(); if ($('site').open) siteDraw(); }); }); }
 setInterval(function(){ if (document.visibilityState === 'visible' && ST[stShown]) pkGet(stShown, function(){ stMeta(); pkLayer(); }); }, 300000);
@@ -2357,6 +2398,7 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
       '<small data-raw>'+hesc(Tf('Live from %s, updated %s min ago. A charger can be taken while you drive there.', lj.src, ago))+'</small></div>'; }
   else if (lj) h += '<p class="si-live">'+hesc(Tf('This station does not send its live status to the national feed yet, so check the operator\'s app before you go.'))+'</p>';
   else h += '<p class="si-live">'+hesc(Tf('Free or busy right now, and any faults: the official open data for this country does not carry them yet, so check the operator\'s app or Google Maps before you go.'))+'</p>';
+  if (REPON) h += repBox();
   var cs = RP && RP.sites.filter(function(x){ return km([x.la, x.lo], c) < .2 && x.near && x.near.length; })[0];
   if (cs) h += '<h4>'+hesc(Tf('While you wait'))+'</h4><ul class="rnear">'+cs.near.map(function(v){ return '<li><span>'+hesc(Tf(NK[v.k]))+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' '+hesc(Tf('min'))+'</small></li>'; }).join('')+'</ul>';
   if (car){
@@ -2376,7 +2418,7 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   h += chgBox(gs, t);
   var qk = '<div class="si-quick"><a class="btn primary sm go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>'+hesc(Tf('Directions'))+'</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-raw>Google Maps</span></a></div>';
   var fv = favHas(c); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + qk + h;
-  $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); siCalc(); chgWire(gs, t, c);
+  $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); siCalc(); chgWire(gs, t, c); if (REPON) repWire(ids);
   $('si-fav').addEventListener('click', function(){ favToggle(c, $('si-name').textContent, gs[0] ? gs[0].op : ''); siteDraw(); });
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
