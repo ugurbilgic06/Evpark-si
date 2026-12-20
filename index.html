@@ -456,7 +456,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 <div class="card rt" id="rt" hidden aria-live="polite">
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
       <p class="rt-m" id="rt-m" data-raw></p>
-      <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app"><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
+      <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app" data-tr><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
       <p class="note rt-cam" id="rt-cam" hidden>Waze warns you about speed cameras on the way.</p>
       <div class="rt-al" id="rt-al"></div>
     </div>
@@ -2353,7 +2353,7 @@ function navPick(c){ if (!NAVSET && NOGCAM[c] && !NAVON){ NAV = 'w'; $('rt-app')
 $('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; NAVSET = true; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} navPick(stShown); });
 /* "Start navigation" opens Evpark's own navigation; Google Maps, Waze and Apple Maps stay as choices in the list */
 /* Evpark is the first choice. A map app picked in a build without our navigation gives way once; one picked after that is kept */
-if (NAVON){ var nvo = document.createElement('option'), nvm = null; nvo.value = 'e'; nvo.textContent = Tf('Evpark (in this app)'); $('rt-app').insertBefore(nvo, $('rt-app').firstChild);
+if (NAVON){ var nvo = document.createElement('option'), nvm = null; nvo.value = 'e'; nvo.textContent = 'Evpark (in this app)'; $('rt-app').insertBefore(nvo, $('rt-app').firstChild);
   try { nvm = localStorage.getItem('evpark-nav-e'); } catch(e){}
   if (!NAVSET || !nvm){ NAV = 'e'; try { localStorage.setItem('evpark-nav-e', '1'); if (NAVSET) localStorage.setItem('evpark-nav', 'e'); } catch(e){} }
   $('rt-app').value = NAV; navPick(stShown);
