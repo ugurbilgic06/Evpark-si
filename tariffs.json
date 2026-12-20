@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-19",
+ "checked": "2026-12-20",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (17.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi), Eşarj DC istasyona ve güce göre 9,90–14,90",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 20.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90",
    "nets": [
     [
      "Trugo",
@@ -228,7 +228,7 @@
   "en": {
    "cur": "£",
    "suffix": 0,
-   "src": "Operator pages (Ionity Direct, Osprey contactless, bp pulse contactless (own location pages, Rapid/Ultra-fast £0.79–0.89, upper value shown), InstaVolt); Pod Point: bestchargers.co.uk (1 Nov 2026, 50 kW; 75 kW 0.69); Tesla publishes no price list, non-member 0.55–0.90 by site and time (Zapmap, Dec 2026; Which?, Oct 2026), previous figure kept",
+   "src": "Operator pages (Ionity Direct, Osprey contactless (ultra-rapid £0.84 shown, rapid £0.79), bp pulse contactless (own location pages, Rapid/Ultra-fast £0.79–0.89, upper value shown), InstaVolt); Pod Point: bestchargers.co.uk (1 Nov 2026, 50 kW; 75 kW 0.69); Tesla publishes no price list, non-member 0.55–0.90 by site and time (Zapmap, Dec 2026; Which?, Oct 2026), previous figure kept",
    "nets": [
     [
      "Pod Point (Tesco)",
@@ -311,7 +311,7 @@
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Páginas de los operadores (Iberdrola: precios orientativos, 7,5–22 kW y 61–200 kW mostrados; 0,35–0,67 según potencia; Repsol; Ionity); Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
+   "src": "Páginas de los operadores (Iberdrola: precios orientativos, 7,5–22 kW y 61–200 kW mostrados; 0,35–0,67 según potencia; Repsol: normal 0,36, rápida desde 0,48, ultrarrápida 0,62 mostrada (la página de preguntas frecuentes de Repsol indica 0,56); Ionity); Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
    "nets": [
     [
      "Iberdrola",
@@ -377,7 +377,7 @@
     "Fastned": "https://www.fastnedcharging.com/en/charging/tariffs",
     "TotalEnergies": "https://services.totalenergies.fr/particuliers/energies-vehicules/electrique-rechargeable/pourquoi-choisir-electrique-totalenergies"
    },
-   "idleSrc": "Electra (page de l'opérateur : 0,40 €/min au-delà de 80 % de charge lorsque la station est saturée, 5 min de tolérance, plafond 50 € par session) ; TotalEnergies : 0,50 €/min après 45 minutes consécutives de connexion (page de l'opérateur)"
+   "idleSrc": "Electra (page de l'opérateur : 0,40 €/min au-delà de 80 % de charge lorsque la station est saturée, 5 min de tolérance, plafond 50 € par session ; le bandeau de la même page indique 0,50 €/min) ; TotalEnergies : 0,50 €/min après 45 minutes consécutives de connexion (page de l'opérateur)"
   },
   "it": {
    "cur": "€",
@@ -430,7 +430,7 @@
   "pl": {
    "cur": "zł",
    "suffix": 1,
-   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, cennik od 15.10.2026, Ionity); Powerdot: finwire.pl, mediany cen bez umowy z rejestru UDT (stan na 19.12.2026): AC do 22 kW 1,91, DC 50–149 kW 2,71 (pokazano), DC od 150 kW 3,08",
+   "src": "Strony operatorów (Orlen Charge, GreenWay Energia Standard, cennik od 15.10.2026, Ionity); Powerdot: finwire.pl, mediany cen bez umowy z rejestru UDT (stan na 20.12.2026): AC 1,91, DC 2,71",
    "nets": [
     [
      "Orlen Charge",
@@ -488,7 +488,7 @@
   "us": {
    "cur": "$",
    "suffix": 0,
-   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-18): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
+   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-18, read 2026-12-20): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
    "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min starting 10 minutes after charging ends (own FAQ); IONNA charges no idle or session fees (own page)",
    "links": {
     "IONNA": "https://www.ionna.com/ev-charging-cost/",
@@ -568,7 +568,7 @@
   "au": {
    "cur": "A$",
    "suffix": 0,
-   "src": "Most Australian networks publish prices only in their apps. NRMA: DC is priced per location, 0.69–0.99, most common rate 0.69 shown (evroadside.com.au, updated 16 Nov 2026; members save 5c/kWh in the app); AC 0.45 from own page (non-member, effective 1 Aug 2024, may be outdated). Tesla (non-member, DC 0.37–0.74 by site and time, peak shown), Chargefox (DC 0.59–0.79 by power, 150–240 kW shown), Evie (AC 22 kW, DC 150 kW shown), Ampol AmpCharge, bp pulse, Exploren: gridly.com.au comparison (Oct 2026). GST treatment not stated.",
+   "src": "Most Australian networks publish prices only in their apps. NRMA: DC is priced per location, 0.69–0.99, most common rate 0.69 shown (evroadside.com.au, updated 16 Nov 2026; members save 5c/kWh in the app); AC 0.45 from own page (non-member, effective 1 Aug 2024, may be outdated). Tesla (non-member, DC 0.37–0.74 by site and time, peak shown), Chargefox (DC 0.59–0.79 by site, 150–240 kW shown), Evie (AC 22 kW, DC 150 kW shown), Ampol AmpCharge, bp pulse, Exploren: gridly.com.au comparison (updated 2 Oct 2026). GST treatment not stated.",
    "idleSrc": "Tesla Supercharger congestion fee (own page: busy sites only, typical A$0.50/min, up to A$1.00)",
    "links": {
     "NRMA": "https://www.mynrma.com.au/electric-vehicles/charging",
@@ -620,7 +620,7 @@
   "sg": {
    "cur": "S$",
    "suffix": 0,
-   "src": "Singapore networks publish prices only in their apps: typical app rates from misslobang.com (updated 29 Nov 2026) and motorist.sg (Sep 2026). Tesla non-member 0.63–0.91 by time of day at Dunearn Village (littlebigreddot.com, 26 Oct 2026), midpoint shown. CDG ENERGY prices include GST (own FAQ).",
+   "src": "Singapore networks publish prices only in their apps: typical app rates from misslobang.com (updated 18 Dec 2026) and motorist.sg (Sep 2026). Tesla non-member 0.63–0.91 by time of day at Dunearn Village (littlebigreddot.com, 26 Oct 2026), midpoint shown. CDG ENERGY prices include GST (own FAQ).",
    "idleSrc": "Tesla (own page: busy sites only, S$0.50/min, up to S$1.00); SP Mobility (own page): S$0.50/min after 30 min, cap S$40, 10:00–22:00 at HDB sites and all day at petrol stations; Shell Recharge S$0.50/min after 15 min at Shell stations, cap S$40, not at HDB/condo chargers; CDG ENERGY S$0.50 per 5 min after 30 min, selected sites 8:30–22:00 (misslobang.com)",
    "links": {
     "Tesla Supercharger": "https://www.tesla.com/support/charging/supercharger/fees",
@@ -631,7 +631,7 @@
     [
      "SP Mobility",
      0.7,
-     0.89,
+     0.95,
      {
       "g": 30,
       "pm": 0.5
@@ -639,7 +639,7 @@
     ],
     [
      "Shell Recharge",
-     0.69,
+     0.72,
      0.86,
      {
       "g": 15,
@@ -677,13 +677,13 @@
     ],
     [
      "Keppel Volt",
-     0.66,
+     0.67,
      0.7
     ],
     [
      "MNL",
      0.55,
-     0.65
+     0.66
     ]
    ]
   },
