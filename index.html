@@ -2154,9 +2154,9 @@ $('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown,
    App only, off until a build turns it on (window.EVP_FLAGS.nav). Routes come from our routing server (Valhalla answering in OSRM format, or OSRM);
    a request carries only the start, the destination and, when the route is worked out again, your heading. ---------- */
 var NAVF = window.EVP_FLAGS || {}, NAVON = NATIVE && !!NAVF.nav, NAVU = NAVF.navu || 'https://route.vardan.systems', NAVK = NAVF.navk || 'valhalla', NV = null, NAVHOME = null, NAVCAM = {};
-/* With navigation on, Help says where the location goes and how the camera warnings work */
+/* With navigation on, Help says where the location goes, how the camera warnings work and which button starts Evpark's navigation */
 if (NAVON) [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), k = q ? q.textContent.trim() : '', p = d.querySelector('p'),
-    a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Start navigation you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Start navigation. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
+    a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Go with Evpark you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'How do I plan a route?' ? 'Open Route, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Go with Evpark.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Go with Evpark. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
   if (a && p) p.textContent = a; });
 var NAVTTS = {en:'en-GB', tr:'tr-TR', de:'de-DE', es:'es-ES', fr:'fr-FR', it:'it-IT', pt:'pt-PT', nl:'nl-NL', pl:'pl-PL', ru:'ru-RU', ar:'ar-SA', ko:'ko-KR', zh:'zh-TW', ja:'ja-JP'};
 function nvLang(){ return lang === 'en' && ctry === 'us' ? 'en-US' : NAVTTS[lang] || 'en-GB'; }
@@ -2182,7 +2182,9 @@ function navReq(from, to, hd){ var ctl = new AbortController(), url; setTimeout(
   /* search_cutoff: the server would snap a point to a road up to 35 km away, so a trip past the edge of its map ended short of the destination. Within 2 km (every station we checked) it routes; farther it answers 400 and the driver gets the map app */
   else { var a = {lat:from[0], lon:from[1], search_cutoff:2000}; if (hd != null){ a.heading = Math.round(hd); a.heading_tolerance = 60; }
     url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify({locations:[a, {lat:to[0], lon:to[1], search_cutoff:2000}], costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'})); }
-  return fetch(url, {signal:ctl.signal}).then(function(r){ if (!r.ok){ var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429; throw e; } return r.json(); }).then(navParse); }
+  return fetch(url, {signal:ctl.signal}).then(function(r){ if (!r.ok){ var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429; throw e; } return r.json(); }).then(navParse).then(function(r){ var e = r.co[r.co.length - 1];
+    /* A route that stops more than 500 m short of the station left our map on the way (the server snaps to the nearest road it has): the driver's map app takes over */
+    if (e && nvM(e, [to[1], to[0]]) > 500){ var x = new Error('route ends short'); x.nr = true; throw x; } return r; }); }
 /* No route from our server (its map does not cover this trip yet): say so and offer the driver's map app instead of an empty screen */
 var NAVAPPS = {g:'Google Maps', a:'Apple Maps', w:'Waze'};
 function navNoRoute(n){ n.nr = 1; var a = NOGCAM[stShown] ? 'w' : /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g', b = $('nav-ext');
@@ -2240,7 +2242,8 @@ function navCamsFit(){ var n = NV; if (!n || !n.r) return; var l = stShown, co =
       var ax = (A[0] - q[0]) * kx, ay = (A[1] - q[1]) * 111195, dx = (B[0] - A[0]) * kx, dy = (B[1] - A[1]) * 111195, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0,
         d = Math.sqrt(Math.pow(ax + t * dx, 2) + Math.pow(ay + t * dy, 2)); if (d < best){ best = d; at = cum[i] + t * (cum[i + 1] - cum[i]); } }
     if (best < 25) out.push({at:at, ms:e.length === 3 ? String(e[2] || '') : ''}); });
-  n.cams = out.sort(function(x, y){ return x.at - y.at; }); }
+  /* Cameras within 100 m of each other on the route (two on one pole, or a report next to a mapped one) are one warning */
+  n.cams = []; out.sort(function(x, y){ return x.at - y.at; }).forEach(function(c){ var p = n.cams[n.cams.length - 1]; if (p && c.at - p.at < 100){ if (!p.ms) p.ms = c.ms; return; } n.cams.push(c); }); }
 function navCamCheck(){ var n = NV, el = $('nav-cam'), c = null; if (!(camOk() && LAY.cam) || !n.cams.length){ el.hidden = true; return; }
   for (var i = 0; i < n.cams.length; i++) if (n.cams[i].at > n.along - 15){ c = n.cams[i]; break; }
   var dd = c ? c.at - n.along : 1e9; if (dd > Math.max(400, n.v * 25)){ el.hidden = true; return; }
@@ -2282,7 +2285,7 @@ function navShow(){ var n = NV; if (!n || !n.r) return; var st = n.r.st, s = st[
   var rd = s.type === 'arrive' ? n.d.n || '' : [s.name, s.ref].filter(function(x){ return x; }).join(' · '); $('nav-r').textContent = rd; $('nav-r').hidden = !rd;
   var th = $('nav-then'); th.hidden = !(nx && s.type !== 'arrive' && nx.at - s.at < 150 && dd < 600 && !n.arrived); if (!th.hidden) th.textContent = Tf('Then %s', nvLc(navTxt(nx)));
   var sec = navRemT(); $('nav-eta').textContent = Tf('Arrival %s', new Date(Date.now() + sec * 1000).toLocaleTimeString(nvLang(), {hour:'2-digit', minute:'2-digit'}));
-  $('nav-rem').textContent = fmtMin(Math.max(1, sec / 60)) + ' · ' + dist(Math.max(0, n.r.dist - n.along) / 1000);
+  $('nav-rem').textContent = Tf('%s without traffic', fmtMin(Math.max(1, sec / 60))) + ' · ' + dist(Math.max(0, n.r.dist - n.along) / 1000);
   $('nav-sp').innerHTML = n.v > .5 ? '<b>' + Math.round(mi() ? n.v * 2.23694 : n.v * 3.6) + '</b><small>' + (mi() ? 'mph' : 'km/h') + '</small>' : ''; }
 /* The map during navigation: full screen, turned the way you drive, you in the lower part; moving it with a finger stops following until "Recentre" */
 function navPuck(p, b){ if (!MAP || !NV) return; if (!NV.mk){ var el = document.createElement('div'); el.className = 'nav-puck'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 17-7-4.2L5 20z"/></svg>';
