@@ -2499,7 +2499,7 @@ $('st-near').addEventListener('click', function(e){ var b = this, box = $('st-li
   if (!navigator.geolocation){ box.hidden = false; box.textContent = Tf('Your browser cannot share its location.'); return; }
   b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
-  function(e){ b.disabled = false; box.textContent = Tf(NATIVE ? (e && e.code === 3 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.') : 'Location is off. Allow it in your browser to see the stations near you.'); if (NATIVE && nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:8000, maximumAge:120000}); meTrack(); });
+  function(e){ b.disabled = false; box.textContent = Tf(NATIVE ? (e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.') : 'Location is off. Allow it in your browser to see the stations near you.'); if (NATIVE && nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:8000, maximumAge:120000}); meTrack(); });
 /* App: after you ask for the stations near you, the list comes into view under the map, unless you have scrolled since */
 var nearScroll = 0;
 function nearShow(){ var y = nearScroll - 1; nearScroll = 0; if (Math.abs(scrollY - y) > 40) return;
@@ -2762,6 +2762,10 @@ function fmcDraw(){ var p = fmcGet(), out = $('fmc-out'); ['fmc-go','fmc-map','f
   out.textContent = Tf('Saved %s', when) + (p.n ? ' · ' + p.n : '') + (p.acc > 40 ? ' · ' + Tf('accurate to about %s m', Math.round(p.acc)) : '');
   if (MAP && window.maplibregl){ if (!fmcMk){ var el = document.createElement('span'); el.className = 'car-dot'; el.textContent = 'P'; el.title = Tf('My car'); fmcMk = new maplibregl.Marker({element:el}); } fmcMk.setLngLat([p.lo, p.la]).addTo(MAP); } }
 /* App: an answer that lands behind the tab bar scrolls into view, unless you have scrolled on in the meantime */
+/* App: the parking-time reminder is a phone notification, so it arrives with Evpark closed (web notifications never reach the app) */
+function fmcLN(){ return NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.LocalNotifications || null; }
+function fmcRemind(p, pm){ var LN = fmcLN(); Promise.resolve().then(function(){ return LN.cancel({notifications:[{id:103}]}); }).catch(function(){}).then(function(){ if (!p || !p.end || pm <= 10) return;
+  return LN.requestPermissions().then(function(r){ if (r && r.display === 'granted') return LN.schedule({notifications:[{id:103, title:Tf('Parking time ends in 10 minutes'), body:p.n || '', schedule:{at:new Date(p.end - 600000), allowWhileIdle:true}}]}); }); }).catch(function(){}); }
 function outShow(el, y){ var d = el.getBoundingClientRect().bottom - (innerHeight - 96); if (d > 0 && Math.abs(scrollY - y) < 40) scrollBy({top: d, behavior: calm ? 'auto' : 'smooth'}); }
 $('fmc-save').addEventListener('click', function(){ var b = this, out = $('fmc-out'), y = scrollY;
   if (!navigator.geolocation){ out.textContent = Tf('Your browser cannot share its location.'); return; }
@@ -2770,9 +2774,10 @@ $('fmc-save').addEventListener('click', function(){ var b = this, out = $('fmc-o
     var pm = +$('fmc-min').value || 0, p = {la:+g.coords.latitude.toFixed(6), lo:+g.coords.longitude.toFixed(6), acc:g.coords.accuracy || 0, t:Date.now(), n:$('fmc-note').value.trim().slice(0, 60), end:pm > 0 ? Date.now() + pm * 60000 : 0};
     try { localStorage.setItem(FMCK, JSON.stringify(p)); } catch(e){ out.textContent = Tf('This browser does not allow saving. Write the spot down instead.'); return; }
     fmcDraw(); fmcLeft(); fmcPhoto(); layApply();
-    if (p.end && 'Notification' in window && Notification.permission !== 'denied') Notification.requestPermission().then(function(ok){ if (ok === 'granted' && pm > 10) setTimeout(function(){ remNote(Tf('Parking time ends in 10 minutes'), p.n || ''); }, (pm - 10) * 60000); }); },
-  function(e){ b.disabled = false; out.textContent = Tf(NATIVE ? (e && e.code === 3 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to save where you parked.') : 'Location is off. Allow it in your browser to save where you parked.'); if (NATIVE) outShow(out, y); }, {enableHighAccuracy:true, timeout:15000, maximumAge:0}); });
-$('fmc-clear').addEventListener('click', function(){ try { localStorage.removeItem(FMCK); } catch(e){} $('fmc-note').value = ''; $('fmc-min').value = ''; fmcDraw(); fmcLeft(); fmcPhoto(); });
+    if (fmcLN()) fmcRemind(p, pm);
+    else if (p.end && 'Notification' in window && Notification.permission !== 'denied') Notification.requestPermission().then(function(ok){ if (ok === 'granted' && pm > 10) setTimeout(function(){ remNote(Tf('Parking time ends in 10 minutes'), p.n || ''); }, (pm - 10) * 60000); }); },
+  function(e){ b.disabled = false; out.textContent = Tf(NATIVE ? (e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to save where you parked.') : 'Location is off. Allow it in your browser to save where you parked.'); if (NATIVE) outShow(out, y); }, {enableHighAccuracy:true, timeout:15000, maximumAge:0}); });
+$('fmc-clear').addEventListener('click', function(){ try { localStorage.removeItem(FMCK); } catch(e){} if (fmcLN()) fmcRemind(null, 0); $('fmc-note').value = ''; $('fmc-min').value = ''; fmcDraw(); fmcLeft(); fmcPhoto(); });
 $('fmc-map').addEventListener('click', function(){ var p = fmcGet(); if (!p) return; var m = $('map3d'); if (m) m.scrollIntoView({behavior:'smooth', block:'center'}); if (MAP){ fmcDraw(); MAP.flyTo({center:[p.lo, p.la], zoom:17}); } });
 (function(){ var p = fmcGet(); if (p && p.n) $('fmc-note').value = p.n; })();
 fmcDraw();
@@ -3020,7 +3025,7 @@ function camWeb(){ var box = $('g-cam-msg');
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
       var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
       if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stShown = use; PL = use === ctry ? '' : use; loadGuide(); pkGet(use, function(){}); } });
-      camDraw(); }, function(){ $('cam-msg').textContent = Tf(NATIVE ? 'Location is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+      camDraw(); }, function(e){ $('cam-msg').textContent = Tf(NATIVE ? (e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to use the camera guide.') : 'Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf(NATIVE ? 'The camera is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */
 var HEG = {};
@@ -3599,7 +3604,7 @@ if (NATIVE) (function(){
   $('onb-loc').addEventListener('click', function(){ var b = $('st-near'), box = $('st-list'), first = 0; try { first = !localStorage.getItem(KEY); } catch(e){} done(); nearAuto.done = 1; nearScroll = scrollY + 1; if (!navigator.geolocation) return;
     b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
     navigator.geolocation.getCurrentPosition(function(p){ if (first) cnt('loc'); nearFrom([p.coords.latitude, p.coords.longitude], b); },
-      function(e){ b.disabled = false; box.textContent = Tf(e && e.code === 3 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); if (nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
+      function(e){ b.disabled = false; box.textContent = Tf(e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); if (nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
     meTrack(); });
   function open(){ ov.hidden = false; document.documentElement.classList.add('onb-open'); show(0); }
   $('mc-onb').addEventListener('click', open);
