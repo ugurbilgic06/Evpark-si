@@ -3,7 +3,7 @@ import CoreLocation
 import MapKit
 import UIKit
 
-// CarPlay screen for evpark.si: a home grid with one large picture button per tool (nearest, fast, free now),
+// CarPlay screen for Evpark: a home grid with one large picture button per tool (nearest, fast, free now),
 // each opening charging places on the car's map, with live free/busy status where the country publishes it
 // (France, Netherlands) and the operator's list price where we have one.
 // Uses the same files as the app: https://evpark.si/stations/<country>.json, tariffs.json and the live branch.
@@ -31,7 +31,7 @@ enum CarText {
         "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d", "DC 급속 빈자리: %d / %d", "直流快充空位：%d / %d", "DC急速の空き：%d / %d"],
         "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة", "실시간 상태, %d분 전", "即時狀態，%d 分鐘前", "リアルタイム状況、%d分前"],
         "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة.", "여기에는 충전소가 없습니다. 지도를 옮겨 주세요.", "這裡沒有充電站，請移動地圖。", "ここに充電スポットはありません。地図を動かしてください。"],
-        "Location is off. Open evpark.si on your phone and allow location.": ["Konum kapalı. Telefonda evpark.si'yi açıp konuma izin verin.", "Standort ist aus. Öffne evpark.si auf dem Handy und erlaube den Standort.", "La ubicación está desactivada. Abre evpark.si en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez evpark.si sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri evpark.si sul telefono e consenti la posizione.", "A localização está desligada. Abra o evpark.si no telemóvel e permita a localização.", "Locatie staat uit. Open evpark.si op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz evpark.si w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте evpark.si на телефоне и разрешите доступ.", "الموقع متوقف. افتح evpark.si على هاتفك واسمح بالوصول إلى الموقع.", "위치가 꺼져 있습니다. 휴대폰에서 evpark.si를 열고 위치를 허용하세요.", "定位已關閉。請在手機開啟 evpark.si 並允許定位。", "位置情報がオフです。スマートフォンで evpark.si を開き、位置情報を許可してください。"],
+        "Location is off. Open Evpark on your phone and allow location.": ["Konum kapalı. Telefonda Evpark'ı açıp konuma izin verin.", "Standort ist aus. Öffne Evpark auf dem Handy und erlaube den Standort.", "La ubicación está desactivada. Abre Evpark en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez Evpark sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri Evpark sul telefono e consenti la posizione.", "A localização está desligada. Abra o Evpark no telemóvel e permita a localização.", "Locatie staat uit. Open Evpark op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz Evpark w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте Evpark на телефоне и разрешите доступ.", "الموقع متوقف. افتح Evpark على هاتفك واسمح بالوصول إلى الموقع.", "위치가 꺼져 있습니다. 휴대폰에서 Evpark를 열고 위치를 허용하세요.", "定位已關閉。請在手機開啟 Evpark 並允許定位。", "位置情報がオフです。スマートフォンで Evpark を開き、位置情報を許可してください。"],
         "List price, checked %@. Confirm at the charger.": ["Liste fiyatı, kontrol %@. Şarj cihazında teyit edin.", "Listenpreis, geprüft am %@. An der Säule bestätigen.", "Precio de lista, revisado el %@. Confírmalo en el cargador.", "Prix catalogue, vérifié le %@. À confirmer sur la borne.", "Prezzo di listino, verificato il %@. Confermalo alla colonnina.", "Preço de tabela, verificado a %@. Confirme no carregador.", "Lijstprijs, gecontroleerd op %@. Controleer bij de laadpaal.", "Cena z cennika, sprawdzona %@. Potwierdź przy ładowarce.", "Цена по прайсу, проверена %@. Уточните на зарядке.", "سعر القائمة، تم التحقق في %@. تأكد منه عند الشاحن.", "공시 요금, %@ 확인. 충전기에서 확인하세요.", "公告價格，%@ 查核。請在充電樁確認。", "公表料金、%@確認。充電器で確認してください。"],
         "%d charge points": ["%d şarj noktası", "%d Ladepunkte", "%d puntos de carga", "%d points de charge", "%d punti di ricarica", "%d pontos de carregamento", "%d laadpunten", "%d punktów ładowania", "Точек зарядки: %d", "%d نقاط شحن", "충전기 %d기", "%d 個充電樁", "充電口 %d 口"],
         "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن", "충전소", "充電站", "充電スポット"],
@@ -243,7 +243,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         scene = templateApplicationScene
-        let g = CPGridTemplate(title: "evpark.si", gridButtons: tools(live: false))
+        let g = CPGridTemplate(title: "Evpark", gridButtons: tools(live: false))
         grid = g
         interfaceController.setRootTemplate(g, animated: false, completion: nil)
         location.delegate = self
@@ -315,7 +315,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private func tellLocationOff() {
         guard !alerted, let ic = interface else { return }
         alerted = true
-        let a = CPAlertTemplate(titleVariants: [CarText.t("Location is off. Open evpark.si on your phone and allow location.")],
+        let a = CPAlertTemplate(titleVariants: [CarText.t("Location is off. Open Evpark on your phone and allow location.")],
                                 actions: [CPAlertAction(title: CarText.t("OK"), style: .default) { _ in ic.dismissTemplate(animated: true, completion: nil) }])
         ic.presentTemplate(a, animated: true, completion: nil)
     }

@@ -70,7 +70,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         getCarContext().requestPermissions(Arrays.asList(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
                 (granted, rejected) -> {
                     if (located()) locate();
-                    else show(null, CarText.t("Location is off. Open evpark.si on your phone and allow location."));
+                    else show(null, CarText.t("Location is off. Open Evpark on your phone and allow location."));
                 });
     }
 
@@ -78,7 +78,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     private void locate() {
         if (!located()) return;
         LocationManager lm = ContextCompat.getSystemService(getCarContext(), LocationManager.class);
-        if (lm == null) { show(null, CarText.t("Location is off. Open evpark.si on your phone and allow location.")); return; }
+        if (lm == null) { show(null, CarText.t("Location is off. Open Evpark on your phone and allow location.")); return; }
         Location best = null;
         for (String p : lm.getProviders(true)) {
             Location l = lm.getLastKnownLocation(p);
@@ -93,7 +93,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         }
         if (!any) {
             if (best != null) load(best);
-            else show(null, CarText.t("Location is off. Open evpark.si on your phone and allow location."));
+            else show(null, CarText.t("Location is off. Open Evpark on your phone and allow location."));
         }
     }
 

@@ -68,6 +68,6 @@ final class HomeScreen extends Screen {
                 .addItem(tool("Nearest charger", R.drawable.car_near, NearScreen.NEAR))
                 .addItem(tool("Fast charger", R.drawable.car_fast, NearScreen.FAST));
         if (live) list.addItem(tool("Free now", R.drawable.car_free, NearScreen.FREE));
-        return new GridTemplate.Builder().setTitle("evpark.si").setHeaderAction(Action.APP_ICON).setSingleList(list.build()).build();
+        return new GridTemplate.Builder().setTitle("Evpark").setHeaderAction(Action.APP_ICON).setSingleList(list.build()).build();
     }
 }

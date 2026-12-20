@@ -8,18 +8,18 @@ Formdaki metin alanlarına aşağıdakini İngilizce olarak yapıştır. Köşel
 
 ---
 
-**App name:** evpark.si
+**App name:** Evpark
 
 **Bundle ID:** si.evpark.app
 
-**Developer / Team:** [geliştirici hesabının adı, ör. Pixelsius Studios] · Team ID [....]
+**Developer / Team:** Vardan · Team ID 2X67VWA52X
 
 **Entitlement requested:** CarPlay EV Charging App
 
 **App Store link:** [varsa; yoksa "Not yet released, in TestFlight"]
 
 **What the app does:**
-evpark.si helps electric-vehicle drivers find and choose a charging station. It lists public charging stations from official national open-data registers (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, Netherlands DOT-NL and OpenStreetMap elsewhere), shows each station's operators, connector power and number of charge points, the operator's published price per kWh, and, where the national feed publishes it (France, Netherlands), live free/busy status. On the phone it also estimates charging time and cost for the driver's car, reminds the driver when charging should be finished before idle fees start, and checks a charging receipt against the published price.
+Evpark helps electric-vehicle drivers find and choose a charging station. It lists public charging stations from official national open-data registers (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, Netherlands DOT-NL and OpenStreetMap elsewhere), shows each station's operators, connector power and number of charge points, the operator's published price per kWh, and, where the national feed publishes it (France, Netherlands), live free/busy status. On the phone it also estimates charging time and cost for the driver's car, reminds the driver when charging should be finished before idle fees start, and checks a charging receipt against the published price.
 
 **What the CarPlay app shows:**
 A CPGridTemplate with two or three large buttons (nearest charger, fast charger, and free now where the country publishes live status). Each opens a CPPointOfInterestTemplate with up to 12 charging locations near the car or around the map area the driver moves to. Each location shows the station name, distance, maximum power (AC/DC), the operator, and where available the number of free charge points and the operator's list price. The primary button opens directions in the navigation app. No text entry, no video, no advertising on the CarPlay screen.
