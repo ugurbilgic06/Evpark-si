@@ -338,6 +338,10 @@ html.native #nav .nav-b{
   background:var(--surface);box-shadow:var(--float)
 }
 html.native #nav #nav-k{bottom:calc(100% + 74px)}
+/* The map credits button keeps MapLibre's 24 px: at the 44 px touch size its icon repeated */
+html.native .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button{min-width:0;min-height:0}
+/* Map credits above B's taller bar */
+html.native #nav .maplibregl-ctrl-bottom-right{bottom:calc(var(--b) + 82px)}
 html.native #nav-x{
   min-height:48px;border:0;border-radius:16px;padding:10px 16px;
   background:#BB2C23;color:#FFF;font-size:16px
