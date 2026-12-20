@@ -1737,7 +1737,7 @@ function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); });
   MKROWS.forEach(function(r, i){ b.extend(r.g); var el = document.createElement('button'); el.className = 'mk'; el.innerHTML = '<i></i><span>'+r.t+'</span>'; el.setAttribute('aria-label', r.n);
     el.addEventListener('click', function(ev){ ev.stopPropagation(); var j = stNearest(r.g[1], r.g[0]); if (j > -1) return siteOpen(j); MAP.flyTo({center:r.g, zoom:15.5, pitch:60, speed:.9}); });
     MK.push(new maplibregl.Marker({element:el, anchor:'bottom'}).setLngLat(r.g).addTo(MAP)); });
-  MAP.fitBounds(b, {padding:54, pitch:50, duration:0, maxZoom:14}); }
+  if (!NEARME || setMarkers.city) MAP.fitBounds(b, {padding:54, pitch:50, duration:0, maxZoom:14}); setMarkers.city = 0; }
 function drawReal(){
   var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(s){
@@ -1785,7 +1785,7 @@ function drawLocs(){ stLayer(); var real = !!RP; $('locs-h').hidden = !real; $('
   }).join('') : '<p class="lead">No site matches all of those. Remove a filter to see more.</p>';
   MKROWS = rows.filter(function(l){ return GEO[l.n]; }).map(function(l){ return {g:GEO[l.n], t:l.free, n:l.n}; }); setMarkers();
 }
-chips($('loc-cities'), function(b){ RP = realPlaces[plL()].cities[b.dataset.i]; $('loc-far').hidden = true; locMode(); });
+chips($('loc-cities'), function(b){ setMarkers.city = 1; RP = realPlaces[plL()].cities[b.dataset.i]; $('loc-far').hidden = true; locMode(); });
 chips($('loc-filters'), function(b){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); active[b.dataset.f] = on; drawLocs(); });
 $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subtabs .chip'); if (!b) return;
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
@@ -2066,8 +2066,10 @@ function meCompass(e){ if (Date.now() - meGpsHd < 4000) return; var h = e.webkit
 var meCompassOn = false;
 function meCompassStart(){ if (meCompassOn) return; meCompassOn = true;
   if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', meCompass); else window.addEventListener('deviceorientation', meCompass); }
-function meDot(me, fly){ if (!MAP) return; if (!meMk){ var el = document.createElement('span'); el.className = 'me-dot'; el.appendChild(document.createElement('i')); meCompassStart(); meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); } else meMk.setLngLat([me[1], me[0]]);
-  if (fly) MAP.easeTo({center:[me[1], me[0]], zoom:Math.max(MAP.getZoom(), 13), pitch:45, duration:calm ? 0 : 450}); else if (!RT) MAP.easeTo({center:[me[1], me[0]], duration:calm ? 0 : 350}); }
+/* Once the map goes somewhere else (your finger, a city, a station, your car) new fixes no longer pull it back; Stations near me and the locate button follow you again. In the app the first fix also zooms in on you */
+var meHand = 0;
+function meDot(me, fly){ if (!MAP) return; if (!meMk){ if (NATIVE && !RT) fly = true; var el = document.createElement('span'); el.className = 'me-dot'; el.appendChild(document.createElement('i')); meCompassStart(); meMk = new maplibregl.Marker({element:el}).setLngLat([me[1], me[0]]).addTo(MAP); } else meMk.setLngLat([me[1], me[0]]);
+  if (fly){ meHand = 0; MAP.easeTo({center:[me[1], me[0]], zoom:Math.max(MAP.getZoom(), 13), pitch:45, duration:calm ? 0 : 450}); } else if (!RT && !(meHand || MAP.isMoving())) MAP.easeTo({center:[me[1], me[0]], duration:calm ? 0 : 350}); }
 var meW = null, meList = null;
 function meTrack(){ if (meW !== null || !navigator.geolocation || !$('locations').classList.contains('on')) return;
   meW = navigator.geolocation.watchPosition(function(g){ if (g.coords.accuracy > 2000) return; var me = [g.coords.latitude, g.coords.longitude];
@@ -2603,11 +2605,11 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
     var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right'); map.touchZoomRotate.disableRotation();
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:false, maximumAge:120000, timeout:8000}, fitBoundsOptions:{maxZoom:14, duration:400}, trackUserLocation:false, showAccuracyCircle:false, showUserLocation:false}); map.addControl(gc, 'top-right');
-    gc.on('geolocate', function(p){ nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
+    gc.on('geolocate', function(p){ meHand = 0; nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
     map.on('load', function(){ box.classList.add('live');
       try { var ls = map.getStyle().layers, has3d = ls.some(function(l){ return l.type === 'fill-extrusion'; }), src = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type === 'vector'; })[0];
         if (!has3d && src) map.addLayer({id:'ev-buildings', type:'fill-extrusion', source:src, 'source-layer':'building', minzoom:13, paint:{'fill-extrusion-color':'#cfd4da', 'fill-extrusion-height':['coalesce',['get','render_height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0], 'fill-extrusion-opacity':.85}}); } catch (e) {}
-      MAP = map; setMarkers(); stLayer(); });
+      MAP = map; setMarkers(); stLayer(); ['movestart', 'click'].forEach(function(t){ map.on(t, function(e){ if (e.originalEvent) meHand = 1; }); }); var go = map.flyTo; map.flyTo = function(){ meHand = 1; return go.apply(map, arguments); }; if (NEARME) meDot(NEARME, false); });
   } catch (e) {} };
   document.head.appendChild(sc); }
 function mapMaybe(){ if ((location.hash || '') === '#locations' && navigator.onLine !== false) startMap(); }
