@@ -2152,6 +2152,10 @@ $('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown,
    App only, off until a build turns it on (window.EVP_FLAGS.nav). Routes come from our routing server (Valhalla answering in OSRM format, or OSRM);
    a request carries only the start, the destination and, when the route is worked out again, your heading. ---------- */
 var NAVF = window.EVP_FLAGS || {}, NAVON = NATIVE && !!NAVF.nav, NAVU = NAVF.navu || 'https://route.vardan.systems', NAVK = NAVF.navk || 'valhalla', NV = null, NAVHOME = null, NAVCAM = {};
+/* With navigation on, Help says where the location goes and how the camera warnings work */
+if (NAVON) [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), k = q ? q.textContent.trim() : '', p = d.querySelector('p'),
+    a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Start navigation you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Start navigation. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
+  if (a && p) p.textContent = a; });
 var NAVTTS = {en:'en-GB', tr:'tr-TR', de:'de-DE', es:'es-ES', fr:'fr-FR', it:'it-IT', pt:'pt-PT', nl:'nl-NL', pl:'pl-PL', ru:'ru-RU', ar:'ar-SA', ko:'ko-KR', zh:'zh-TW', ja:'ja-JP'};
 function nvLang(){ return lang === 'en' && ctry === 'us' ? 'en-US' : NAVTTS[lang] || 'en-GB'; }
 function nvLc(t){ return t.charAt(0).toLocaleLowerCase(nvLang()) + t.slice(1); }
@@ -2308,12 +2312,22 @@ function navStart(d){ if (!d || NV) return; var me = d.me || NEARME, el = $('nav
   if (MAP){ requestAnimationFrame(function(){ if (MAP) MAP.resize(); });
     if (!navStart.mv){ navStart.mv = 1; MAP.on('movestart', function(e){ if (NV && NV.follow && e.originalEvent){ NV.follow = false; $('nav-c').hidden = false; } }); } }
   var n = NV; navWatch(n); if (me) navRoute([me[1], me[0]], null); navAwake(true, n); navCamsLoad(); }
+/* App builds with the background location plugin: positions keep coming with the screen locked or another app in front
+   (the iPhone shows the blue location pill, Android a notification). The plugin never asks for more than the location the app already has. */
+function navBg(){ var C = window.Capacitor; return NATIVE && C && C.isPluginAvailable && C.isPluginAvailable('BackgroundGeolocation') && C.Plugins && C.Plugins.BackgroundGeolocation || null; }
+function navUnwatch(n){ var b = n.bg, B = navBg(); n.bg = null; if (b && B) b.then(function(id){ try { if (id) Promise.resolve(B.removeWatcher({id:id})).catch(function(){}); } catch(e){} }, function(){});
+  if (n.wid != null){ navigator.geolocation.clearWatch(n.wid); n.wid = null; } }
 /* A tunnel or a garage: when no position comes in time the iPhone plugin drops the watch, so a new one starts and the screen says it is waiting */
-function navWatch(n){ n.wid = navigator.geolocation.watchPosition(navFix, function(e){ if (NV !== n) return;
+function navWatch(n){ var B = n.nobg ? null : navBg();
+  if (B){ try { n.bg = Promise.resolve(B.addWatcher({backgroundMessage:Tf('Navigation is on. Tap to return to Evpark.'), backgroundTitle:'Evpark', requestPermissions:false, stale:false, distanceFilter:0}, function(l, e){ if (NV !== n) return;
+        if (e){ if (e.code === 'NOT_AUTHORIZED'){ navUnwatch(n); n.nobg = 1; navWatch(n); } return; }
+        if (l) navFix({timestamp:l.time || Date.now(), coords:{latitude:l.latitude, longitude:l.longitude, accuracy:l.accuracy, speed:l.speed, heading:l.bearing}}); }));
+      n.bg.catch(function(){ if (NV === n && !n.nobg){ n.bg = null; n.nobg = 1; navWatch(n); } }); return; } catch(e){ n.bg = null; n.nobg = 1; } }
+  n.wid = navigator.geolocation.watchPosition(navFix, function(e){ if (NV !== n) return;
     if (e && e.code === 1){ navEnd(); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
-    if (e && e.code === 3){ n.lost = 1; navMsg(Tf('Waiting for GPS…')); if (NATIVE){ navigator.geolocation.clearWatch(n.wid); setTimeout(function(){ if (NV === n) navWatch(n); }, 1000); } } },
+    if (e && e.code === 3){ n.lost = 1; navMsg(Tf('Waiting for GPS…')); if (NATIVE){ navigator.geolocation.clearWatch(n.wid); n.wid = null; setTimeout(function(){ if (NV === n) navWatch(n); }, 1000); } } },
     {enableHighAccuracy:true, maximumAge:0, timeout:30000}); }
-function navEnd(){ var n = NV; if (!n) return; NV = null; if (n.wid != null) navigator.geolocation.clearWatch(n.wid); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n);
+function navEnd(){ var n = NV; if (!n) return; NV = null; navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n);
   var el = $('nav'), box = el && el.querySelector('.mapbox'); if (box && NAVHOME){ var h = NAVHOME[1] && NAVHOME[1].parentNode === NAVHOME[0] ? NAVHOME[1] : null; NAVHOME[0].insertBefore(box, h); } NAVHOME = null;
   if (el) el.hidden = true; document.documentElement.classList.remove('nav-on');
   if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if (n.r && RT) rtLine({coordinates:n.r.co}, NEARME, RT); }
@@ -3549,7 +3563,7 @@ if (NATIVE) (function(){
       '<input type="search" id="onb-q" class="onb-q" data-tr placeholder="Search make or model" aria-label="Search make or model" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">' +
       '<div class="onb-res" id="onb-res"></div><div class="onb-act"><button type="button" class="onb-b onb-2" data-go="2">Later</button></div></div>' +
     '<div class="onb-s" data-s="2" hidden><div class="onb-ic">' + ico(pin) + '</div>' +
-      '<h2>See the stations nearest to you</h2><p class="onb-p">Your location sorts nearby stations by distance, on your phone. It is never sent to us.</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
+      '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. It is never sent to us.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
       '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Continue</button></div></div>';
   document.body.appendChild(ov);
   function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }

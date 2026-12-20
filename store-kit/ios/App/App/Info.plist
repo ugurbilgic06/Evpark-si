@@ -7,9 +7,14 @@
 	<key>NSMotionUsageDescription</key>
 	<string>The compass tells the camera guide which way the phone points.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Evpark does not store it.</string>
+	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark does not store it.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Evpark does not store it.</string>
+	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark does not store it.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleAllowMixedLocalizations</key>

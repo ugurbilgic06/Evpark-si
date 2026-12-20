@@ -11,5 +11,11 @@ done
 for d in vendor fonts img stations news places guide data video cams; do
   [ -d "$ROOT/$d" ] && cp -r "$ROOT/$d" www/
 done
+# Feature flags for this build, from app-flags.json: new features ship off and a build turns them on there
+# (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind).
+node -e '
+const fs = require("fs"), f = JSON.parse(fs.readFileSync("app-flags.json", "utf8")), p = "www/index.html", a = "<script src=\"i18n.js\"></script>";
+const h = fs.readFileSync(p, "utf8"); if (h.split(a).length !== 2) throw new Error("i18n.js script tag not found once in index.html");
+fs.writeFileSync(p, h.replace(a, "<script>window.EVP_FLAGS = " + JSON.stringify(f) + ";</script>\n" + a)); console.log("flags: " + JSON.stringify(f));'
 # No service worker inside the app: the app shell is already on the device.
 echo "www ready: $(du -sh www | cut -f1)"

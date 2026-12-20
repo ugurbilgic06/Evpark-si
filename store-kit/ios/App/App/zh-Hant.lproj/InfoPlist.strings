@@ -1,5 +1,5 @@
 /* Location purpose shown by iOS before it asks for the location (the English text is in Info.plist) */
-"NSLocationWhenInUseUsageDescription" = "你的位置會在手機上依距離排序充電站。天氣、太陽能估算與相機導覽會將位置傳送給天氣與地圖服務，以回應你的請求。Evpark 不會儲存你的位置。";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "你的位置會在手機上依距離排序充電站。天氣、太陽能估算與相機導覽會將位置傳送給天氣與地圖服務，以回應你的請求。Evpark 不會儲存你的位置。";
+"NSLocationWhenInUseUsageDescription" = "你的位置會在手機上依距離排序充電站。天氣、太陽能估算與相機導覽會將位置傳送給天氣與地圖服務，以回應你的請求。導航會將位置傳送到 Evpark 的路線伺服器以規劃路線，螢幕鎖定時也是如此。Evpark 不會儲存你的位置。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "你的位置會在手機上依距離排序充電站。天氣、太陽能估算與相機導覽會將位置傳送給天氣與地圖服務，以回應你的請求。導航會將位置傳送到 Evpark 的路線伺服器以規劃路線，螢幕鎖定時也是如此。Evpark 不會儲存你的位置。";
 "NSCameraUsageDescription" = "相機導覽會顯示你前方的景物：周邊地點與附近的充電站。畫面不會被錄製或傳送。";
 "NSMotionUsageDescription" = "指南針讓相機導覽知道手機朝向哪個方向。";

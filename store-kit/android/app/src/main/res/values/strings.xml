@@ -4,4 +4,8 @@
     <string name="title_activity_main">Evpark</string>
     <string name="package_name">si.evpark.app</string>
     <string name="custom_url_scheme">si.evpark.app</string>
+    <!-- Background location plugin: the notification shown on Android while navigation runs (its text comes from the app, in the app language) -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Navigation</string>
+    <string name="capacitor_background_geolocation_notification_icon" translatable="false">drawable/ic_stat_icon</string>
+    <string name="capacitor_background_geolocation_notification_color" translatable="false">#F5B800</string>
 </resources>

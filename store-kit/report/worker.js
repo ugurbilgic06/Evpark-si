@@ -1,6 +1,7 @@
 // Evpark station reports: one tap on a station ("working", "out of order", "queue", "price differs") or a speed camera
 // where the driver is. No name, account, device ID or IP address is stored: only the country file, the place
-// (4 decimals, about 11 m), the kind of report and the minute. Rows older than 30 days are deleted.
+// (4 decimals, about 11 m), the kind of report and the minute. Rows older than 30 days are deleted: every day by the
+// Cron Trigger (scheduled below, "17 3 * * *"), and now and then after a report.
 // Deployed as the Cloudflare Worker "evpark-report" at https://evpark-report.vardan.systems (workers.dev off, logs off),
 // with the D1 database "evpark-report-db" bound as DB (schema.sql) and an in-memory rate limit per address bound as RL.
 //   POST /r {"c":"tr","k":"41.0123,28.9876","s":"ok"}  ->  204
@@ -41,5 +42,9 @@ export default {
     await env.DB.prepare('INSERT OR IGNORE INTO reports (c, k, s, t) VALUES (?1, ?2, ?3, ?4)').bind(c, k, s, now).run();
     if (Math.random() < 0.02) ctx.waitUntil(env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(now - 43200).run());
     return new Response(null, { status: 204, headers: OPEN });
+  },
+  // Once a day: rows older than 30 days go even when few reports come in.
+  async scheduled(ev, env) {
+    await env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(Math.floor(Date.now() / 60000) - 43200).run();
   }
 };

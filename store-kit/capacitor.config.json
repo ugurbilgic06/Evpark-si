@@ -4,7 +4,7 @@
   "webDir": "www",
   "server": { "androidScheme": "https", "iosScheme": "capacitor" },
   "ios": { "contentInset": "always" },
-  "android": { "backgroundColor": "#0B0D10" },
+  "android": { "backgroundColor": "#0B0D10", "useLegacyBridge": true },
   "plugins": {
     "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#0B0D10", "showSpinner": false },
     "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#F5B800" }
