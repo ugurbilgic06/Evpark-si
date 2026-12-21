@@ -26,10 +26,13 @@ async function de() {
     n++; const f = cArt > -1 && /schnell/i.test(r[cArt]); if (f) fast++; let c = false;
     for (const [name, i] of pc) { const v = String(r[i] || '').trim(); if (!v) continue; tally(has, name); if (f) tally(fastHas, name);
       for (const x of v.split(/[,;]/)) { const y = x.trim(); if (y) tally(val, name + ': ' + y); }
-      if (/bezahl|zahl/i.test(name) && /karte|kredit|debit|girocard|ec-|kontaktlos|nfc|contactless/i.test(v)) c = true; }
+      if (/bezahl/i.test(name) && /kreditkarte|debitkarte|girocard|ec-karte|kontaktlos|contactless/i.test(v)) c = true;
+      if (/bezahl/i.test(name) && /onlinezahl/i.test(v)) tally(card, f ? 'onlineFast' : 'onlineSlow');
+      if (/bezahl/i.test(name) && /kreditkarte|debitkarte|onlinezahl|kostenlos$|bargeld/i.test(v)) tally(card, f ? 'noAppFast' : 'noAppSlow'); }
     if (c) { card.all++; if (f) card.fast++; } }
+  console.log('DE ad hoc online (QR/web):', (card.onlineFast || 0) + (card.onlineSlow || 0), '| fast', card.onlineFast || 0, '| any no-app way (bank card, online, free, cash):', (card.noAppFast || 0) + (card.noAppSlow || 0), pct((card.noAppFast || 0) + (card.noAppSlow || 0), n), '| fast', card.noAppFast || 0, pct(card.noAppFast || 0, fast));
   console.log('DE in operation', n, 'fast', fast, '| with a value:', JSON.stringify(has), '| fast with a value:', JSON.stringify(fastHas));
-  console.log('DE bank/contactless card named:', card.all, pct(card.all, n), '| fast:', card.fast, pct(card.fast, fast));
+  console.log('DE bank card (credit/debit, reader or NFC):', card.all, pct(card.all, n), '| fast:', card.fast, pct(card.fast, fast));
   console.log('DE values', JSON.stringify(top(val, 45)));
 }
 
@@ -83,4 +86,10 @@ async function osm() {
       console.log('OSM', name, 'charging stations', c[0], '| credit card yes', c[1], pct(c[1], c[0]), '| debit', c[2], '| contactless', c[3], pct(c[3], c[0]), '| app yes', c[4], '| no sign-in needed', c[5], '| opening_hours', c[6], pct(c[6], c[0]), '| of which 24/7', c[7]); break;
     } catch (e) { console.log('OSM', name, ep, String(e.message || e)); } } }
 }
-const part = process.argv[2]; await ({ de, fr, nl, us, osm })[part]();
+async function gb() {
+  const { readFileSync } = await import('node:fs'); const t = readFileSync(process.env.OSM_FILE, 'utf8').split('\n').filter(Boolean), m = {}; let n = 0;
+  for (const line of t) { let j; try { j = JSON.parse(line.replace(/^\x1e/, '')); } catch (e) { continue; } const g = j.properties || {}; if (g.amenity !== 'charging_station') continue; n++;
+    for (const k of ['payment:credit_cards', 'payment:debit_cards', 'payment:contactless', 'payment:app', 'payment:cash', 'authentication:none', 'authentication:contactless', 'authentication:app', 'opening_hours', 'fee']) if (g[k] != null) tally(m, k + '=' + (k === 'opening_hours' ? (g[k] === '24/7' ? '24/7' : 'other') : g[k])); }
+  console.log('OSM GB charging stations', n); for (const [k, v] of top(m, 40)) console.log('  OSM GB', k, v, pct(v, n));
+}
+const part = process.argv[2]; await ({ de, fr, nl, us, osm, gb })[part]();

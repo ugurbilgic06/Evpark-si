@@ -14,12 +14,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [de, fr, nl, us, osm]
+        part: [de, gb]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: OpenStreetMap file for Great Britain (Geofabrik)
+        if: matrix.part == 'gb'
+        run: |
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+          for t in 1 2 3 4; do curl -sSfL -C - --retry 2 --max-time 1500 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/c.osm.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf && break; sleep 20; done
+          osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
+          osmium export /tmp/f.osm.pbf -f geojsonseq --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
+          echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"
       - run: node --max-old-space-size=6000 .github/scripts/payment-check.mjs ${{ matrix.part }}
         env:
           NREL_API_KEY: ${{ secrets.NREL_API_KEY }}
