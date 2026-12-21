@@ -61,7 +61,7 @@ ok(j.v === 2 && j.olcum_bas === '2026-12-21' && j.ekip_dahil === true && j.olcum
 ok(j.gunler.map(g => g.gun).join() === '2026-12-21,2026-12-22,2026-12-23,2026-12-24', 'days from the start to today, oldest first', j.gunler.map(g => g.gun));
 const g = Object.fromEntries(j.gunler.map(x => [x.gun, x]));
 ok(g['2026-12-21'].yeni.ios === 1 && g['2026-12-22'].yeni.ios === 1 && g['2026-12-23'].yeni.android === 7 && g['2026-12-23'].yeni.ios === 0, 'new users per platform', g['2026-12-23'].yeni);
-ok(j.gunler.every(x => x.aktif === null && !('web' in x.yeni) && !('kayit' in x)), 'active unmeasured, no web, no sign-ups');
+ok(j.gunler.every(x => x.aktif === null && !('web' in x.yeni) && !('kayit' in x)), 'no opening counted yet: active unmeasured, no web, no sign-ups');
 const k = g['2026-12-23'].kullanim;
 ok(k.rota.adet === 6 && k.navigasyon.adet === 4 && k.plus_ekrani.adet === 2 && k.konum_izni.adet === 5, 'app actions summed over platforms and regions', k);
 ok(k.istasyon_bildirimi.adet === 3 && k.kamera_bildirimi.adet === 1, 'reports by Turkish day, cameras apart', k);
@@ -77,6 +77,17 @@ ok(keysOk(j), 'section keys and names within limits');
 const leaves = (o, out = []) => { if (o && typeof o === 'object') for (const v of Object.values(o)) leaves(v, out); else out.push(o); return out; };
 const strs = o => leaves(o).filter(v => typeof v === 'string');
 ok(strs({ ...j, adlar: null }).every(s => /^\d{4}-\d{2}-\d{2}$/.test(s)), 'only dates and numbers outside the names', strs({ ...j, adlar: null }).filter(s => !/^\d{4}-\d{2}-\d{2}$/.test(s)));
+
+// Daily openings: unmeasured before a platform's first one, then a number every day, zero included
+at('2026-12-22T09:00:00Z'); ok((await post('open', 'ios')).st === 204 && (await post('open', 'ios', 'DE')).st === 204, 'an opening counts');
+at('2026-12-23T21:30:00Z'); await post('open', 'android');
+DB.raw.exec("INSERT INTO counts VALUES ('2026-12-20', 'open', 'android', 'TR', 9)");
+at('2026-12-24T12:00:00Z');
+r = await call('GET', '/api/panel-ozet', undefined, PANEL);
+const ac = Object.fromEntries(r.j.gunler.map(x => [x.gun, x.aktif]));
+ok(JSON.stringify(ac) === JSON.stringify({ '2026-12-21': null, '2026-12-22': { ios: 2 }, '2026-12-23': { ios: 0 }, '2026-12-24': { ios: 0, android: 1 } }), 'active phones per day and platform, tests before the start left out', ac);
+ok(!('open' in r.j.gunler[1].kullanim) && !('open' in r.j.adlar) && r.j.gunler[1].yeni.ios === 1, 'openings are not an action, new users unchanged', r.j.gunler[1]);
+DB.raw.exec("DELETE FROM counts WHERE event = 'open' AND day < '2026-12-21'");
 
 // Community, once bound
 const CU = (id, iso) => CDB.raw.prepare('INSERT INTO users (id, pid, t) VALUES (?, ?, ?)').run(id, 'p' + id, min(iso));
@@ -97,6 +108,7 @@ ok(!r.t.includes('a:1') && !r.t.includes('Yorum') && !r.t.includes('41.0000'), '
 // 35-day window and the 30-day report limit
 at('2027-01-30T12:00:00Z');
 r = await call('GET', '/api/panel-ozet', undefined, PANEL); j = r.j;
+ok(j.gunler.every(x => x.aktif && x.aktif.ios === 0 && x.aktif.android === 0), 'the first opening is older than the window: still measured', j.gunler[0].aktif);
 ok(j.gunler.length === 35 && j.gunler[0].gun === '2026-12-27' && j.gunler[34].gun === '2027-01-30', 'last 35 days', [j.gunler.length, j.gunler[0].gun, j.gunler.at(-1).gun]);
 const g3 = Object.fromEntries(j.gunler.map(x => [x.gun, x.kullanim]));
 ok(g3['2026-12-31'].istasyon_bildirimi === null && g3['2027-01-01'].istasyon_bildirimi.adet === 0 && g3['2027-01-01'].kamera_bildirimi.adet === 0, 'days past the report limit are unmeasured', [g3['2026-12-31'], g3['2027-01-01']]);

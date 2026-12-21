@@ -1,4 +1,5 @@
-// Evpark app counter: five actions, counted per day (Turkish time), platform and phone region. No ID, no IP, nothing else is stored.
+// Evpark app counter: five actions and the app's first opening of the day on a phone, counted per day (Turkish time), platform
+// and phone region. No ID, no IP, nothing else is stored.
 // Deployed as the Cloudflare Worker "evpark-count" at https://evpark-count.vardan.systems (workers.dev off),
 // with the D1 database "evpark-count-db" bound as DB. Table: schema.sql. The app sends POST /c {"e","p","r"}.
 // GET /api/panel-ozet gives the Vardan panel daily totals (format v2: Turkish days, the last 35 days, oldest first) and
@@ -7,7 +8,7 @@
 // and the Community database (CDB, "evpark-community-db": comments, reactions and new accounts per day). Bind CDB only once
 // the privacy page says that the Community is counted. Only numbers leave: no ID, nickname, text, place or address.
 // Local test: node --no-warnings store-kit/counter/test.mjs
-const EV = new Set(['onb', 'loc', 'route', 'nav', 'plus']);
+const EV = new Set(['onb', 'loc', 'route', 'nav', 'plus', 'open']);
 const PANEL_IP = '178.105.28.169';
 // Days before this one hold only simulator and team tests, and were counted in UTC days.
 const START = '2026-12-21';
@@ -37,10 +38,13 @@ async function summary(env, now) {
   const m0 = dayMin(first);
   // A source that is bound but fails makes the whole answer fail, so the panel keeps its last good numbers.
   const q = (db, sql, arg) => db ? db.prepare(sql).bind(arg).all().then(r => r.results) : Promise.resolve(null);
-  let cnt, rep, com, rea, usr;
+  let cnt, opn, rep, com, rea, usr;
   try {
-    [cnt, rep, com, rea, usr] = await Promise.all([
+    [cnt, opn, rep, com, rea, usr] = await Promise.all([
       q(env.DB, 'SELECT day AS dd, event AS e, platform AS p, SUM(n) AS n FROM counts WHERE day >= ?1 GROUP BY day, event, platform', first),
+      // Each platform's first day with an opening; the primary key is in day order, so the search ends at that day.
+      q(env.DB, `SELECT p, (SELECT day FROM counts WHERE day >= ?1 AND event = 'open' AND platform = p ORDER BY day LIMIT 1) AS dd
+        FROM (SELECT 'ios' AS p UNION ALL SELECT 'android')`, START),
       q(env.RDB, `SELECT ${TRD} AS dd, SUM(s = 'cam') AS cam, SUM(s <> 'cam') AS st FROM reports WHERE t >= ?1 GROUP BY 1`, m0),
       q(env.CDB, `SELECT ${TRD} AS dd, COUNT(*) AS n, COUNT(DISTINCT NULLIF(u, '')) AS k FROM comments WHERE t >= ?1 GROUP BY 1`, m0),
       q(env.CDB, `SELECT ${TRD} AS dd, COUNT(*) AS n FROM reactions WHERE t >= ?1 GROUP BY 1`, m0),
@@ -56,6 +60,14 @@ async function summary(env, now) {
   const R = by(rep), K = by(com), T = by(rea), U = by(usr);
   // Station reports are deleted after 30 days, so older days would look like zero: they are left unmeasured.
   const repFrom = trDay(now - 29 * DAY);
+  // Only versions from 1.0.2 count openings: before a platform's first one its daily users are unmeasured, not zero.
+  const since = {};
+  for (const r of opn || []) since[r.p] = r.dd;
+  const active = d => {
+    const a = {};
+    for (const p of ['ios', 'android']) if (since[p] && d >= since[p]) a[p] = n(d, 'open', p);
+    return Object.keys(a).length ? a : null;
+  };
   const adlar = {};
   for (const k of Object.values(FROM_EV)) adlar[k] = NAMES[k];
   if (rep) adlar.istasyon_bildirimi = NAMES.istasyon_bildirimi, adlar.kamera_bildirimi = NAMES.kamera_bildirimi;
@@ -74,8 +86,8 @@ async function summary(env, now) {
       kullanim.tepki = { adet: Number(t && t.n) || 0 };
       kullanim.topluluk_hesap = { adet: Number(u && u.n) || 0 };
     }
-    // aktif: the app does not count daily opens, so it is unmeasured. yeni: phones that finished the welcome for the first time.
-    return { gun: d, aktif: null, yeni: { ios: n(d, 'onb', 'ios'), android: n(d, 'onb', 'android') }, kullanim };
+    // aktif: phones that opened the app that day. yeni: phones that finished the welcome for the first time.
+    return { gun: d, aktif: active(d), yeni: { ios: n(d, 'onb', 'ios'), android: n(d, 'onb', 'android') }, kullanim };
   });
   // TestFlight and team phones cannot be told apart from users.
   return { v: 2, olcum_ts: Math.floor(now / 1000), olcum_bas: START, ekip_dahil: true, gunler, adlar };

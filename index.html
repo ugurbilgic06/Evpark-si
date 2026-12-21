@@ -3316,12 +3316,18 @@ if (PUSHON){
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (Object.keys(s.t).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });
   pushRow(); setTimeout(pushInit, 1500);
 }
-/* ---------- Counts (app only): five actions, sent without an ID to our counter at vardan.systems (Cloudflare):
-   welcome finished, location allowed in the welcome, route drawn, navigation started, Plus opened.
-   Each count carries the action, iPhone or Android and the region set on the phone. Nothing is stored on the phone. ---------- */
-function cnt(e){ if (!NATIVE || !window.fetch) return; try { var r = ((navigator.language || '').split('-')[1] || '').toUpperCase();
+/* ---------- Counts (app only), sent without an ID to our counter at vardan.systems (Cloudflare): five actions (welcome finished,
+   location allowed in the welcome, route drawn, navigation started, Plus opened) and, once a day, that the app was opened.
+   Each count carries what is counted, iPhone or Android and the region set on the phone (an iPhone gives it to the page as
+   EVP_REGION). The phone keeps only the day an opening was last counted, in Turkish time as our totals are. ---------- */
+function cnt(e, no){ if (!NATIVE || !window.fetch) return; try { var r = String(window.EVP_REGION || (navigator.language || '').split('-')[1] || '').toUpperCase();
   fetch('https://evpark-count.vardan.systems/c', {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'},
-    body:JSON.stringify({e:e, p:plusIos() ? 'ios' : 'android', r:/^[A-Z]{2}$/.test(r) ? r : ''})}).catch(function(){}); } catch(x){} }
+    body:JSON.stringify({e:e, p:plusIos() ? 'ios' : 'android', r:/^[A-Z]{2}$/.test(r) ? r : ''})}).catch(no || function(){}); } catch(x){} }
+/* The day is noted before the count goes out, so a phone never counts twice; without a connection the note goes and the next return counts */
+function cntDay(){ if (!NATIVE) return; var k = 'evpark-cnt-day', d = new Date(Date.now() + 108e5).toISOString().slice(0, 10);
+  try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch(x){ return; }
+  cnt('open', function(){ try { localStorage.removeItem(k); } catch(x){} }); }
+cntDay(); document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') cntDay(); });
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
    load from the store, so Plus stays hidden until the store products exist. ---------- */

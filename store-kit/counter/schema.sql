@@ -1,7 +1,7 @@
 -- One row per day, action, platform and phone region; no ID, no IP, no time finer than the day.
 -- day is the Turkish day (UTC+3) from 21 December 2026; earlier rows are tests and use UTC days.
 -- Actions: onb (welcome finished, first time), loc (location allowed in the welcome), route (route drawn),
--- nav (navigation started), plus (Plus screen opened).
+-- nav (navigation started), plus (Plus screen opened), open (the app opened: a phone counts once a Turkish day, from version 1.0.2).
 CREATE TABLE IF NOT EXISTS counts (
   day TEXT NOT NULL,
   event TEXT NOT NULL,

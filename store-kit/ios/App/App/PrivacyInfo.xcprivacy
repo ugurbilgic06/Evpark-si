@@ -9,7 +9,7 @@
 	     Navigation sends position and destination to our route server only to plan the route; it is not stored, so it is not "collected". -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
-		<!-- Five counts (welcome finished, location allowed, route drawn, navigation started, Plus opened) with platform and region, summed per day -->
+		<!-- Five counts (welcome finished, location allowed, route drawn, navigation started, Plus opened) and the app's first opening of the day, with platform and region, summed per day -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
