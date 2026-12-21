@@ -1629,6 +1629,7 @@ html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 html.onb-open,html.onb-open body{overflow:hidden}
 .onb{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 16px)}
 .onb[hidden],.onb-s[hidden]{display:none}
+.onb.onb-kb{padding-block:10px 8px}.onb.onb-kb .onb-dots{display:none}.onb.onb-kb .onb-act{padding-top:8px}
 .onb-dots{display:flex;justify-content:center;gap:7px;margin-bottom:8px}
 .onb-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .3s,background .3s}
 .onb-dots i.on{width:22px;background:#F5B800}
@@ -1897,14 +1898,28 @@ function money(s){ s = usd(s); var c = dSym(); if (c === '€' || s.indexOf('€
   return s.replace(/€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?€/g, function(m, a, b){ var raw = a || b, sep = raw.indexOf(',') > -1 ? ',' : '.', v = parseFloat(raw.replace(',', '.')) * FX[c],
     out = c === '₺' ? nf(Math.floor(v)) : CINT[c] ? nf(Math.round(v)) : /[.,]/.test(raw) ? v.toFixed(2).replace('.', sep) : v >= 1000 ? nf(Math.round(v)) : String(Math.round(v)); return cur(out); }); }
 function Tf(t){ var a = arguments, i = 1, e = I18N[t], o = (lang !== 'en' && e && e[LANGS.indexOf(lang)-1]) || t; return o.replace(/%s/g, function(){ return a[i++]; }); }
+/* The English behind a VoiceOver name the code wrote already translated (Tf), so it follows the next language change too.
+   An English key wins; otherwise the translations of the current language, then of the language of the last pass (the
+   code may have written it just before a language change), numbers as # like i18(). Only for aria-label: a page text
+   such as "Market" is not a key but is the Turkish for "Shop", and would come back as "Shop". */
+var RIX = {}, ALANG = null;
+function rix(l){ var r = RIX[l]; if (!r){ r = RIX[l] = {}; var i = LANGS.indexOf(l) - 1; Object.keys(I18N).forEach(function(e){ var o = I18N[e] && I18N[e][i]; if (o && !(o in r)) r[o] = e; }); } return r; }
+function enOf(v){ if (!v) return v; var vals = [], k = v.replace(/\d+(?:[.,:]\d+)*/g, function(m){ vals.push(m); return '#'; }), ls = [lang, ALANG], x, e, j = 0;
+  if (I18N[k]) return v;
+  for (x = 0; x < 2; x++) if (ls[x] && ls[x] !== 'en' && (e = rix(ls[x])[k])) return e.replace(/#/g, function(){ return vals[j++]; });
+  return v; }
 function applyLang(){
   var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, list = [];
   while ((n = w.nextNode())) list.push(n);
   list.forEach(function(n){ var p = n.parentNode; if (!p || /^(SCRIPT|STYLE)$/.test(p.nodeName) || (p.nodeName === 'OPTION' && !(p.parentNode && p.parentNode.hasAttribute('data-tr')))) return;
     if (n.__en === undefined) n.__en = n.nodeValue; if (p.closest && p.closest('[data-raw]')) return; var raw = n.__en, t = raw.replace(/\s+/g,' ').trim(); if (!t || !/[A-Za-z€$]/.test(t)) return;
     var out = money(i18(t)), nv = out === t ? raw : raw.match(/^\s*/)[0] + out + raw.match(/\s*$/)[0]; if (n.nodeValue !== nv) n.nodeValue = nv; });
-  [].forEach.call(document.querySelectorAll('[aria-label]'), function(el){ if (!el.__en) el.__en = el.getAttribute('aria-label'); el.setAttribute('aria-label', i18(el.__en)); });
+  /* VoiceOver names: a label the code changed since the last pass (often already translated) is read again, so a language
+     change does not leave it in the old language */
+  [].forEach.call(document.querySelectorAll('[aria-label]'), function(el){ var cur = el.getAttribute('aria-label');
+    if (el.__en === undefined || cur !== el.__al) el.__en = enOf(cur); el.__al = i18(el.__en); if (cur !== el.__al) el.setAttribute('aria-label', el.__al); });
   [].forEach.call(document.querySelectorAll('input[placeholder][data-tr]'), function(el){ if (!el.__ph) el.__ph = el.getAttribute('placeholder'); el.setAttribute('placeholder', i18(el.__ph)); });
+  ALANG = lang;
 }
 
 function chips(box, fn){ box.addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (b) fn(b); }); }
@@ -4043,7 +4058,12 @@ if (NATIVE) (function(){
     navigator.geolocation.getCurrentPosition(function(p){ if (first) cnt('loc'); nearFrom([p.coords.latitude, p.coords.longitude], b); },
       function(e){ b.disabled = false; box.textContent = Tf(e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); if (nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
     meTrack(); });
-  function open(){ Y = scrollY; ov.hidden = false; document.documentElement.classList.add('onb-open'); topTint(); show(0); }
+  function open(){ Y = scrollY; ov.hidden = false; document.documentElement.classList.add('onb-open'); topTint(); show(0); kbFit(); }
+  /* With the keyboard up for the car search, the welcome fits the part of the screen above it, so Later stays in reach:
+     iOS keeps a fixed layer full height and the keyboard covered the bottom button. */
+  function kbFit(){ var v = window.visualViewport; if (!v) return; var kb = !ov.hidden && innerHeight - v.height > 80;
+    ov.classList.toggle('onb-kb', kb); ov.style.top = kb ? Math.round(v.offsetTop) + 'px' : ''; ov.style.height = kb ? Math.round(v.height) + 'px' : ''; ov.style.bottom = kb ? 'auto' : ''; }
+  if (window.visualViewport){ visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
   $('mc-onb').addEventListener('click', open);
   var seen = ''; try { seen = localStorage.getItem(KEY) || ''; } catch(e){} if (!seen) open();
   applyLang();
