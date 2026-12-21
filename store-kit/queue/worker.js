@@ -8,7 +8,8 @@
 // can leave it, and whoever holds the page's admin key can remove a resident or delete the page. We take no money and do not
 // split electricity bills: the price per kWh is the residents' own figure, shown so each can see the cost of their own charge.
 // Deployed as the Cloudflare Worker "evpark-queue" at https://evpark-queue.vardan.systems (workers.dev off, logs off), with the
-// D1 database "evpark-queue-db" bound as DB (schema.sql) and a rate limit per address bound as RL (60 requests a minute).
+// D1 database "evpark-queue-db" bound as DB (schema.sql) and a rate limit per address bound as RL (120 requests a minute:
+// phones of one mobile network can share an address).
 // Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): "your turn" for whoever's turn has just come.
 //   GET  /q/s?id=CODE                                    -> page, 404 when there is none (deleted, expired or a wrong code)
 //   POST /q/new   {"n","u":[kW,...],"p","c","nick","b"}   -> {"ak","m","k", ...page}   (whoever opens it is the first resident)
