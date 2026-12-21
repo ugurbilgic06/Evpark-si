@@ -61,9 +61,12 @@ const plan = async (p, to, pct) => { await go(p, '#trip'); await p.waitForTimeou
   await p.waitForFunction(() => /·/.test(document.getElementById('rt-m')?.textContent || ''), null, { timeout: 30000 }).catch(() => console.log('  no route line'));
 };
 const SHOTS = (ctx, me, camc, pct, trip, drive, ops) => [
+  // The map whole under the header, the nearest stations below it: headless Chromium leaves the part of a WebGL map that was
+  // scrolled above the window blank at the bottom of the map in a screenshot (the app on a phone draws it whole)
   ['01-map', async p => { await go(p, '#locations'); await p.waitForTimeout(1500); await p.click('#st-near'); await p.waitForTimeout(4000);
     await p.waitForFunction(() => document.querySelectorAll('#st-list a, #st-list button').length > 2, null, { timeout: 20000 }).catch(() => console.log('  no stations near'));
-    await p.waitForTimeout(6000); }],
+    await p.waitForTimeout(5000); await p.evaluate(() => { const m = document.getElementById('map3d'), h = document.querySelector('header')?.getBoundingClientRect().bottom || 56;
+      if (m) window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - h)); }); await p.waitForTimeout(3000); }],
   // A fast charger near you from a well-known network, with a name rather than a code
   ['04-station', async p => { const n = await p.evaluate(ops => { const rows = [...document.querySelectorAll('#st-list .st-row')], op = r => (r.querySelector('small')?.textContent || '').split(' · ')[0],
       named = r => /[a-zçğışöü] |[a-zçğışöü]{3}/.test(r.querySelector('b')?.textContent || ''), dc = rows.filter(r => r.querySelector('.kw.dc'));
