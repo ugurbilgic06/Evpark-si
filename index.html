@@ -2485,10 +2485,11 @@ function heGhi(la, lo, fn){ var k = la.toFixed(1)+','+lo.toFixed(1); if (HEG[k])
 function heSketch(panels, roof){ var cols = Math.max(1, Math.round(Math.sqrt(panels * 1.6))), rows = Math.ceil(panels / cols), pw = 1.13, ph = 1.72, W = Math.max(cols * pw + .6, Math.sqrt(roof * 1.6)), H = Math.max(rows * ph + .6, roof / W), sc = 300 / W, g = '';
   for (var i = 0; i < panels; i++){ var c = i % cols, r = Math.floor(i / cols); g += '<rect x="'+((.3 + c * pw) * sc)+'" y="'+((.3 + r * ph) * sc)+'" width="'+(pw * sc - 2)+'" height="'+(ph * sc - 2)+'" rx="2" fill="#1E3A8A" stroke="#93C5FD" stroke-width="1"/>'; }
   return '<svg viewBox="0 0 300 '+Math.round(H * sc)+'" role="img"><rect width="300" height="'+Math.round(H * sc)+'" fill="#D1D5DB" stroke="#6B7280"/>'+g+'<text x="6" y="'+(Math.round(H * sc) - 6)+'" font-size="11" fill="#374151">'+hesc(Math.round(roof)+' m² · '+panels+' × 430 W')+'</text></svg>'; }
-// Sun on the roof plane, month by month (isotropic sky, Liu and Jordan): the direct part scaled by the sun's angle on the roof
-// against flat ground over the month's average day (Klein's days), the diffuse part by the share of sky the roof sees, and 20 %
-// of the sunshine reflected from the ground onto a tilted roof. Without the diffuse part, the usual estimate from how clear the
-// month is (Erbs). tilt in degrees from flat; az the way the roof faces from south: 0 south, 45 south-east or -west, 90 east or west, 180 north.
+// Sun on the roof plane, month by month (Hay and Davies): the direct part scaled by the sun's angle on the roof against flat
+// ground over the month's average day (Klein's days); of the diffuse part, the share that comes from around the sun (as much as
+// the direct part is of the sunshine above the air) goes with the direct part, the rest by the share of sky the roof sees; and
+// 20 % of the sunshine reflected from the ground onto a tilted roof. Without the diffuse part, the usual estimate from how clear
+// the month is (Erbs). tilt in degrees from flat; az the way the roof faces from south: 0 south, 45 south-east or -west, 90 east or west, 180 north.
 var HES = {};
 function heSun(la, lo, tilt, az, fn){ heGhi(la, lo, function(s){ if (!s) return fn(null); var key = la.toFixed(1)+','+lo.toFixed(1)+','+tilt+','+az; if (HES[key]) return fn(HES[key]);
   var r = Math.PI / 180, ph = la * r, be = tilt * r, ga = az * r, ND = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344], DM = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], m = [];
@@ -2496,11 +2497,11 @@ function heSun(la, lo, tilt, az, fn){ heGhi(la, lo, function(s){ if (!s) return 
     for (var w = -180; w <= 180; w++){ var o = w * r, cz = Math.cos(ph) * Math.cos(de) * Math.cos(o) + Math.sin(ph) * Math.sin(de); if (cz <= 0) continue;
       sz += cz; sh += Math.max(0, Math.sin(de) * Math.sin(ph) * Math.cos(be) - Math.sin(de) * Math.cos(ph) * Math.sin(be) * Math.cos(ga) + Math.cos(de) * Math.cos(ph) * Math.cos(be) * Math.cos(o)
         + Math.cos(de) * Math.sin(ph) * Math.sin(be) * Math.cos(ga) * Math.cos(o) + Math.cos(de) * Math.sin(be) * Math.sin(ga) * Math.sin(o)); }
-    if (s.f && s.f[i] != null) Hd = Math.min(H, s.f[i]); else {
-      var ws = Math.acos(Math.max(-1, Math.min(1, -Math.tan(ph) * Math.tan(de)))), H0 = 24 / Math.PI * 1.367 * (1 + .033 * Math.cos(2 * Math.PI * ND[i] / 365)) * (Math.cos(ph) * Math.cos(de) * Math.sin(ws) + ws * Math.sin(ph) * Math.sin(de)),
-        K = Math.max(.3, Math.min(.8, H0 > 0 ? H / H0 : .5));
+    var ws = Math.acos(Math.max(-1, Math.min(1, -Math.tan(ph) * Math.tan(de)))), H0 = 24 / Math.PI * 1.367 * (1 + .033 * Math.cos(2 * Math.PI * ND[i] / 365)) * (Math.cos(ph) * Math.cos(de) * Math.sin(ws) + ws * Math.sin(ph) * Math.sin(de)), K;
+    if (s.f && s.f[i] != null) Hd = Math.min(H, s.f[i]); else { K = Math.max(.3, Math.min(.8, H0 > 0 ? H / H0 : .5));
       Hd = H * (ws <= 81.4 * r ? 1.391 - 3.560 * K + 4.189 * K * K - 2.137 * K * K * K : 1.311 - 3.022 * K + 3.427 * K * K - 1.821 * K * K * K); }
-    m.push(((H - Hd) * (sz > 0 ? sh / sz : 0) + Hd * (1 + Math.cos(be)) / 2 + H * .2 * (1 - Math.cos(be)) / 2) * DM[i]); }
+    var Hb = H - Hd, Ai = H0 > 0 ? Math.min(1, Hb / H0) : 0;
+    m.push(((Hb + Hd * Ai) * (sz > 0 ? sh / sz : 0) + Hd * (1 - Ai) * (1 + Math.cos(be)) / 2 + H * .2 * (1 - Math.cos(be)) / 2) * DM[i]); }
   var g = {kwh:Math.round(m.reduce(function(a, b){ return a + b; }, 0)), m:m.map(function(x){ return Math.round(x); }), y:String(s.r || '').replace('-', '–')}; HES[key] = g; fn(g); }); }
 // Other cars in the same home: [make, model, km a day]; consumption and AC power come from the car data.
 var HEC = []; try { HEC = JSON.parse(localStorage.getItem('evpark-he-cars') || '[]') || []; } catch(e){}
