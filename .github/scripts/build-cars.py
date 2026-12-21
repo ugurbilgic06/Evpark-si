@@ -9,6 +9,9 @@ def merge(a, b):
     for k, v in b.items():
         r[k] = merge(r[k], v) if isinstance(v, dict) and isinstance(r.get(k), dict) else copy.deepcopy(v)
     return r
+# Range corrections, checked 21.12.2026. OpenEV Data gives the Tesla Model Y Long Range AWD (2024, 2025) a "wltp" range of 719 km,
+# which is the Chinese CLTC figure. WLTP is 533 km for the 2022-2025 car (ev-database.org, 19-inch wheels) and 586 km for the new 2025 car.
+FIX = {('Tesla', 'Model Y Long Range', '2024'): 533, ('Tesla', 'Model Y Long Range', '2025'): 586}
 cars = {}
 for make in sorted(os.listdir(src)):
     mdir = os.path.join(src, make)
@@ -37,7 +40,9 @@ for make in sorted(os.listdir(src)):
               ch = v.get('charging') or {}
               dc = (ch.get('dc') or {}).get('max_power_kw') or 0; ac = (ch.get('ac') or {}).get('max_power_kw') or 0
               name = mo if not trim or trim.lower() in ('base', 'standard') else mo + ' ' + trim
-              cars.setdefault(mk, {}).setdefault(name, {})[year] = [round(float(kwh), 1), int(round(byc[cyc])), cyc, int(round(dc)), round(float(ac), 1)]
+              km = byc[cyc]
+              if (mk, name, year) in FIX: km, cyc = FIX[(mk, name, year)], 'wltp'
+              cars.setdefault(mk, {}).setdefault(name, {})[year] = [round(float(kwh), 1), int(round(km)), cyc, int(round(dc)), round(float(ac), 1)]
 # Togg is not in OpenEV Data. Added by hand from Togg's published figures (checked 15.12.2026); dropped when the data set adds the make.
 # The 4More (AWD) trims are left out for now.
 if 'Togg' not in cars:
