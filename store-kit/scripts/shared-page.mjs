@@ -1,4 +1,4 @@
-// Builds s/index.html, the small page at evpark.si/s/?CODE that opens the residents' shared chargers in a browser.
+// Builds s/index.html, the small page at evpark.si/s/#CODE that opens the residents' shared chargers in a browser.
 // The page is the app's own screen: its code, styles and words are taken from index.html and i18n.js and put into
 // store-kit/queue/page.html. Run it after a change in any of the three:
 //   node store-kit/scripts/shared-page.mjs            writes s/index.html

@@ -6,8 +6,8 @@
 <title>Evpark · Shared chargers</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<!-- evpark.si/s/?CODE: the page of the charge points that residents share, for those who open its link without the app. It is small
-     on purpose: garages have a weak signal. It carries the preview that a chat app shows under the link (chat apps do not run
+<!-- evpark.si/s/#CODE: the page of the charge points that residents share, for those who open its link without the app. It is small
+     on purpose: garages have a weak signal. The code stands after the #, so neither the web server nor a chat app's preview sees it. It carries the preview that a chat app shows under the link (chat apps do not run
      scripts, so the preview names no site). The path is its own, so that phones can later open exactly these links in the app. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evpark">
@@ -64,15 +64,18 @@ function setLang(l, u, keep){ if (l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 
   $('lang').setAttribute('aria-label', Tf('Language')); $('s-priv').textContent = Tf('Privacy'); $('s-legal').textContent = Tf('Legal notice');
   $('s-priv').href = '../privacy.html#' + (lang === 'tr' ? 'queue-tr' : 'queue'); $('s-legal').href = '../legal.html' + (lang === 'tr' ? '#tr' : '');
   [['bq-bk', 'Back'], ['bq-st', 'Settings']].forEach(function(x){ $(x[0]).setAttribute('aria-label', Tf(x[1])); }); }
-var d = bqDlg(), t = $('bq-t'), draw = bqDraw, go = bqGo, deep = 0, m;
+var d = bqDlg(), t = $('bq-t'), draw = bqDraw, go = bqGo, deep = 0;
 document.body.insertBefore(d, document.querySelector('.s-end')); d.close = function(){}; d.setAttribute('open', ''); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); BQ.app = APP;
 /*LANG*/
 /* The tab's name and the address follow the page; the phone's Back button leaves a form before it leaves the page */
-bqDraw = function(){ draw(); document.title = t.textContent + ' · Evpark'; if (BQ.id && !BQ.err && location.search.slice(1, 8).toUpperCase() !== BQ.id) history.replaceState(null, '', '?' + BQ.id); };
+function code(){ var m = /^#([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(location.hash); return m ? m[1].toUpperCase() : ''; }
+bqDraw = function(){ draw(); document.title = t.textContent + ' · Evpark'; if (BQ.id && !BQ.err && code() !== BQ.id) history.replaceState(null, '', '#' + BQ.id); };
 bqGo = function(v, keep){ var x = v && v !== 'page'; if (x && !deep){ deep = 1; history.pushState(null, ''); } else if (!x && deep){ deep = 0; history.back(); } go(v, keep); };
-addEventListener('popstate', function(){ if (deep){ deep = 0; go('page'); bqLoad(); } });
+addEventListener('popstate', function(){ if (deep && code() === BQ.id){ deep = 0; go('page'); bqLoad(); } });
+/* Another link opened in the same tab */
+addEventListener('hashchange', function(){ var c = code(); if (c && c !== BQ.id){ deep = 0; bqOpen(c); } });
 $('lang').addEventListener('change', function(){ var v = BQ.v; setLang(null, this.value, 1); if (v === 'page' || !v) bqDraw(); else bqGo(v); });
-bqBoot(); m = /^\?([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(location.search); bqOpen(m ? m[1].toUpperCase() : '');
+bqBoot(); bqOpen(code());
 })();
 </script>
 </body>

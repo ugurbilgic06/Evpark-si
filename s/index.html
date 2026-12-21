@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <!-- Built by store-kit/scripts/shared-page.mjs from store-kit/queue/page.html, index.html and i18n.js: change those, then run it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XDgZU9tcghjX8r8PokUGm2nnOt3BysjJ8SAJGYlnjpM='; style-src 'sha256-qjFZYYUVZXwO9kd7f1FA5WWdEhOHUhgaMFJQf8Q4yFU='; img-src 'self' data:; connect-src https://evpark-queue.vardan.systems; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0IloYti62ziz7Ga4jkQl7ccPdTvLqrOSnBGHTyurHLs='; style-src 'sha256-qjFZYYUVZXwO9kd7f1FA5WWdEhOHUhgaMFJQf8Q4yFU='; img-src 'self' data:; connect-src https://evpark-queue.vardan.systems; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evpark · Shared chargers</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<!-- evpark.si/s/?CODE: the page of the charge points that residents share, for those who open its link without the app. It is small
-     on purpose: garages have a weak signal. It carries the preview that a chat app shows under the link (chat apps do not run
+<!-- evpark.si/s/#CODE: the page of the charge points that residents share, for those who open its link without the app. It is small
+     on purpose: garages have a weak signal. The code stands after the #, so neither the web server nor a chat app's preview sees it. It carries the preview that a chat app shows under the link (chat apps do not run
      scripts, so the preview names no site). The path is its own, so that phones can later open exactly these links in the app. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Evpark">
@@ -302,7 +302,7 @@ function bqPost(p, x, b){ var id = BQ.id; if (b) b.disabled = true; return bqApi
 function bqAct(a, x, b){ var me = bqMe() || {}; x = x || {}; x.id = BQ.id; x.m = me.m; x.k = me.k; x.a = a; return bqPost('/q/act', x, b); }
 function bqAdm(a, x, b){ x = x || {}; x.id = BQ.id; x.ak = (bqMe() || {}).ak; x.a = a; return bqPost('/q/admin', x, b); }
 function bqNext(j){ if (!j || !j.next) return; var t = Tf('No. %s is free now. Next in the queue: %s.', j.next[2] + 1, bqIso(j.next[1])); BQ.note = {t:t, b:'Tell the group', s:j.n + ': ' + t}; bqDraw(); $('bq-b').scrollTop = 0; }
-function bqShare(t){ var l = 'https://evpark.si/s/?' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
+function bqShare(t){ var l = 'https://evpark.si/s/#' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
   (S ? S.share({text:x, dialogTitle:Tf('Share the link')}) : navigator.share ? navigator.share({text:x}) : Promise.reject(0)).catch(function(e){ if (/cancel|abort|progress/i.test(String(e && (e.name + ' ' + e.message)))) return;
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(x) : Promise.reject(0)).then(function(){ bqSay(null, Tf('Copied. Paste it in your group.')); }, function(){ bqSay(null, l); }); }); }
 function bqInvite(){ return Tf('%s: our shared chargers on Evpark. See which point is free, say when you plug in and wait your turn.', BQ.p.n); }
@@ -313,7 +313,7 @@ function bqNick(b){ var n = $('bq-nick').value.replace(/\s+/g, ' ').trim(), k = 
 function bqRead(b){ var n = $('bq-n').value.replace(/\s+/g, ' ').trim(), v = $('bq-p').value.replace(/\s/g, '').replace(',', '.'); v = v === '' ? 0 : +v;
   if (n.length < 2){ bqSay(b, Tf('Fill in this field.')); $('bq-n').focus(); return null; } if (!(v >= 0 && v < 10000)){ bqSay(b, Tf('Type the price as a number, such as %s.', fx(8.5, 2))); $('bq-p').focus(); return null; }
   return {n:n, u:BQ.f, p:v || null, c:v ? BQ.c : null}; }
-function bqCode(b){ var v = $('bq-c').value, m = /(?:\/s\/?\?|[?&]site=)([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(v) || /^([2-9A-HJKMNP-Z]{7})$/i.exec(v.replace(/[\s-]+/g, '')), id = m && m[1].toUpperCase();
+function bqCode(b){ var v = $('bq-c').value, m = /\/s\/?#([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(v) || /^([2-9A-HJKMNP-Z]{7})$/i.exec(v.replace(/[\s-]+/g, '')), id = m && m[1].toUpperCase();
   if (!id) return bqSay(b, Tf('Paste the link or type the 7-character code.')); b.disabled = true;
   bqApi('/q/s?id=' + id).then(function(j){ BQ.id = id; BQ.p = null; bqGot(j); bqGo('page'); bqPoll(); }, function(e){ b.disabled = false; bqSay(b, Tf(e.status === 404 ? 'There is no page with this code.' : 'The page could not be loaded.')); }); }
 function bqAsk(b, h, fn){ var o = $('bq-b').querySelector('.bq-ask'), same = o && o.__b === b; if (o) o.remove(); BQ.ask = null; if (same) return; o = document.createElement('div'); o.className = 'cm-p bq-ask'; o.__b = b; o.innerHTML = h; (b.closest('ul') || b).after(o); BQ.ask = fn; o.scrollIntoView({block:'nearest'}); }
@@ -367,7 +367,7 @@ function setLang(l, u, keep){ if (l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 
   $('lang').setAttribute('aria-label', Tf('Language')); $('s-priv').textContent = Tf('Privacy'); $('s-legal').textContent = Tf('Legal notice');
   $('s-priv').href = '../privacy.html#' + (lang === 'tr' ? 'queue-tr' : 'queue'); $('s-legal').href = '../legal.html' + (lang === 'tr' ? '#tr' : '');
   [['bq-bk', 'Back'], ['bq-st', 'Settings']].forEach(function(x){ $(x[0]).setAttribute('aria-label', Tf(x[1])); }); }
-var d = bqDlg(), t = $('bq-t'), draw = bqDraw, go = bqGo, deep = 0, m;
+var d = bqDlg(), t = $('bq-t'), draw = bqDraw, go = bqGo, deep = 0;
 document.body.insertBefore(d, document.querySelector('.s-end')); d.close = function(){}; d.setAttribute('open', ''); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '1'); BQ.app = APP;
 var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
 
@@ -377,11 +377,14 @@ var nav = navigator.language || 'en', np = nav.split('-'), nl = np[0].toLowerCas
 if (!saved && nr){ saved = nr; if (!ui && nl !== (CTRYS[nr] || nr)) ui = LANGS.indexOf(nl) > -1 ? nl : 'en'; }
 setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nl), ui);
 /* The tab's name and the address follow the page; the phone's Back button leaves a form before it leaves the page */
-bqDraw = function(){ draw(); document.title = t.textContent + ' · Evpark'; if (BQ.id && !BQ.err && location.search.slice(1, 8).toUpperCase() !== BQ.id) history.replaceState(null, '', '?' + BQ.id); };
+function code(){ var m = /^#([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(location.hash); return m ? m[1].toUpperCase() : ''; }
+bqDraw = function(){ draw(); document.title = t.textContent + ' · Evpark'; if (BQ.id && !BQ.err && code() !== BQ.id) history.replaceState(null, '', '#' + BQ.id); };
 bqGo = function(v, keep){ var x = v && v !== 'page'; if (x && !deep){ deep = 1; history.pushState(null, ''); } else if (!x && deep){ deep = 0; history.back(); } go(v, keep); };
-addEventListener('popstate', function(){ if (deep){ deep = 0; go('page'); bqLoad(); } });
+addEventListener('popstate', function(){ if (deep && code() === BQ.id){ deep = 0; go('page'); bqLoad(); } });
+/* Another link opened in the same tab */
+addEventListener('hashchange', function(){ var c = code(); if (c && c !== BQ.id){ deep = 0; bqOpen(c); } });
 $('lang').addEventListener('change', function(){ var v = BQ.v; setLang(null, this.value, 1); if (v === 'page' || !v) bqDraw(); else bqGo(v); });
-bqBoot(); m = /^\?([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(location.search); bqOpen(m ? m[1].toUpperCase() : '');
+bqBoot(); bqOpen(code());
 })();
 </script>
 </body>

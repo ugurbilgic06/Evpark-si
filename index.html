@@ -4271,9 +4271,10 @@ if ((COMMON || BQON) && window.visualViewport){ visualViewport.addEventListener(
 /* ---------- Shared chargers (flag bq): one page for the charge points that the residents of a site or a building share (server
    store-kit/queue). A resident opens the page and shares its link in the residents' group; everyone then sees which point is free,
    who is plugged in until about when and who waits next. No account: a nickname and a random key for one's own place on the page,
-   kept on this phone (evpark-bq) with the pages it knows. In the app it sits in My car. The link, evpark.si/s/?CODE, opens it in the
+   kept on this phone (evpark-bq) with the pages it knows. In the app it sits in My car. The link, evpark.si/s/#CODE, opens it in the
    browser on a small page of its own, built from this part by store-kit/scripts/shared-page.mjs (run it after a change here): garages
-   have a weak signal and the whole site is heavy. We take no money: the price is the residents' own figure, for the cost of one's own charge. ---------- */
+   have a weak signal and the whole site is heavy. The code is all it takes to see a page: after the # it never reaches a web server or
+   its logs, only our queue server. We take no money: the price is the residents' own figure, for the cost of one's own charge. ---------- */
 var BQ = {u:'https://evpark-queue.vardan.systems', s:{l:[], nick:'', b:'', rem:0}, id:'', p:null, v:'', at:0, i:0, ch:0, h:4, e:0, f:[], c:null, more:-1, res:0, note:null, err:0, tm:0, pk:0, ask:null, app:{}};
 var BQK = [3.7, 7.4, 11, 22, 30, 50, 60, 90, 120, 150],   /* the powers to pick from, kW; over 22 is a DC charger */
   BQC = {'₺':'TRY', '€':'EUR', '£':'GBP', '$':'USD', 'zł':'PLN', 'CA$':'CAD', 'A$':'AUD', 'S$':'SGD', 'د.إ':'AED', '₩':'KRW', 'NT$':'TWD', '¥':'JPY', '₽':'RUB'},
@@ -4411,7 +4412,7 @@ function bqAdm(a, x, b){ x = x || {}; x.id = BQ.id; x.ak = (bqMe() || {}).ak; x.
 /* Someone's turn came with this change: the server alerts them if they asked for it; the group can be told with one tap */
 function bqNext(j){ if (!j || !j.next) return; var t = Tf('No. %s is free now. Next in the queue: %s.', j.next[2] + 1, bqIso(j.next[1])); BQ.note = {t:t, b:'Tell the group', s:j.n + ': ' + t}; bqDraw(); $('bq-b').scrollTop = 0; }
 /* The phone's share sheet (WhatsApp and the rest); a browser without one copies the text and the link */
-function bqShare(t){ var l = 'https://evpark.si/s/?' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
+function bqShare(t){ var l = 'https://evpark.si/s/#' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
   (S ? S.share({text:x, dialogTitle:Tf('Share the link')}) : navigator.share ? navigator.share({text:x}) : Promise.reject(0)).catch(function(e){ if (/cancel|abort|progress/i.test(String(e && (e.name + ' ' + e.message)))) return;
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(x) : Promise.reject(0)).then(function(){ bqSay(null, Tf('Copied. Paste it in your group.')); }, function(){ bqSay(null, l); }); }); }
 function bqInvite(){ return Tf('%s: our shared chargers on Evpark. See which point is free, say when you plug in and wait your turn.', BQ.p.n); }
@@ -4424,7 +4425,7 @@ function bqNick(b){ var n = $('bq-nick').value.replace(/\s+/g, ' ').trim(), k = 
 function bqRead(b){ var n = $('bq-n').value.replace(/\s+/g, ' ').trim(), v = $('bq-p').value.replace(/\s/g, '').replace(',', '.'); v = v === '' ? 0 : +v;
   if (n.length < 2){ bqSay(b, Tf('Fill in this field.')); $('bq-n').focus(); return null; } if (!(v >= 0 && v < 10000)){ bqSay(b, Tf('Type the price as a number, such as %s.', fx(8.5, 2))); $('bq-p').focus(); return null; }
   return {n:n, u:BQ.f, p:v || null, c:v ? BQ.c : null}; }
-function bqCode(b){ var v = $('bq-c').value, m = /(?:\/s\/?\?|[?&]site=)([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(v) || /^([2-9A-HJKMNP-Z]{7})$/i.exec(v.replace(/[\s-]+/g, '')), id = m && m[1].toUpperCase();
+function bqCode(b){ var v = $('bq-c').value, m = /\/s\/?#([2-9A-HJKMNP-Z]{7})(?![0-9A-Z])/i.exec(v) || /^([2-9A-HJKMNP-Z]{7})$/i.exec(v.replace(/[\s-]+/g, '')), id = m && m[1].toUpperCase();
   if (!id) return bqSay(b, Tf('Paste the link or type the 7-character code.')); b.disabled = true;
   bqApi('/q/s?id=' + id).then(function(j){ BQ.id = id; BQ.p = null; bqGot(j); bqGo('page'); bqPoll(); }, function(e){ b.disabled = false; bqSay(b, Tf(e.status === 404 ? 'There is no page with this code.' : 'The page could not be loaded.')); }); }
 /* One question before something that cannot be taken back, under the button that asks for it */
