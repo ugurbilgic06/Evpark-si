@@ -13,7 +13,9 @@ for d in vendor fonts img stations news places guide data video cams; do
 done
 # Feature flags for this build, from app-flags.json: new features ship off and a build turns them on there
 # (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind;
-# design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026).
+# design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026;
+# comm: the Community tab, news with reactions and comments, server store-kit/community; gid: the Google web client id for
+# Sign in with Google on Android, set when it exists).
 # The design goes in as a <style> right before i18n.js: after every style block of the page, so it wins where it should,
 # and only in the app copy, so the website does not carry it. Every selector in it starts with html.native.
 node -e '

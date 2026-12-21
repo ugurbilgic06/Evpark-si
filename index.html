@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems https://evpark-community.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -1610,12 +1610,12 @@ html.native .wa{display:none!important}html.native .me-dot{position:absolute}
 html.native .tabs a svg{stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:1039px){
 html.native .tabs div{max-width:560px;gap:4px}
-html.native .tabs a,html.native .tabs a:hover,html.native .tabs a.on,html.native .tabs a.on:hover{flex:1 1 0;min-width:0;height:52px;flex-direction:column;gap:3px;padding:0 2px;border-radius:15px;font:600 .69rem/1.1 var(--body)}
+html.native .tabs a,html.native .tabs a:hover,html.native .tabs a.on,html.native .tabs a.on:hover{flex:1 1 0;min-width:auto;height:52px;flex-direction:column;gap:3px;padding:0 2px;border-radius:15px;font:600 .69rem/1.1 var(--body)}
 html.native .tabs a span,html.native .tabs a.on span{max-width:100%;opacity:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.native .tabs a svg,html.native .tabs a.on svg{width:22px;height:22px}
 html.native .wa{bottom:calc(88px + env(safe-area-inset-bottom))}
 }
-@media (max-width:350px){html.native .tabs a,html.native .tabs a.on{font-size:.64rem}}
+@media (max-width:359px){html.native .tabs a,html.native .tabs a.on{min-width:0;font-size:.64rem}}
 html.native #trip .rp > .code{display:none}
 html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 .trip-car{margin:16px 0 0;font-size:.95rem;color:var(--muted)}.trip-car a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -1726,6 +1726,100 @@ html.native .mc-list > [hidden]{display:none!important}
 .plus-f a,.plus-f button{all:unset;padding:10px 2px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.plus[open] .plus-s{animation:none}}
 @media (prefers-reduced-motion:reduce){.onb-dots i{transition:none}}
+/* Community (the Topluluk tab, app only, flag "comm"): news cards with reactions, a comment sheet and the account sheet */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cm-feed{display:grid;gap:14px;margin-top:18px}
+.cm-card{border-radius:22px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.cm-hd{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:14px;align-items:start;padding:16px 16px 8px;text-decoration:none;color:inherit}
+.cm-hd img{grid-column:2;grid-row:1;width:84px;height:84px;border-radius:14px;object-fit:cover;display:block}
+.cm-hd>div{grid-column:1;grid-row:1;min-width:0}
+.cm-hd .tag{color:var(--muted)}
+.cm-hd h3{margin:8px 0 0;font:650 1.06rem/1.28 var(--display);letter-spacing:-.015em;overflow-wrap:anywhere}
+.cm-hd small{display:block;margin-top:8px;font:500 .74rem/1.3 var(--mono);color:var(--muted)}
+.cm-bar{display:flex;align-items:center;gap:6px;padding:4px 10px 12px}
+.cm-r,.cm-k{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:48px;min-height:44px;padding:0 10px;border-radius:999px;background:var(--bg);color:var(--ink);font:650 .9rem/1 var(--body);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.cm-r>span[aria-hidden]{font-size:1.15rem;line-height:1}
+.cm-r[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 28%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cm-k{margin-inline-start:auto}
+.cm-k svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cm-r b:empty,.cm-k b:empty{display:none}
+.cm-r:focus-visible,.cm-k:focus-visible,.cm-a button:focus-visible,.cm-btn:focus-visible,.cm-send:focus-visible{outline:3px solid var(--focus,#2F6BFF);outline-offset:2px}
+.cm-empty{margin:18px 0;color:var(--muted)}.cm-empty p{margin:0 0 12px}
+.cm-rd{margin-top:22px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);padding:4px 16px}
+.cm-rd>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
+.cm-rd .cm-rules{margin-bottom:12px}
+.cm-note{margin:14px 0 0;font-size:.85rem;line-height:1.45;color:var(--muted)}
+.cm-note a,.cm-small a{color:inherit;font-weight:600}
+.cm-dlg{box-sizing:border-box;width:100%;max-width:640px;height:92vh;max-height:none;margin:auto auto 0;padding:0;border:0;border-radius:24px 24px 0 0;background:var(--surface);color:var(--ink);overflow:hidden;box-shadow:0 -24px 60px -24px rgba(0,0,0,.5)}
+.cm-dlg[open]{display:flex;flex-direction:column}
+.cm-dlg::backdrop{background:rgba(8,9,11,.55)}
+.cm-acc{height:auto;max-height:92vh}
+.cm-top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 6px 6px 20px;border-bottom:1px solid var(--line)}
+.cm-top h3{flex:1;min-width:0;margin:0;font:750 1.2rem/1.3 var(--display);letter-spacing:-.01em}
+.cm-sub{flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;padding:10px 20px 2px;color:var(--muted);font-size:.86rem;line-height:1.35;text-decoration:none}
+.cm-sub:empty{display:none}
+.cm-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 20px 14px}
+.cm-acc .cm-list{padding-top:14px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.cm-list>p{line-height:1.45}
+.cm-list h4{margin:22px 0 8px;font:700 1rem/1.3 var(--body)}
+.cm-c{padding:12px 0 2px;border-top:1px solid var(--line)}
+.cm-c:first-child{border-top:0}
+.cm-c.cm-rp{margin-inline-start:18px;padding-inline-start:12px;border-top:0;border-inline-start:2px solid var(--line)}
+.cm-m{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.8rem;color:var(--muted)}
+.cm-m b{font:700 .94rem/1.25 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.cm-x{margin:4px 0 0;font-size:1rem;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm-hold .cm-x{opacity:.62}
+.cm-st{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:.84rem;line-height:1.35;color:var(--muted)}
+.cm-gone{margin:0 0 10px;font-style:italic;color:var(--muted);font-size:.92rem}
+.cm-a{display:flex;flex-wrap:wrap;gap:2px;margin-inline-start:-10px}
+.cm-a button{all:unset;box-sizing:border-box;min-height:44px;padding:0 10px;border-radius:10px;font:600 .86rem/44px var(--body);color:var(--muted);cursor:pointer;touch-action:manipulation}
+.cm-a button.cm-danger,.cm-p .cm-a button.cm-danger,.cm-sec.cm-red{color:#DC2626}
+html[data-theme="dark"] .cm-a button.cm-danger,html[data-theme="dark"] .cm-sec.cm-red{color:#F87171}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .cm-a button.cm-danger,html:not([data-theme="light"]) .cm-sec.cm-red{color:#F87171}}
+.cm-a button[disabled]{opacity:.5}
+.cm-p{margin:2px 0 8px;padding:10px 12px 2px;border-radius:12px;background:var(--bg)}
+.cm-p>p{margin:0;font-size:.9rem;line-height:1.35}
+.cm-p .cm-a{margin-inline-start:-8px}.cm-p .cm-a button{color:var(--ink)}
+.cm-msg{margin:6px 0 0;font-size:.86rem;line-height:1.35;color:var(--muted)}
+.cm-msg:empty{display:none}
+.cm-toast{flex:none;margin:0;padding:8px 20px;background:var(--bg);color:var(--ink);font-weight:600}
+.cm-comp{flex:none;max-height:62%;overflow-y:auto;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--surface)}
+.cm-to{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:.84rem;color:var(--muted)}
+.cm-to[hidden]{display:none}
+.cm-to button{all:unset;min-width:36px;min-height:36px;text-align:center;font-size:1.3rem;line-height:36px;cursor:pointer}
+.cm-row{display:flex;gap:8px;align-items:flex-end}
+.cm-row textarea,.cm-in{flex:1;min-width:0;box-sizing:border-box;min-height:46px;margin:0;padding:11px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:16px/1.35 var(--body)}
+.cm-row textarea{max-height:132px;resize:none}
+.cm-in{width:100%}.cm-row .cm-in{width:auto}
+.cm-send{all:unset;box-sizing:border-box;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on-accent,#0B0D10);cursor:pointer}
+.cm-send[disabled]{opacity:.5}
+.cm-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cm-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:0 18px;border-radius:14px;font:650 1rem/1.2 var(--body);text-align:center;cursor:pointer;touch-action:manipulation}
+.cm-btn[disabled]{opacity:.55;cursor:default}
+.cm-btn svg{width:19px;height:19px;flex:none}
+.cm-apple{background:#000;color:#fff}.cm-apple svg{fill:currentColor}
+html[data-theme="dark"] .cm-apple{background:#fff;color:#000}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .cm-apple{background:#fff;color:#000}}
+.cm-google{background:#fff;color:#1F1F1F;box-shadow:inset 0 0 0 1px #747775}
+.cm-pri{background:var(--accent);color:var(--on-accent,#0B0D10)}
+.cm-sec{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.cm-del{background:#DC2626;color:#fff}
+.cm-sm{width:auto;min-height:46px;padding:0 14px;font-size:.92rem}
+.cm-small{display:block;margin:8px 0 0;font-size:.82rem;line-height:1.4;color:var(--muted)}
+.cm-setup h4{margin:4px 0 6px;font:700 1rem/1.3 var(--body)}
+.cm-rules{margin:6px 0 0;padding-inline-start:20px;font-size:.88rem;line-height:1.45}
+.cm-rules li+li{margin-top:4px}
+.cm-lab{display:block;margin:14px 0 6px;font-weight:650;font-size:.92rem}
+.cm-chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:10px 0 8px;font-weight:600;font-size:.95rem;cursor:pointer}
+.cm-chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
+.cm-acts{display:grid;gap:10px;margin-top:14px}
+.cm-acc .cm-p{margin-top:12px;padding:12px}
+.cm-blk{list-style:none;margin:0;padding:0}
+.cm-blk li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.cm-blk li:first-child{border-top:0}.cm-blk span{font-weight:600;overflow-wrap:anywhere}
+.cm-ok-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));font-weight:600}
+.cm-f{margin-top:6px}
+html.native:has(.cm-dlg:modal) header.top::before{box-shadow:inset 0 0 0 120px rgba(8,9,11,.55)}
 </style>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/motion.js"></script>
@@ -1736,6 +1830,8 @@ html.native .mc-list > [hidden]{display:none!important}
    with the copy shipped in the app as the offline fallback. The for-sale parts are web-only. */
 var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if (NATIVE) document.documentElement.classList.add('native');
+/* Community (the Topluluk tab): reactions and comments under the news. App only, off until a build turns it on (window.EVP_FLAGS.comm) */
+var COMMON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.comm);
 /* On iPhone the WebView's own location asks a second time, as "localhost". The app asks once, through the Geolocation plugin. */
 if (NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('Geolocation')) (function(G){
   var pos = function(p){ var c = p.coords || {}; return {timestamp: p.timestamp, coords: {latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy, altitude: c.altitude, altitudeAccuracy: c.altitudeAccuracy, heading: c.heading, speed: c.speed}}; };
@@ -1824,25 +1920,32 @@ if (NATIVE){
   /* The page loads scrolled to #locations, under the header. .view has a large scroll-margin-top in the app; this is the fallback. */
   var touched = false; ['touchstart', 'wheel', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ touched = true; }, {passive:true}); });
   window.addEventListener('load', function(){ setTimeout(function(){ if (!touched && scrollY > 0 && scrollY < 400) window.scrollTo(0, 0); }, 0); });
-  /* Four tabs with their names always shown: Map, Route, Tools, My car. A page without a tab of its own lights up the tab it sits under (data-v). */
+  /* Four tabs with their names always shown: Map, Route, Tools, My car, and Community after Route when its flag is on.
+     A page without a tab of its own lights up the tab it sits under (data-v). */
   (function(){
     var el = function(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html || ''; return e; },
       ico = function(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
     /* Route: the route form gets a page of its own, with the charge you start with */
     var trip = el('div', 'view', '<section><div class="wrap"><h2>Where are you going?</h2><p class="lead">You see the distance, the driving time, the battery you arrive with and the fast chargers on the way.</p><p class="trip-car"><span id="trip-cn" data-raw></span> <a href="#home" id="trip-cc" data-raw></a></p></div></section>');
     trip.id = 'trip'; $('locations').after(trip); views.push(trip);
+    /* Community: today's news as cards with reactions and comments; with it on, the news leaves the Map page */
+    if (COMMON){ var cmv = el('div', 'view', '<section><div class="wrap"><h2>Community</h2><p class="lead">Today\'s EV news. React to a story, read what other drivers say and join in.</p><div class="cm-feed" id="cm-feed"></div>' +
+      '<details class="cm-rd"><summary>Community rules</summary><div id="cm-rules"></div></details><p class="cm-note"><span>Comments are checked before others see them. Anyone can report a comment or block its author.</span> <a href="mailto:info@vardan.systems" data-raw>info@vardan.systems</a></p></div></section>');
+      cmv.id = 'community'; trip.after(cmv); views.push(cmv); }
     var rp = $('rp'); trip.querySelector('.lead').after(rp); rp.insertBefore($('car-start').closest('.field'), rp.querySelector('.rp-go'));
     $('car-start').addEventListener('input', function(){ $('car-start-v').textContent = pct(+this.value); });
     $('trip-cc').addEventListener('click', function(){ setTimeout(function(){ if ($('car-card').hidden) $('car-open').click(); }, 80); });
     /* Map: the cheapest price and the city guide come right after the stations near you */
     var tdy = document.querySelector('#today .today'); $('st-list').after(tdy); $('st-list').after($('st-key'));
     var cg = el('a', 'card mc-go', '<span class="code">City guide</span><b>What to see while the car charges</b>'); cg.href = '#weather'; tdy.after(cg);
-    /* News: the bulletin (the latest story, three headlines, All news) sits under the city guide; 1.0.1 (3) hid it with the old Discover page */
-    cg.closest('section').after($('bulletin'));
+    /* News: the bulletin (the latest story, three headlines, All news) sits under the city guide; 1.0.1 (3) hid it with the old Discover page.
+       With the Community tab on, the news is there instead and the bulletin stays hidden with the web home page. */
+    if (!COMMON) cg.closest('section').after($('bulletin'));
     /* My car: the car, where you parked, favourites, help and the legal pages */
     var mc = el('section', '', '<div class="wrap"><h2>My car</h2><div id="mc-car"></div><div class="mc-list">' +
       '<button type="button" id="mc-plus" hidden>' + ico('<circle cx="12" cy="12" r="9"/><path d="M13 6.5 9 12.5h3.2L11 17.5l4-6h-3.2z"/>') + '<span>Evpark Plus</span><span class="mc-n" id="mc-plus-s" data-raw></span></button>' +
       '<button type="button" id="mc-fav">' + ico('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Favourites</span></button>' +
+      (COMMON ? '<button type="button" id="mc-comm">' + ico('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.4-.4 4.4 1 5 3.8"/>') + '<span>Community account</span><span class="mc-n" id="mc-comm-s" data-raw></span></button>' : '') +
       '<a href="#help">' + ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.5-1.2 1-1.2 2M12 17h.01"/>') + '<span>Help</span></a>' +
       '<a href="privacy.html">' + ico('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>') + '<span>Privacy</span></a>' +
       '<a href="legal.html">' + ico('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>') + '<span>Legal notice</span></a>' +
@@ -1884,19 +1987,22 @@ if (NATIVE){
     /* The tab bar */
     var t = document.querySelector('.tabs > div'), tab = function(k){ return t.querySelector('a[href="#' + k + '"]'); },
       rt = el('a', '', ico('<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>') + '<span>Route</span>'),
-      lab = {locations:'Map', pricing:'Tools', home:'My car'}, grp = {locations:'weather news', pricing:'invest market', home:'help'};
-    rt.href = '#trip';
+      cmt = COMMON ? el('a', '', ico('<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.1 0-2.2-.2-3.2-.6L4 20l1.3-3.7A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/>') + '<span>Community</span>') : null,
+      lab = {locations:'Map', pricing:'Tools', home:'My car'}, grp = {locations:COMMON ? 'weather' : 'weather news', pricing:'invest market', home:'help'};
+    rt.href = '#trip'; if (cmt){ cmt.href = '#community'; cmt.setAttribute('data-v', 'news'); }
     Object.keys(lab).forEach(function(k){ var a = tab(k); a.querySelector('span').textContent = lab[k]; a.setAttribute('data-v', grp[k]); });
     tab('pricing').querySelector('svg').innerHTML = '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>';
     tab('home').querySelector('svg').innerHTML = '<path d="M5 11.5l1.6-4.2A1.8 1.8 0 0 1 8.3 6h7.4a1.8 1.8 0 0 1 1.7 1.3l1.6 4.2"/><rect x="3" y="11.5" width="18" height="6" rx="2"/><path d="M6 17.5V20M18 17.5V20M6.5 14.5h2M15.5 14.5h2"/>';
-    [tab('locations'), rt, tab('pricing'), tab('home'), tab('weather'), tab('invest'), tab('help')].forEach(function(a){ t.appendChild(a); });
+    [tab('locations'), rt, cmt, tab('pricing'), tab('home'), tab('weather'), tab('invest'), tab('help')].forEach(function(a){ if (a) t.appendChild(a); });
   })();
 }
 if (!NATIVE && !location.hash) history.replaceState(null, '', '#locations');
 function route(){ if (/^#(sale|offer|owners|board|status)/.test(location.hash)){ history.replaceState(null, '', '#home'); }
+  if (COMMON && location.hash === '#news') history.replaceState(null, '', '#community');
   var id = location.hash.slice(1) || 'home', el = $(id) || $('home'), v = el.closest('.view') || $('home');
   views.forEach(function(x){ x.classList.toggle('on', x === v); });
   if (NATIVE && v.id === 'locations' && MAP) MAP.resize();
+  if (COMMON && v.id === 'community') cmShow();
   var sg = $('sign'), slot = v.id === 'home' ? $('hero-logo') : document.querySelector('.kit-sign'); if (sg && slot && sg.parentNode !== slot) slot.appendChild(sg); setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 80);
   [].forEach.call(document.querySelectorAll('.tabs a'), function(a){ var on = a.getAttribute('href') === '#' + v.id || (' ' + (a.getAttribute('data-v') || '') + ' ').indexOf(' ' + v.id + ' ') > -1; a.classList.toggle('on', on); }); moveInd();
   if (el === v) window.scrollTo(0, 0); else el.scrollIntoView();
@@ -3488,7 +3594,7 @@ function useFeed(rows){ var live = !!rows; feed = rows || sampleFeed; drawTicker
   box.hidden = !live; $('posts').hidden = true;
   box.innerHTML = live ? feed.map(function(r, i){ return '<article class="post" data-c="'+r.c+'"><img class="post-img" src="img/'+NIMG[r.c]+'.jpg" alt="" loading="lazy"><span class="code">'+CAT[r.c]+'</span><h3 data-raw><a '+nhref(r)+'>'+r.t+'</a></h3><p data-raw>'+r.p+' · '+nwhen(r, i)+'</p></article>'; }).join('') : '';
   [].forEach.call($('news-filters').children, function(b){ b.hidden = live && b.dataset.c !== 'all' && !has[b.dataset.c]; b.setAttribute('aria-pressed', b.dataset.c === 'all'); });
-  [].forEach.call($('posts').children, function(p){ p.style.display = ''; }); }
+  [].forEach.call($('posts').children, function(p){ p.style.display = ''; }); if (COMMON) cmFeed(); }
 function loadNews(){ var l = lang; if (liveNews[l] !== undefined) return useFeed(liveNews[l]);
   useFeed(null);
   dfetch('news/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var seen = {};
@@ -3497,6 +3603,246 @@ function loadNews(){ var l = lang; if (liveNews[l] !== undefined) return useFeed
     liveNews[l] = rows.length >= 5 ? rows : null; if (l === lang) useFeed(liveNews[l]); }).catch(function(){ liveNews[l] = null; }); }
 [].forEach.call($('posts').children, function(p){ var im = document.createElement('img'); im.src = 'img/'+NIMG[p.dataset.c]+'.jpg'; im.alt = ''; im.loading = 'lazy'; im.className = 'post-img'; p.insertBefore(im, p.firstChild); });
 chips($('hn-filters'), function(b){ [].forEach.call($('hn-filters').children, function(x){ x.setAttribute('aria-pressed', x === b); }); hcat = b.dataset.c; drawFeed(); }); drawFeed();
+/* ---------- Community (the Topluluk tab): reactions and comments under today's news. App only, off until a build turns it on
+   (window.EVP_FLAGS.comm). Reading and reacting need no account: a reaction goes with a random key kept on this phone.
+   Commenting needs Sign in with Apple (iOS) or Google (Android), the community rules and a nickname. Every comment is checked
+   before others see it; anyone can report a comment or block its author, and the account and its comments can be deleted
+   under My car. Server: store-kit/community/worker.js at evpark-community.vardan.systems. ---------- */
+/* SHA-256 of a string (UTF-8) as hex, for the news ids and the sign-in nonce. Plain JS: crypto.subtle is missing where the page is not a secure context. */
+var SHK = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(s){ var b = new TextEncoder().encode(String(s)), n = b.length, L = ((n + 8) >> 6 << 4) + 16, w = [], m = [], i, j, t1, t2,
+    h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], r = function(x, k){ return x >>> k | x << (32 - k); };
+  for (i = 0; i < L; i++) w[i] = 0;
+  for (i = 0; i < n; i++) w[i >> 2] |= b[i] << (24 - (i & 3) * 8);
+  w[n >> 2] |= 0x80 << (24 - (n & 3) * 8); w[L - 1] = n * 8;
+  for (j = 0; j < L; j += 16){ var a = h[0], c = h[1], d = h[2], e = h[3], f = h[4], g = h[5], k = h[6], l = h[7];
+    for (i = 0; i < 64; i++){
+      m[i] = i < 16 ? w[j + i] : (r(m[i-2], 17) ^ r(m[i-2], 19) ^ m[i-2] >>> 10) + m[i-7] + (r(m[i-15], 7) ^ r(m[i-15], 18) ^ m[i-15] >>> 3) + m[i-16] | 0;
+      t1 = l + (r(f, 6) ^ r(f, 11) ^ r(f, 25)) + (f & g ^ ~f & k) + SHK[i] + m[i] | 0; t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+      l = k; k = g; g = f; f = e + t1 | 0; e = d; d = c; c = a; a = t1 + t2 | 0; }
+    h[0] = h[0] + a | 0; h[1] = h[1] + c | 0; h[2] = h[2] + d | 0; h[3] = h[3] + e | 0; h[4] = h[4] + f | 0; h[5] = h[5] + g | 0; h[6] = h[6] + k | 0; h[7] = h[7] + l | 0; }
+  return h.map(function(x){ return ('0000000' + (x >>> 0).toString(16)).slice(-8); }).join(''); }
+var CM = {u:'https://evpark-community.vardan.systems', ids:{}, n:{}, at:0, rows:[], item:'', list:null, now:0, lat:0, reply:null, tm:0,
+  mine:{}, hid:[], blk:[], s:null};
+var CMR = [['⚡', 'Useful'], ['👍', 'Like'], ['😮', 'Surprising'], ['👎', 'Dislike']];
+var CMK = [['abuse', 'Insult or harassment'], ['hate', 'Hate speech'], ['sexual', 'Sexual content'], ['spam', 'Spam or advertising'], ['illegal', 'Illegal content'], ['other', 'Something else']];
+var CMWHY = {insult:'Possible insult', hate:'Possible hate speech', sexual:'Possible sexual content', violence:'Possible violence', selfharm:'Self-harm',
+  illegal:'Possibly illegal', personal:'Personal data', spam:'Advertising', link:'Links are not allowed', check:'The automatic check could not decide', reports:'Reported by other people'};
+var CMRULES = ['Be respectful. No insults, harassment, threats or hate against anyone.', 'No sexual content, illegal offers, advertising or links.',
+  "Do not share anyone's personal data, such as phone numbers, addresses or plates.", 'Every comment is checked automatically before others see it. Reported comments are reviewed within 24 hours.',
+  'Zero tolerance: comments that break these rules are removed, and accounts that post them are closed.'];
+var CMI = {bub:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.1 0-2.2-.2-3.2-.6L4 20l1.3-3.7A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/></svg>',
+  send:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  apple:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
+  google:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'};
+function cmGet(k, d){ try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch(e){ return d; } }
+function cmPut(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function cmRand(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function cmDev(){ var d = cmGet('evpark-cm-dev', ''); if (!/^[A-Za-z0-9_-]{22}$/.test(d)){ d = cmRand(16); cmPut('evpark-cm-dev', d); } return d; }
+function cmId(u){ return CM.ids[u] || (CM.ids[u] = sha256(u).slice(0, 16)); }
+function cmIOS(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
+function unesc(s){ return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
+/* Requests carry the session only where it changes the answer, so counts and reactions stay simple, cacheable calls */
+function cmApi(m, p, b, auth){ var h = {}; if (b) h['Content-Type'] = 'text/plain'; if (auth && CM.s) h.Authorization = 'Bearer ' + CM.s.s;
+  return fetch(CM.u + p, {method:m, headers:h, body:b ? JSON.stringify(b) : undefined, cache:'no-store'}).then(function(r){
+    return (r.status === 204 ? Promise.resolve({}) : r.json().catch(function(){ return {}; })).then(function(j){ if (r.ok) return j;
+      if (r.status === 401 && auth && CM.s) cmForget(); var e = new Error(j.e || 'http'); e.status = r.status; e.j = j; throw e; }); }); }
+function cmSave(){ cmPut('evpark-cm-s', CM.s); var st = $('mc-comm-s'); if (st) st.textContent = CM.s && CM.s.n ? CM.s.n : ''; }
+function cmForget(){ CM.s = null; cmSave(); cmComp(); cmAccDraw(); }
+function cmRules(){ return '<ul class="cm-rules">' + CMRULES.map(function(t){ return '<li>' + hesc(Tf(t)) + '</li>'; }).join('') + '</ul>'; }
+
+/* The feed: one card for each of today's stories, with its reactions and the number of comments */
+function cmBar(id){ var n = CM.n[id] || {r:[0, 0, 0, 0], k:0}, m = CM.mine[id];
+  return CMR.map(function(e, j){ var c = n.r[j] || 0; return '<button type="button" class="cm-r" data-r="' + j + '" aria-pressed="' + (m === j) + '"><span aria-hidden="true">' + e[0] + '</span><span class="vh">' + hesc(Tf(e[1])) + '</span><b data-raw>' + (c || '') + '</b></button>'; }).join('') +
+    '<button type="button" class="cm-k">' + CMI.bub + '<span class="vh">' + hesc(Tf('Comments')) + '</span><b data-raw>' + (n.k || '') + '</b></button>'; }
+function cmCard(r, k){ var id = cmId(r.u);
+  return '<article class="cm-card" data-i="' + id + '"><a class="cm-hd" ' + nhref(r) + '><img src="img/t-' + NIMG[r.c] + '.jpg" alt="" loading="lazy"><div><span class="tag" data-c="' + r.c + '">' + hesc(Tf(CAT[r.c])) + '</span><h3 data-raw>' + r.t + '</h3><small data-raw>' + r.p + ' · ' + nwhen(r, k) + '</small></div></a><div class="cm-bar">' + cmBar(id) + '</div></article>'; }
+function cmFeed(){ var box = $('cm-feed'), rows = liveNews[lang]; if (!box) return; $('cm-rules').innerHTML = cmRules();
+  if (rows === undefined){ CM.rows = []; box.innerHTML = '<p class="cm-empty">' + hesc(Tf('Loading today\'s news…')) + '</p>'; return; }
+  if (!rows){ CM.rows = []; box.innerHTML = '<div class="cm-empty"><p>' + hesc(Tf('The news is not available right now.')) + '</p><button type="button" class="cm-btn cm-sec" data-a="retry">' + hesc(Tf('Try again')) + '</button></div>'; return; }
+  CM.rows = rows; box.innerHTML = rows.map(cmCard).join(''); CM.at = 0; if ($('community').classList.contains('on')) cmCounts();
+  var d = $('cm-dlg'); if (d && d.open){ cmHead(); cmComp(); cmList(); } cmAccDraw(); }
+function cmCounts(){ if (!CM.rows.length || Date.now() - CM.at < 30000) return; CM.at = Date.now();
+  var ids = CM.rows.slice(0, 60).map(function(r){ return cmId(r.u); });
+  cmApi('GET', '/c/n?i=' + ids.join(',')).then(function(j){ ids.forEach(function(id){ var a = document.querySelector('#cm-feed [data-i="' + id + '"]');
+    if (a && a.__busy) return; CM.n[id] = {r:(j.r && j.r[id]) || [0, 0, 0, 0], k:(j.k && j.k[id]) || 0}; if (a) cmBarSet(a); }); }).catch(function(){ CM.at = 0; }); }
+/* Counts change in place, so the button that was tapped keeps the focus */
+function cmBarSet(a){ var id = a.getAttribute('data-i'), n = CM.n[id] || {r:[0, 0, 0, 0], k:0}, m = CM.mine[id];
+  [].forEach.call(a.querySelectorAll('.cm-r'), function(b){ var j = +b.getAttribute('data-r'), c = n.r[j] || 0; b.setAttribute('aria-pressed', m === j); b.querySelector('b').textContent = c || ''; });
+  a.querySelector('.cm-k b').textContent = n.k || ''; }
+function cmMine(id, r){ if (r < 0) delete CM.mine[id]; else CM.mine[id] = r; var k = Object.keys(CM.mine); if (k.length > 400) k.slice(0, k.length - 400).forEach(function(x){ delete CM.mine[x]; }); cmPut('evpark-cm-r', CM.mine); }
+function cmReact(a, b){ var id = a.getAttribute('data-i'); if (a.__busy) return;
+  var r = +b.getAttribute('data-r'), old = CM.mine[id], nv = old === r ? -1 : r, n = CM.n[id] = CM.n[id] || {r:[0, 0, 0, 0], k:0}, keep = n.r.slice();
+  if (old != null && n.r[old] > 0) n.r[old]--; if (nv > -1) n.r[nv]++; cmMine(id, nv); cmBarSet(a); a.__busy = true;
+  cmApi('POST', '/c/r', {i:id, r:nv, d:cmDev()}).catch(function(){ n.r = keep; cmMine(id, old == null ? -1 : old); cmToast(Tf('Could not send. Check your connection and try again.')); })
+    .then(function(){ a.__busy = false; cmBarSet(a); }); }
+function cmCount(id, d){ var n = CM.n[id] = CM.n[id] || {r:[0, 0, 0, 0], k:0}, a = document.querySelector('#cm-feed [data-i="' + id + '"]'); n.k = Math.max(0, n.k + d); if (a) cmBarSet(a); }
+function cmToast(t){ var el = $('cm-toast'); if (!el) return; el.textContent = t; clearTimeout(CM.tm); CM.tm = setTimeout(function(){ el.textContent = ''; }, 6000); }
+function cmShow(){ if (!CM.rows.length) cmFeed(); cmCounts(); }
+
+/* Comments on one story: the sheet, its list, and what can be done with each comment */
+function cmRow(id){ return CM.rows.filter(function(r){ return cmId(r.u) === id; })[0]; }
+function cmDlg(){ var d = $('cm-dlg'); if (d) return d;
+  d = document.createElement('dialog'); d.className = 'cm-dlg'; d.id = 'cm-dlg'; d.setAttribute('aria-labelledby', 'cm-t');
+  d.innerHTML = '<div class="cm-top"><h3 id="cm-t">Comments</h3><button class="rt-x" type="button" data-a="x" aria-label="Close">×</button></div><a class="cm-sub" id="cm-sub" target="_blank" rel="noopener" data-raw></a>' +
+    '<div class="cm-list" id="cm-list"></div><p class="cm-msg cm-toast" id="cm-toast" role="status"></p><div class="cm-comp" id="cm-comp"></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', cmClick); d.addEventListener('input', function(e){ if (e.target.id === 'cm-ta') cmTa(); });
+  d.addEventListener('close', function(){ CM.item = ''; CM.reply = null; d.style.height = ''; d.style.marginBottom = ''; });
+  return d; }
+function cmHead(){ var r = cmRow(CM.item), a = $('cm-sub'); if (!a) return; a.innerHTML = r ? r.t : ''; a.href = r ? safeU(r.u) : '#'; }
+function cmOpen(id){ var d = cmDlg(); CM.item = id; CM.reply = null; CM.list = null; cmHead(); cmComp(); $('cm-toast').textContent = '';
+  if (d.showModal) d.showModal(); else d.setAttribute('open', ''); cmVV(); cmLoad(); }
+function cmLoad(then){ var id = CM.item, box = $('cm-list'); if (!CM.list) box.innerHTML = '<p class="cm-empty">' + hesc(Tf('Loading comments…')) + '</p>';
+  cmApi('GET', '/c/c?i=' + id, null, true).then(function(j){ if (CM.item !== id) return; CM.now = j.now; CM.lat = Date.now(); CM.list = j.c || [];
+    var ok = CM.list.filter(function(c){ return c[7] === 'ok'; }).length, n = CM.n[id] = CM.n[id] || {r:[0, 0, 0, 0], k:0}; if (n.k !== ok){ n.k = ok; cmCount(id, 0); }
+    cmList(); if (then) then(); })
+    .catch(function(){ if (CM.item !== id) return; box.innerHTML = '<div class="cm-empty"><p>' + hesc(Tf('Comments could not be loaded.')) + '</p><button type="button" class="cm-btn cm-sec" data-a="reload">' + hesc(Tf('Try again')) + '</button></div>'; }); }
+function cmAgo(t){ var m = CM.now - t + (Date.now() - CM.lat) / 60000;
+  return m < 1 ? Tf('just now') : m < 60 ? Tf('%s min ago', Math.floor(m)) : m < 1440 ? Tf('%s h ago', Math.floor(m / 60)) : m < 10080 ? Tf('%s d ago', Math.floor(m / 1440)) :
+    new Date(t * 60000).toLocaleDateString(lang, {day:'numeric', month:'short'}); }
+/* A row is [id, top, author, nickname, text, minute, mine, state, reason]. Replies sit under their comment; a reply whose comment
+   is not shown (blocked, reported, waiting) keeps its place under a short note. */
+function cmList(){ var box = $('cm-list'); if (!box || !CM.list) return; var blk = {}, hid = {}, by = {}, tops = [], kids = {};
+  CM.blk.forEach(function(b){ blk[b[0]] = 1; }); CM.hid.forEach(function(h){ hid[h] = 1; });
+  CM.list.forEach(function(c){ if (c[6] || !(blk[c[2]] || hid[c[0]])) by[c[0]] = c; });
+  CM.list.forEach(function(c){ if (!by[c[0]]) return; if (c[1]) (kids[c[1]] = kids[c[1]] || []).push(c); else tops.push(c); });
+  Object.keys(kids).forEach(function(p){ if (!by[p]) tops.push([+p, 0, '', '', '', kids[p][0][5], 0, 'hidden', '']); });
+  tops.sort(function(a, b){ return a[5] - b[5] || a[0] - b[0]; });
+  box.innerHTML = tops.map(function(t){ return cmC(t, 0) + (kids[t[0]] || []).map(function(c){ return cmC(c, 1); }).join(''); }).join('') ||
+    '<p class="cm-empty">' + hesc(Tf('No comments yet. Be the first to write one.')) + '</p>'; }
+function cmC(c, rp){ var st = c[7], mine = c[6], gone = st === 'del' || st === 'hidden', b = function(a, t, x){ return '<button type="button" data-a="' + a + '"' + (x ? ' class="' + x + '"' : '') + '>' + hesc(Tf(t)) + '</button>'; };
+  return '<div class="cm-c' + (rp ? ' cm-rp' : '') + (st === 'held' || st === 'gone' ? ' cm-hold' : '') + '" data-id="' + c[0] + '" data-u="' + hesc(c[2]) + '" data-n="' + hesc(c[3]) + '">' +
+    (gone ? '<p class="cm-gone">' + hesc(Tf(st === 'del' ? 'Comment deleted' : 'This comment is not shown.')) + '</p>' :
+      '<div class="cm-m"><b data-raw>' + esc(c[3] || '?') + '</b><span>' + hesc(cmAgo(c[5])) + '</span></div><p class="cm-x" data-raw>' + esc(c[4]) + '</p>' +
+      (mine && (st === 'held' || st === 'gone') ? '<p class="cm-st">' + hesc(Tf(st === 'held' ? 'Only you can see this until it is reviewed.' : 'Removed by a moderator. Only you can see it.')) + ' ' + hesc(Tf('Reason: %s', Tf(CMWHY[c[8]] || 'Community rules'))) + '</p>' : '') +
+      '<div class="cm-a">' + (st === 'ok' ? b('reply', 'Reply') : '') + (mine ? b('del', 'Delete', 'cm-danger') : b('rep', 'Report') + (c[2] ? b('blk', 'Block') : '')) + '</div><div class="cm-p" hidden></div>') + '</div>'; }
+/* What a comment's buttons open: a short question with its answers right under the comment */
+function cmAsk(el, kind){ var p = el.querySelector('.cm-p'), nk = el.getAttribute('data-n'), q, btns;
+  if (!p) return; if (!p.hidden && p.getAttribute('data-k') === kind){ p.hidden = true; return; }
+  if (kind === 'rep'){ q = Tf('Why are you reporting this comment?'); btns = CMK.map(function(k){ return '<button type="button" data-a="rep-k" data-k="' + k[0] + '">' + hesc(Tf(k[1])) + '</button>'; }).join(''); }
+  else if (kind === 'blk'){ q = Tf('Block %s? You will no longer see their comments.', nk); btns = '<button type="button" data-a="blk-y" class="cm-danger">' + hesc(Tf('Block')) + '</button>'; }
+  else { q = Tf('Delete this comment?'); btns = '<button type="button" data-a="del-y" class="cm-danger">' + hesc(Tf('Delete')) + '</button>'; }
+  p.setAttribute('data-k', kind); p.hidden = false;
+  p.innerHTML = '<p data-raw>' + hesc(q) + '</p><div class="cm-a">' + btns + '<button type="button" data-a="no">' + hesc(Tf('Cancel')) + '</button></div>'; }
+function cmBlock(pid, nick){ if (!pid || CM.blk.some(function(b){ return b[0] === pid; })) return; CM.blk.push([pid, nick || '']); cmPut('evpark-cm-blk', CM.blk);
+  if (CM.s) cmApi('POST', '/c/block', {u:pid}, true).catch(function(){}); }
+function cmUnblock(pid){ CM.blk = CM.blk.filter(function(b){ return b[0] !== pid; }); cmPut('evpark-cm-blk', CM.blk);
+  if (CM.s) cmApi('POST', '/c/block', {u:pid, off:1}, true).catch(function(){}); }
+function cmClick(e){ var b = e.target.closest('button'), d = $('cm-dlg'); if (e.target === d){ d.close(); return; } if (!b) return;
+  var a = b.getAttribute('data-a'), el = b.closest('.cm-c'), id = el ? +el.getAttribute('data-id') : 0, item = CM.item;
+  if (a === 'x') d.close();
+  else if (a === 'reload') cmLoad();
+  else if (a === 'in') cmSignIn(b);
+  else if (a === 'setup') cmSetup(b);
+  else if (a === 'send') cmSend(b);
+  else if (a === 'to-x'){ CM.reply = null; cmTo(); }
+  else if (a === 'reply'){ if (!CM.s || !CM.s.n || !CM.s.r || CM.s.ban){ var c0 = $('cm-comp').querySelector('button'); if (c0) c0.focus(); return; }
+    CM.reply = {id:id, n:el.getAttribute('data-n')}; cmTo(); var ta = $('cm-ta'); if (ta) ta.focus(); }
+  else if (a === 'rep' || a === 'blk' || a === 'del') cmAsk(el, a);
+  else if (a === 'no'){ var p = b.closest('.cm-p'); if (p) p.hidden = true; }
+  else if (a === 'rep-k'){ b.disabled = true;
+    cmApi('POST', '/c/report', {c:id, k:b.getAttribute('data-k'), d:cmDev()}).catch(function(x){ if (x.status !== 404) throw x; })
+      .then(function(){ CM.hid.push(id); CM.hid = CM.hid.slice(-500); cmPut('evpark-cm-hid', CM.hid); cmList(); cmToast(Tf('Thanks. We review every report within 24 hours.')); },
+        function(){ b.disabled = false; cmToast(Tf('Could not send. Check your connection and try again.')); }); }
+  else if (a === 'blk-y'){ var nk = el.getAttribute('data-n'); cmBlock(el.getAttribute('data-u'), nk); cmList(); cmToast(Tf('%s is blocked. You can unblock them under My car.', nk)); }
+  else if (a === 'del-y'){ b.disabled = true; var was = (CM.list || []).some(function(c){ return c[0] === id && c[7] === 'ok'; });
+    cmApi('DELETE', '/c/c/' + id, null, true).then(function(){ if (was) cmCount(item, -1); cmLoad(); }, function(){ b.disabled = false; cmToast(Tf('Could not send. Check your connection and try again.')); }); } }
+
+/* Writing: sign in, accept the rules and pick a nickname once, then a box with a send button */
+function cmComp(){ var box = $('cm-comp'), s = CM.s, ios = cmIOS(); if (!box) return;
+  if (!s) box.innerHTML = '<button type="button" class="cm-btn ' + (ios ? 'cm-apple' : 'cm-google') + '" data-a="in">' + (ios ? CMI.apple : CMI.google) + '<span>' + hesc(Tf(ios ? 'Sign in with Apple' : 'Sign in with Google')) + '</span></button>' +
+    '<p class="cm-small">' + hesc(Tf('Sign in to comment. Reading and reacting need no account, and others see only your nickname.')) + '</p><p class="cm-msg" role="status"></p>';
+  else if (s.ban) box.innerHTML = '<p class="cm-small">' + hesc(Tf('This account can no longer comment.')) + ' <a href="mailto:info@vardan.systems" data-raw>info@vardan.systems</a></p>';
+  else if (!s.r || !s.n) box.innerHTML = '<div class="cm-setup"><h4>' + hesc(Tf('Community rules')) + '</h4>' + cmRules() +
+    (s.n ? '' : '<label class="cm-lab" for="cm-nick">' + hesc(Tf('Nickname')) + '</label><input id="cm-nick" class="cm-in" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><small class="cm-small">' + hesc(Tf('3 to 20 letters or numbers. Others see only this name.')) + '</small>') +
+    '<label class="cm-chk"><input type="checkbox" id="cm-ok"' + (s.r ? ' checked' : '') + '><span>' + hesc(Tf('I accept the community rules')) + '</span></label>' +
+    '<button type="button" class="cm-btn cm-pri" data-a="setup">' + hesc(Tf('Continue')) + '</button><p class="cm-msg" role="status"></p></div>';
+  else box.innerHTML = '<div class="cm-to" id="cm-to" hidden></div><div class="cm-row"><textarea id="cm-ta" rows="1" maxlength="500" placeholder="' + hesc(Tf('Write a comment')) + '" aria-label="' + hesc(Tf('Write a comment')) + '"></textarea>' +
+    '<button type="button" class="cm-send" data-a="send" aria-label="' + hesc(Tf('Send')) + '">' + CMI.send + '</button></div><p class="cm-msg" role="status"></p>';
+  cmTo(); }
+function cmTo(){ var t = $('cm-to'); if (!t) return; t.hidden = !CM.reply;
+  t.innerHTML = CM.reply ? '<span>' + hesc(Tf('Replying to %s', CM.reply.n)) + '</span><button type="button" data-a="to-x" aria-label="' + hesc(Tf('Cancel')) + '">×</button>' : ''; }
+function cmTa(){ var ta = $('cm-ta'), msg = ta && ta.parentNode.parentNode.querySelector('.cm-msg'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 132) + 'px';
+  var n = Array.from(ta.value).length; if (msg) msg.textContent = n > 440 ? Tf('%s characters left', 500 - n) : ''; }
+function cmSetup(btn){ var s = CM.s, nk = $('cm-nick'), ok = $('cm-ok'), msg = btn.parentNode.querySelector('.cm-msg'), body = {r:1}, v;
+  if (!s) return; if (!ok.checked){ msg.textContent = Tf('Accept the community rules to comment.'); return; }
+  if (nk){ v = nk.value.normalize('NFKC').trim(); if (!/^[\p{L}\p{N}._-]{3,20}$/u.test(v)){ msg.textContent = Tf('3 to 20 letters or numbers. Others see only this name.'); nk.focus(); return; } body.n = v; }
+  btn.disabled = true; msg.textContent = '';
+  cmApi('POST', '/c/me', body, true).then(function(j){ if (!CM.s) return; CM.s.n = j.n; CM.s.r = j.r; cmSave(); cmComp(); cmList(); cmAccDraw(); var ta = $('cm-ta'); if (ta) ta.focus(); })
+    .catch(function(e){ btn.disabled = false; msg.textContent = Tf(e.status === 409 ? 'This nickname is taken. Try another one.' : e.status === 400 ? 'This nickname cannot be used. Try another one.' : 'Could not send. Check your connection and try again.'); }); }
+function cmSend(btn){ var ta = $('cm-ta'), msg = btn.parentNode.parentNode.querySelector('.cm-msg'), x = ta.value.replace(/\r/g, '').trim(), r = cmRow(CM.item), item = CM.item, to = CM.reply;
+  if (!x || !r) return; if (Array.from(x).length > 500){ msg.textContent = Tf('%s characters left', 500 - Array.from(x).length); return; }
+  btn.disabled = true; msg.textContent = '';
+  cmApi('POST', '/c/c', {i:item, l:lang, x:x, p:to ? to.id : 0, h:unesc(r.t), u:r.u}, true).then(function(j){ ta.value = ''; cmTa(); CM.reply = null; cmTo(); if (j.s === 'ok') cmCount(item, 1);
+    if (j.s !== 'ok') msg.textContent = Tf('Sent. Only you can see it until it is reviewed.');
+    cmLoad(function(){ var el = document.querySelector('#cm-list [data-id="' + j.id + '"]'); if (el) el.scrollIntoView({block:'nearest'}); }); })
+    .catch(function(e){ var k = e.j && e.j.e;
+      if (k === 'ban' && CM.s){ CM.s.ban = 1; cmSave(); cmComp(); return; }
+      if (k === 'setup' && CM.s){ CM.s.r = 0; cmSave(); cmComp(); return; }
+      if (e.status === 401) return;
+      msg.textContent = Tf(e.status === 429 ? 'You are writing fast. Wait a little and try again.' : 'Could not send. Check your connection and try again.'); })
+    .then(function(){ btn.disabled = false; }); }
+/* Sign in with Apple on iPhone and iPad, Google on Android, through the SocialLogin plugin. The provider signs the SHA-256 of a
+   one-time value into its token and the server checks it against the value itself. Apple is asked for no name and no e-mail. */
+function cmSignIn(btn){ var S = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SocialLogin, ios = cmIOS(), p = ios ? 'apple' : 'google',
+    gid = (window.EVP_FLAGS || {}).gid, msg = btn.parentNode.querySelector('.cm-msg'), raw = cmRand(24), n = sha256(raw);
+  if (!S || (!ios && !gid)){ msg.textContent = Tf('Signing in is not available in this version yet.'); return; }
+  btn.disabled = true; msg.textContent = '';
+  Promise.resolve(S.initialize(ios ? {apple:{clientId:'si.evpark.app', useProperTokenExchange:true}} : {google:{webClientId:gid, skipAuthOnlyAuthorizationAfterSignIn:true}}))
+    .then(function(){ return S.login({provider:p, options:ios ? {scopes:[], nonce:n} : {nonce:n}}); })
+    .then(function(x){ var t = x && x.result || {}; if (!t.idToken) throw new Error('no token'); return cmApi('POST', '/c/in', {p:p, t:t.idToken, n:raw, c:t.authorizationCode || ''}); })
+    .then(function(j){ CM.s = {s:j.s, n:j.n || '', r:j.r ? 1 : 0, pid:j.pid, ban:j.ban ? 1 : 0, p:p}; cmSave(); cmComp(); cmList(); cmAccDraw(); cmMe(); })
+    .catch(function(e){ btn.disabled = false; if (/cancel|1001/i.test(String(e && (e.message || e.code) || e))) return; msg.textContent = Tf('Could not sign in. Check your connection and try again.'); }); }
+/* The account on the server: nickname, rules, blocks. Blocks made before signing in go to the account too. */
+function cmMe(){ if (!CM.s) return; cmApi('GET', '/c/me', null, true).then(function(j){ var s = CM.s, have = {}; if (!s) return; s.n = j.n; s.r = j.r; s.pid = j.pid; s.ban = j.ban; cmSave();
+  (j.b || []).forEach(function(b){ have[b[0]] = 1; if (!CM.blk.some(function(x){ return x[0] === b[0]; })) CM.blk.push(b); });
+  CM.blk.forEach(function(b){ if (!have[b[0]]) cmApi('POST', '/c/block', {u:b[0]}, true).catch(function(){}); }); cmPut('evpark-cm-blk', CM.blk); cmComp(); cmAccDraw(); }).catch(function(){}); }
+
+/* My car, Community account: who you are signed in as, your nickname, blocked people, the rules, signing out and deleting the account */
+function cmAcc(){ var d = $('cm-acc'); if (!d){ d = document.createElement('dialog'); d.className = 'cm-dlg cm-acc'; d.id = 'cm-acc'; d.setAttribute('aria-labelledby', 'cm-at');
+    d.innerHTML = '<div class="cm-top"><h3 id="cm-at">Community account</h3><button class="rt-x" type="button" data-a="x" aria-label="Close">×</button></div><div class="cm-list" id="cm-acc-b"></div>';
+    document.body.appendChild(d); d.addEventListener('click', cmAccClick); }
+  cmAccDraw(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); cmMe(); }
+function cmAccDraw(note){ var box = $('cm-acc-b'), s = CM.s, ios = cmIOS(); if (!box) return; var h = note ? '<p class="cm-ok-msg" role="status">' + hesc(note) + '</p>' : '';
+  if (s) h += '<p>' + hesc(Tf(s.p === 'google' ? 'Signed in with Google.' : 'Signed in with Apple.')) + (s.n ? ' ' + hesc(Tf('Your nickname: %s', s.n)) : '') + '</p>' +
+    (s.n ? '<div class="cm-f"><label class="cm-lab" for="cm-nn">' + hesc(Tf('Change nickname')) + '</label><div class="cm-row"><input id="cm-nn" class="cm-in" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + hesc(s.n) + '"><button type="button" class="cm-btn cm-sec cm-sm" data-a="nick">' + hesc(Tf('Save')) + '</button></div><p class="cm-msg" role="status"></p></div>' : '') +
+    '<div class="cm-acts"><button type="button" class="cm-btn cm-sec" data-a="out">' + hesc(Tf('Sign out')) + '</button><button type="button" class="cm-btn cm-sec cm-red" data-a="del">' + hesc(Tf('Delete account')) + '</button></div><div class="cm-p" hidden></div>';
+  else h += '<p>' + hesc(Tf('You are not signed in. Reading and reacting need no account; you need one only to comment.')) + '</p>' +
+    '<button type="button" class="cm-btn ' + (ios ? 'cm-apple' : 'cm-google') + '" data-a="in">' + (ios ? CMI.apple : CMI.google) + '<span>' + hesc(Tf(ios ? 'Sign in with Apple' : 'Sign in with Google')) + '</span></button><p class="cm-msg" role="status"></p>';
+  h += '<h4>' + hesc(Tf('Blocked people')) + '</h4>' + (CM.blk.length ? '<ul class="cm-blk">' + CM.blk.map(function(b){ return '<li><span data-raw>' + esc(b[1] || '?') + '</span><button type="button" class="cm-btn cm-sec cm-sm" data-a="unblk" data-u="' + hesc(b[0]) + '">' + hesc(Tf('Unblock')) + '</button></li>'; }).join('') + '</ul>' : '<p class="cm-small">' + hesc(Tf('You have not blocked anyone.')) + '</p>') +
+    '<h4>' + hesc(Tf('Community rules')) + '</h4>' + cmRules() + '<p class="cm-small">' + hesc(Tf('Questions, or a comment that breaks the rules:')) + ' <a href="mailto:info@vardan.systems" data-raw>info@vardan.systems</a></p>';
+  box.innerHTML = h; }
+function cmAccClick(e){ var b = e.target.closest('button'), d = $('cm-acc'); if (e.target === d){ d.close(); return; } if (!b) return; var a = b.getAttribute('data-a'), msg;
+  if (a === 'x') d.close();
+  else if (a === 'in') cmSignIn(b);
+  else if (a === 'unblk'){ cmUnblock(b.getAttribute('data-u')); cmAccDraw(); cmList(); }
+  else if (a === 'nick'){ var v = $('cm-nn').value.normalize('NFKC').trim(); msg = b.closest('.cm-f').querySelector('.cm-msg');
+    if (!/^[\p{L}\p{N}._-]{3,20}$/u.test(v)){ msg.textContent = Tf('3 to 20 letters or numbers. Others see only this name.'); return; } b.disabled = true;
+    cmApi('POST', '/c/me', {n:v}, true).then(function(j){ if (!CM.s) return; CM.s.n = j.n; cmSave(); cmAccDraw(Tf('Your nickname is saved.')); cmComp(); },
+      function(x){ b.disabled = false; msg.textContent = Tf(x.status === 409 ? 'This nickname is taken. Try another one.' : x.status === 400 ? 'This nickname cannot be used. Try another one.' : 'Could not send. Check your connection and try again.'); }); }
+  else if (a === 'out'){ cmApi('POST', '/c/out', {}, true).catch(function(){}); cmForget(); }
+  else if (a === 'del'){ var p = d.querySelector('.cm-acts + .cm-p'); p.hidden = !p.hidden;
+    p.innerHTML = '<p>' + hesc(Tf('Delete your community account? Your nickname and every comment you wrote are deleted. This cannot be undone.')) + '</p><div class="cm-acts"><button type="button" class="cm-btn cm-del" data-a="del-y">' + hesc(Tf('Delete account')) + '</button><button type="button" class="cm-btn cm-sec" data-a="del-n">' + hesc(Tf('Cancel')) + '</button></div><p class="cm-msg" role="status"></p>'; }
+  else if (a === 'del-n'){ b.closest('.cm-p').hidden = true; }
+  else if (a === 'del-y'){ b.disabled = true; msg = b.closest('.cm-p').querySelector('.cm-msg');
+    cmApi('DELETE', '/c/me', null, true).then(function(){ CM.s = null; cmSave(); cmComp(); cmAccDraw(Tf('Your account and your comments are deleted.')); CM.at = 0; cmCounts(); },
+      function(){ b.disabled = false; msg.textContent = Tf('Could not send. Check your connection and try again.'); }); } }
+/* iPhone: the keyboard covers the bottom of the screen without resizing the page, so the sheet sits on top of it */
+function cmVV(){ var v = window.visualViewport; ['cm-dlg', 'cm-acc'].forEach(function(k){ var d = $(k); if (!d || !d.open || !v) return;
+  var kb = Math.max(0, innerHeight - v.height - v.offsetTop); d.style.marginBottom = kb ? kb + 'px' : ''; d.style.height = kb ? Math.max(240, Math.min(innerHeight * .92, v.height - 8)) + 'px' : ''; }); }
+if (COMMON){
+  CM.mine = cmGet('evpark-cm-r', {}); CM.hid = cmGet('evpark-cm-hid', []); CM.blk = cmGet('evpark-cm-blk', []); CM.s = cmGet('evpark-cm-s', null);
+  if (CM.s && !/^[A-Za-z0-9_-]{43}$/.test(CM.s.s || '')) CM.s = null; cmSave();
+  $('cm-feed').addEventListener('click', function(e){ var b = e.target.closest('button'), a = b && b.closest('.cm-card'); if (!b) return;
+    if (b.getAttribute('data-a') === 'retry'){ delete liveNews[lang]; loadNews(); return; }
+    if (!a) return; if (b.classList.contains('cm-k')) cmOpen(a.getAttribute('data-i')); else if (b.classList.contains('cm-r')) cmReact(a, b); });
+  $('mc-comm').addEventListener('click', cmAcc);
+  if (window.visualViewport){ visualViewport.addEventListener('resize', cmVV); visualViewport.addEventListener('scroll', cmVV); }
+}
 var FIX = {
   start:['Charge will not start',['Push the plug in until it clicks, at both ends.','Check the bay number on your screen matches the bay you are in.','Lock the car. Some cars only start charging when locked.','Still nothing: scan the QR code again. If money was held, it is released automatically.']],
   cable:['Cable is stuck',['Unlock the car with the key, then press unlock a second time.','Stop the session from the bay post or the payment page.','Wait 10 seconds for the socket to release.','Still locked: use the manual release in your boot. Your handbook shows where.']],

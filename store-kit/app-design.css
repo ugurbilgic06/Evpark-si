@@ -96,7 +96,7 @@ html.native nav.tabs{
 }
 html.native nav.tabs>div{gap:4px;max-width:560px;margin-inline:auto}
 html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{
-  flex:1 1 0;min-width:0;height:56px;gap:4px;border:0;
+  flex:1 1 0;min-width:auto;height:56px;gap:4px;border:0;
   padding:4px 2px;border-radius:18px;box-sizing:border-box;
   color:var(--muted);background:transparent;box-shadow:none;
   font:600 11px/1.15 var(--body)
@@ -104,6 +104,9 @@ html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,ht
 html.native nav.tabs a.on,html.native nav.tabs a.on:hover{
   background:var(--accent);color:var(--on-accent);font-weight:750
 }
+/* Tabs share the bar equally; a tab whose label needs more room (Russian, Polish, Dutch, the fifth tab) takes it from the
+   others instead of cutting the label. Below 360 px labels may still end in an ellipsis. */
+@media (max-width:359px){html.native nav.tabs a,html.native nav.tabs a.on{min-width:0;font-size:10px}}
 html.native nav.tabs a svg{width:25px;height:25px}
 html.native nav.tabs a.on svg{stroke:currentColor;fill:none;stroke-width:2.3}
 
