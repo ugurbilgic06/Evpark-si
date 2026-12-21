@@ -92,7 +92,8 @@ html.native #lang{
 }
 html.native nav.tabs{
   background:var(--surface);padding:6px 12px calc(8px + var(--b));
-  border-block-start:1px solid var(--line);box-shadow:0 -6px 20px #091B2B0A
+  border-block-start:1px solid var(--line);box-shadow:0 -6px 20px #091B2B0A;
+  border-block-end-color:transparent /* on Android the bar ends above the navigation strip, where its bottom line showed */
 }
 html.native nav.tabs>div{gap:4px;max-width:560px;margin-inline:auto}
 html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{

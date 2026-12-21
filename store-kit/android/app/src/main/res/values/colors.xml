@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page's surface colour (app-design.css): its header and its tab bar. Capacitor's SystemBars keeps the page clear of the clock, the
+         navigation buttons and the camera cutout and paints those strips with the theme's windowBackground, which was the system's grey. -->
+    <color name="evp_surface">#FFFFFF</color>
+</resources>

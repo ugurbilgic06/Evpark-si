@@ -1875,7 +1875,18 @@ function topTint(){ if (!TINT) return; var o = $('onb'), c,
   /* An open dialog dims the page under it: the header's cover carries the same dimming, so the strip takes it from there */
   var hd = document.querySelector('header.top'), d = hd && tintRgb(getComputedStyle(hd, '::before').boxShadow), b = d && tintRgb(c);
   if (b && d[3] > 0) c = 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(d[i] * d[3] + b[i] * (1 - d[3])); }).join(', ') + ')';
-  if (TINT.content !== c) TINT.content = c; }
+  if (TINT.content !== c) TINT.content = c; barTint(c, d); }
+/* Android: the strips behind the clock and the navigation buttons are the window, outside the page, and kept the phone's own white or
+   grey. EvparkBars (Android only) paints them: the top one with theme-color, the bottom one and the sides with what stands on the bottom
+   edge: an open sheet, the navigation panel, the welcome, the camera or the tab bar, dimmed where a dialog dims the page. */
+function barTint(top, dim){ var P = window.Capacitor.Plugins && Capacitor.Plugins.EvparkBars; if (!P) return;
+  var m = document.querySelector('dialog:modal'), o = $('onb'), at = function(e){ return e && e.getBoundingClientRect().bottom > innerHeight - 2; },
+    el = document.documentElement.classList.contains('nav-on') ? document.querySelector('#nav .nav-bot') : o && !o.hidden ? o : !$('cam').hidden ? $('cam') : document.querySelector('nav.tabs');
+  el = at(m) ? m : at(el) ? el : document.body;
+  var t = tintRgb(top), b = tintRgb(getComputedStyle(el).backgroundColor); if (!t || !b) return;
+  if (el !== m && dim && dim[3] > 0) b = b.map(function(v, i){ return i < 3 ? dim[i] * dim[3] + v * (1 - dim[3]) : v; });
+  var hex = function(c){ return '#' + c.slice(0, 3).map(function(v){ return (256 + Math.round(v)).toString(16).slice(1); }).join(''); }, k = {top:hex(t), bottom:hex(b)};
+  if (barTint.k !== k.top + k.bottom){ barTint.k = k.top + k.bottom; P.paint(k).catch(function(){}); } }
 function tintRgb(s){ var m = s && /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,\/]+([\d.]+)(%?))?\s*\)/.exec(s); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : m[5] ? m[4] / 100 : +m[4]] : null; }
 if (TINT){ topTint(); var tintMq = window.matchMedia('(prefers-color-scheme: dark)'); if (tintMq.addEventListener) tintMq.addEventListener('change', function(){ requestAnimationFrame(topTint); });
   new MutationObserver(function(){ requestAnimationFrame(topTint); }).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']}); }
