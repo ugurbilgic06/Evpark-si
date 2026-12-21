@@ -2049,7 +2049,7 @@ if (NATIVE){
     if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
     $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
-    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'); a.setAttribute('href', h[0] + ((h[1] || '').indexOf('plus') === 0 ? (lang === 'tr' ? '#plus-tr' : '#plus') : (lang === 'tr' ? '#tr' : ''))); } }, true);
+    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'plus' || k === 'queue' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
     var NOTE = {"An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.": 'An example from average sunshine in your country.', 'An example worked out from typical values. The report is made for your own car, home and fuse box.': 'An example worked out from typical values.'};
     [].forEach.call(document.querySelectorAll('p.note'), function(n){ var t = NOTE[n.textContent.trim()]; if (t) n.textContent = t; });
@@ -4328,9 +4328,11 @@ function bqKs(){ return BQ.f.map(function(k, i){ var o = BQK.indexOf(k) < 0 ? BQ
       (i && i === BQ.f.length - 1 ? '<button type="button" class="rt-x" data-a="kdel" aria-label="' + hesc(Tf('Remove')) + '">×</button>' : '') + '</div>'; }).join('') + (BQ.f.length < 12 ? '<button type="button" class="bq-lk" data-a="kadd">+ ' + hesc(Tf('Add a charge point')) + '</button>' : ''); }
 function bqForm(n, p){ return bqField('bq-n', Tf('Name of the site or building'), n, 40) + '<p class="cm-lab">' + hesc(Tf('Charge points and their power')) + '</p><div id="bq-ks">' + bqKs() + '</div>' +
   bqField('bq-p', Tf('Price per kWh in %s (optional)', bqSym(BQ.c)), p ? fx(p, p % 1 ? 2 : 0) : '', 8, ' inputmode="decimal"'); }
+/* The privacy page, next to what is typed; in the browser it stands under the page all the time */
+function bqPriv(){ return NATIVE ? ' <a href="privacy.html#queue">' + hesc(Tf('Privacy')) + '</a>' : ''; }
 function bqNewV(){ return '<div class="cm-f">' + bqForm('', null) + bqWho() + BQM + '<div class="cm-acts">' + bqB('make', 'Create the page', 'cm-pri') + '</div><p class="cm-small">' +
-  hesc(Tf('Anyone with the link can see the page, so share it only with your neighbours. A page nobody uses for 90 days is deleted.')) + '</p></div>'; }
-function bqJoinV(){ return '<div class="cm-f">' + bqWho() + BQM + '<div class="cm-acts">' + bqB('in', 'Join this page', 'cm-pri') + '</div><p class="cm-small">' + hesc(Tf('No account needed. Your neighbours see what you type here, and when you are plugged in or waiting.')) + '</p></div>'; }
+  hesc(Tf('Anyone with the link can see the page, so share it only with your neighbours. A page nobody uses for 90 days is deleted.')) + bqPriv() + '</p></div>'; }
+function bqJoinV(){ return '<div class="cm-f">' + bqWho() + BQM + '<div class="cm-acts">' + bqB('in', 'Join this page', 'cm-pri') + '</div><p class="cm-small">' + hesc(Tf('No account needed. Your neighbours see what you type here, and when you are plugged in or waiting.')) + bqPriv() + '</p></div>'; }
 function bqPt(u, i, now, me, busy, turn){ var my = me && me.m, s = u[1], mine = !!my && s === 1 && u[2] === my, late = s === 1 && u[4] <= now, t = Tf('Free'), d = bqKw(u[0]), b = '', x = [];
   if (s === 1){ t = u[2] ? bqName(u[2]) : Tf('In use'); d += ' · ' + (u[2] ? Tf(late ? 'should be done since %s' : 'until about %s', bqAt(u[4])) : bqAt(u[3])); }
   if (s === 2){ t = Tf('Out of order'); d += (u[2] ? ' · ' + bqName(u[2]) : '') + (u[3] ? ' · ' + bqAt(u[3]) : ''); }
