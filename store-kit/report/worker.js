@@ -4,6 +4,7 @@
 // Cron Trigger (scheduled below, "17 3 * * *"), and now and then after a report.
 // Deployed as the Cloudflare Worker "evpark-report" at https://evpark-report.vardan.systems (workers.dev off, logs off),
 // with the D1 database "evpark-report-db" bound as DB (schema.sql) and an in-memory rate limit per address bound as RL.
+// Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): station alerts for phones that asked for them.
 //   POST /r {"c":"tr","k":"41.0123,28.9876","s":"ok"}  ->  204
 //   GET  /r?c=tr  ->  {"now":minute, "s":[[place, kind, count, lastMinute], ...], "cam":[[lat, lon, count, lastMinute], ...]}
 // Station reports count for 24 hours; a reported camera shows once two reports in different minutes agree, for 30 days.
@@ -40,6 +41,9 @@ export default {
     if (!CC.test(c) || !KEY.test(k) || !KIND.has(s)) return new Response(null, { status: 400, headers: OPEN });
     // The same place and kind twice in one minute counts once.
     await env.DB.prepare('INSERT OR IGNORE INTO reports (c, k, s, t) VALUES (?1, ?2, ?3, ?4)').bind(c, k, s, now).run();
+    // "Out of order" and "queue" go on to the push Worker, which alerts the phones that follow this station, if any
+    // (service binding PUSH; it keeps no device list and sends at most once in 3 hours per station and kind).
+    if (env.PUSH && (s === 'broken' || s === 'queue')) ctx.waitUntil(env.PUSH.fetch('https://push.internal/st', { method: 'POST', body: JSON.stringify({ c, k, s }) }).catch(() => {}));
     if (Math.random() < 0.02) ctx.waitUntil(env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(now - 43200).run());
     return new Response(null, { status: 204, headers: OPEN });
   },

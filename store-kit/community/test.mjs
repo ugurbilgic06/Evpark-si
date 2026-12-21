@@ -188,5 +188,45 @@ r = await W.fetch(new Request(H + '/c/in', { method: 'POST', body: JSON.stringif
 await W.fetch(new Request(H + '/c/me', { method: 'POST', headers: { Authorization: 'Bearer ' + T3 }, body: JSON.stringify({ n: 'Üçüncü', r: 1 }) }), noAI, ctx);
 r = await W.fetch(new Request(H + '/c/c', { method: 'POST', headers: { Authorization: 'Bearer ' + T3 }, body: JSON.stringify({ i: I2, l: 'tr', x: 'Selam' }) }), noAI, ctx);
 ok((await r.json()).s === 'held', 'no AI holds');
+// Reply notifications through the PUSH binding (the evpark-push Worker)
+const pending = [], pushCalls = [];
+let pushFail = false;
+const ctx2 = { waitUntil: p => { pending.push(p); } };
+const envP = { ...env, PUSH: { fetch: async (u, o) => { pushCalls.push({ u: String(u), m: o.method, b: JSON.parse(o.body) }); if (pushFail) throw new Error('down'); return new Response(null, { status: 204 }); } } };
+async function callP(method, path, body, tok, e = envP) {
+  const headers = { 'CF-Connecting-IP': '1.2.3.4' }; if (tok) headers.Authorization = 'Bearer ' + tok;
+  const res = await W.fetch(new Request(H + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), e, ctx2);
+  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (x) {}
+  while (pending.length) await pending.shift();
+  return { st: res.status, j };
+}
+const I3 = '1122334455667788';
+const gIn = async (sub, n) => (await callP('POST', '/c/in', { p: 'google', t: await idToken({ iss: 'https://accounts.google.com', aud: 'web-client.apps.googleusercontent.com', sub, nonce: await sha(n) }), n })).j.s;
+const P1 = await gIn('g-10', 'n10'), P2 = await gIn('g-11', 'n11');
+await callP('POST', '/c/me', { n: 'Hilal_EV', r: 1 }, P1); await callP('POST', '/c/me', { n: 'Cemal_EV', r: 1 }, P2);
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Şarj fiyatları yine arttı', h: 'Şarj fiyatları', u: 'https://news.example/c' }, P1); const T1 = r.j.id;
+ok(r.j.s === 'ok' && pushCalls.length === 0, 'top comment sends nothing', pushCalls);
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Bence de pahalı', p: T1 }, P2); const RP = r.j.id;
+ok(r.j.s === 'ok' && pushCalls.length === 1 && pushCalls[0].u === 'https://push.internal/cm' && pushCalls[0].m === 'POST' && pushCalls[0].b.top === T1 && pushCalls[0].b.i === I3 && Object.keys(pushCalls[0].b).length === 2, 'reply tells the top author', pushCalls);
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Katılıyorum', p: RP }, P2);
+ok(r.j.s === 'ok' && pushCalls.length === 2 && pushCalls[1].b.top === T1, 'reply to a reply goes to the top author', pushCalls[1]);
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Teşekkürler', p: T1 }, P1);
+ok(r.j.s === 'ok' && pushCalls.length === 2, 'own thread: no push');
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Ucuz şarj için www.sarj-sat.com', p: T1 }, P2);
+ok(r.j.s === 'held' && pushCalls.length === 2, 'held reply: no push');
+const pid2 = (await callP('GET', '/c/me', undefined, P2)).j.pid;
+ok((await callP('POST', '/c/block', { u: pid2 }, P1)).st === 204, 'top author blocks the replier');
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Yine ben', p: T1 }, P2);
+ok(r.j.s === 'ok' && pushCalls.length === 2, 'blocked replier: no push');
+await callP('POST', '/c/block', { u: pid2, off: 1 }, P1);
+pushFail = true;
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Sunucu kapalıyken', p: T1 }, P2);
+ok(r.st === 200 && r.j.s === 'ok' && pushCalls.length === 3, 'push server down: the reply is still saved', r);
+pushFail = false;
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Bağ yokken', p: T1 }, P2, env);
+ok(r.st === 200 && r.j.s === 'ok' && pushCalls.length === 3, 'no PUSH binding: nothing sent');
+ok((await callP('DELETE', '/c/c/' + T1, undefined, P1)).st === 204 && db.prepare('SELECT s FROM comments WHERE id = ?').get(T1).s === 'del', 'top deleted, kept for its replies');
+r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Silinene cevap', p: T1 }, P2);
+ok(pushCalls.length === 3, 'deleted top: no push', r);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

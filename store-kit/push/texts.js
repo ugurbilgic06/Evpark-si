@@ -1,0 +1,76 @@
+// Evpark push: the alert texts in the app's 14 languages, the languages, and the range factor and temperature format
+// they use. Kept apart from worker.js so the local test can read them: a Worker module exports only its handlers.
+export const LANGS = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'ru', 'ar', 'ko', 'zh', 'ja'];
+
+// What each alert says, in the app's languages: [title, body]. {t} the night's lowest temperature, {p} the range lost.
+export const TX = {
+  broken: {
+    en: ['Favourite charger reported out of order', 'A driver reported it a moment ago. Tap to see it and the chargers nearby.'],
+    tr: ['Favori istasyonunuz arızalı bildirildi', 'Bir sürücü az önce bildirdi. Görmek ve yakındaki istasyonlara bakmak için dokunun.'],
+    de: ['Lieblingsladestation als außer Betrieb gemeldet', 'Ein Fahrer hat das gerade gemeldet. Tippen Sie, um sie und Ladestationen in der Nähe zu sehen.'],
+    es: ['Su estación favorita, reportada fuera de servicio', 'Un conductor lo acaba de reportar. Toque para verla, junto con las estaciones cercanas.'],
+    fr: ['Votre borne favorite signalée hors service', 'Un conducteur vient de la signaler. Touchez pour la voir, ainsi que les bornes proches.'],
+    it: ['Stazione preferita segnalata fuori servizio', 'Un conducente l’ha appena segnalata. Tocchi per vederla insieme alle stazioni vicine.'],
+    pt: ['Posto favorito reportado fora de serviço', 'Um condutor acabou de o reportar. Toque para o ver, e aos postos próximos.'],
+    nl: ['Favoriet laadstation gemeld als buiten gebruik', 'Een bestuurder heeft het net gemeld. Tik om het te zien, samen met laadstations in de buurt.'],
+    pl: ['Ulubiona stacja zgłoszona jako nieczynna', 'Kierowca właśnie to zgłosił. Dotknij, aby ją zobaczyć i sprawdzić pobliskie stacje.'],
+    ru: ['Избранная станция: сообщили о неисправности', 'Водитель только что сообщил об этом. Нажмите, чтобы посмотреть её и станции рядом.'],
+    ar: ['تم الإبلاغ عن تعطل محطتك المفضلة', 'أبلغ سائق عن ذلك قبل قليل. اضغط لرؤيتها ورؤية المحطات القريبة.'],
+    ko: ['즐겨찾는 충전소에 고장 신고가 들어왔습니다', '방금 한 운전자가 신고했습니다. 눌러서 해당 충전소와 근처 충전소를 확인하세요.'],
+    zh: ['您收藏的充電站被回報故障', '剛有駕駛回報。點一下即可查看該站及附近的充電站。'],
+    ja: ['お気に入りの充電ステーションに故障の報告', 'ドライバーがたった今報告しました。タップしてその場所と近くの充電ステーションを確認できます。']
+  },
+  queue: {
+    en: ['Queue at your favourite charger', 'A driver reported a queue a moment ago. Tap to see it and the chargers nearby.'],
+    tr: ['Favori istasyonunuzda sıra var', 'Bir sürücü az önce sıra olduğunu bildirdi. Görmek ve yakındaki istasyonlara bakmak için dokunun.'],
+    de: ['Warteschlange an Ihrer Lieblingsladestation', 'Ein Fahrer hat gerade eine Warteschlange gemeldet. Tippen Sie, um sie und Ladestationen in der Nähe zu sehen.'],
+    es: ['Hay cola en su estación favorita', 'Un conductor acaba de reportar una cola. Toque para verla, junto con las estaciones cercanas.'],
+    fr: ['File d’attente à votre borne favorite', 'Un conducteur vient de signaler une file d’attente. Touchez pour la voir, ainsi que les bornes proches.'],
+    it: ['C’è coda alla stazione preferita', 'Un conducente ha appena segnalato una coda. Tocchi per vederla insieme alle stazioni vicine.'],
+    pt: ['Há fila no seu posto favorito', 'Um condutor acabou de reportar uma fila. Toque para a ver, e aos postos próximos.'],
+    nl: ['Wachtrij bij uw favoriete laadstation', 'Een bestuurder heeft net een wachtrij gemeld. Tik om die te zien, samen met laadstations in de buurt.'],
+    pl: ['Kolejka na ulubionej stacji', 'Kierowca właśnie zgłosił kolejkę. Dotknij, aby ją zobaczyć i sprawdzić pobliskie stacje.'],
+    ru: ['Очередь на избранной станции', 'Водитель только что сообщил об очереди. Нажмите, чтобы посмотреть станцию и станции рядом.'],
+    ar: ['يوجد انتظار في محطتك المفضلة', 'أبلغ سائق عن طابور انتظار قبل قليل. اضغط لرؤيتها ورؤية المحطات القريبة.'],
+    ko: ['즐겨찾는 충전소에 대기 줄이 있습니다', '방금 한 운전자가 대기 줄을 신고했습니다. 눌러서 해당 충전소와 근처 충전소를 확인하세요.'],
+    zh: ['您收藏的充電站需排隊', '剛有駕駛回報需要排隊。點一下即可查看該站及附近的充電站。'],
+    ja: ['お気に入りの充電ステーションで順番待ち', 'ドライバーがたった今、順番待ちを報告しました。タップしてその場所と近くの充電ステーションを確認できます。']
+  },
+  cold: {
+    en: ['Frost tonight, down to {t}', 'Expect about {p}% less range in the morning. If you can, warm the car while it is still plugged in.'],
+    tr: ['Bu gece don bekleniyor, en düşük {t}', 'Sabah menzil yaklaşık %{p} kısa olur. Mümkünse aracı fişteyken ısıtın.'],
+    de: ['Heute Nacht Frost, bis {t}', 'Morgen früh etwa {p} % weniger Reichweite. Heizen Sie das Auto möglichst vor, solange es noch am Ladekabel hängt.'],
+    es: ['Helada esta noche, hasta {t}', 'Por la mañana tendrá cerca de un {p} % menos de autonomía. Si puede, climatice el coche mientras sigue enchufado.'],
+    fr: ['Gel cette nuit, jusqu’à {t}', 'Comptez environ {p} % d’autonomie en moins demain matin. Si possible, préchauffez la voiture tant qu’elle est branchée.'],
+    it: ['Gelo stanotte, fino a {t}', 'Domattina circa il {p}% di autonomia in meno. Se può, scaldi l’auto mentre è ancora collegata alla presa.'],
+    pt: ['Geada esta noite, até {t}', 'De manhã conte com cerca de {p}% menos autonomia. Se puder, aqueça o carro enquanto ainda está ligado à tomada.'],
+    nl: ['Vannacht vorst, tot {t}', 'Reken morgenochtend op ongeveer {p}% minder bereik. Verwarm de auto zo mogelijk voor terwijl hij nog aan de lader hangt.'],
+    pl: ['Dziś w nocy mróz, do {t}', 'Rano zasięg będzie mniejszy o około {p}%. Jeśli możesz, ogrzej samochód, póki jest jeszcze podłączony.'],
+    ru: ['Ночью мороз, до {t}', 'Утром запас хода будет примерно на {p}% меньше. По возможности прогрейте машину, пока она ещё на зарядке.'],
+    ar: ['صقيع الليلة، حتى {t}', 'توقّع مدى أقل بنحو {p}% في الصباح. إن أمكن، دفّئ السيارة وهي ما زالت موصولة بالشاحن.'],
+    ko: ['오늘 밤 영하, 최저 {t}', '아침에는 주행 가능 거리가 약 {p}% 줄어듭니다. 가능하면 충전기에 연결된 상태에서 차를 미리 데워 두세요.'],
+    zh: ['今晚低溫結霜，最低 {t}', '明早續航約減少 {p}%。可以的話，請在車輛仍接著充電時先預熱。'],
+    ja: ['今夜は氷点下、最低 {t}', '朝は航続距離が約{p}%短くなります。可能なら、充電ケーブルにつないだまま車を暖めておきましょう。']
+  },
+  reply: {
+    en: ['New reply to your comment', 'Tap to read it in Community.'],
+    tr: ['Yorumunuza yanıt geldi', 'Topluluk’ta okumak için dokunun.'],
+    de: ['Neue Antwort auf Ihren Kommentar', 'Tippen Sie, um sie in der Community zu lesen.'],
+    es: ['Nueva respuesta a su comentario', 'Toque para leerla en Comunidad.'],
+    fr: ['Nouvelle réponse à votre commentaire', 'Touchez pour la lire dans Communauté.'],
+    it: ['Nuova risposta al suo commento', 'Tocchi per leggerla in Community.'],
+    pt: ['Nova resposta ao seu comentário', 'Toque para a ler em Comunidade.'],
+    nl: ['Nieuwe reactie op uw bericht', 'Tik om die te lezen in Community.'],
+    pl: ['Nowa odpowiedź na Twój komentarz', 'Dotknij, aby przeczytać ją w Społeczności.'],
+    ru: ['Новый ответ на ваш комментарий', 'Нажмите, чтобы прочитать его в Сообществе.'],
+    ar: ['رد جديد على تعليقك', 'اضغط لقراءته في المجتمع.'],
+    ko: ['내 댓글에 새 답글이 달렸습니다', '눌러서 커뮤니티에서 확인하세요.'],
+    zh: ['您的留言有新回覆', '點一下即可在社群中閱讀。'],
+    ja: ['あなたのコメントに新しい返信', 'タップしてコミュニティで読めます。']
+  }
+};
+
+// The app's range at a temperature, as a share of the range at 20 °C (the same table as factor() in index.html)
+export function factor(t) { const p = [[-20, .6], [-10, .7], [0, .8], [10, .92], [20, 1], [25, 1], [35, .9], [45, .82]];
+  if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return .82; }
+export const deg = (l, t) => { t = Math.round(t); return t + '°C' + (l === 'en' ? ' (' + Math.round(t * 9 / 5 + 32) + '°F)' : ''); };

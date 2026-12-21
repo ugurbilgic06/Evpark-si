@@ -8,6 +8,7 @@
 // "traffic" for 400 days, apart from the comment text. Reports and the moderation log go after 400 days too.
 // Deployed as the Cloudflare Worker "evpark-community" at https://evpark-community.vardan.systems (workers.dev off, logs off)
 // with the D1 database "evpark-community-db" bound as DB (schema.sql), Workers AI as AI and a rate limit per address as RL.
+// Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): an alert to a comment's author on a reply.
 // Variables: APPLE_AUD (the app's bundle id), GOOGLE_AUD (OAuth client ids, comma separated). To revoke Apple's tokens when an
 // account is deleted, Apple requires the Sign in with Apple key: secrets SIWA_KEY (.p8 text) and variables SIWA_KID, APPLE_TEAM.
 //   GET    /c/n?i=id,id,...                     -> {"r":{id:[useful, like, surprised, dislike]}, "k":{id:comments}}
@@ -199,6 +200,14 @@ async function handle(req, env, ctx) {
     const add = [env.DB.prepare('INSERT INTO traffic (c, u, ip, t) VALUES (?1, ?2, ?3, ?4)').bind(row.id, me.id, req.headers.get('CF-Connecting-IP') || '', now)];
     if (why) add.push(env.DB.prepare("INSERT INTO log (t, a, c, u, note) VALUES (?1, 'held', ?2, ?3, ?4)").bind(now, row.id, me.id, why));
     await env.DB.batch(add);
+    // A reply others can see: the push Worker alerts the top comment's author if they follow it (service binding PUSH),
+    // unless the reply is their own, their comment is gone, or they blocked the one replying.
+    if (s === 'ok' && p && env.PUSH && ctx) ctx.waitUntil((async () => {
+      const top = await env.DB.prepare('SELECT u, s FROM comments WHERE id = ?1').bind(p).first();
+      if (!top || !top.u || top.u === me.id || top.s === 'del' || top.s === 'gone') return;
+      if (await env.DB.prepare('SELECT 1 FROM blocks WHERE u = ?1 AND b = ?2').bind(top.u, me.id).first()) return;
+      await env.PUSH.fetch('https://push.internal/cm', { method: 'POST', body: JSON.stringify({ top: p, i }) });
+    })().catch(() => {}));
     return json({ id: row.id, s });
   }
 
