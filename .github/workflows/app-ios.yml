@@ -38,7 +38,7 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/evpark.xcarchive" archive \
-            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 ${{ inputs.carplay_nav && 'CODE_SIGN_ENTITLEMENTS=App/CarPlayNav.entitlements' || inputs.carplay && 'CODE_SIGN_ENTITLEMENTS=App/CarPlay.entitlements' || '' }} \
+            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 ${{ inputs.carplay_nav && 'EVP_ENTITLEMENTS=App/CarPlayNav.entitlements' || inputs.carplay && 'EVP_ENTITLEMENTS=App/CarPlay.entitlements' || '' }} \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
             -authenticationKeyID '${{ secrets.ASC_KEY_ID }}' -authenticationKeyIssuerID '${{ secrets.ASC_ISSUER_ID }}'
       - name: Upload to App Store Connect

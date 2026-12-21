@@ -16,24 +16,27 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
 
     override public func load() {
         DispatchQueue.main.async {
-            CarLink.shared.listener = { [weak self] on in self?.notifyListeners("car", data: ["guiding": on]) }
+            CarLink.shared.listener = { [weak self] guiding, why in self?.notifyListeners("car", data: ["guiding": guiding, "why": why]) }
         }
     }
 
     @objc func state(_ call: CAPPluginCall) {
         CarState.save((call.options as? [String: Any]) ?? [:])
         DispatchQueue.main.async {
+            CarLink.shared.nav?.refresh()
             call.resolve(["car": CarLink.shared.nav != nil, "guiding": CarLink.shared.guiding])
         }
     }
 
-    /// {la, lo, n}: the phone started a trip there; {stop: true}: the phone ended it. car: false when no car screen shows Evpark.
+    /// {la, lo, n, r, at}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
+    /// car: false when no car screen shows Evpark.
     @objc func navigate(_ call: CAPPluginCall) {
         let stop = call.getBool("stop") ?? false, la = call.getDouble("la"), lo = call.getDouble("lo"), name = call.getString("n") ?? ""
+        let route = call.getString("r"), at = call.getDouble("at") ?? 0
         DispatchQueue.main.async {
             var c: CLLocationCoordinate2D?
             if !stop, let la = la, let lo = lo { c = CLLocationCoordinate2D(latitude: la, longitude: lo) }
-            let car = CarLink.shared.navigate(c, name: String(name.prefix(60)))
+            let car = CarLink.shared.navigate(c, name: String(name.prefix(60)), route: route, at: at)
             call.resolve(["car": car, "guiding": CarLink.shared.guiding])
         }
     }

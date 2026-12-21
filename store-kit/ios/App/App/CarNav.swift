@@ -48,10 +48,19 @@ enum CarState {
     /// Trips a driver without Plus may guide on the car screen, so drivers (and App Review) can try it; counted on this phone
     static let freeTrips = 3
     static var freeLeft: Int { max(0, freeTrips - defaults.integer(forKey: "evp.car.free")) }
-    /// Guidance may start: Plus, or a free trip left
-    static var mayGuide: Bool { plus || freeLeft > 0 }
-    /// Counts a free trip and returns its number, 1 to freeTrips
-    static func useFree() -> Int {
+    /// The free trip under way. The car screen coming back during it (a loose cable) goes on with it: that is not another trip
+    private static var free: (to: CLLocationCoordinate2D, at: Date)?
+    private static func going(_ c: CLLocationCoordinate2D) -> Bool {
+        guard let f = free else { return false }
+        return NavRoute.m(f.to, c) < 50 && Date().timeIntervalSince(f.at) < 3 * 3600
+    }
+    static func freeOver() { free = nil }
+    /// Guidance may start: Plus, a free trip left, or the one under way
+    static func mayGuide(to c: CLLocationCoordinate2D) -> Bool { plus || freeLeft > 0 || going(c) }
+    /// Counts a free trip and returns its number, 1 to freeTrips (nil: still the same trip)
+    static func useFree(to c: CLLocationCoordinate2D) -> Int? {
+        if going(c) { return nil }
+        free = (c, Date())
         let n = min(freeTrips, defaults.integer(forKey: "evp.car.free") + 1)
         defaults.set(n, forKey: "evp.car.free")
         return n
@@ -83,14 +92,24 @@ enum CarState {
 @MainActor
 final class CarLink {
     static let shared = CarLink()
-    weak var nav: CarNav?
-    var listener: ((Bool) -> Void)?
-    var guiding = false { didSet { if guiding != oldValue { listener?(guiding) } } }
+    weak var nav: CarNav? { didSet { if let n = nav, n !== oldValue { listener?(guiding, "opened") } } }
+    /// guiding, and why the car says so. "opened": the car screen came up, a trip already running on the phone is handed over.
+    /// "ended": the trip was ended in the car, the phone ends it too. "arrived": the car has said so, the phone need not.
+    var listener: ((Bool, String) -> Void)?
+    private(set) var guiding = false
+
+    func set(_ on: Bool, _ why: String = "") {
+        if why == "ended" || why == "arrived" { CarState.freeOver() }
+        guard on != guiding else { return }
+        guiding = on
+        listener?(on, why)
+    }
 
     /// A trip started on the phone (nil: the phone ended its trip). False when no car screen shows Evpark's navigation.
-    func navigate(_ c: CLLocationCoordinate2D?, name: String) -> Bool {
+    func navigate(_ c: CLLocationCoordinate2D?, name: String, route: String?, at: Double) -> Bool {
+        if c == nil { CarState.freeOver() }
         guard let n = nav else { return false }
-        if let c = c { n.go(to: c, name: name, start: true, fromPhone: true) } else { n.phoneEnded() }
+        if let c = c { n.go(to: c, name: name, start: true, fromPhone: true, route: route, at: at) } else { n.phoneEnded() }
         return true
     }
 }
@@ -185,8 +204,21 @@ enum NavText {
         }
     }
 
-    /// The maneuver's picture on the guidance card
-    static func symbol(_ s: NavStep) -> UIImage {
+    /// A picture of exactly the size CarPlay shows it at. A bare symbol is drawn by the car's own rules: the next maneuver's
+    /// arrow came out 3 points tall, the speed camera black and cut off by its circle.
+    static func picture(_ img: UIImage, side: CGFloat, on back: UIColor? = nil) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 3
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { _ in
+            if let b = back { b.setFill(); UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: side, height: side)).fill() }
+            let room = back == nil ? side : side * 0.56, k = min(room / max(1, img.size.width), room / max(1, img.size.height))
+            let w = img.size.width * k, h = img.size.height * k
+            img.draw(in: CGRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    /// The maneuver's picture on the guidance card: 50 points for the maneuver ahead, 18 for the one after it
+    static func symbol(_ s: NavStep, side: CGFloat) -> UIImage {
         let name: String
         switch (s.type, s.mod) {
         case ("arrive", _): name = "mappin.and.ellipse"
@@ -203,7 +235,7 @@ enum NavText {
         }
         let cfg = UIImage.SymbolConfiguration(pointSize: 40, weight: .bold)
         let img = UIImage(systemName: name, withConfiguration: cfg) ?? UIImage(systemName: "arrow.up", withConfiguration: cfg) ?? UIImage()
-        return img.withTintColor(.white, renderingMode: .alwaysOriginal)
+        return picture(img.withTintColor(.white, renderingMode: .alwaysOriginal), side: side)
     }
 
     /// Lower-cases the first letter, for an instruction in the middle of a sentence ("In 300 metres, turn left")
@@ -456,6 +488,15 @@ enum NavRouter {
             DispatchQueue.main.async { done(res) }
         }.resume()
     }
+
+    /// The phone's route, handed over with its trip (nil: it cannot be read)
+    static func handed(_ s: String, done: @escaping (NavRoute?) -> Void) {
+        let kind = CarState.routeKind
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = (try? JSONSerialization.jsonObject(with: Data(s.utf8))).flatMap { NavRoute.parse($0, kind: kind) }
+            DispatchQueue.main.async { done(r) }
+        }
+    }
 }
 
 // MARK: - Voice: short prompts over the car's audio, music turned down meanwhile
@@ -468,12 +509,13 @@ final class NavVoice: NSObject, AVSpeechSynthesizerDelegate {
         synth.delegate = self
     }
 
-    func say(_ text: String) {
+    /// after: waits for the sentence being said (a camera warning must not cut a turn short)
+    func say(_ text: String, after: Bool = false) {
         guard !text.isEmpty, !CarState.muted else { return }
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? s.setActive(true)
-        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        if synth.isSpeaking && !after { synth.stopSpeaking(at: .immediate) }
         let u = AVSpeechUtterance(string: text)
         u.voice = AVSpeechSynthesisVoice(language: NavText.voiceLang)
         synth.speak(u)
@@ -523,7 +565,10 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
     private(set) var heading = 0.0
     private var speed = 0.0
     private var dark = false
-    private var panCam: MLNMapCamera?
+    private var whole: [CLLocationCoordinate2D] = []  // the route a trip preview shows, until the map is moved by hand
+    private(set) var wide = 1.0  // the driver's own zoom while following: 2 shows twice as far
+    private var sized = CGSize.zero
+    private var until = Date.distantPast  // when the camera move under way ends
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -627,28 +672,41 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
         return CGPoint(x: i.left + (b.width - i.left - i.right) / 2, y: i.top + (b.height - i.top - i.bottom) / 2)
     }
 
-    /// Following: the map turns the way you drive, you sit low on the screen with the road ahead above you (as on the phone)
     func show(_ c: CLLocationCoordinate2D, course: Double, speed v: Double) {
+        let first = me == nil
         me = c
         heading = course
         speed = v
-        if follow {
-            let across: Double = v > 25 ? 2600 : v > 14 ? 1400 : 700
-            map.setCamera(MLNMapCamera(lookingAtCenter: c, acrossDistance: across, pitch: 45, heading: course),
-                          withDuration: 1, animationTimingFunction: CAMediaTimingFunction(name: .linear))
-        }
+        if follow { aim(first ? 0 : 1) }
         placePuck()
+    }
+
+    /// Following: the map turns the way you drive, you sit low on the screen with the road ahead above you (as on the phone)
+    private func aim(_ time: TimeInterval) {
+        guard let c = me else { return }
+        until = Date().addingTimeInterval(time)
+        let across: Double = (speed > 25 ? 2600 : speed > 14 ? 1400 : 700) * wide
+        map.setCamera(MLNMapCamera(lookingAtCenter: c, acrossDistance: across, pitch: 45, heading: heading),
+                      withDuration: time, animationTimingFunction: CAMediaTimingFunction(name: .linear))
     }
 
     func setFollow(_ on: Bool) {
         follow = on
+        whole = []
+        if on { wide = 1; until = Date().addingTimeInterval(1) }
         applyInsets()
-        if on, let c = me { show(c, course: heading, speed: speed) }
+        if on { aim(1); placePuck() }
     }
 
     /// The whole route on the screen, north up
     func overview(_ co: [CLLocationCoordinate2D]) {
         guard co.count > 1 else { return }
+        whole = co
+        fit(true)
+    }
+
+    private func fit(_ animated: Bool) {
+        let co = whole
         var s = co[0], n = co[0]
         for c in co {
             s.latitude = min(s.latitude, c.latitude); s.longitude = min(s.longitude, c.longitude)
@@ -656,28 +714,26 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
         }
         map.camera = MLNMapCamera(lookingAtCenter: map.centerCoordinate, acrossDistance: 5000, pitch: 0, heading: 0)
         let cam = map.cameraThatFitsCoordinateBounds(MLNCoordinateBounds(sw: s, ne: n), edgePadding: UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36))
-        map.setCamera(cam, animated: true)
+        map.setCamera(cam, animated: animated)
         placePuck()
     }
 
-    func zoom(_ by: Double) { map.setZoomLevel(map.zoomLevel + by, animated: true) }
-
-    func panBy(_ dx: CGFloat, _ dy: CGFloat) {
-        let f = focus
-        map.setCenter(map.convert(CGPoint(x: f.x + dx, y: f.y + dy), toCoordinateFrom: map), animated: true)
+    /// The zoom buttons. While following, the next position would undo a plain zoom, so the choice is kept until Recentre
+    func zoom(_ by: Double) {
+        whole = []
+        if follow {
+            wide = min(max(wide * pow(2, -by), 0.125), 256)
+            aim(0.3)
+        } else {
+            map.setZoomLevel(map.zoomLevel + by, animated: true)
+        }
     }
 
-    func panBegin() { panCam = map.camera }
-
-    /// The finger's path since the pan began, applied to the map as it was then
-    func panMove(_ t: CGPoint) {
-        guard let c = panCam else { return }
-        map.camera = c
+    func panBy(_ dx: CGFloat, _ dy: CGFloat, animated: Bool = true) {
+        whole = []
         let f = focus
-        map.setCenter(map.convert(CGPoint(x: f.x - t.x, y: f.y - t.y), toCoordinateFrom: map), animated: false)
+        map.setCenter(map.convert(CGPoint(x: f.x + dx, y: f.y + dy), toCoordinateFrom: map), animated: animated)
     }
-
-    func panEnd() { panCam = nil }
 
     private func placePuck() {
         guard let c = me else { puck.isHidden = true; return }
@@ -710,7 +766,12 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
         let s = view.safeAreaInsets, h = view.bounds.height
         let top = follow ? s.top + max(0, (h - s.top - s.bottom) * 0.4) : s.top
         let inset = UIEdgeInsets(top: top, left: s.left, bottom: s.bottom, right: s.right)
-        if map.contentInset != inset { map.setContentInset(inset, animated: false, completionHandler: nil) }
+        if map.contentInset != inset || sized != view.bounds.size {
+            sized = view.bounds.size
+            map.setContentInset(inset, animated: false, completionHandler: nil)
+            // New insets stop a camera move halfway (the car's bars come and go all the time): it goes on from there
+            if follow { aim(max(0, until.timeIntervalSinceNow)) } else if whole.count > 1 { fit(false) }
+        }
         placePuck()
     }
 }
@@ -721,6 +782,9 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
 final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
     /// Countries where speed camera positions may be shown to drivers (CAMC in index.html; not Germany or France)
     static let camsOK: Set<String> = ["ar", "au", "ca", "en", "es", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sg", "tr", "us", "zh"]
+
+    private static let camPicture = NavText.picture((UIImage(systemName: "camera.fill") ?? UIImage()).withTintColor(.white, renderingMode: .alwaysOriginal),
+                                                    side: 28, on: UIColor(red: 0.863, green: 0.149, blue: 0.149, alpha: 1))
 
     private weak var ic: CPInterfaceController?
     private weak var scene: CPTemplateApplicationScene?
@@ -736,7 +800,8 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
     private var shown: [CPManeuver] = []
     private var shownStep = -1
     private var alerted = false
-    private var pending: (CLLocationCoordinate2D, String, Bool, Bool)?
+    private var held: CGSize?  // the way a held pan arrow moves the map
+    private var pending: (CLLocationCoordinate2D, String, Bool, Bool, String?, Double)?
 
     init(interfaceController: CPInterfaceController, window: CPWindow, scene: CPTemplateApplicationScene) {
         ic = interfaceController
@@ -766,13 +831,19 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         session?.cancelTrip()
         session = nil
         g = nil
-        CarLink.shared.guiding = false
+        CarLink.shared.set(false)
         if CarLink.shared.nav === self { CarLink.shared.nav = nil }
     }
 
     // MARK: Buttons
 
+    private var shownLang = ""
+
+    /// The phone changed its settings: the buttons on the screen change language too
+    func refresh() { if shownLang != CarText.lang { setButtons() } }
+
     private func setButtons() {
+        shownLang = CarText.lang
         let mute = CPBarButton(image: UIImage(systemName: CarState.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") ?? UIImage()) { [weak self] _ in
             CarState.muted.toggle()
             if CarState.muted { self?.voice.hush() }
@@ -780,7 +851,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         }
         if session != nil {
             mapT.leadingNavigationBarButtons = [mute]
-            mapT.trailingNavigationBarButtons = [CPBarButton(title: CarText.t("End")) { [weak self] _ in self?.end() }]
+            mapT.trailingNavigationBarButtons = [CPBarButton(title: CarText.t("End")) { [weak self] _ in self?.endHere() }]
         } else if trip != nil {
             mapT.leadingNavigationBarButtons = [CPBarButton(title: CarText.t("Cancel")) { [weak self] _ in self?.end() }]
             mapT.trailingNavigationBarButtons = []
@@ -789,9 +860,9 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
             mapT.trailingNavigationBarButtons = [mute]
         }
         var b: [CPMapButton] = []
-        if !mapVC.follow { b.append(mapButton("location.fill") { [weak self] in self?.recenter() }) }
-        b.append(mapButton("plus.magnifyingglass") { [weak self] in self?.mapVC.zoom(1) })
-        b.append(mapButton("minus.magnifyingglass") { [weak self] in self?.mapVC.zoom(-1) })
+        if !mapVC.follow || mapVC.wide != 1 { b.append(mapButton("location.fill") { [weak self] in self?.recenter() }) }
+        b.append(mapButton("plus.magnifyingglass") { [weak self] in self?.zoom(1) })
+        b.append(mapButton("minus.magnifyingglass") { [weak self] in self?.zoom(-1) })
         b.append(mapButton("arrow.up.and.down.and.arrow.left.and.right") { [weak self] in
             guard let self = self else { return }
             if self.mapT.isPanningInterfaceVisible { self.mapT.dismissPanningInterface(animated: true) } else { self.mapT.showPanningInterface(animated: true) }
@@ -805,10 +876,20 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         return b
     }
 
-    private func recenter() {
+    private func zoom(_ by: Double) {
+        let was = mapVC.wide
+        mapVC.zoom(by)
+        if (was == 1) != (mapVC.wide == 1) { setButtons() }
+    }
+
+    private func follow() {
         if mapT.isPanningInterfaceVisible { mapT.dismissPanningInterface(animated: true) }
         mapVC.setFollow(true)
         setButtons()
+    }
+
+    private func recenter() {
+        follow()
         if let l = here { fix(l) }
     }
 
@@ -816,7 +897,11 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
 
     private func openChargers() {
         guard let ic = ic else { return }
-        guard let c = here?.coordinate else { alert(CarText.t("Waiting for GPS…")); return }
+        guard let c = here?.coordinate else {
+            let off = loc.authorizationStatus == .denied || loc.authorizationStatus == .restricted
+            alert(CarText.t(off ? "Location is off. Open Evpark on your phone and allow location." : "Waiting for GPS…"))
+            return
+        }
         let data = CarData.shared
         data.queue.async { [weak self] in
             let fast = data.sites(near: c.latitude, c.longitude, max: 6, fast: true).1
@@ -864,15 +949,16 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
 
     // MARK: Trip: preview, then guidance
 
-    /// Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on
-    func go(to dest: CLLocationCoordinate2D, name: String, start: Bool, fromPhone: Bool) {
+    /// Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on.
+    /// route: the phone's own, and at metres along it, as the driver may have chosen another way there than the fastest
+    func go(to dest: CLLocationCoordinate2D, name: String, start: Bool, fromPhone: Bool, route: String? = nil, at: Double = 0) {
         if session != nil || trip != nil { end() }
-        guard let me = here else { pending = (dest, name, start, fromPhone); return }
+        guard let me = here else { pending = (dest, name, start, fromPhone, route, at); return }
         let gd = NavGuide(dest: dest, name: name, fromPhone: fromPhone)
         g = gd
         gd.busy = true
         gd.req = Date()
-        NavRouter.request(from: me.coordinate, to: dest, heading: me.course >= 0 && me.speed > 2 ? me.course : nil) { [weak self] res in
+        let got: (Result<NavRoute, NavError>) -> Void = { [weak self] res in
             guard let self = self, self.g === gd else { return }
             gd.busy = false
             switch res {
@@ -885,6 +971,14 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
                 self.noRoute(dest, e)
             }
         }
+        let ask = { NavRouter.request(from: me.coordinate, to: dest, heading: me.course >= 0 && me.speed > 2 ? me.course : nil, done: got) }
+        guard let route = route, !route.isEmpty else { ask(); return }
+        NavRouter.handed(route) { r in
+            guard let r = r else { ask(); return }
+            gd.along = at
+            gd.si = r.cum.lastIndex { $0 <= at } ?? 0
+            got(.success(r))
+        }
     }
 
     private func preview(_ gd: NavGuide, start: Bool) {
@@ -892,31 +986,31 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         mapVC.setRoute(r.co)
         let dest = MKMapItem(placemark: MKPlacemark(coordinate: gd.dest))
         dest.name = gd.name
-        let time = r.time(from: 0, to: r.dist)
+        let time = r.time(from: gd.along, to: r.dist)
         let choice = CPRouteChoice(summaryVariants: [gd.name.isEmpty ? CarText.t("Route") : gd.name],
                                    additionalInformationVariants: [CarText.t("%s without traffic", NavText.minutes(time))], selectionSummaryVariants: [])
         let tr = CPTrip(origin: MKMapItem.forCurrentLocation(), destination: dest, routeChoices: [choice])
         trip = tr
-        if start && CarState.mayGuide { startGuidance(tr); return }
+        if start && CarState.mayGuide(to: gd.dest) { startGuidance(tr); return }
         mapVC.setFollow(false)
         mapVC.overview(r.co)
         setButtons()
         mapT.showTripPreviews([tr], textConfiguration: CPTripPreviewTextConfiguration(startButtonTitle: CarText.t("Start"), additionalRoutesButtonTitle: nil, overviewButtonTitle: nil))
-        mapT.updateEstimates(CPTravelEstimates(distanceRemaining: NavText.measure(r.dist), timeRemaining: time), for: tr)
+        // Whole minutes, rounded like the line above it: CarPlay cuts the seconds off and showed a minute less
+        mapT.updateEstimates(CPTravelEstimates(distanceRemaining: NavText.measure(max(0, r.dist - gd.along)), timeRemaining: (time / 60).rounded() * 60), for: tr)
     }
 
     func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) { startGuidance(trip) }
 
     private func startGuidance(_ tr: CPTrip) {
         guard let gd = g, gd.r != nil else { return }
-        guard CarState.mayGuide else {
+        guard CarState.mayGuide(to: gd.dest) else {
             alert(CarText.t("You have used the 3 free trips on the car screen.") + " " + CarText.t("Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone."))
             return
         }
         mapT.hideTripPreviews()
         session = mapT.startNavigationSession(for: tr)
-        if !CarState.plus {
-            let n = CarState.useFree()
+        if !CarState.plus, let n = CarState.useFree(to: gd.dest) {
             let ok = CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in }
             mapT.present(navigationAlert: CPNavigationAlert(titleVariants: [CarText.t("Free trip %s of %s", n, CarState.freeTrips)], subtitleVariants: [],
                                                             image: nil, primaryAction: ok, secondaryAction: nil, duration: 6), animated: true)
@@ -925,10 +1019,15 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         gd.step = 1
         gd.said = []
         shownStep = -1
-        CarLink.shared.guiding = true
-        mapVC.setFollow(true)
-        setButtons()
+        CarLink.shared.set(true)
+        follow()
         if let l = here { fix(l) }
+    }
+
+    /// End pressed in the car: the trip ends on the phone too, or the phone would go on talking
+    private func endHere() {
+        CarLink.shared.set(false, "ended")
+        end()
     }
 
     /// Ends the trip, or the preview
@@ -948,25 +1047,21 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         trip = nil
         shown = []
         shownStep = -1
-        CarLink.shared.guiding = false
+        CarLink.shared.set(false)
         mapVC.setRoute([])
         mapVC.setCams([])
-        mapVC.setFollow(true)
-        setButtons()
+        follow()
     }
 
-    func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) {
-        session = nil
-        voice.hush()
-        clear()
-    }
+    /// The car's own navigation has started. Ending our session is left to us, or its card stays on the screen
+    func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) { endHere() }
 
     // MARK: Guidance, one position at a time (navFix and navStep in index.html)
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let l = locations.last else { return }
         here = l
-        if let p = pending { pending = nil; go(to: p.0, name: p.1, start: p.2, fromPhone: p.3) }
+        if let p = pending { pending = nil; go(to: p.0, name: p.1, start: p.2, fromPhone: p.3, route: p.4, at: p.5) }
         fix(l)
     }
 
@@ -1028,7 +1123,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         gd.busy = true
         gd.req = Date()
         NavRouter.request(from: l.coordinate, to: gd.dest, heading: gd.hd) { [weak self] res in
-            guard let self = self, self.g === gd else { return }
+            guard let self = self, self.g === gd, !gd.arrived else { return }
             gd.busy = false
             switch res {
             case .success(let r):
@@ -1061,7 +1156,8 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
                 return
             } else if dd < near && dd >= 30 && !gd.said.contains(k + "n") {
                 gd.said.insert(k + "n")
-                voice.say(NavText.instruction(s))
+                // The side it is on. Without one this text is "You have arrived": too early here, and said again on arrival
+                if s.mod.contains("left") || s.mod.contains("right") { voice.say(NavText.instruction(s)) }
             }
         } else if dd <= far && dd > near + 100 && !gd.said.contains(k + "f") && s.at - st[i - 1].at > far * 0.6 {
             gd.said.insert(k + "f")
@@ -1090,7 +1186,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
             let s = r.st[j], m = CPManeuver(), txt = NavText.instruction(s)
             let road = s.type == "arrive" ? gd.name : [s.name, s.ref].filter { !$0.isEmpty }.joined(separator: " · ")
             m.instructionVariants = road.isEmpty ? [txt] : [txt + " · " + road, txt]
-            m.symbolImage = NavText.symbol(s)
+            m.symbolImage = NavText.symbol(s, side: j == i ? 50 : 18)
             m.initialTravelEstimates = CPTravelEstimates(distanceRemaining: NavText.measure(max(0, s.at - gd.along)), timeRemaining: r.time(from: gd.along, to: s.at))
             ms.append(m)
         }
@@ -1110,7 +1206,8 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         gd.guiding = false
         session?.finishTrip()
         session = nil
-        CarLink.shared.guiding = false
+        trip = nil
+        CarLink.shared.set(false, "arrived")
         setButtons()
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
             guard let self = self, self.g === gd else { return }
@@ -1140,10 +1237,10 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         guard dd <= max(400, gd.v * 25), !gd.camSaid.contains(k) else { return }
         gd.camSaid.insert(k)
         let limit = c.ms.isEmpty ? "" : CarText.t("Speed limit %s", c.ms)
-        voice.say(CarText.t("Speed camera ahead") + (limit.isEmpty ? "" : ". " + limit))
+        voice.say(CarText.t("Speed camera ahead") + (limit.isEmpty ? "" : ". " + limit), after: true)
         let ok = CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in }
         mapT.present(navigationAlert: CPNavigationAlert(titleVariants: [CarText.t("Speed camera")], subtitleVariants: limit.isEmpty ? [] : [limit],
-                                                        image: UIImage(systemName: "camera.fill"), primaryAction: ok, secondaryAction: nil, duration: 10), animated: true)
+                                                        image: CarNav.camPicture, primaryAction: ok, secondaryAction: nil, duration: 10), animated: true)
     }
 
     // MARK: Messages
@@ -1173,19 +1270,40 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         if mapVC.follow { mapVC.setFollow(false); setButtons() }
     }
 
+    func mapTemplateDidDismissPanningInterface(_ mapTemplate: CPMapTemplate) { held = nil }
+
+    /// An arrow tapped: a third of the screen
     func mapTemplate(_ mapTemplate: CPMapTemplate, panWith direction: CPMapTemplate.PanDirection) {
+        let t = third(direction)
+        mapVC.panBy(t.width, t.height)
+    }
+
+    /// An arrow held down: the map keeps moving until it is let go
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panBeganWith direction: CPMapTemplate.PanDirection) {
+        let run = held != nil
+        held = third(direction)
+        if !run { glide() }
+    }
+
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panEndedWith direction: CPMapTemplate.PanDirection) { held = nil }
+
+    private func third(_ d: CPMapTemplate.PanDirection) -> CGSize {
         let w = mapVC.view.bounds.width / 3, h = mapVC.view.bounds.height / 3
-        mapVC.panBy(direction.contains(.right) ? w : direction.contains(.left) ? -w : 0, direction.contains(.down) ? h : direction.contains(.up) ? -h : 0)
+        return CGSize(width: d.contains(.right) ? w : d.contains(.left) ? -w : 0, height: d.contains(.down) ? h : d.contains(.up) ? -h : 0)
+    }
+
+    private func glide() {
+        guard let t = held else { return }
+        mapVC.panBy(t.width / 18, t.height / 18, animated: false)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 30) { [weak self] in self?.glide() }
     }
 
     func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
         if mapVC.follow { mapVC.setFollow(false); setButtons() }
-        mapVC.panBegin()
     }
 
+    /// The finger on the car's screen. CarPlay gives its way since the last call, not since the pan began
     func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint, velocity: CGPoint) {
-        mapVC.panMove(translation)
+        mapVC.panBy(-translation.x, -translation.y, animated: false)
     }
-
-    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { mapVC.panEnd() }
 }
