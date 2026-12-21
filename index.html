@@ -2939,7 +2939,7 @@ function spd(kmh){ var v = kmh / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * 
 function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he = 1; heCar(); } $('wx-car').textContent = Tf('Your car: %s', $('hw-car').textContent);
   var f = wx && wx.live ? factor(wx.t) : 1, start = +$('car-start').value, trip = dk(+$('car-trip').value || 0), from = +$('car-from').value, to = +$('car-to').value;
   var usable = myCar[2]*f*start/100, kwh = Math.max(0, myCar[1]*(to-from)/100), per100 = myCar[1]/(myCar[2]*f)*100, tar = TAR[ctry], nets = tar && tar.nets;
-  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
+  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar.rated || myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+(myCar.rated ? ' (≈'+Math.round(dv(myCar[2]))+' '+dU()+' WLTP)' : '')+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
   $('car-start-v').textContent = pct(start); $('car-from-v').textContent = pct(from); $('car-to-v').textContent = pct(to);
   $('car-range').textContent = Math.round(dv(usable))+' '+dU();
   $('car-trip-out').textContent = trip <= usable ? Tf('You arrive with about %s left.', pct(Math.round(start*(1 - trip/usable)))) : Tf('You need a charging stop after about %s.', Math.round(dv(usable*.9))+' '+dU());
@@ -2963,6 +2963,8 @@ function carYears(want){ var m = CARS[$('car-make').value], e = m && (m[1][$('ca
   $('car-year').innerHTML = ys.map(function(y){ return '<option value="'+y+'"'+(y === want ? ' selected' : '')+'>'+y+'</option>'; }).join(''); $('car-year').disabled = ys.length < 2; }
 function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m[1][$('car-model').value] || m[1][0], y = $('car-year').value;
   myCar = e[6] && e[6][y] ? [e[0]].concat(e[6][y]) : e.slice(0, 6);
+  /* China's CLTC and the old NEDC promise far more than a car drives: plan with a WLTP-like range, keep the rated one to show */
+  var cyf = {cltc:.8, nedc:.85}[myCar[3]]; if (cyf){ myCar.rated = myCar[2]; myCar[2] = Math.round(myCar[2] * cyf); }
   try { localStorage.setItem('evpark-car', m[0]+'|'+myCar[0]+'|'+y); } catch(e2){}
   $('hw-car').textContent = m[0]+' '+myCar[0]+(y ? ' · '+y : ''); $('wx-car').hidden = false;
   var r = Math.max(200, Math.min(900, Math.round(myCar[2]/10)*10)); $('wx-rated').value = r; $('c-batt').value = Math.round(myCar[1]); calc(); drawWx(); carDraw(); }
