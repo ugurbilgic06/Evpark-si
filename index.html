@@ -1875,7 +1875,7 @@ function topTint(){ if (!TINT) return; var o = $('onb'), c,
   /* An open dialog dims the page under it: the header's cover carries the same dimming, so the strip takes it from there */
   var hd = document.querySelector('header.top'), d = hd && tintRgb(getComputedStyle(hd, '::before').boxShadow), b = d && tintRgb(c);
   if (b && d[3] > 0) c = 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(d[i] * d[3] + b[i] * (1 - d[3])); }).join(', ') + ')';
-  if (TINT.content !== c) TINT.content = c; barTint(c, d); }
+  if (TINT.content !== c) TINT.content = c; try { barTint(c, d); } catch(e){ /* a WebView before Chrome 105 has no :modal: the strips keep the theme's colour */ } }
 /* Android: the strips behind the clock and the navigation buttons are the window, outside the page, and kept the phone's own white or
    grey. EvparkBars (Android only) paints them: the top one with theme-color, the bottom one and the sides with what stands on the bottom
    edge: an open sheet, the navigation panel, the welcome, the camera or the tab bar, dimmed where a dialog dims the page. */
