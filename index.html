@@ -2463,8 +2463,9 @@ function navRemT(){ var n = NV, st = n.r.st, t = 0; for (var i = 0; i < st.lengt
     if (b > n.along) t += b > a ? st[i].dur * Math.min(1, (b - Math.max(a, n.along)) / (b - a)) : 0; } return t; }
 function navMsg(t){ var el = $('nav-msg'); if (!el) return; el.textContent = t; el.hidden = !t; }
 function navShow(){ var n = NV; if (!n || !n.r) return; var st = n.r.st, s = st[n.step] || st[st.length - 1], nx = st[n.step + 1], dd = Math.max(0, s.at - n.along);
-  $('nav-ic').innerHTML = navIcon(n.arrived ? {type:'arrive'} : s); $('nav-d').textContent = n.arrived ? '' : dist(dd / 1000); $('nav-i').textContent = n.arrived ? Tf('You have arrived') : navTxt(s);
-  var rd = s.type === 'arrive' ? n.d.n || '' : [s.name, s.ref].filter(function(x){ return x; }).join(' · '); $('nav-r').textContent = rd; $('nav-r').hidden = !rd;
+  var to = !n.arrived && s.type === 'arrive' && !/left|right/.test(s.mod) && n.d.n; /* on the way there with the side not known, the text would say "You have arrived": the destination's name instead */
+  $('nav-ic').innerHTML = navIcon(n.arrived ? {type:'arrive'} : s); $('nav-d').textContent = n.arrived ? '' : dist(dd / 1000); $('nav-i').textContent = n.arrived ? Tf('You have arrived') : to || navTxt(s);
+  var rd = to ? '' : s.type === 'arrive' ? n.d.n || '' : [s.name, s.ref].filter(function(x){ return x; }).join(' · '); $('nav-r').textContent = rd; $('nav-r').hidden = !rd;
   var th = $('nav-then'); th.hidden = !(nx && s.type !== 'arrive' && nx.at - s.at < 150 && dd < 600 && !n.arrived); if (!th.hidden) th.textContent = Tf('Then %s', nvLc(navTxt(nx)));
   var sec = navRemT(); $('nav-eta').textContent = Tf('Arrival %s', new Date(Date.now() + sec * 1000).toLocaleTimeString(nvLang(), {hour:'2-digit', minute:'2-digit'}));
   $('nav-rem').textContent = Tf('%s without traffic', fmtMin(Math.max(1, sec / 60))) + ' · ' + dist(Math.max(0, n.r.dist - n.along) / 1000);

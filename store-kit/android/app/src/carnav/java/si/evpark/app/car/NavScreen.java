@@ -328,10 +328,16 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         }
     }
 
+    /** The card's text. On the way there with the side not known it would say "You have arrived": the destination's name instead */
+    private static String cue(Guide gd, NavRoute.Step s) {
+        boolean side = s.mod.contains("left") || s.mod.contains("right");
+        return s.type.equals("arrive") && !side && !gd.name.isEmpty() ? gd.name : NavText.instruction(s);
+    }
+
     private Step step(Guide gd, NavRoute.Step s) {
-        String road = s.type.equals("arrive") ? gd.name : join(s.name, s.ref);
-        Step.Builder b = new Step.Builder(NavText.instruction(s)).setManeuver(maneuver(s));
-        if (!road.isEmpty()) b.setRoad(road);
+        String cue = cue(gd, s), road = s.type.equals("arrive") ? gd.name : join(s.name, s.ref);
+        Step.Builder b = new Step.Builder(cue).setManeuver(maneuver(s));
+        if (!road.isEmpty() && !road.equals(cue)) b.setRoad(road);
         return b.build();
     }
 
@@ -465,7 +471,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 nmgr.createNotificationChannel(ch);
             }
             NavRoute.Step s = gd.r.st.get(current(gd));
-            String title = NavText.shortKm(c, Math.max(0, s.at - gd.along) / 1000), text = NavText.instruction(s);
+            String title = NavText.shortKm(c, Math.max(0, s.at - gd.along) / 1000), text = cue(gd, s);
             Bitmap pic = NavIcons.maneuver(s);
             CarAppExtender.Builder car = new CarAppExtender.Builder()
                     .setContentTitle(title)

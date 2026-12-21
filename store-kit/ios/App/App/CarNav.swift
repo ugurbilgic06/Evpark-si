@@ -1185,7 +1185,9 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         for j in i..<min(i + 2, r.st.count) {
             let s = r.st[j], m = CPManeuver(), txt = NavText.instruction(s)
             let road = s.type == "arrive" ? gd.name : [s.name, s.ref].filter { !$0.isEmpty }.joined(separator: " · ")
-            m.instructionVariants = road.isEmpty ? [txt] : [txt + " · " + road, txt]
+            // On the way there with the side not known, the text would say "You have arrived": the destination's name instead
+            let named = s.type == "arrive" && !s.mod.contains("left") && !s.mod.contains("right")
+            m.instructionVariants = road.isEmpty ? [txt] : named ? [road] : [txt + " · " + road, txt]
             m.symbolImage = NavText.symbol(s, side: j == i ? 50 : 18)
             m.initialTravelEstimates = CPTravelEstimates(distanceRemaining: NavText.measure(max(0, s.at - gd.along)), timeRemaining: r.time(from: gd.along, to: s.at))
             ms.append(m)
