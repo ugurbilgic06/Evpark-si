@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-20",
+ "checked": "2026-12-21",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 20.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 21.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90",
    "nets": [
     [
      "Trugo",
@@ -311,7 +311,7 @@
   "es": {
    "cur": "€",
    "suffix": 0,
-   "src": "Páginas de los operadores (Iberdrola: precios orientativos, 7,5–22 kW y 61–200 kW mostrados; 0,35–0,67 según potencia; Repsol: normal 0,36, rápida desde 0,48, ultrarrápida 0,62 mostrada (la página de preguntas frecuentes de Repsol indica 0,56); Ionity); Zunder (sin plan; según zunder.com el precio en España depende de la estación y la hora): testcoches.es",
+   "src": "Páginas de los operadores (Iberdrola: precios orientativos, 7,5–22 kW y 61–200 kW mostrados; 0,35–0,67 según potencia; Repsol: normal 0,36, rápida desde 0,48, ultrarrápida 0,62 mostrada (la página de preguntas frecuentes de Repsol indica 0,56); Ionity; Zunder, «Tarifa general» sin suscripción: 0,30 hasta 22 kW, 0,50 de 22 a 150 kW, 0,54 por encima de 150 kW mostrado; la misma página indica que en España el precio depende de la estación y la hora)",
    "nets": [
     [
      "Iberdrola",
@@ -325,8 +325,8 @@
     ],
     [
      "Zunder",
-     0,
-     0.59
+     0.3,
+     0.54
     ],
     [
      "Ionity",
@@ -337,7 +337,8 @@
    "links": {
     "Repsol": "https://www.repsol.es/particulares/vehiculos/movilidad-electrica/pago-por-recarga/",
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
-    "Iberdrola": "https://www.iberdrola.es/electric-mobility/recharge-outside-the-house"
+    "Iberdrola": "https://www.iberdrola.es/electric-mobility/recharge-outside-the-house",
+    "Zunder": "https://www.zunder.com/usuario-ve/"
    }
   },
   "fr": {
@@ -488,7 +489,7 @@
   "us": {
    "cur": "$",
    "suffix": 0,
-   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (data as of 2026-12-18, read 2026-12-20): Electrify America $0.59/kWh (peak rates), $0.48–0.69 by state; Tesla non-member standard rate $0.65/kWh, $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
+   "src": "Operator pages: IONNA (never more than $0.39/kWh, plus tax), EVgo (Level 2 $0.28/kWh at select sites; DC prices vary by region and are not published). Electrify America and Tesla publish no prices; both vary by station, DCFC Tracker network averages shown (read 2026-12-21): Electrify America $0.60/kWh (peak rates, data as of 2026-12-20), $0.48–0.70 by state; Tesla non-member standard rate $0.65/kWh (data as of 2026-12-19), $0.41–0.96 by state (members about $0.44). Electrify America Level 2 $0.14: The Juice (2026-05-24). US prices are before sales tax.",
    "idleSrc": "Tesla Supercharger congestion fee (busy sites only, typical $0.50/min, up to $1.00 by location); Electrify America $0.40/min starting 10 minutes after charging ends (own FAQ); IONNA charges no idle or session fees (own page)",
    "links": {
     "IONNA": "https://www.ionna.com/ev-charging-cost/",
@@ -505,7 +506,7 @@
     [
      "Electrify America",
      0.14,
-     0.59,
+     0.6,
      {
       "g": 10,
       "pm": 0.4
