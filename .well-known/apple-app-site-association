@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "2X67VWA52X.si.evpark.app"
+        ],
+        "components": [
+          {
+            "/": "/s/*",
+            "#": "?*",
+            "comment": "A shared chargers' page: https://evpark.si/s/#CODE"
+          }
+        ]
+      }
+    ]
+  }
+}

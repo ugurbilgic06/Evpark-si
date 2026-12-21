@@ -4484,6 +4484,9 @@ function bqBoot(){ var s = cmGet('evpark-bq', null); if (s && Array.isArray(s.l)
   document.addEventListener('visibilitychange', function(){ var d = $('bq-dlg'); if (document.visibilityState === 'visible' && d && d.open && BQ.v === 'page' && BQ.id) bqLoad(); }); }
 /* ---------- Shared chargers: end of what evpark.si/s/ is built from ---------- */
 if (BQON){ bqBoot(); $('mc-bq').addEventListener('click', function(){ bqOpen(); });
+  /* A link to a page, https://evpark.si/s/#CODE, tapped in another app: the phone hands it to this one, and EvparkLinks keeps it until the page listens */
+  if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.EvparkLinks) Capacitor.Plugins.EvparkLinks.addListener('open', function(e){
+    var u = /^https:\/\/evpark\.si\/s\/?(?:\?[^#]*)?(?:#(.*))?$/i.exec(e && e.url || ''), c = u && /^[2-9A-HJKMNP-Z]{7}$/i.exec(u[1] || ''); if (u) bqOpen(c ? c[0].toUpperCase() : ''); });
   if (fmcLN() && !(PUSHON && pushAndroid())) fmcLN().addListener('localNotificationActionPerformed', function(ev){ var x = ev && ev.notification && ev.notification.extra; if (x && x.bq) bqOpen(x.bq); }); }
 var FIX = {
   start:['Charge will not start',['Push the plug in until it clicks, at both ends.','Check the bay number on your screen matches the bay you are in.','Lock the car. Some cars only start charging when locked.','Still nothing: scan the QR code again. If money was held, it is released automatically.']],

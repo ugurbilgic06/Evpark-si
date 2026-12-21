@@ -13,6 +13,8 @@ def carNav = System.getenv('CAR_NAV') == '1'
 // only apps installed from Play) while the store app waits for review. Only when APP_ID_SUFFIX is set (the test APK workflow).
 def appIdSuffix = System.getenv('APP_ID_SUFFIX') ?: ''
 if (appIdSuffix && !(appIdSuffix ==~ /^\.[a-z][a-z0-9_]*$/)) throw new GradleException('APP_ID_SUFFIX: a dot, then lowercase letters, for example .test')
+// Links to a shared chargers' page (evpark.si/s/#CODE) open in the app only when this build has shared chargers (bq in app-flags.json)
+def siteLinks = new groovy.json.JsonSlurper().parse(file('../../app-flags.json')).bq as boolean
 
 android {
     namespace = "si.evpark.app"
@@ -21,7 +23,7 @@ android {
         applicationId "si.evpark.app" + appIdSuffix
         minSdkVersion rootProject.ext.minSdkVersion
         // ARCore Geospatial key for the camera guide: GitHub secret ARCORE_API_KEY, never in the repository
-        manifestPlaceholders = [arcoreKey: (System.getenv('ARCORE_API_KEY') ?: '')]
+        manifestPlaceholders = [arcoreKey: (System.getenv('ARCORE_API_KEY') ?: ''), siteLinks: siteLinks.toString()]
         versionCode ((System.getenv("VERSION_CODE") ?: "1") as Integer)
         versionName (System.getenv("VERSION_NAME") ?: "1.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

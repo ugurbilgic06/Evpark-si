@@ -20,6 +20,24 @@
             </intent-filter>
         </activity>
 
+        <!-- A link to a shared chargers' page, https://evpark.si/s/#CODE, opens in the app (EvparkLinksPlugin.java). On only in builds with bq
+             in app-flags.json (siteLinks in build.gradle). Android asks evpark.si/.well-known/assetlinks.json whether the site knows this
+             app and its signing key; if not, the link opens in the browser, as it does without the app. -->
+        <activity-alias
+            android:name=".SiteLinks"
+            android:targetActivity=".MainActivity"
+            android:enabled="${siteLinks}"
+            android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="evpark.si" />
+                <data android:pathPrefix="/s/" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Android Auto: nearby charging places on the car screen (category: POI; Google Play no longer accepts the old CHARGING category). See java/si/evpark/app/car/. -->
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
         <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="1" />

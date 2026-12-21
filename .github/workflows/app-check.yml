@@ -53,6 +53,7 @@ jobs:
           f=$(grep -rl --include=AndroidManifest.xml 'androidx.car.app.CarAppService' app/build/intermediates | grep -i debug | head -1)
           echo "$f"
           grep -nE 'car\.app|NAVIGATE|scheme="geo"|POST_NOTIFICATIONS' "$f" || true
+          grep -A3 'si.evpark.app.SiteLinks' "$f" || true
           for c in NavSession NavScreen EvparkCarPlugin HomeScreen; do
             printf '%s: ' "$c"; unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "Lsi/evpark/app/car/$c;" || true
           done
@@ -74,8 +75,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
-      - name: Test build with every app flag on (the repository keeps them off)
-        run: printf '{"rep":1,"nav":1,"design":1,"comm":1,"car":1}' > app-flags.json
+      - name: Test build with every app flag on but push, which needs Firebase's settings (the repository keeps them off)
+        run: printf '{"rep":1,"nav":1,"design":1,"comm":1,"car":1,"rwx":1,"bq":1}' > app-flags.json
       - run: npm run web && npx cap sync android
       - name: Debug build and release lint, with the car screen's navigation
         working-directory: store-kit/android
@@ -87,6 +88,7 @@ jobs:
           f=$(grep -rl --include=AndroidManifest.xml 'androidx.car.app.CarAppService' app/build/intermediates | grep -i debug | head -1)
           echo "$f"
           grep -nE 'car\.app|NAVIGATE|scheme="geo"|POST_NOTIFICATIONS' "$f" || true
+          grep -A3 'si.evpark.app.SiteLinks' "$f" || true
           for c in NavSession NavScreen EvparkCarPlugin HomeScreen; do
             printf '%s: ' "$c"; unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "Lsi/evpark/app/car/$c;" || true
           done

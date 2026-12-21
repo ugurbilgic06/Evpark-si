@@ -132,3 +132,25 @@ public class EvparkAlertsPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         }
     }
 }
+
+/// A link to a shared chargers' page, https://evpark.si/s/#CODE, that the person tapped in another app (bq in index.html). iOS hands
+/// Evpark such links only in builds signed for the associated domain applinks:evpark.si, and App.swift passes them on. The event waits
+/// until the page listens. An app-local plugin, registered in CapacitorView.swift. Android's is EvparkLinksPlugin.java.
+@objc(EvparkLinksPlugin)
+public class EvparkLinksPlugin: CAPInstancePlugin, CAPBridgedPlugin {
+    public let identifier = "EvparkLinksPlugin"
+    public let jsName = "EvparkLinks"
+    public let pluginMethods: [CAPPluginMethod] = []
+
+    override public func load() {
+        // SwiftUI hands over a tapped link as an opened URL; the other name is how UIKit does it
+        for name in [Notification.Name.capacitorOpenURL, Notification.Name.capacitorOpenUniversalLink] {
+            NotificationCenter.default.addObserver(self, selector: #selector(came(_:)), name: name, object: nil)
+        }
+    }
+
+    @objc private func came(_ note: Notification) {
+        guard let url = (note.object as? [String: Any])?["url"] as? URL, url.scheme == "https", url.host == "evpark.si" else { return }
+        notifyListeners("open", data: ["url": url.absoluteString], retainUntilConsumed: true)
+    }
+}
