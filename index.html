@@ -2310,7 +2310,7 @@ $('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown,
 var NAVF = window.EVP_FLAGS || {}, NAVON = NATIVE && !!NAVF.nav, NAVU = NAVF.navu || 'https://route.vardan.systems', NAVK = NAVF.navk || 'valhalla', NV = null, NAVHOME = null, NAVCAM = {};
 /* With navigation on, Help says where the location goes, how the camera warnings work and which button starts Evpark's navigation */
 if (NAVON) [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), k = q ? q.textContent.trim() : '', p = d.querySelector('p'),
-    a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Go with Evpark you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'How do I plan a route?' ? 'Open Route, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Go with Evpark.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Go with Evpark. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
+    a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you draw a route or navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Go with Evpark you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'How do I plan a route?' ? 'Open Route, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Go with Evpark.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Go with Evpark. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
   if (a && p) p.textContent = a; });
 var NAVTTS = {en:'en-GB', tr:'tr-TR', de:'de-DE', es:'es-ES', fr:'fr-FR', it:'it-IT', pt:'pt-PT', nl:'nl-NL', pl:'pl-PL', ru:'ru-RU', ar:'ar-SA', ko:'ko-KR', zh:'zh-TW', ja:'ja-JP'};
 function nvLang(){ return lang === 'en' && ctry === 'us' ? 'en-US' : NAVTTS[lang] || 'en-GB'; }
@@ -2595,10 +2595,16 @@ function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site'
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…');
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
-  var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = ''; var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
-    fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-      .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); cnt('route'); if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); } catch(e){} })
-      .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
+  var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
+    var show = function(r){ if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); cnt('route'); if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); } catch(e){} },
+      osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
+        fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
+          .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })
+          .catch(function(){ if (RT !== d) return; rtLine(null, me, d); rtInfo(km(me, [d.la, d.lo]), null); }); };
+    /* With navigation on, the card asks the server the navigation asks, so both show the same way and the same time.
+       Where that server has no map (navReq fails), the public one answers as before. */
+    if (!NAVON) return osrm();
+    navReq(me, [d.la, d.lo]).then(function(r){ return {geometry:{type:'LineString', coordinates:r.co}, distance:r.dist, duration:r.st.reduce(function(t, s){ return t + s.dur; }, 0)}; }).then(show, osrm); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
@@ -4037,7 +4043,7 @@ if (NATIVE) (function(){
       '<input type="search" id="onb-q" class="onb-q" data-tr placeholder="Search make or model" aria-label="Search make or model" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">' +
       '<div class="onb-res" id="onb-res"></div><div class="onb-act"><button type="button" class="onb-b onb-2" data-go="2">Later</button></div></div>' +
     '<div class="onb-s" data-s="2" hidden><div class="onb-ic">' + ico(pin) + '</div>' +
-      '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. It is never sent to us.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
+      '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you draw a route or navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. It is never sent to us.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
       '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Continue</button></div></div>';
   document.body.appendChild(ov);
   function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
