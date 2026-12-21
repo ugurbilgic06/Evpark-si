@@ -1,0 +1,187 @@
+// Local test of the Evpark Community Worker (node --no-warnings store-kit/community/test.mjs, Node 22+, no packages):
+// D1 on node:sqlite, fake Apple and Google keys, fake Workers AI and fake Apple token endpoints.
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+const W = (await import(new URL('./worker.js', import.meta.url))).default;
+const db = new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+class Stmt { constructor(sql, args = []) { this.sql = sql; this.args = args; }
+  bind(...a) { return new Stmt(this.sql, a); }
+  async all() { return { results: db.prepare(this.sql).all(...this.args), success: true, meta: {} }; }
+  async first(col) { const r = db.prepare(this.sql).get(...this.args); return r === undefined ? null : col ? r[col] : r; }
+  async run() { const r = db.prepare(this.sql).run(...this.args); return { results: [], success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }; } }
+const DB = { prepare: sql => new Stmt(sql), batch: async list => { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(/^\s*SELECT/i.test(s.sql) ? await s.all() : await s.run()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+const enc = new TextEncoder();
+const b64u = b => Buffer.from(b).toString('base64url');
+const sha = async s => Buffer.from(await crypto.subtle.digest('SHA-256', enc.encode(s))).toString('hex');
+// Provider keys
+const rsa = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const pub = await crypto.subtle.exportKey('jwk', rsa.publicKey);
+const other = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+let JW = { keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] }, jwksCalls = 0;
+const ec = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', ec.privateKey)).toString('base64').match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----';
+const appleCalls = [];
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url);
+  if (url === 'https://appleid.apple.com/auth/keys' || url === 'https://www.googleapis.com/oauth2/v3/certs') { jwksCalls++; return new Response(JSON.stringify(JW)); }
+  if (url.startsWith('https://appleid.apple.com/auth/')) {
+    const f = new URLSearchParams(o.body.toString()), [h, b, s] = f.get('client_secret').split('.');
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, ec.publicKey, Buffer.from(s, 'base64url'), enc.encode(h + '.' + b));
+    appleCalls.push({ path: url.split('/').pop(), ok, head: JSON.parse(Buffer.from(h, 'base64url')), body: JSON.parse(Buffer.from(b, 'base64url')), form: Object.fromEntries(f) });
+    return new Response(JSON.stringify(url.endsWith('/token') ? { refresh_token: 'rt-' + f.get('code') } : {}));
+  }
+  throw new Error('unexpected fetch ' + url);
+};
+async function idToken({ iss = 'https://appleid.apple.com', aud = 'si.evpark.app', sub = 'apple-1', exp = Date.now() / 1000 + 600, nonce, kid = 'k1', key = rsa.privateKey } = {}) {
+  const h = b64u(JSON.stringify({ alg: 'RS256', kid })), b = b64u(JSON.stringify({ iss, aud, sub, exp, nonce }));
+  return h + '.' + b + '.' + b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(h + '.' + b)));
+}
+let rlOk = true, aiCalls = 0;
+const env = { DB, APPLE_AUD: 'si.evpark.app', GOOGLE_AUD: 'web-client.apps.googleusercontent.com, other-client', SIWA_KEY: pem, SIWA_KID: 'KID123', APPLE_TEAM: 'TEAM123',
+  RL: { limit: async () => ({ success: rlOk }) },
+  AI: { run: async (m, { messages }) => { aiCalls++; const t = messages[1].content; return { choices: [{ message: { content: /gerizekal|defol/i.test(t) ? 'BLOCK:insult' : /Admin_Evpark/i.test(t) ? 'BLOCK:impersonation' : /bozuk/.test(t) ? 'hmm' : 'OK' } }] }; } } };
+const ctx = { waitUntil: p => p };
+const H = 'https://evpark-community.vardan.systems';
+async function call(method, path, body, tok, ip = '1.2.3.4') {
+  const headers = { 'CF-Connecting-IP': ip }; if (tok) headers.Authorization = 'Bearer ' + tok;
+  const r = await W.fetch(new Request(H + path, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), env, ctx);
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  return { st: r.status, j, h: Object.fromEntries(r.headers) };
+}
+let pass = 0, fail = 0;
+const ok = (c, name, extra) => { if (c) pass++; else { fail++; console.log('FAIL', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 300)); } };
+const I1 = 'a1b2c3d4e5f60718', I2 = '0f1e2d3c4b5a6978', D1 = 'deviceKeyAAAAAAAAAAA1', D2 = 'deviceKeyBBBBBBBBBBB2', D3 = 'deviceKeyCCCCCCCCCCC3', D4 = 'deviceKeyDDDDDDDDDDD4';
+
+// CORS, routing, bodies
+let r = await call('OPTIONS', '/c/c'); ok(r.st === 204 && /Authorization/.test(r.h['access-control-allow-headers']), 'options');
+r = await call('GET', '/nope'); ok(r.st === 404, '404');
+r = await call('POST', '/c/r', '{bad'); ok(r.st === 400, 'bad json');
+r = await call('POST', '/c/r', '[1]'); ok(r.st === 400, 'array body');
+r = await call('POST', '/c/r', 'x'.repeat(7000)); ok(r.st === 413, 'too big');
+rlOk = false; r = await call('POST', '/c/r', { i: I1, r: 0, d: D1 }); ok(r.st === 429, 'rate limit'); rlOk = true;
+// Reactions
+r = await call('GET', '/c/n?i=zz,' + I1); ok(r.st === 200 && JSON.stringify(r.j) === '{"r":{},"k":{}}' && /max-age=30/.test(r.h['cache-control']), 'empty counts', r.j);
+ok((await call('POST', '/c/r', { i: I1, r: 0, d: D1 })).st === 204, 'react');
+ok((await call('POST', '/c/r', { i: I1, r: 2, d: D2 })).st === 204, 'react 2');
+ok((await call('POST', '/c/r', { i: I1, r: 1, d: D1 })).st === 204, 'react change');
+ok((await call('POST', '/c/r', { i: I1, r: '1', d: D3 })).st === 400, 'react string');
+ok((await call('POST', '/c/r', { i: I1, r: 4, d: D3 })).st === 400, 'react 4');
+ok((await call('POST', '/c/r', { i: I1, r: 1, d: 'short' })).st === 400, 'react bad device');
+r = await call('GET', '/c/n?i=' + I1 + ',' + I2); ok(JSON.stringify(r.j.r[I1]) === '[0,1,1,0]', 'counts', r.j);
+ok((await call('POST', '/c/r', { i: I1, r: -1, d: D2 })).st === 204, 'unreact');
+r = await call('GET', '/c/n?i=' + I1); ok(JSON.stringify(r.j.r[I1]) === '[0,1,0,0]', 'counts after unreact', r.j);
+ok(db.prepare('SELECT d FROM reactions').all().every(x => /^[0-9a-f]{64}$/.test(x.d) && x.d !== D1), 'device key hashed');
+// Sign in
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Merhaba' }); ok(r.st === 401, 'comment needs sign-in');
+const n1 = 'nonce-one-123';
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha('other') }), n: n1 }); ok(r.st === 401, 'wrong nonce');
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1), aud: 'x' }), n: n1 }); ok(r.st === 401, 'wrong aud');
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1), exp: Date.now() / 1000 - 5 }), n: n1 }); ok(r.st === 401, 'expired');
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1), iss: 'https://evil' }), n: n1 }); ok(r.st === 401, 'wrong iss');
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1), key: other.privateKey }), n: n1 }); ok(r.st === 401, 'bad signature');
+const before = jwksCalls; r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1), kid: 'k9' }), n: n1 }); ok(r.st === 401 && jwksCalls === before + 1, 'unknown kid refetches once', jwksCalls - before);
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1) }) }); ok(r.st === 400, 'no nonce');
+r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ nonce: await sha(n1) }), n: n1, c: 'code-1' });
+ok(r.st === 200 && /^[A-Za-z0-9_-]{43}$/.test(r.j.s) && r.j.n === '' && r.j.r === 0 && /^[A-Za-z0-9_-]{11}$/.test(r.j.pid) && r.j.ban === 0, 'apple sign-in', r.j);
+const A = r.j.s, pidA = r.j.pid;
+ok(appleCalls.length === 1 && appleCalls[0].ok && appleCalls[0].path === 'token' && appleCalls[0].head.kid === 'KID123' && appleCalls[0].body.iss === 'TEAM123' && appleCalls[0].body.sub === 'si.evpark.app' && appleCalls[0].form.code === 'code-1', 'apple code exchange signed', appleCalls[0]);
+ok(db.prepare('SELECT rt, id FROM users').get().rt === 'rt-code-1', 'refresh token kept');
+ok(!db.prepare('SELECT id FROM users').all().some(x => x.id.includes('apple-1')), 'provider id hashed');
+r = await call('POST', '/c/in', { p: 'google', t: await idToken({ iss: 'https://accounts.google.com', aud: 'other-client', sub: 'g-2', nonce: await sha('n2') }), n: 'n2' });
+ok(r.st === 200, 'google sign-in', r); const G = r.j.s;
+r = await call('POST', '/c/in', { p: 'google', t: await idToken({ iss: 'https://appleid.apple.com', aud: 'other-client', sub: 'g-2', nonce: await sha('n2') }), n: 'n2' }); ok(r.st === 401, 'google wrong iss');
+// Setup: rules and nickname
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Merhaba' }, A); ok(r.st === 403 && r.j.e === 'setup', 'needs setup');
+r = await call('POST', '/c/me', { n: 'ab' }, A); ok(r.st === 400 && r.j.e === 'nick', 'short nick');
+r = await call('POST', '/c/me', { n: 'iki kelime' }, A); ok(r.st === 400, 'nick with space');
+r = await call('POST', '/c/me', { n: 'Admin_Evpark' }, A); ok(r.st === 400 && r.j.why === 'impersonation', 'nick judged', r.j);
+r = await call('POST', '/c/me', { n: 'orospucocugu' }, A); ok(r.st === 400 && r.j.why === 'insult', 'nick word list', r.j);
+r = await call('POST', '/c/me', { n: 'Şimşek_34', r: 1 }, A); ok(r.st === 200 && r.j.n === 'Şimşek_34' && r.j.r === 1, 'nick set', r.j);
+r = await call('POST', '/c/me', { n: 'şimşek_34', r: 1 }, G); ok(r.st === 409 && r.j.e === 'taken', 'nick taken any case', r.j);
+r = await call('POST', '/c/me', { n: 'Volt-Ayşe', r: 1 }, G); ok(r.st === 200, 'nick 2');
+r = await call('GET', '/c/me', undefined, A); ok(r.j.n === 'Şimşek_34' && r.j.r === 1 && r.j.pid === pidA && r.j.b.length === 0, 'me', r.j);
+// Comments
+const aiBefore = aiCalls;
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: '  Kışın menzil yarıya düşüyor, haber doğru.  ', h: 'Elektrikli araçlarda kış', u: 'https://news.example/a' }, A, '5.6.7.8');
+ok(r.st === 200 && r.j.s === 'ok' && aiCalls === aiBefore + 1, 'comment ok', r.j); const C1 = r.j.id;
+ok(db.prepare('SELECT x FROM comments WHERE id = ?').get(C1).x === 'Kışın menzil yarıya düşüyor, haber doğru.', 'trimmed');
+ok(db.prepare('SELECT h FROM items WHERE i = ?').get(I1).h === 'Elektrikli araçlarda kış', 'headline kept');
+ok(db.prepare('SELECT ip FROM traffic WHERE c = ?').get(C1).ip === '5.6.7.8', 'traffic kept');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Yazar gerizekalı' }, A); ok(r.j.s === 'held', 'AI holds');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'AMK bu ne fiyat' }, A); ok(r.j.s === 'held', 'word list holds');
+ok(db.prepare("SELECT why FROM comments WHERE x LIKE 'AMK%'").get().why === 'insult', 'word list reason');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'SİKTİR git' }, A); ok(r.j.s === 'held', 'Turkish capital İ');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Ucuz kart için www.kart-sat.com' }, A); ok(r.j.s === 'held', 'link holds');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Beni ara 0532 123 45 67' }, A); ok(r.j.s === 'held', 'phone holds');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'bozuk cevap' }, A); ok(r.j.s === 'held' && db.prepare("SELECT why FROM comments WHERE x = 'bozuk cevap'").get().why === 'check', 'unclear AI answer holds');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Sık sık şarj ediyorum, 2023 2024 modeller aynı' }, A); ok(r.j.s === 'ok', 'no false positive', r.j);
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'x'.repeat(501) }, A); ok(r.st === 400, 'too long');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'ş'.repeat(500) }, A); ok(r.st === 200, '500 letters ok');
+r = await call('POST', '/c/c', { i: I1, l: 'xx', x: 'hi' }, A); ok(r.st === 400, 'bad lang');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: '   ' }, A); ok(r.st === 400, 'empty');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Katılıyorum', p: C1 }, G); ok(r.j.s === 'ok', 'reply'); const R1 = r.j.id;
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'Ben de', p: R1 }, A); ok(r.j.s === 'ok' && db.prepare('SELECT p FROM comments WHERE id = ?').get(r.j.id).p === C1, 'reply to reply goes under top'); const R2 = r.j.id;
+r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Başka haber', p: C1 }, A); ok(r.st === 400, 'reply on another item');
+r = await call('POST', '/c/c', { i: I1, l: 'tr', x: 'limit' }, A); ok(r.st === 429 && r.j.e === 'slow', '10 an hour', r);
+// Listing
+r = await call('GET', '/c/c?i=' + I1); const anon = r.j.c;
+ok(anon.every(c => c[7] === 'ok' && c[6] === 0 && c[8] === '') && anon.length === 5 && /public/.test(r.h['cache-control']), 'anonymous sees ok only', anon.map(c => c[7]));
+r = await call('GET', '/c/c?i=' + I1, undefined, A); const mine = r.j.c;
+ok(mine.length === 11 && mine.filter(c => c[7] === 'held').every(c => c[6] === 1 && c[8]) && /private/.test(r.h['cache-control']), 'author sees own held with reason', mine.length);
+ok(anon[0][2] === pidA && anon[0][3] === 'Şimşek_34', 'pid and nick shown');
+r = await call('GET', '/c/n?i=' + I1); ok(r.j.k[I1] === 5, 'comment count', r.j);
+// Reports
+const C3 = db.prepare("SELECT id FROM comments WHERE x LIKE 'Sık sık%'").get().id;
+ok((await call('POST', '/c/report', { c: C3, k: 'abuse', d: D1 })).st === 204, 'report');
+ok((await call('POST', '/c/report', { c: C3, k: 'abuse', d: D1 })).st === 204, 'same device again');
+ok((await call('POST', '/c/report', { c: C3, k: 'nope', d: D2 })).st === 400, 'bad kind');
+ok((await call('POST', '/c/report', { c: 99999, k: 'spam', d: D2 })).st === 404, 'no comment');
+ok((await call('POST', '/c/report', { c: C3, k: 'spam', d: D2 })).st === 204, 'report 2');
+ok(db.prepare('SELECT s FROM comments WHERE id = ?').get(C3).s === 'ok', 'two reports keep it');
+await call('POST', '/c/report', { c: C3, k: 'hate', d: D3 });
+ok(db.prepare('SELECT s, why FROM comments WHERE id = ?').get(C3).why === 'reports', 'three reports hold it');
+// Blocks
+r = await call('POST', '/c/block', { u: pidA }, G); ok(r.st === 204, 'block');
+r = await call('GET', '/c/c?i=' + I1, undefined, G); ok(r.j.c.every(c => c[2] !== pidA), 'blocked user hidden', r.j.c.map(c => c[2]));
+r = await call('GET', '/c/me', undefined, G); ok(r.j.b.length === 1 && r.j.b[0][0] === pidA && r.j.b[0][1] === 'Şimşek_34', 'block list');
+r = await call('POST', '/c/block', { u: pidA, off: 1 }, G); r = await call('GET', '/c/c?i=' + I1, undefined, G); ok(r.j.c.some(c => c[2] === pidA), 'unblock');
+r = await call('POST', '/c/block', { u: r.j.c.find(c => c[6] === 1)[2] }, G); ok(r.st === 404, 'cannot block self');
+// Deleting comments
+r = await call('DELETE', '/c/c/' + C1, undefined, G); ok(r.st === 404, 'not mine');
+r = await call('DELETE', '/c/c/' + C1, undefined, A); ok(r.st === 204 && db.prepare('SELECT s, x FROM comments WHERE id = ?').get(C1).s === 'del', 'top with replies stays empty');
+r = await call('GET', '/c/c?i=' + I1); ok(r.j.c.find(c => c[0] === C1)[4] === '', 'empty text shown');
+await call('DELETE', '/c/c/' + R2, undefined, A); ok(db.prepare('SELECT COUNT(*) AS n FROM comments WHERE id = ?').get(C1).n === 1, 'other reply keeps empty top');
+await call('DELETE', '/c/c/' + R1, undefined, G); ok(db.prepare('SELECT COUNT(*) AS n FROM comments WHERE id = ?').get(C1).n === 0, 'empty top goes with last reply');
+// Ban and account deletion
+r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Yeni yorum' }, G); ok(r.j.s === 'ok', 'G comments'); const CG = r.j.id;
+r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Cevabım', p: CG }, A); ok(r.j.s === 'ok', 'A replies to G');
+const gid = db.prepare("SELECT id FROM users WHERE id LIKE 'g:%'").get().id, M = Math.floor(Date.now() / 60000);
+db.prepare('UPDATE users SET ban = ? WHERE id = ?').run(M, gid); db.prepare('INSERT INTO bans (id, t, why) VALUES (?, ?, ?)').run(gid, M, 'test');
+r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Yasaklıyım' }, G); ok(r.st === 403 && r.j.e === 'ban', 'banned cannot comment');
+r = await call('DELETE', '/c/me', undefined, G); ok(r.st === 204, 'banned can delete account');
+ok(db.prepare('SELECT u, s, x FROM comments WHERE id = ?').get(CG).u === '' && db.prepare('SELECT s FROM comments WHERE id = ?').get(CG).s === 'del', 'G top with reply kept empty without author');
+ok(!db.prepare('SELECT 1 FROM users WHERE id = ?').get(gid) && !db.prepare('SELECT 1 FROM sessions WHERE u = ?').get(gid), 'G gone');
+r = await call('GET', '/c/me', undefined, G); ok(r.st === 401, 'old session dead');
+r = await call('POST', '/c/in', { p: 'google', t: await idToken({ iss: 'accounts.google.com', aud: 'web-client.apps.googleusercontent.com', sub: 'g-2', nonce: await sha('n3') }), n: 'n3' });
+ok(r.st === 200 && r.j.ban === 1, 'ban survives account deletion', r.j);
+const traffic = db.prepare('SELECT COUNT(*) AS n FROM traffic').get().n;
+r = await call('DELETE', '/c/me', undefined, A); ok(r.st === 204, 'A deletes');
+ok(db.prepare("SELECT COUNT(*) AS n FROM comments WHERE u LIKE 'a:%'").get().n === 0, 'A comments gone');
+ok(appleCalls.length === 2 && appleCalls[1].path === 'revoke' && appleCalls[1].ok && appleCalls[1].form.token === 'rt-code-1', 'apple token revoked', appleCalls[1]);
+ok(db.prepare('SELECT COUNT(*) AS n FROM traffic').get().n === traffic, 'traffic data stays');
+ok(db.prepare("SELECT COUNT(*) AS n FROM log WHERE a = 'account-deleted'").get().n === 2, 'deletions logged');
+r = await call('POST', '/c/out', undefined, A); ok(r.st === 204, 'sign out');
+// Daily clean-up
+db.prepare("INSERT INTO traffic (c, u, ip, t) VALUES (1, 'x', '9.9.9.9', ?)").run(M - 401 * 1440);
+db.prepare("INSERT INTO reactions (i, d, r, t) VALUES ('ffffffffffffffff', 'x', 0, ?)").run(M - 366 * 1440);
+await W.scheduled({}, env);
+ok(!db.prepare("SELECT 1 FROM traffic WHERE ip = '9.9.9.9'").get() && !db.prepare("SELECT 1 FROM reactions WHERE d = 'x'").get(), 'clean-up');
+// Without AI the comment waits for review
+const noAI = { ...env, AI: undefined };
+r = await W.fetch(new Request(H + '/c/in', { method: 'POST', body: JSON.stringify({ p: 'apple', t: await idToken({ sub: 'apple-3', nonce: await sha('n4') }), n: 'n4' }) }), noAI, ctx); const T3 = (await r.json()).s;
+await W.fetch(new Request(H + '/c/me', { method: 'POST', headers: { Authorization: 'Bearer ' + T3 }, body: JSON.stringify({ n: 'Üçüncü', r: 1 }) }), noAI, ctx);
+r = await W.fetch(new Request(H + '/c/c', { method: 'POST', headers: { Authorization: 'Bearer ' + T3 }, body: JSON.stringify({ i: I2, l: 'tr', x: 'Selam' }) }), noAI, ctx);
+ok((await r.json()).s === 'held', 'no AI holds');
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
