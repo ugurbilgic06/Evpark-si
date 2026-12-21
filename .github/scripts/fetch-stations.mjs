@@ -6,7 +6,10 @@
 // us, ca: Alternative Fuels Data Center API at developer.nlr.gov (U.S. DOE; covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
 //         OpenStreetMap when it does not answer.
 // others: OpenStreetMap (ODbL), the whole country.
-// Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW], ...]}
+// Writes stations/<lang>.json: {d, src, url, lic, n, ops:[...], s:[[lat, lon, top kW, points, opIndex, name, DC points, top AC kW, pay?], ...], pay?}
+// pay (only where the source says it): 1 = a bank card can be used at the charger (reader or contactless), 2 = it can be paid
+// without an app or a charge card in another way (QR code or website, cash, free). File-level pay: 2 = the source says yes and no
+// (Germany, France: a filter is fair), 1 = the source only marks some stations (Netherlands, US: a badge only).
 // On any failure the previous file is kept.
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import https from 'node:https';
@@ -55,10 +58,10 @@ function pack(rows) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0 }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0 }); }
   const ops = [], oi = new Map(), s = [];
   for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
-    s.push([+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36), Math.min(v.dp, 99), Math.round(v.ak)]); }
+    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
 }
@@ -96,13 +99,15 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i);
+  // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
+  const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
   const rows = [];
   for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
     const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '', dp: fast ? p : 0, ak: fast ? 0 : k }); }
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '', dp: fast ? p : 0, ak: fast ? 0 : k, pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
   if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
-  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', ...pack(rows) };
+  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(rows) };
 }
 
 // ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
@@ -118,14 +123,17 @@ async function fr() {
   const buf = new Uint8Array(await (await get(res[0].url)).arrayBuffer()); console.log('  fr bytes', buf.length);
   const all = csv(text(buf), ','); console.log('  fr rows', all.length);
   const H = all[0].map(c => c.trim()), col = n => H.indexOf(n);
-  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station');
+  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station'), cCb = col('paiement_cb'), cActe = col('paiement_acte');
+  // paiement_cb: bank card at the charger; paiement_acte: pay per session without a subscription (QR code, website or card).
+  const yes = v => /^(true|1|oui|vrai)$/i.test(String(v || '').trim());
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
   const rows = [];
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(unmoji(r[cEn] || r[cOp]), 40), n: unmoji(r[cN]), dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0 }); }
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(unmoji(r[cEn] || r[cOp]), 40), n: unmoji(r[cN]), dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
+      pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
-  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', ...pack(rows) };
+  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(rows) };
 }
 
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
@@ -191,10 +199,12 @@ async function nl() {
   for (const l of Array.isArray(j) ? j : j.data || []) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
     if (!ev.length) continue;
     const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => { const k = (x.max_electric_power || 0) / 1000; return k > 2000 ? k / 1000 : k; })), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
+    // OCPI capabilities: only some operators report card terminals, so a missing one does not mean "no card".
+    const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip((l.operator && l.operator.name) || l.party_id, 40), n: l.name,
-      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)) }); }
+      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
-  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', ...pack(rows) };
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(rows) };
 }
 
 // ---------- United States and Canada: NREL Alternative Fuels Data Center (public domain, U.S. DOE) ----------
@@ -210,9 +220,11 @@ async function nrel(lang) {
     const j = await (await get('https://developer.nlr.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
     for (const r of j.fuel_stations || []) { if (r.country && r.country !== cc) continue;
       const dc = parseInt(r.ev_dc_fast_num, 10) || 0, l2 = parseInt(r.ev_level2_evse_num, 10) || 0, l1 = parseInt(r.ev_level1_evse_num, 10) || 0, top = topKw(r.ev_charging_units);
-      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0 }); }
+      // cards_accepted: A, D, M, V (card brands), Debit, CREDIT, APPLE_PAY, ANDROID_PAY ... (filled for about one station in nine).
+      const card = lang === 'us' && /(^|\s)(A|D|M|V|Debit|CREDIT|APPLE_PAY|ANDROID_PAY)(\s|$)/.test(String(r.cards_accepted || ''));
+      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0, pay: card ? 1 : 0 }); }
     if (rows.length < 1000) throw new Error('only ' + rows.length + ' stations');
-    return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', ...pack(rows) };
+    return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', pay: lang === 'us' ? 1 : 0, ...pack(rows) };
   } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }
 }
 
@@ -226,7 +238,7 @@ async function main() {
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
       if (prev && prev.s.length > 500 && d.s.length < prev.s.length * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + prev.s.length + '; keeping it');
       if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
-      writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ops: d.ops, s: d.s }));
+      writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ops: d.ops, s: d.s }));
       console.log(lang, d.s.length, 'stations', ((Date.now() - t0) / 1000).toFixed(0) + 's');
     } catch (e) { console.log('::warning::' + lang + ' stations kept from the previous run: ' + String(e.message || e)); }
     await sleep(5000);
