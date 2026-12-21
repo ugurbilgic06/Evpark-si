@@ -4,7 +4,9 @@ name: Store kit · test APK (branch)
 # store-kit/.apk-run, and puts them on the store-kit-build branch. Outside CI the APK is signed with the upload key
 # (apksigner), to install by hand. Nothing goes to Google Play, and there are no signing secrets in CI.
 # A copy of the bundle signed with a throwaway key (<name>-internal-sharing.aab) is for Play internal app sharing.
-# .apk-run: {"name", "versionCode", "versionName" (optional, else 1.0.0), "carNav" (1: Android Auto navigation, CAR_NAV=1), "flags"}.
+# .apk-run: {"name", "versionCode", "versionName" (optional, else 1.0.0), "carNav" (1: Android Auto navigation, CAR_NAV=1), "flags",
+#   "testApp" (1: also <name>-test-unsigned.aab for Evpark Test, si.evpark.app.test, a separate Play app for tests in real cars;
+#   it is signed with the upload key outside CI)}.
 on:
   push:
     branches: [claude/project-thread-nch5km]
@@ -36,13 +38,13 @@ jobs:
             fs.writeFileSync("app-flags.json", JSON.stringify(r.flags || {}, null, 2) + "\n");
             if (r.versionName && !/^[0-9]+(\.[0-9]+){1,3}$/.test(r.versionName)) throw new Error("versionName: digits and dots only");
             fs.appendFileSync(process.env.GITHUB_ENV, "VERSION_CODE=" + ((r.versionCode | 0) || 1) + "\nAPK_NAME=" + r.name + "\n" +
-              (r.versionName ? "VERSION_NAME=" + r.versionName + "\n" : "") + (r.carNav ? "CAR_NAV=1\n" : ""));'
+              (r.versionName ? "VERSION_NAME=" + r.versionName + "\n" : "") + (r.carNav ? "CAR_NAV=1\n" : "") + (r.testApp ? "APP_TEST=1\n" : ""));'
           cat app-flags.json
       - run: npm run web && npx cap sync android
       - name: Unsigned release APK and bundle
         working-directory: store-kit/android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
-      - name: Put the APK and bundle on the store-kit-build branch (unsigned; signed outside CI)
+      - name: Copy the APK and bundle (unsigned; signed outside CI) and the internal app sharing copy
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/out/$APK_NAME-unsigned.apk"
@@ -56,6 +58,15 @@ jobs:
             cp "$RUNNER_TEMP/out/$APK_NAME-unsigned.aab" "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab"
             jarsigner -keystore "$RUNNER_TEMP/ias.p12" -storetype PKCS12 -storepass "$P" -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab" ias >/dev/null
             rm -f "$RUNNER_TEMP/ias.p12"; jarsigner -verify "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab" | tail -1 )
+      - name: Evpark Test bundle (si.evpark.app.test, unsigned), after the store app's files are copied
+        if: env.APP_TEST == '1'
+        working-directory: store-kit/android
+        env: { APP_ID_SUFFIX: '.test' }
+        run: |
+          ./gradlew --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$APK_NAME-test-unsigned.aab"
+      - name: Push the files to the store-kit-build branch
+        run: |
           cd "$RUNNER_TEMP/out" && git init -q && git checkout -q -b store-kit-build
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Unsigned Android APK and bundle $APK_NAME (version code $VERSION_CODE) from ${{ github.sha }}"
