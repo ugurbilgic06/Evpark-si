@@ -95,17 +95,15 @@ async function city(c) {
 }
 async function main() {
   mkdirSync('places', { recursive: true }); let ok = 0;
-  const t0 = Date.now();
   const only = process.argv.slice(2).filter(l => CITIES[l]);
   for (const lang of only.length ? only : Object.keys(CITIES)) {
-    if (Date.now() - t0 > 28 * 60000) { console.log('time budget used; remaining languages keep their previous data'); break; }
-    const file = 'places/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [];
+    const file = 'places/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [], before = ok;
     for (let i = 0; i < CITIES[lang].length; i++) {
       try { const c = await city(CITIES[lang][i]); console.log(lang, c.n, c.sites.length, 'sites'); if (c.sites.length) ok++; cities.push(c.sites.length || !prev ? c : prev.cities[i]); }
       catch (e) { console.log('fail', lang, CITIES[lang][i][0], String(e.message || e)); cities.push(prev ? prev.cities[i] : { n: CITIES[lang][i][0], la: CITIES[lang][i][1], lo: CITIES[lang][i][2], sites: [] }); }
       await sleep(5000);
     }
-    if (prev && JSON.stringify(prev.cities) === JSON.stringify(cities)) continue;
+    if (ok === before) continue; // nobody answered: the file keeps its old day, so refresh.sh takes this country first next time
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), source: 'OpenStreetMap contributors (ODbL)', cities }));
   }
   if (!ok) console.log('no city could be fetched this time');

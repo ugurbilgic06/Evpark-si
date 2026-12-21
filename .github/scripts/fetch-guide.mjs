@@ -3,25 +3,11 @@
 // Text and picture: the Wikipedia article summary in that language (CC BY-SA), linked to its article.
 // Writes guide/<lang>.json: {updated, cities:[{n, sights:[{n, k, la, lo, x, img, w}]}]}
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { UA, OWN, article, clip, json, sleep } from './wiki.mjs';
 
-const UA = 'evpark-guide/1.0 (https://evpark.si; info@vardan.systems)';
 const CITIES = JSON.parse(readFileSync(new URL('./cities.json', import.meta.url), 'utf8'));
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const PER_CITY = 8, RADIUS = 7000;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n); return c.slice(0, c.lastIndexOf(' ')) + '…'; };
-// Whole sentences up to n characters. "I." or "St." in the middle of a sentence is not an end.
-function story(s, n) {
-  s = String(s || '').replace(/\s+/g, ' ').trim(); let end = 0;
-  for (const m of s.matchAll(/[.!?。](?=\s|$)/g)) { const w = s.slice(0, m.index).split(' ').pop();
-    if (w.length < 3 || /^[IVXLC]+$/.test(w) || /^(St|Dr|Mr|Mrs|vs|ca|yy|MÖ|MS|ul|pl|św|bl|nr|ok|tzw|ap|av|Av|Pr|Bd)$/.test(w)) continue;
-    if (m.index + 1 > n) break; end = m.index + 1; }
-  return end ? s.slice(0, end) : clip(s, n); }
-
-async function json(url, opt = {}) {
-  const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
-  if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
-}
 async function overpass(q) {
   let last;
   for (let round = 0; round < 3; round++) for (const ep of [...ENDPOINTS]) {
@@ -48,9 +34,16 @@ const EVENT = new Set(['Q1190554', 'Q1656682', 'Q13418847', 'Q2223653', 'Q217327
   'Q8065', 'Q7944', 'Q3002772']);
 const EVENT_WORDS = /\b(attacks?|massacres?|shootings?|bombings?|terroris[mt]|genocide|pogrom|battle|war|siege|invasion|disaster|earthquake|explosion|assassination|hijacking|riots?|mass murder|killings?)\b/i;
 const PLACE_WORDS = /\b(museum|memorial|monument|park|garden|cemetery|square|building|church|cathedral|mosque|temple|castle|fort|tower|bridge|site|statue)\b/i;
-const WIKI = { us: 'en', ca: 'en', au: 'en', sg: 'en' }; // countries of the English site read the English Wikipedia
+// A sight is a place that is here. OpenStreetMap links a model or an animal house to the thing itself, which put a lunar lander into Toulouse,
+// a rocket into Milan and a bird into Rotterdam: those have no location in Wikidata, or one on the other side of the world. A museum without
+// coordinates still says which town it is in; a company does so too, but it also has headquarters.
+function isHere(claims, la, lo) {
+  const at = claims('P625')[0];
+  if (!at) return claims('P131').length > 0 && !claims('P159').length;
+  return Math.hypot((at.longitude - lo) * 111 * Math.cos(la * Math.PI / 180), (at.latitude - la) * 111) < 150; // canals and old roads are long
+}
 async function city(site, c) {
-  const lang = WIKI[site] || site;
+  const lang = OWN[site] || site;
   const els = await overpass('[out:json][timeout:90];(' +
     'nwr["tourism"~"^(attraction|museum|gallery|viewpoint|zoo|aquarium|theme_park)$"]["wikidata"](around:' + RADIUS + ',' + c[1] + ',' + c[2] + ');' +
     'nwr["historic"~"^(castle|monument|palace|fort|city_gate|archaeological_site|ruins)$"]["wikidata"](around:' + RADIUS + ',' + c[1] + ',' + c[2] + ');' +
@@ -68,6 +61,7 @@ async function city(site, c) {
       if (claim(ent, 'P31').some(v => v.id === 'Q5' || v.id === 'Q4167410' || EVENT.has(v.id))) continue; // people, disambiguation pages and events are not places
       const desc = ((ent.descriptions || {}).en || {}).value || '';
       if (EVENT_WORDS.test(desc) && !PLACE_WORDS.test(desc)) continue; // a memorial in OpenStreetMap can link to the attack or massacre itself
+      if (!byQ.has(q) || !isHere(p => claim(ent, p), byQ.get(q).la, byQ.get(q).lo)) continue;
       const img = claim(ent, 'P18').find(v => typeof v === 'string' && /\.(jpe?g|png|webp)$/i.test(v)) || '';
       fame.set(q, { img, n: Object.keys(sl).filter(k => /wiki$/.test(k) && !/commons|species|wikiquote|wikivoyage/.test(k)).length, title: sl[lang + 'wiki'] && sl[lang + 'wiki'].title }); }
     await sleep(500); }
@@ -76,12 +70,11 @@ async function city(site, c) {
   for (const s of ranked) { if (out.length >= PER_CITY) break;
     if (out.some(o => Math.abs(o.la - s.la) < .0008 && Math.abs(o.lo - s.lo) < .0008)) continue;
     const title = fame.get(s.q).title;
-    try { const w = await json('https://' + lang + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')), lang === 'zh' ? { headers: { 'accept-language': 'zh-TW' } } : {});
-      if (w.type === 'disambiguation' || !w.extract) continue;
+    try { const w = await article(lang, title); if (!w) continue;
       const file = fame.get(s.q).img;
-      out.push({ n: clip(w.title || s.name || title, 60), k: s.k, la: s.la, lo: s.lo, x: story(w.extract, 240),
+      out.push({ n: clip(w.title || s.name || title, 60), k: s.k, la: s.la, lo: s.lo, x: w.text,
         img: file ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=640' : '',
-        ph: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : '', w: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || '' }); }
+        ph: file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_')) : '', w: w.url }); }
     catch (e) { console.log('   summary', title, String(e.message || e)); }
     await sleep(250); }
   return { n: c[0], la: c[1], lo: c[2], sights: out };
@@ -90,12 +83,12 @@ async function main() {
   mkdirSync('guide', { recursive: true });
   const only = process.argv.slice(2).filter(l => CITIES[l]);
   for (const lang of only.length ? only : Object.keys(CITIES)) {
-    const file = 'guide/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = [];
+    const file = 'guide/' + lang + '.json', prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null, cities = []; let got = 0;
     for (let i = 0; i < CITIES[lang].length; i++) {
-      try { const c = await city(lang, CITIES[lang][i]); console.log(lang, c.n, c.sights.length, 'sights'); cities.push(c.sights.length || !prev ? c : prev.cities[i]); }
+      try { const c = await city(lang, CITIES[lang][i]); console.log(lang, c.n, c.sights.length, 'sights'); if (c.sights.length) got++; cities.push(c.sights.length || !prev ? c : prev.cities[i]); }
       catch (e) { console.log('fail', lang, CITIES[lang][i][0], String(e.message || e)); cities.push(prev ? prev.cities[i] : { n: CITIES[lang][i][0], la: CITIES[lang][i][1], lo: CITIES[lang][i][2], sights: [] }); }
       await sleep(4000); }
-    if (prev && JSON.stringify(prev.cities) === JSON.stringify(cities)) continue;
+    if (!got) continue; // nobody answered: the file keeps its old day, so refresh.sh takes this country first next time
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), source: 'OpenStreetMap contributors (ODbL), Wikipedia (CC BY-SA 4.0)', cities }));
   }
 }
