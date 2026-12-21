@@ -524,3 +524,5 @@ html.native nav.tabs{top:5px;padding:4px;border:1px solid var(--line);box-shadow
 html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{height:44px;padding:0 6px}
 html.native nav.tabs a svg{width:20px;height:20px}
 }
+/* The Community sheets leave 64 px of backdrop under the clock strip, so a tap above a sheet closes it (92vh left only a few pt below the strip) */
+html.native .cm-dlg{height:calc(100vh - var(--t) - 64px)}html.native .cm-acc{height:auto;max-height:calc(100vh - var(--t) - 64px)}
