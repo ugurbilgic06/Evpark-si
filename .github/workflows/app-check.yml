@@ -47,6 +47,15 @@ jobs:
       - name: Debug build and release lint
         working-directory: store-kit/android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug lintVitalRelease
+      - name: What the car screen declares (merged manifest and classes)
+        working-directory: store-kit/android
+        run: |
+          f=$(grep -rl --include=AndroidManifest.xml 'androidx.car.app.CarAppService' app/build/intermediates | grep -i debug | head -1)
+          echo "$f"
+          grep -nE 'car\.app|NAVIGATE|scheme="geo"|POST_NOTIFICATIONS' "$f" || true
+          for c in NavSession NavScreen EvparkCarPlugin HomeScreen; do
+            printf '%s: ' "$c"; unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "Lsi/evpark/app/car/$c;" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: evpark-android-debug-apk
@@ -72,6 +81,15 @@ jobs:
         working-directory: store-kit/android
         env: { CAR_NAV: '1' }
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug lintVitalRelease
+      - name: What the car screen declares (merged manifest and classes)
+        working-directory: store-kit/android
+        run: |
+          f=$(grep -rl --include=AndroidManifest.xml 'androidx.car.app.CarAppService' app/build/intermediates | grep -i debug | head -1)
+          echo "$f"
+          grep -nE 'car\.app|NAVIGATE|scheme="geo"|POST_NOTIFICATIONS' "$f" || true
+          for c in NavSession NavScreen EvparkCarPlugin HomeScreen; do
+            printf '%s: ' "$c"; unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | grep -a -c "Lsi/evpark/app/car/$c;" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: evpark-android-carnav-debug-apk
