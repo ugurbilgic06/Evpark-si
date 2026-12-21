@@ -513,8 +513,10 @@ html.native #locations .st-bar{margin-block:0 12px}
 html.native #locations #st-near{margin-top:0}
 /* Araçlar: the cost calculator sits outside the grouped list, so it keeps its own card. */
 html.native #pricing :not(.acc-list)>.acc{background:var(--surface);border-radius:24px;box-shadow:var(--sh);border-block-end:0;margin-block:12px 0}
-html.native #locations .mapbox{height:clamp(280px,calc(100vh - 370px - var(--t) - var(--b)),900px);height:clamp(280px,calc(100dvh - 370px - var(--t) - var(--b)),900px)}
-html.native #locations .wrap:has(>#cam-rep[hidden])>.mapbox{height:clamp(280px,calc(100vh - 326px - var(--t) - var(--b)),900px);height:clamp(280px,calc(100dvh - 326px - var(--t) - var(--b)),900px)}
+/* The map leaves room under "Stations near me" for the top of "Cheapest right now" above the tab bar (Uğur, 21 Dec: the first
+   screen looked as if nothing came after the map). Short screens keep at least 240 px of map. */
+html.native #locations .mapbox{height:clamp(240px,calc(100vh - 470px - var(--t) - var(--b)),900px);height:clamp(240px,calc(100dvh - 470px - var(--t) - var(--b)),900px)}
+html.native #locations .wrap:has(>#cam-rep[hidden])>.mapbox{height:clamp(240px,calc(100vh - 426px - var(--t) - var(--b)),900px);height:clamp(240px,calc(100dvh - 426px - var(--t) - var(--b)),900px)}
 
 /* iPhones with rounded screen corners: env(safe-area-inset-bottom) is 0 in the app, so the bar sat 9 pt from the bottom and
    the corner cut the outer tabs by about 3 pt. 16 px more keeps them clear (iPhone 17 Pro screen mask). iPad and Android are not affected. */
