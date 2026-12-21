@@ -1778,7 +1778,7 @@ html.native .mc-list > [hidden]{display:none!important}
 .cm-dlg[open]{display:flex;flex-direction:column}.cm-dlg:focus,.cm-dlg:focus-visible{outline:none}
 .cm-dlg::backdrop{background:rgba(8,9,11,.55)}
 .cm-acc{height:auto;max-height:92vh}
-.cm-top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 6px 6px 20px;border-bottom:1px solid var(--line)}
+.cm-top{flex:none;display:flex;align-items:center;gap:8px;padding-block:8px 6px;padding-inline:20px 6px;border-bottom:1px solid var(--line)}
 .cm-top h3{flex:1;min-width:0;margin:0;font:750 1.2rem/1.3 var(--display);letter-spacing:-.01em}
 .cm-sub{flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;padding:10px 20px 2px;color:var(--muted);font-size:.86rem;line-height:1.35;text-decoration:none}
 .cm-sub:empty{display:none}
@@ -1852,13 +1852,13 @@ html[data-theme="dark"] .cm-apple{background:#fff;color:#000}
 .bq-sum{margin:0 0 10px;font-weight:650}
 .bq-l{display:grid;gap:8px}
 .bq-u{padding:12px;border-radius:18px;background:var(--bg)}
-.bq-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.bq-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .bq-no{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--line);font:750 1.1rem/1 var(--display);font-variant-numeric:tabular-nums}
 .bq-s0 .bq-no{background:var(--free);color:var(--surface)}.bq-s2 .bq-no{background:var(--bad);color:var(--surface)}
-.bq-tx{flex:1 1 9em;min-width:0}.bq-s0 .bq-tx{flex-basis:4.2em}
-.bq-tx b{display:block;font:700 1rem/1.3 var(--body);overflow-wrap:anywhere}.bq-s0 .bq-tx b{color:var(--free)}.bq-s2 .bq-tx b{color:var(--bad)}
+.bq-tx{flex:1 1 9em;min-width:0}.bq-s0 .bq-tx{flex-basis:4.2em;min-width:min-content}
+.bq-tx b{display:block;font:700 1rem/1.3 var(--body);overflow-wrap:anywhere}.bq-s0 .bq-tx b{color:var(--free);overflow-wrap:normal}.bq-s2 .bq-tx b{color:var(--bad)}
 .bq-tx small{display:block;margin-top:2px;font-size:.86rem;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
-.bq-ac{display:flex;align-items:center;gap:2px;margin-inline-start:auto}.bq-ac .cm-sec{background:var(--surface)}.bq-ac .bq-ic{margin-inline-end:-10px}
+.bq-ac{display:flex;align-items:center;gap:2px;margin-inline-start:auto}.bq-ac .cm-btn{padding:0 12px}.bq-ac .cm-sec{background:var(--surface)}.bq-ac .bq-ic{width:42px;margin-inline-end:-10px}
 .bq-mo{display:grid;gap:8px;margin-top:10px}.bq-mo .cm-btn{background:var(--surface)}
 .bq-lk{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:44px;font:600 .95rem/1.3 var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .bq-q{list-style:none;counter-reset:bq;margin:0 0 12px;padding:0}
@@ -1869,10 +1869,11 @@ html[data-theme="dark"] .cm-apple{background:#fff;color:#000}
 .bq-hs button{all:unset;box-sizing:border-box;display:grid;place-items:center;min-height:48px;padding:6px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font:650 1rem/1.2 var(--body);text-align:center;cursor:pointer;touch-action:manipulation}
 .bq-hs button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 26%,var(--surface))}
 .bq-er{align-items:center;gap:14px}.bq-er .cm-in{flex:0 1 9.5em}.bq-er span{font-weight:600;color:var(--muted)}
-.bq-k{display:flex;align-items:center;gap:10px;margin-top:8px}.bq-k label{flex:0 0 3.6em;font-weight:600;overflow-wrap:anywhere}.bq-k .rt-x{margin-inline-end:-10px}
+.bq-k{display:flex;align-items:center;gap:10px;margin-top:8px}.bq-k label{flex:none}.bq-k .rt-x{margin-inline-end:-10px}
 .bq-warn{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 18%,var(--surface));font-weight:600}
 .cm-list>.cm-ok-msg:first-child{margin:0 0 12px}.cm-ok-msg .cm-btn{margin-top:10px}
 .bq-ls{margin:0 0 6px}.bq-ls>button{background:var(--bg)}
+#bq-dlg .cm-btn{padding-block:8px}
 #bq-dlg .cm-rd{margin-top:14px;background:var(--bg);box-shadow:none}#bq-dlg .cm-rd .cm-in{background:var(--surface)}#bq-dlg .cm-rd .cm-f{padding-bottom:12px}
 #bq-dlg .cm-rd>summary{gap:12px;list-style:none}#bq-dlg .cm-rd>summary::-webkit-details-marker{display:none}
 #bq-dlg .cm-rd>summary::after{content:"";flex:none;width:9px;height:9px;margin-inline-start:auto;border:solid currentColor;border-width:0 2.2px 2.2px 0;transform:translateY(-3px) rotate(45deg)}#bq-dlg .cm-rd[open]>summary::after{transform:translateY(2px) rotate(225deg)}
@@ -4297,10 +4298,12 @@ function bqRow(){ var el = $('mc-bq-s'), p = BQ.p, e = BQ.s.l[0]; if (el) el.tex
 function bqPeek(){ var e = BQ.s.l[0], d = $('bq-dlg'); if (!e || d && d.open || Date.now() - BQ.pk < 60000) return; BQ.pk = Date.now();
   bqApi('/q/s?id=' + e.id).then(function(j){ d = $('bq-dlg'); if (d && d.open) return; BQ.id = e.id; if (BQ.p && BQ.p.id !== e.id) BQ.p = null; bqGot(j); BQ.note = null; }).catch(function(){}); }
 
-/* How things read: a time today or a date, a power, someone's nickname and block, an amount in the page's currency */
+/* How things read: a time today or a date, a power, someone's nickname and block, an amount in the page's currency. In Arabic a power
+   and a name keep their own direction (Unicode isolates), or the words around them would change places with them. */
+function bqIso(t){ return lang === 'ar' ? '\u2068' + t + '\u2069' : t; }
 function bqAt(m){ var d = new Date(m * 60000); return Math.abs(Date.now() - d) < 864e5 ? clockAt(d) : d.toLocaleDateString(lang === 'ar' ? 'ar-AE' : lang, {day:'numeric', month:'short'}); }
-function bqKw(k){ return fx(k, k % 1 ? 1 : 0) + ' kW'; }
-function bqName(m){ var r = BQ.p.r.filter(function(x){ return x[0] === m; })[0], me = bqMe(); return me && me.m === m ? Tf('You') : r ? r[1] + (r[2] ? ' · ' + r[2] : '') : '?'; }
+function bqKw(k){ return bqIso(fx(k, k % 1 ? 1 : 0) + ' kW'); }
+function bqName(m){ var r = BQ.p.r.filter(function(x){ return x[0] === m; })[0], me = bqMe(); return me && me.m === m ? Tf('You') : r ? bqIso(r[1] + (r[2] ? ' · ' + r[2] : '')) : '?'; }
 function bqSym(c){ return Object.keys(BQC).filter(function(k){ return BQC[k] === c; })[0] || c; }
 function bqMon(v, c){ var s = bqSym(c), t = CINT[s] || v >= 100 ? nf(Math.round(v)) : fx(v, 2); return CSUF[s] || s === '₽' || s === c ? t + ' ' + s : s + t; }
 
@@ -4310,19 +4313,19 @@ function bqField(id, l, v, n, x){ return '<label class="cm-lab" for="' + id + '"
 var BQM = '<p class="cm-msg" role="status"></p>';
 function bqWho(){ return bqField('bq-nick', Tf('Nickname'), BQ.s.nick, 20) + bqField('bq-blk', Tf('Block or flat (optional)'), BQ.s.b, 12); }
 function bqHomeV(){ var l = BQ.s.l; return (l.length ? '<div class="mc-list bq-ls">' + l.map(function(e){ return '<button type="button" data-a="open" data-id="' + e.id + '"><span>' + hesc(e.n) + '</span></button>'; }).join('') + '</div>' :
-    '<p>' + hesc(Tf('See which point is free, say when you plug in and wait your turn, on one page with your neighbours.')) + '</p>') + '<div class="cm-acts">' + bqB('new', 'Open a page for your building', l.length ? 'cm-sec' : 'cm-pri') + '</div>' +
+    '<p>' + hesc(Tf('See which point is free, say when you plug in and wait your turn, on one page with your neighbours.')) + '</p>') + '<div class="cm-acts">' + bqB('new', 'Create a page for your building', l.length ? 'cm-sec' : 'cm-pri') + '</div>' +
   '<div class="cm-f"><label class="cm-lab" for="bq-c">' + hesc(Tf('Got a link or a code?')) + '</label><div class="cm-row"><input id="bq-c" class="cm-in" maxlength="400" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">' + bqB('code', 'Open the page', 'cm-sec cm-sm') + '</div>' + BQM + '</div>'; }
 /* The points are numbered as on the wall, so only the last one can be taken away */
 function bqKs(){ return BQ.f.map(function(k, i){ var o = BQK.indexOf(k) < 0 ? BQK.concat(k).sort(function(a, b){ return a - b; }) : BQK;
-    return '<div class="bq-k"><label for="bq-k' + i + '">' + hesc(Tf('No. %s', i + 1)) + '</label><select id="bq-k' + i + '" class="cm-in" data-k="' + i + '">' + o.map(function(x){ return '<option value="' + x + '"' + (x === k ? ' selected' : '') + '>' + bqKw(x) + '</option>'; }).join('') + '</select>' +
+    return '<div class="bq-k"><label for="bq-k' + i + '"><span class="vh">' + hesc(Tf('No. %s', i + 1)) + '</span><span class="bq-no" aria-hidden="true">' + (i + 1) + '</span></label><select id="bq-k' + i + '" class="cm-in" data-k="' + i + '">' + o.map(function(x){ return '<option value="' + x + '"' + (x === k ? ' selected' : '') + '>' + bqKw(x) + '</option>'; }).join('') + '</select>' +
       (i && i === BQ.f.length - 1 ? '<button type="button" class="rt-x" data-a="kdel" aria-label="' + hesc(Tf('Remove')) + '">×</button>' : '') + '</div>'; }).join('') + (BQ.f.length < 12 ? '<button type="button" class="bq-lk" data-a="kadd">+ ' + hesc(Tf('Add a charge point')) + '</button>' : ''); }
-function bqForm(n, p){ return bqField('bq-n', Tf('Name of the site or building'), n, 40) + '<p class="cm-lab">' + hesc(Tf('Charge points')) + '</p><div id="bq-ks">' + bqKs() + '</div>' +
+function bqForm(n, p){ return bqField('bq-n', Tf('Name of the site or building'), n, 40) + '<p class="cm-lab">' + hesc(Tf('Charge points and their power')) + '</p><div id="bq-ks">' + bqKs() + '</div>' +
   bqField('bq-p', Tf('Price per kWh in %s (optional)', bqSym(BQ.c)), p ? fx(p, p % 1 ? 2 : 0) : '', 8, ' inputmode="decimal"'); }
-function bqNewV(){ return '<div class="cm-f">' + bqForm('', null) + bqWho() + BQM + '<div class="cm-acts">' + bqB('make', 'Open the page', 'cm-pri') + '</div><p class="cm-small">' +
+function bqNewV(){ return '<div class="cm-f">' + bqForm('', null) + bqWho() + BQM + '<div class="cm-acts">' + bqB('make', 'Create the page', 'cm-pri') + '</div><p class="cm-small">' +
   hesc(Tf('Anyone with the link can see the page, so share it only with your neighbours. A page nobody uses for 90 days is deleted.')) + '</p></div>'; }
-function bqJoinV(){ return '<div class="cm-f">' + bqWho() + BQM + '<div class="cm-acts">' + bqB('in', 'Join this page', 'cm-pri') + '</div><p class="cm-small">' + hesc(Tf('No account needed. Your neighbours see your nickname and block, and when you are plugged in or waiting.')) + '</p></div>'; }
+function bqJoinV(){ return '<div class="cm-f">' + bqWho() + BQM + '<div class="cm-acts">' + bqB('in', 'Join this page', 'cm-pri') + '</div><p class="cm-small">' + hesc(Tf('No account needed. Your neighbours see what you type here, and when you are plugged in or waiting.')) + '</p></div>'; }
 function bqPt(u, i, now, me, busy, turn){ var my = me && me.m, s = u[1], mine = !!my && s === 1 && u[2] === my, late = s === 1 && u[4] <= now, t = Tf('Free'), d = bqKw(u[0]), b = '', x = [];
-  if (s === 1){ t = u[2] ? bqName(u[2]) : Tf('In use'); d += ' · ' + (u[2] ? Tf(late ? 'should be done since %s' : 'until about %s', bqAt(u[4])) : Tf('since %s', bqAt(u[3]))); }
+  if (s === 1){ t = u[2] ? bqName(u[2]) : Tf('In use'); d += ' · ' + (u[2] ? Tf(late ? 'should be done since %s' : 'until about %s', bqAt(u[4])) : bqAt(u[3])); }
   if (s === 2){ t = Tf('Out of order'); d += (u[2] ? ' · ' + bqName(u[2]) : '') + (u[3] ? ' · ' + bqAt(u[3]) : ''); }
   if (mine) b = bqB('unplug', 'I unplugged', 'cm-pri cm-sm', i); else if (my && !s && !busy) b = bqB('plug', 'I plugged in', (turn ? 'cm-pri' : 'cm-sec') + ' cm-sm', i); else if (my && s === 2) b = bqB('fixed', 'Works again', 'cm-sec cm-sm', i); else if (my && late) b = bqB('free', 'Mark as free', 'cm-sec cm-sm', i);
   if (mine) x.push(['until', 'Change the end time']); if (my && !s) x.push(['used', 'In use']); if (my && (!s || mine)) x.push(['broken', 'Out of order']); if (s === 1 && !mine && !(my && late) && me && me.ak) x.push(['free', 'Mark as free']);
@@ -4337,19 +4340,19 @@ function bqPageV(){ var p = BQ.p, me = bqMe(), my = me && me.m, n = 0, nx = 0, b
   turn = inq > -1 && inq < n; if (turn) h += '<p class="cm-ok-msg" role="status">' + hesc(Tf('It is your turn.')) + '</p>';
   h += '<p class="bq-sum">' + hesc([Tf('Free: %s', n + '/' + p.u.length), p.q.length ? Tf('Waiting: %s', p.q.length) : '', !n && nx ? Tf('next one free at about %s', bqAt(nx)) : ''].filter(Boolean).join(' · ')) + '</p>' +
     '<div class="bq-l">' + p.u.map(function(u, i){ return bqPt(u, i, now, me, busy, turn); }).join('') + '</div>';
-  if (p.q.length || !n) h += '<h4>' + hesc(Tf('In the queue')) + '</h4>' + (p.q.length ? '<ol class="bq-q">' + p.q.map(function(x, j){ return '<li' + (j === inq ? ' class="bq-me"' : '') + '><b>' + hesc(bqName(x[0])) + '</b><small>' + hesc(Tf('since %s', bqAt(x[1]))) + '</small></li>'; }).join('') + '</ol>' :
+  if (p.q.length || !n) h += '<h4>' + hesc(Tf('In the queue')) + '</h4>' + (p.q.length ? '<ol class="bq-q">' + p.q.map(function(x, j){ return '<li' + (j === inq ? ' class="bq-me"' : '') + '><b>' + hesc(bqName(x[0])) + '</b><small>' + hesc(bqAt(x[1])) + '</small></li>'; }).join('') + '</ol>' :
     '<p class="cm-small">' + hesc(Tf('Nobody is waiting.')) + '</p>');
   h += '<div class="cm-acts">'; if (my && inq > -1) h += bqB('unqueue', 'Leave the queue'); else if (my && !busy && (p.q.length || !n)) h += bqB('queue', 'Join the queue', n ? 'cm-sec' : 'cm-pri');
   if (my && inq > -1 && PUSHON){ on = !!pushS().t[bqTopic(me)]; h += '<button type="button" class="cm-btn cm-sec" data-a="push" aria-pressed="' + on + '">' + (on ? '🔔 ' : '🔕 ') + hesc(Tf('Tell me when it is my turn')) + '</button>'; }
   return h + (me ? bqB('share', 'Share the link') : '') + '</div>' + (NATIVE ? '' : bqApp()); }
 /* On the website: what the app adds, and where to get it */
 function bqApp(){ var ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), a = function(u, t){ return '<a class="cm-btn cm-sec" href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; };
-  return '<div class="cm-p"><p>' + hesc(Tf('In the Evpark app the end time comes from your car and its battery, and your phone reminds you when it is done.')) + '</p><div class="cm-acts">' + (/android/i.test(ua) ? '' : a('https://apps.apple.com/app/id6849529700', 'App Store')) + (ios ? '' : a('https://play.google.com/store/apps/details?id=si.evpark.app', 'Google Play')) + '</div></div>'; }
+  return '<div class="cm-p"><p>' + hesc(Tf('In the Evpark app the end time comes from your car and its battery, and an alert tells you when it is your turn.')) + '</p><div class="cm-acts">' + (/android/i.test(ua) ? '' : a('https://apps.apple.com/app/id6849529700', 'App Store')) + (ios ? '' : a('https://play.google.com/store/apps/details?id=si.evpark.app', 'Google Play')) + '</div></div>'; }
 /* When the charge will be done: from the car, the battery now and the level to charge to (the same two figures as in the station sheet),
    or from the hours the person picks. Either way the time can be typed over. */
 function bqPlugV(){ var p = BQ.p, me = bqMe() || {}, q = p.q.map(function(x){ return x[0]; }), n = p.u.filter(function(u){ return !u[1]; }).length, j = q.indexOf(me.m), car = NATIVE && myCar, h = '<div class="cm-f">', sl = function(id, l, a, b){ return '<div class="si-sl"><label for="' + id + '"><span>' + hesc(Tf(l)) + '</span><b></b></label><input type="range" id="' + id + '" min="' + a + '" max="' + b + '" step="5"></div>'; };
   if (!BQ.ch){ if (q.length && (j < 0 ? q.length : j) >= n) h += '<p class="bq-warn">' + hesc(Tf('%s is next in the queue. Plug in only if you have agreed on it.', bqName(q[0]))) + '</p>';
-    h += car ? '<p class="cm-small">' + hesc(Tf('Your car: %s', $('hw-car').textContent)) + '</p>' + sl('bq-from', 'Battery now', 0, 95) + sl('bq-to', 'Charge to', 10, 100) :
+    h += car ? '<p class="cm-small"><bdi>' + hesc($('hw-car').textContent) + '</bdi></p>' + sl('bq-from', 'Battery now', 0, 95) + sl('bq-to', 'Charge to', 10, 100) :
       '<p class="cm-lab" id="bq-hl">' + hesc(Tf('How long will you charge?')) + '</p><div class="bq-hs" role="group" aria-labelledby="bq-hl">' + [1, 2, 3, 4, 6, 8, 10, 12].map(function(x){ return '<button type="button" data-a="hour" data-i="' + x + '" aria-pressed="' + (x === BQ.h) + '">' + x + ' ' + hesc(Tf('h')) + '</button>'; }).join('') + '</div>' +
       (NATIVE ? '<button type="button" class="bq-lk" data-a="car">' + hesc(Tf('Choose your car to work out the time')) + '</button>' : ''); }
   return h + '<label class="cm-lab" for="bq-e">' + hesc(Tf('Done at about')) + '</label><div class="cm-row bq-er"><input type="time" id="bq-e" class="cm-in"><span id="bq-in"></span></div><p class="cm-small" id="bq-cost"></p>' +
@@ -4359,7 +4362,7 @@ function bqCalc(){ var p = BQ.p, u = p.u[BQ.i], dc = u[0] > 22, c = !BQ.ch && NA
   else if (c){ kw = Math.min(u[0], (dc ? c[4] : c[5] || 11) || u[0]) * (dc ? siSlow(wx && wx.live ? wx.t : null) : 1); kwh = c[1] * Math.max(0, siTo - siFrom) / 100; m = kwh ? chargeMin(c[1], siFrom, siTo, kw, dc) : 0;
     [['bq-from', siFrom], ['bq-to', siTo]].forEach(function(x){ var el = $(x[0]); el.value = x[1]; el.previousElementSibling.lastChild.textContent = pct(x[1]); }); }
   BQ.e = Math.max(10, Math.min(1440, Math.round(m))); d = new Date(Date.now() + BQ.e * 60000); $('bq-e').value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); $('bq-in').textContent = fmtMin(BQ.e).trim();
-  $('bq-cost').textContent = kwh ? (p.p ? Tf('Charging cost') + ': ' + bqMon(kwh * (dc ? 1.03 : 1.08) * p.p, p.c) + ' · ' : '') + fx(kwh, 0) + ' kWh' : ''; }
+  $('bq-cost').textContent = kwh ? (p.p ? Tf('Charging cost') + ': ' + bqMon(kwh * (dc ? 1.03 : 1.08) * p.p, p.c) + ' · ' : '') + bqIso(fx(kwh, 0) + ' kWh') : ''; }
 /* A time typed over the estimate: the next time the clock shows it */
 function bqTyped(v){ var t = /^(\d{1,2}):(\d{2})/.exec(v), d = new Date(); if (!t) return; d.setHours(+t[1], +t[2], 0, 0); if (d - Date.now() < 60000) d.setDate(d.getDate() + 1); BQ.e = Math.max(10, Math.min(1440, Math.round((d - Date.now()) / 60000))); $('bq-in').textContent = fmtMin(BQ.e).trim(); }
 function bqSetV(){ var p = BQ.p, me = bqMe() || {}, h = '<p>' + hesc(Tf('Code: %s', p.id)) + '</p><div class="cm-acts">' + bqB('share', 'Share the link') + '</div>';
@@ -4398,7 +4401,7 @@ function bqPost(p, x, b){ var id = BQ.id; if (b) b.disabled = true; return bqApi
 function bqAct(a, x, b){ var me = bqMe() || {}; x = x || {}; x.id = BQ.id; x.m = me.m; x.k = me.k; x.a = a; return bqPost('/q/act', x, b); }
 function bqAdm(a, x, b){ x = x || {}; x.id = BQ.id; x.ak = (bqMe() || {}).ak; x.a = a; return bqPost('/q/admin', x, b); }
 /* Someone's turn came with this change: the server alerts them if they asked for it; the group can be told with one tap */
-function bqNext(j){ if (!j || !j.next) return; var t = Tf('No. %s is free now. Next in the queue: %s.', j.next[2] + 1, j.next[1]); BQ.note = {t:t, b:'Tell the group', s:j.n + ': ' + t}; bqDraw(); $('bq-b').scrollTop = 0; }
+function bqNext(j){ if (!j || !j.next) return; var t = Tf('No. %s is free now. Next in the queue: %s.', j.next[2] + 1, bqIso(j.next[1])); BQ.note = {t:t, b:'Tell the group', s:j.n + ': ' + t}; bqDraw(); $('bq-b').scrollTop = 0; }
 /* The phone's share sheet (WhatsApp and the rest); a browser without one copies the text and the link */
 function bqShare(t){ var l = 'https://evpark.si/s/?' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
   (S ? S.share({text:x, dialogTitle:Tf('Share the link')}) : navigator.share ? navigator.share({text:x}) : Promise.reject(0)).catch(function(e){ if (/cancel|abort/i.test(String(e && (e.name + ' ' + e.message)))) return;
