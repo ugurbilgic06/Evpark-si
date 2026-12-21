@@ -2257,7 +2257,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
     var q = [[e.point.x-16, e.point.y-16], [e.point.x+16, e.point.y+16]], hit = MAP.queryRenderedFeatures(q, {layers:['st-pt']}).sort(function(a, b){ var pa = MAP.project(a.geometry.coordinates), pb = MAP.project(b.geometry.coordinates); return Math.hypot(pa.x-e.point.x, pa.y-e.point.y) - Math.hypot(pb.x-e.point.x, pb.y-e.point.y); })[0], u;
     if (hit) return siteOpen(hit.properties.i);
     if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk, .maplibregl-marker, .maplibregl-popup')) return;
-    if (RT){ if (NAVON && NAV === 'e') return; u = navUrl(RT, RT.gps ? null : RT.me); }
+    if (RT){ if (NAVON && NAV === 'e' && !RT.out) return; u = navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null); }
     else u = 'https://www.google.com/maps/search/'+encodeURIComponent(Tf('Charging station'))+'/@'+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5)+','+Math.max(13, Math.min(16, Math.round(MAP.getZoom() + 1)))+'z';
     window.open(u, '_blank', 'noopener'); });
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
@@ -2386,7 +2386,9 @@ function navReq(from, to, hd, alts){ var ctl = new AbortController(), url; setTi
 function navDur(r){ return r.st.reduce(function(t, s){ return t + s.dur; }, 0); }
 /* No route from our server (its map does not cover this trip yet): say so and offer the driver's map app instead of an empty screen */
 var NAVAPPS = {g:'Google Maps', a:'Apple Maps', w:'Waze'};
-function navNoRoute(n){ n.nr = 1; var a = NOGCAM[stShown] ? 'w' : /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g', b = $('nav-ext');
+/* The map app that takes over where Evpark cannot guide: Waze where Google Maps gives no camera alerts, else the phone's own */
+function navAlt(){ return NOGCAM[stShown] ? 'w' : /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'; }
+function navNoRoute(n){ n.nr = 1; var a = navAlt(), b = $('nav-ext');
   navMsg(Tf('Evpark cannot guide this route yet. Your map app can.')); b.dataset.app = a; b.textContent = Tf('Open in %s', NAVAPPS[a]); b.hidden = false; }
 /* What to do at a maneuver, in the app's language (the road's name is shown, not spoken) */
 function navTxt(s){ var t = s.type, m = s.mod, L = /left/.test(m), R = /right/.test(m);
@@ -2590,10 +2592,14 @@ $('st-list').addEventListener('click', function(e){ if (e.target.closest('a')) r
 var RT = null, rtMk = null, NAV = 'g'; try { NAV = localStorage.getItem('evpark-nav') || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'); } catch(e){}
 var NAVSET = false; try { NAVSET = !!localStorage.getItem('evpark-nav'); } catch(e){}
 var NOGCAM = {ar:1}; /* countries where Google Maps gives no speed camera alerts but Waze does */
-function navPick(c){ if (!NAVSET && NOGCAM[c] && !NAVON){ NAV = 'w'; $('rt-app').value = 'w'; } var p = $('rt-cam'), e = NAVON && NAV === 'e';
+function navPick(c){ if (!NAVSET && NOGCAM[c] && !NAVON){ NAV = 'w'; $('rt-app').value = 'w'; } var p = $('rt-cam'), out = !!(NAVON && RT && RT.out), e = NAVON && NAV === 'e' && !out;
   /* With our own navigation the button says Evpark, and a map app choice gets a one-tap way back (English here, the page's translator turns it into the reader's language) */
-  if (NAVON){ $('rt-go').textContent = e ? 'Go with Evpark' : 'Start navigation';
-    p.innerHTML = e ? '<span>' + (camOk() && (LAY.cam || !camSet()) ? 'Voice directions, speed camera warnings and the time left, right here in Evpark.' : 'Voice directions and the time left, right here in Evpark.') + '</span>'
+  if (NAVON){ var eo = $('rt-app').querySelector('option[value="e"]'); if (eo) eo.disabled = out;
+    /* Our route server has no map for this trip (today it covers the Netherlands and Turkey): the card does not offer Evpark's own navigation,
+       the phone's map app takes this route, and the driver's saved choice stays for the next one */
+    $('rt-app').value = NAV === 'e' && out ? navAlt() : NAV;
+    $('rt-go').textContent = e ? 'Go with Evpark' : 'Start navigation';
+    p.innerHTML = out ? '<span>Evpark cannot guide this route yet. Your map app can.</span>' : e ? '<span>' + (camOk() && (LAY.cam || !camSet()) ? 'Voice directions, speed camera warnings and the time left, right here in Evpark.' : 'Voice directions and the time left, right here in Evpark.') + '</span>'
       : '<span>Evpark can guide you itself, with voice directions and the time left.</span> <button class="rt-use" id="rt-use" type="button">Use Evpark</button>';
     p.hidden = false; return; }
   p.hidden = !(NOGCAM[c] && NAV === 'w'); }
@@ -2689,7 +2695,9 @@ function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site'
     var conv = function(r){ return {geometry:{type:'LineString', coordinates:r.co}, distance:r.dist, duration:navDur(r)}; };
     navReq(me, [d.la, d.lo], null, 2).then(function(rs){ if (RT !== d) return; d.alts = rs; d.ai = 0;
       d.pick = function(i){ if (RT !== d || !d.alts[i] || i === d.ai) return; d.ai = i; show(conv(d.alts[i]), true); rtWays(d); };
-      show(conv(rs[0])); rtWays(d); }, osrm); };
+      show(conv(rs[0])); rtWays(d); }, function(e){ if (RT !== d) return;
+      /* The server answered that its map has no way for this trip (not a lost connection): the card offers the map app instead of Evpark */
+      if (e && e.nr){ d.out = 1; navPick(stShown); } osrm(); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
@@ -2751,7 +2759,7 @@ function favVis(){ $('fav-open').hidden = location.hash !== '#locations'; } wind
 $('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
 $('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
 $('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
-$('rt-go').addEventListener('click', function(){ if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e') return navStart(RT); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me), '_blank', 'noopener'); });
+$('rt-go').addEventListener('click', function(){ if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e' && !RT.out) return navStart(RT); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
 /* ---------- City guide categories: places from the weekly OpenStreetMap file, chargers from the station data; each with the way there ---------- */
