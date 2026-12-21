@@ -20,9 +20,10 @@ public class EvparkCarPlugin extends Plugin {
 
     @Override
     public void load() {
-        main.post(() -> CarLink.listener = on -> {
+        main.post(() -> CarLink.listener = (on, why) -> {
             JSObject o = new JSObject();
             o.put("guiding", on);
+            o.put("why", why);
             notifyListeners("car", o);
         });
     }
@@ -31,6 +32,7 @@ public class EvparkCarPlugin extends Plugin {
     public void state(PluginCall call) {
         CarState.save(getContext(), call.getData());
         main.post(() -> {
+            if (CarLink.nav != null) CarLink.nav.refresh();
             JSObject r = new JSObject();
             r.put("car", CarLink.nav != null);
             r.put("guiding", CarLink.guiding);
@@ -38,15 +40,19 @@ public class EvparkCarPlugin extends Plugin {
         });
     }
 
-    /** {la, lo, n}: the phone started a trip there; {stop: true}: the phone ended it. car: false when no car screen shows Evpark. */
+    /**
+     * {la, lo, n, r, at}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
+     * car: false when no car screen shows Evpark.
+     */
     @PluginMethod
     public void navigate(PluginCall call) {
         boolean stop = Boolean.TRUE.equals(call.getBoolean("stop", false));
         Double la = call.getDouble("la"), lo = call.getDouble("lo");
-        String n = call.getString("n", "");
+        String n = call.getString("n", ""), route = call.getString("r");
+        double at = call.getDouble("at", 0.0);
         String name = n == null ? "" : n.length() > 60 ? n.substring(0, 60) : n;
         main.post(() -> {
-            boolean car = CarLink.navigate(stop ? null : la, stop ? null : lo, name);
+            boolean car = CarLink.navigate(stop ? null : la, stop ? null : lo, name, route, at);
             JSObject r = new JSObject();
             r.put("car", car);
             r.put("guiding", CarLink.guiding);

@@ -229,6 +229,8 @@ final class CarMap implements SurfaceCallback {
 
     private void layers(Style st) {
         st.addImage("evp-puck", NavIcons.puck());
+        // The dark style fills woods with a pattern its own icon file does not have, and they came out purple: left out (iPhone does not draw them either)
+        if (dark && !darkFailed) st.removeLayer("landcover_wood");
         st.addSource(new GeoJsonSource("evp-rt"));
         st.addSource(new GeoJsonSource("evp-cam"));
         st.addSource(new GeoJsonSource("evp-me"));
@@ -238,7 +240,7 @@ final class CarMap implements SurfaceCallback {
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
         st.addLayer(new CircleLayer("evp-cam-pt", "evp-cam").withProperties(PropertyFactory.circleColor(Color.rgb(0xDC, 0x26, 0x26)),
                 PropertyFactory.circleRadius(7f), PropertyFactory.circleStrokeColor(Color.WHITE), PropertyFactory.circleStrokeWidth(2f)));
-        st.addLayer(new SymbolLayer("evp-me-ic", "evp-me").withProperties(PropertyFactory.iconImage("evp-puck"), PropertyFactory.iconSize(0.5f),
+        st.addLayer(new SymbolLayer("evp-me-ic", "evp-me").withProperties(PropertyFactory.iconImage("evp-puck"),
                 PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true),
                 PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP)));
         source("evp-rt", routeJson);

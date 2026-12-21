@@ -78,6 +78,19 @@ final class NavRouter {
         });
     }
 
+    /** The phone's route, handed over with its trip (null: it cannot be read) */
+    static void handed(Context c, String s, Done done) {
+        String kind = CarState.routeKind(c);
+        IO.execute(() -> {
+            NavRoute r = null;
+            try {
+                r = NavRoute.parse(new JSONObject(s), kind);
+            } catch (Exception ignored) { }
+            final NavRoute fr = r;
+            MAIN.post(() -> done.done(fr, fr == null ? FAILED : OK));
+        });
+    }
+
     private static String read(InputStream in) throws Exception {
         try (InputStream i = in) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();

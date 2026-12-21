@@ -117,7 +117,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     private int shownStep = -1, alertId;
     private long lastRefresh, lastNote;
     private double[] pending;
-    private String pendingName;
+    private String pendingName, pendingRoute;
+    private double pendingAt;
     private boolean pendingStart, pendingPhone;
 
     NavScreen(@NonNull CarContext c) {
@@ -128,7 +129,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         nm = c.getCarService(NavigationManager.class);
         nm.setNavigationManagerCallback(this);
         getLifecycle().addObserver(this);
-        CarLink.nav = this;
+        CarLink.opened(this);
     }
 
     @Override
@@ -154,10 +155,17 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     void darkChanged() { map.setDark(getCarContext().isDarkMode()); }
 
+    /** The phone was opened or changed its settings (the language, miles): the card and the buttons follow, and so does location allowed just now */
+    void refresh() {
+        if (!listening) startLocation();
+        invalidate();
+    }
+
     // MARK: the host
 
+    /** Another app started guiding in the car: ours ends, on the phone too */
     @Override
-    public void onStopNavigation() { main.post(this::end); }
+    public void onStopNavigation() { main.post(this::endHere); }
 
     /** Test drive for reviewers (adb shell dumpsys activity service si.evpark.app/.car.EvCarAppService AUTO_DRIVE) */
     @Override
@@ -227,11 +235,12 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     // MARK: position
 
+    private boolean may(String permission) { return ContextCompat.checkSelfPermission(getCarContext(), permission) == PackageManager.PERMISSION_GRANTED; }
+
     @SuppressLint("MissingPermission")
     private void startLocation() {
         CarContext c = getCarContext();
-        boolean fine = ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean coarse = ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean fine = may(Manifest.permission.ACCESS_FINE_LOCATION), coarse = may(Manifest.permission.ACCESS_COARSE_LOCATION);
         if (!fine && !coarse) {
             if (!askedLoc) {
                 askedLoc = true;
@@ -277,7 +286,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         if (pending != null) {
             double[] p = pending;
             pending = null;
-            go(p[0], p[1], pendingName, pendingStart, pendingPhone);
+            go(p[0], p[1], pendingName, pendingStart, pendingPhone, pendingRoute, pendingAt);
         }
         fix(l);
     }
@@ -352,7 +361,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 b.setNavigationInfo(ri.build());
             }
             b.setDestinationTravelEstimate(estimate(r.dist - gd.along, r.time(gd.along, r.dist)));
-            strip.addAction(titled(NavText.t("End"), this::end));
+            strip.addAction(titled(NavText.t("End"), this::endHere));
             strip.addAction(mute());
         } else if (gd != null && gd.arrived) {
             MessageInfo.Builder mi = new MessageInfo.Builder(NavText.t("You have arrived")).setImage(NavIcons.icon(NavIcons.maneuver(ARRIVED)));
@@ -364,10 +373,10 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             if (gd.r == null) {
                 b.setNavigationInfo(new RoutingInfo.Builder().setLoading(true).build());
             } else {
-                double t = gd.r.time(0, gd.r.dist);
+                double t = gd.r.time(gd.along, gd.r.dist), left = gd.r.dist - gd.along;
                 b.setNavigationInfo(new MessageInfo.Builder(gd.name.isEmpty() ? NavText.t("Route") : gd.name)
-                        .setText(NavText.t("%s without traffic", NavText.minutes(t)) + " · " + NavText.shortKm(getCarContext(), gd.r.dist / 1000)).build());
-                b.setDestinationTravelEstimate(estimate(gd.r.dist, t));
+                        .setText(NavText.t("%s without traffic", NavText.minutes(t)) + " · " + NavText.shortKm(getCarContext(), left / 1000)).build());
+                b.setDestinationTravelEstimate(estimate(left, t));
             }
             strip.addAction(titled(NavText.t("Start"), this::start));
             strip.addAction(icon(NavIcons.close(), this::end));
@@ -471,6 +480,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                     .setContentTitle(title)
                     .setContentText(text)
                     .setLargeIcon(pic)
+                    .setContentIntent(openPhone(c))
                     .setOngoing(true)
                     .setOnlyAlertOnce(!alert)
                     .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
@@ -478,6 +488,12 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                     .build();
             NotificationManagerCompat.from(c).notify(NOTE, n);
         } catch (RuntimeException ignored) { }
+    }
+
+    /** Tapping it on the phone opens Evpark there */
+    private static PendingIntent openPhone(CarContext c) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        return i == null ? null : PendingIntent.getActivity(c, NOTE, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** Tapping the notification on the car screen brings Evpark's car screen back */
@@ -502,14 +518,25 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     private void openChargers() {
         if (here == null) {
-            toast(NavText.t("Waiting for GPS…"));
+            if (may(Manifest.permission.ACCESS_COARSE_LOCATION)) toast(NavText.t("Waiting for GPS…"));
+            else {
+                // Not allowed on the phone: says so, and asks there once more
+                toast(NavText.t("Location is off. Open Evpark on your phone and allow location."));
+                askedLoc = false;
+                startLocation();
+            }
             return;
         }
         getScreenManager().push(new ChargersScreen(getCarContext(), this, here.getLatitude(), here.getLongitude()));
     }
 
-    /** Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on */
-    void go(double la, double lo, String name, boolean start, boolean fromPhone) {
+    void go(double la, double lo, String name, boolean start, boolean fromPhone) { go(la, lo, name, start, fromPhone, null, 0); }
+
+    /**
+     * Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on.
+     * route: the phone's own, and at metres along it, as the driver may have chosen another way there than the fastest
+     */
+    void go(double la, double lo, String name, boolean start, boolean fromPhone, String route, double at) {
         if (g != null) end();
         getScreenManager().popToRoot();
         if (here == null) {
@@ -517,6 +544,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             pendingName = name;
             pendingStart = start;
             pendingPhone = fromPhone;
+            pendingRoute = route;
+            pendingAt = at;
             invalidate();
             return;
         }
@@ -525,8 +554,9 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         gd.busy = true;
         gd.req = SystemClock.elapsedRealtime();
         Double heading = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 2 ? Double.valueOf(here.getBearing()) : null;
+        double hla = here.getLatitude(), hlo = here.getLongitude();
         invalidate();
-        NavRouter.request(getCarContext(), here.getLatitude(), here.getLongitude(), la, lo, heading, (r, err) -> {
+        NavRouter.Done got = (r, err) -> {
             if (g != gd) return;
             gd.busy = false;
             if (r == null) {
@@ -538,18 +568,34 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             gd.r = r;
             map.setRoute(r);
             loadCams(gd);
-            if (start && CarState.mayGuide(getCarContext())) {
+            if (start && CarState.mayGuide(getCarContext(), la, lo)) {
                 startGuidance();
                 return;
             }
             map.overview();
             invalidate();
+        };
+        Runnable ask = () -> NavRouter.request(getCarContext(), hla, hlo, la, lo, heading, got);
+        if (route == null || route.isEmpty()) {
+            ask.run();
+            return;
+        }
+        NavRouter.handed(getCarContext(), route, (r, err) -> {
+            if (r == null) {
+                ask.run();
+                return;
+            }
+            gd.along = at;
+            while (gd.si < r.cum.length - 2 && r.cum[gd.si + 1] <= at) gd.si++;
+            got.done(r, err);
         });
     }
 
     /** The Start button */
     private void start() {
-        if (!CarState.mayGuide(getCarContext())) {
+        Guide gd = g;
+        if (gd == null) return;
+        if (!CarState.mayGuide(getCarContext(), gd.dla, gd.dlo)) {
             getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
         }
@@ -560,11 +606,12 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     private void startGuidance() {
         Guide gd = g;
         if (gd == null || gd.r == null) return;
-        if (!CarState.mayGuide(getCarContext())) {
+        if (!CarState.mayGuide(getCarContext(), gd.dla, gd.dlo)) {
             getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
         }
-        if (!CarState.plus(getCarContext())) toast(NavText.t(NavText.FREE, CarState.useFree(getCarContext()), CarState.FREE_TRIPS));
+        int trip = CarState.plus(getCarContext()) ? 0 : CarState.useFree(getCarContext(), gd.dla, gd.dlo);
+        if (trip > 0) toast(NavText.t(NavText.FREE, trip, CarState.FREE_TRIPS));
         gd.guiding = true;
         gd.step = 1;
         gd.said.clear();
@@ -580,6 +627,12 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         if (autoDrive) startDrive(gd);
         else if (here != null) fix(here);
         refresh(true);
+    }
+
+    /** Ended in the car: the trip ends on the phone too, or the phone would go on talking */
+    private void endHere() {
+        CarLink.setGuiding(false, "ended");
+        end();
     }
 
     /** Ends the trip, or the preview */
@@ -681,7 +734,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         gd.req = SystemClock.elapsedRealtime();
         refresh(true);
         NavRouter.request(getCarContext(), l.getLatitude(), l.getLongitude(), gd.dla, gd.dlo, gd.hd, (r, err) -> {
-            if (g != gd) return;
+            if (g != gd || gd.arrived) return;
             gd.busy = false;
             if (r != null) {
                 gd.r = r;
@@ -722,7 +775,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 arrive(gd);
                 return true;
             } else if (dd < near && dd >= 30 && gd.said.add(k + "n")) {
-                voice.say(NavText.instruction(s));
+                // The side it is on. Without one this text is "You have arrived": too early here, and said again on arrival
+                if (s.mod.contains("left") || s.mod.contains("right")) voice.say(NavText.instruction(s));
             }
         } else if (dd <= far && dd > near + 100 && !gd.said.contains(k + "f") && s.at - st.get(i - 1).at > far * 0.6) {
             gd.said.add(k + "f");
@@ -756,7 +810,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             try { nm.navigationEnded(); } catch (RuntimeException ignored) { }
             navigating = false;
         }
-        CarLink.setGuiding(false);
+        CarLink.setGuiding(false, "arrived");
         cancelNote();
         refresh(true);
         main.postDelayed(() -> {
@@ -821,7 +875,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         if (dd > Math.max(400, gd.v * 25) || gd.camSaid.contains(k)) return;
         gd.camSaid.add(k);
         String limit = cam.ms.isEmpty() ? "" : NavText.t("Speed limit %s", cam.ms);
-        voice.say(NavText.t("Speed camera ahead") + (limit.isEmpty() ? "" : ". " + limit));
+        voice.say(NavText.t("Speed camera ahead") + (limit.isEmpty() ? "" : ". " + limit), true);
         if (c.getCarAppApiLevel() >= CarAppApiLevels.LEVEL_5) {
             try {
                 Alert.Builder a = new Alert.Builder(++alertId, androidx.car.app.model.CarText.create(NavText.t("Speed camera")), 10000)

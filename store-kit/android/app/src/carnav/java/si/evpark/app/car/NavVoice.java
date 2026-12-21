@@ -50,7 +50,10 @@ final class NavVoice implements TextToSpeech.OnInitListener {
         });
     }
 
-    void say(String text) {
+    void say(String text) { say(text, false); }
+
+    /** after: waits for the sentence being said (a camera warning must not cut a turn short) */
+    void say(String text, boolean after) {
         if (text == null || text.isEmpty() || CarState.muted(ctx)) return;
         if (!ready) {
             pending = text;
@@ -58,7 +61,7 @@ final class NavVoice implements TextToSpeech.OnInitListener {
         }
         tts.setLanguage(NavText.voice(ctx));
         audio.requestAudioFocus(focus);
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "evp" + (++n));
+        tts.speak(text, after ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, null, "evp" + (++n));
     }
 
     void hush() {

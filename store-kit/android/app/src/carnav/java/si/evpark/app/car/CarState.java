@@ -2,6 +2,7 @@ package si.evpark.app.car;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -90,11 +91,24 @@ final class CarState {
 
     static int freeLeft(Context c) { return Math.max(0, FREE_TRIPS - p(c).getInt("free", 0)); }
 
-    /** Guidance may start: Plus, or a free trip left */
-    static boolean mayGuide(Context c) { return plus(c) || freeLeft(c) > 0; }
+    /** The free trip under way. The car screen coming back during it (a loose cable) goes on with it: that is not another trip */
+    private static double[] free;
+    private static long freeAt;
 
-    /** Counts a free trip and returns its number, 1 to FREE_TRIPS */
-    static int useFree(Context c) {
+    private static boolean going(double la, double lo) {
+        return free != null && NavRoute.m(free[0], free[1], la, lo) < 50 && SystemClock.elapsedRealtime() - freeAt < 3 * 3600000L;
+    }
+
+    static void freeOver() { free = null; }
+
+    /** Guidance may start: Plus, a free trip left, or the one under way */
+    static boolean mayGuide(Context c, double la, double lo) { return plus(c) || freeLeft(c) > 0 || going(la, lo); }
+
+    /** Counts a free trip and returns its number, 1 to FREE_TRIPS (0: still the same trip) */
+    static int useFree(Context c, double la, double lo) {
+        if (going(la, lo)) return 0;
+        free = new double[]{la, lo};
+        freeAt = SystemClock.elapsedRealtime();
         int n = Math.min(FREE_TRIPS, p(c).getInt("free", 0) + 1);
         p(c).edit().putInt("free", n).apply();
         return n;

@@ -258,6 +258,8 @@ final class NavIcons {
         if (b != null) return b;
         int s = 96;
         b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        // 48 dp on the car's map whatever the phone's own density is (a new bitmap takes the phone's, and the marker came out tiny)
+        b.setDensity(320);
         Canvas c = new Canvas(b);
         Paint blue = new Paint(Paint.ANTI_ALIAS_FLAG);
         blue.setColor(Color.rgb(0x2F, 0x6B, 0xFF));
