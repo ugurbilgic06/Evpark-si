@@ -4275,24 +4275,25 @@ var BQK = [3.7, 7.4, 11, 22, 30, 50, 60, 90, 120, 150],   /* the powers to pick 
   BQI = {back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', more:'<svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="2.8"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
     set:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>'};
 function bqSave(){ cmPut('evpark-bq', BQ.s); }
-/* This phone's entry for the open page: {id, n: name, m and k: one's place on it and its key, ak: the admin key where the page was opened} */
+/* This phone's entry for the open page: {id, n: name, m and k: one's place on it and its key, ak: the admin key where the page was
+   opened, x: 1 once someone else removed one's place, so that the page can say so and be joined again} */
 function bqMe(){ return BQ.s.l.filter(function(e){ return e.id === BQ.id; })[0] || null; }
-/* The last used page comes first; an entry without a place or the admin key goes */
-function bqKeep(e){ BQ.s.l = BQ.s.l.filter(function(x){ return x.id !== e.id; }); if (e.m || e.ak) BQ.s.l.unshift(e); bqSave(); }
+/* The last used page comes first; one that was left or deleted goes (off) */
+function bqKeep(e, off){ BQ.s.l = BQ.s.l.filter(function(x){ return x.id !== e.id; }); if (!off) BQ.s.l.unshift(e); bqSave(); }
 function bqTopic(e){ return 'sq_' + e.id + '_' + e.m; }
-function bqOut(e){ if (!e) return; if (e.m && PUSHON) pushOff(bqTopic(e)); delete e.m; delete e.k; bqKeep(e); }
+function bqOut(e, off){ if (!e) return; if (e.m && PUSHON) pushOff(bqTopic(e)); delete e.m; delete e.k; if (!off) e.x = 1; bqKeep(e, off && !e.ak); }
 function bqApi(p, b){ return fetch(BQ.u + p, b ? {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(b), cache:'no-store'} : {cache:'no-store'}).then(function(r){
   return (r.status === 204 ? Promise.resolve({}) : r.json().catch(function(){ return {}; })).then(function(j){ if (r.ok) return j; var e = new Error(j.e || 'http'); e.status = r.status; e.why = j.e; e.adm = p === '/q/admin'; throw e; }); }); }
 
 /* Reading the page: once when it opens, then every 30 seconds while it is on the screen. An answer older than the last change is dropped. */
 function bqGot(j){ var e = bqMe(); if (BQ.p && BQ.p.id === j.id && j.v < BQ.p.v) return; BQ.p = j; BQ.at = Date.now(); BQ.err = 0;
-  if (e && e.m && !j.r.some(function(r){ return r[0] === e.m; })){ bqOut(e); BQ.note = {t:Tf('You are no longer on this page. Join it again.')}; }
+  if (e && e.m && !j.r.some(function(r){ return r[0] === e.m; })) bqOut(e);
   else if (e && e.n !== j.n){ e.n = j.n; bqSave(); }
   if (BQ.v === 'page') bqDraw(); bqRow(); }
 function bqLoad(){ var id = BQ.id; clearTimeout(BQ.tm); return bqApi('/q/s?id=' + id).then(function(j){ if (BQ.id === id) bqGot(j); },
   function(e){ if (BQ.id !== id) return; if (e.status === 404) bqGone(); else if (!BQ.p){ BQ.err = 1; bqDraw(); } }).then(bqPoll); }
 function bqPoll(){ var d = $('bq-dlg'); clearTimeout(BQ.tm); if (d && d.open && BQ.id) BQ.tm = setTimeout(function(){ if (BQ.v === 'page' && document.visibilityState === 'visible') bqLoad(); else bqPoll(); }, 30000); }
-function bqGone(){ var e = bqMe(); if (e){ delete e.ak; bqOut(e); } BQ.p = null; BQ.err = 404; bqRow(); if (NATIVE){ BQ.note = {t:Tf('This page no longer exists.')}; bqGo('', 1); } else bqGo('page'); }
+function bqGone(){ var e = bqMe(); if (e){ delete e.ak; bqOut(e, 1); } BQ.p = null; BQ.err = 404; bqRow(); if (NATIVE){ BQ.note = {t:Tf('This page no longer exists.')}; bqGo('', 1); } else bqGo('page'); }
 /* My car: how many points are free on the page used last, read at most once a minute when My car opens */
 function bqRow(){ var el = $('mc-bq-s'), p = BQ.p, e = BQ.s.l[0]; if (el) el.textContent = p && e && p.id === e.id ? Tf('Free: %s', p.u.filter(function(u){ return !u[1]; }).length + '/' + p.u.length) : ''; }
 function bqPeek(){ var e = BQ.s.l[0], d = $('bq-dlg'); if (!e || d && d.open || Date.now() - BQ.pk < 60000) return; BQ.pk = Date.now();
@@ -4337,6 +4338,7 @@ function bqPageV(){ var p = BQ.p, me = bqMe(), my = me && me.m, n = 0, nx = 0, b
   now = p.now + Math.floor((Date.now() - BQ.at) / 60000);
   p.u.forEach(function(u){ if (!u[1]) n++; if (u[1] === 1){ if (my && u[2] === my) busy = true; if (u[4] > now && (!nx || u[4] < nx)) nx = u[4]; } });
   p.q.forEach(function(x, j){ if (my && x[0] === my) inq = j; });
+  if (me && me.x) h += '<p class="cm-ok-msg" role="status">' + hesc(Tf('You are no longer on this page. Join it again.')) + '</p>';
   turn = inq > -1 && inq < n; if (turn) h += '<p class="cm-ok-msg" role="status">' + hesc(Tf('It is your turn.')) + '</p>';
   h += '<p class="bq-sum">' + hesc([Tf('Free: %s', n + '/' + p.u.length), p.q.length ? Tf('Waiting: %s', p.q.length) : '', !n && nx ? Tf('next one free at about %s', bqAt(nx)) : ''].filter(Boolean).join(' · ')) + '</p>' +
     '<div class="bq-l">' + p.u.map(function(u, i){ return bqPt(u, i, now, me, busy, turn); }).join('') + '</div>';
@@ -4393,7 +4395,7 @@ function bqOpen(id){ var d = bqDlg(); BQ.id = id || (BQ.s.l.length === 1 ? BQ.s.
 /* A message: next to the form it is about, or at the top of the page */
 function bqSay(b, t){ var f = b && b.closest('.cm-f'), m = f && f.querySelector('.cm-msg'); if (m){ m.textContent = t; m.scrollIntoView({block:'nearest'}); } else { BQ.note = {t:t}; bqDraw(); $('bq-b').scrollTop = 0; } }
 function bqFail(e, b){ var me = bqMe(); if (b) b.disabled = false; if (e.status === 404) return bqGone();
-  if (e.status === 403 && me){ if (e.adm){ delete me.ak; bqKeep(me); } else bqOut(me); BQ.note = {t:Tf('You are no longer on this page. Join it again.')}; bqGo('page', 1); bqLoad(); return; }
+  if (e.status === 403 && me){ if (e.adm){ delete me.ak; bqKeep(me); } else bqOut(me); bqGo('page'); bqLoad(); return; }
   if (e.status === 409 && e.why !== 'full'){ BQ.note = {t:Tf('This has just changed. Check the page and try again.')}; bqGo('page', 1); bqLoad(); return; }
   bqSay(b, Tf(e.status === 409 ? 'This page is full.' : e.status === 400 ? 'A name here cannot be used. Leave out links, phone numbers and swear words.' : 'Could not send. Check your connection and try again.')); }
 /* What a resident does (act) and what the page's admin does: both answer with the page as it is now, or nothing after a failure */
@@ -4404,7 +4406,7 @@ function bqAdm(a, x, b){ x = x || {}; x.id = BQ.id; x.ak = (bqMe() || {}).ak; x.
 function bqNext(j){ if (!j || !j.next) return; var t = Tf('No. %s is free now. Next in the queue: %s.', j.next[2] + 1, bqIso(j.next[1])); BQ.note = {t:t, b:'Tell the group', s:j.n + ': ' + t}; bqDraw(); $('bq-b').scrollTop = 0; }
 /* The phone's share sheet (WhatsApp and the rest); a browser without one copies the text and the link */
 function bqShare(t){ var l = 'https://evpark.si/s/?' + BQ.id, x = t + '\n' + l, S = NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.Share;
-  (S ? S.share({text:x, dialogTitle:Tf('Share the link')}) : navigator.share ? navigator.share({text:x}) : Promise.reject(0)).catch(function(e){ if (/cancel|abort/i.test(String(e && (e.name + ' ' + e.message)))) return;
+  (S ? S.share({text:x, dialogTitle:Tf('Share the link')}) : navigator.share ? navigator.share({text:x}) : Promise.reject(0)).catch(function(e){ if (/cancel|abort|progress/i.test(String(e && (e.name + ' ' + e.message)))) return;
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(x) : Promise.reject(0)).then(function(){ bqSay(null, Tf('Copied. Paste it in your group.')); }, function(){ bqSay(null, l); }); }); }
 function bqInvite(){ return Tf('%s: our shared chargers on Evpark. See which point is free, say when you plug in and wait your turn.', BQ.p.n); }
 /* The phone's own reminder when the charge should be done (id 106); a tap opens this page */
@@ -4435,7 +4437,7 @@ function bqClick(e){ var d = $('bq-dlg'), b = e.target.closest('button'), me = b
     bqApi('/q/new', x).then(function(j){ BQ.id = j.id; bqKeep({id:j.id, n:j.n, m:j.m, k:j.k, ak:j.ak}); BQ.p = null; bqGot(j); BQ.note = {t:Tf("Your page is ready. Share its link in your residents' group."), b:'Share the link', s:bqInvite()}; bqGo('page', 1); bqPoll(); }, function(e){ bqFail(e, b); }); }
   else if (a === 'join') bqGo('join');
   else if (a === 'in'){ if (!(x = bqNick(b))) return; x.id = BQ.id; b.disabled = true;
-    bqApi('/q/join', x).then(function(j){ me = me || {id:j.id}; me.n = j.n; me.m = j.m; me.k = j.k; bqKeep(me); bqGot(j); bqGo('page'); bqPoll(); }, function(e){ bqFail(e, b); }); }
+    bqApi('/q/join', x).then(function(j){ me = me || {id:j.id}; me.n = j.n; me.m = j.m; me.k = j.k; delete me.x; bqKeep(me); bqGot(j); bqGo('page'); bqPoll(); }, function(e){ bqFail(e, b); }); }
   else if (a === 'more'){ BQ.more = BQ.more === i ? -1 : i; bqDraw(); }
   else if (a === 'plug' || a === 'until'){ BQ.i = i; BQ.ch = a === 'until' ? 1 : 0; bqGo('plug'); }
   else if (a === 'hour'){ BQ.h = i; [].forEach.call(d.querySelectorAll('[data-a="hour"]'), function(y){ y.setAttribute('aria-pressed', y === b); }); bqCalc(); }
@@ -4452,7 +4454,7 @@ function bqClick(e){ var d = $('bq-dlg'), b = e.target.closest('button'), me = b
   else if (a === 'edit'){ if ((x = bqRead(b))) bqAdm('edit', x, b).then(function(j){ if (j) bqGo('page'); }); }
   else if (a === 'kick'){ x = b.getAttribute('data-m'); bqAsk(b, bqSure(Tf('Remove %s from this page?', bqName(x)), 'Remove'), function(y){ bqAdm('kick', {m:x}, y).then(function(j){ if (j){ BQ.res = 1; bqDraw(); bqNext(j); } }); }); }
   else if (a === 'leave') bqAsk(b, bqSure(Tf('Leave this page? Your name, your place in the queue and your plug-in are removed.'), 'Leave this page'), function(y){ me = bqMe(); x = {id:me.id, m:me.m, k:me.k, a:'leave'}; y.disabled = true;
-    bqApi('/q/act', x).then(function(j){ bqRemind(0); bqOut(me); BQ.p = j; BQ.at = Date.now(); bqRow(); bqGo(NATIVE ? '' : 'page'); }, function(e){ bqFail(e, y); }); });
+    bqApi('/q/act', x).then(function(j){ bqRemind(0); bqOut(me, 1); BQ.p = j; BQ.at = Date.now(); bqRow(); bqGo(NATIVE ? '' : 'page'); }, function(e){ bqFail(e, y); }); });
   else if (a === 'del') bqAsk(b, bqSure(Tf('Delete this page for everyone? This cannot be undone.'), 'Delete this page'), function(y){ bqAdm('del', {}, y).then(function(j){ if (j){ bqRemind(0); bqGone(); } }); });
   else if (a === 'rep') bqAsk(b, '<div class="cm-acts">' + [['abuse', 'Insult or harassment'], ['personal', 'Personal data'], ['spam', 'Spam or advertising'], ['other', 'Something else']].map(function(r){ return '<button type="button" class="cm-btn cm-sec" data-a="why" data-w="' + r[0] + '">' + hesc(Tf(r[1])) + '</button>'; }).join('') + '</div>', null);
   else if (a === 'why'){ x = b.closest('.bq-ask'); b.disabled = true; bqApi('/q/report', {id:BQ.id, why:b.getAttribute('data-w')}).then(function(){ x.innerHTML = '<p role="status">' + hesc(Tf('Thanks. We review every report within 24 hours.')) + '</p>'; }, function(e){ bqFail(e, b); }); }
