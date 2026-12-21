@@ -33,6 +33,7 @@ enum CarText {
         "Free now": ["Şu an boş", "Jetzt frei", "Libre ahora", "Libre maintenant", "Libero ora", "Livre agora", "Nu vrij", "Wolne teraz", "Свободно сейчас", "متاح الآن", "지금 사용 가능", "目前空閒", "空きあり"],
         "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات", "길찾기", "路線", "経路"],
         "Free now: %d of %d": ["Şu an boş: %d / %d", "Jetzt frei: %d von %d", "Libres ahora: %d de %d", "Libres maintenant : %d sur %d", "Liberi ora: %d su %d", "Livres agora: %d de %d", "Nu vrij: %d van %d", "Wolne teraz: %d z %d", "Свободно сейчас: %d из %d", "متاح الآن: %d من %d", "지금 빈자리: %d / %d", "目前空位：%d / %d", "今空き：%d / %d"],
+        "Free: %d of %d": ["Boş: %d / %d", "Frei: %d von %d", "Libres: %d de %d", "Libres : %d sur %d", "Liberi: %d su %d", "Livres: %d de %d", "Vrij: %d van %d", "Wolne: %d z %d", "Свободно: %d из %d", "متاح: %d من %d", "빈자리: %d / %d", "空位：%d / %d", "空き：%d / %d"],
         "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d", "DC 급속 빈자리: %d / %d", "直流快充空位：%d / %d", "DC急速の空き：%d / %d"],
         "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة", "실시간 상태, %d분 전", "即時狀態，%d 分鐘前", "リアルタイム状況、%d分前"],
         "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة.", "여기에는 충전소가 없습니다. 지도를 옮겨 주세요.", "這裡沒有充電站，請移動地圖。", "ここに充電スポットはありません。地図を動かしてください。"],
@@ -232,16 +233,17 @@ final class CarData {
         return o[0] == k || a.hasPrefix(w.joined()) || (k.count > 2 && a.hasPrefix(k))
     }
 
-    /// The operator's list price for what this place has (AC, DC) with the day the list was checked, from tariffs.json:
-    /// "AC ₺10,99 · DC ₺12,99 /kWh (21.12.2026)", the network's name in front when several operators share the place.
-    func price(_ l: String, _ s: CarSite) -> String? {
+    /// The operator's list price for what this place has (AC, DC), from tariffs.json, in the forms a card can show, the fullest first:
+    /// "AC ₺10,99 · DC ₺12,99 /kWh", then without the unit. When several operators share the place, whose price it is always stands
+    /// with it: "ZES: AC ₺10,99 · DC ₺12,99", then closer together, then the fast price alone. Empty when we have no price.
+    func price(_ l: String, _ s: CarSite) -> [String] {
         if tariffs == nil || Date().timeIntervalSince(tariffsAt) > 6 * 3600,
            let d = data("tariffs.json", maxAge: 6 * 3600),
            let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
             tariffs = j; tariffsAt = Date()
         }
         guard let t = tariffs, let cs = t["countries"] as? [String: Any], let c = cs[l] as? [String: Any],
-              let nets = c["nets"] as? [[Any]], !nets.isEmpty else { return nil }
+              let nets = c["nets"] as? [[Any]], !nets.isEmpty else { return [] }
         let cur = c["cur"] as? String ?? "", suffix = (CarData.num(c["suffix"] ?? 0) ?? 0) != 0
         let two = NumberFormatter()
         two.locale = NavText.numbers
@@ -258,12 +260,12 @@ final class CarData {
             guard let n = nets.first(where: { CarData.isNet(op, $0.first as? String ?? "") }) else { continue }
             let ac = n.count > 1 ? CarData.num(n[1]) ?? 0 : 0, dc = n.count > 2 ? CarData.num(n[2]) ?? 0 : 0
             let p = [hasAC && ac > 0 ? "AC " + fmt(ac) : "", hasDC && dc > 0 ? "DC " + fmt(dc) : ""].filter { !$0.isEmpty }
-            if p.isEmpty { continue }
-            // The day as the phone writes it: 19.12.2026
-            let day = (t["checked"] as? String ?? "").split(separator: "-").reversed().joined(separator: ".")
-            return (s.ops.count > 1 ? op + ": " : "") + p.joined(separator: " · ") + " /kWh" + (day.isEmpty ? "" : " (" + day + ")")
+            guard let main = p.last else { continue }
+            let both = p.joined(separator: " · "), close = p.joined(separator: " ")
+            if s.ops.count < 2 { return ["\(both) /kWh", both] }
+            return ["\(op): \(both) /kWh", "\(op): \(both)", "\(op) \(close)", "\(op): \(main) /kWh", "\(op): \(main)", "\(main) · \(op)"]
         }
-        return nil
+        return []
     }
 }
 
@@ -477,6 +479,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private struct Info { let lat: Double, lon: Double, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
 
+    /// The first of these texts that one line of the card holds, else the last. On the standard car screen (640 x 360 points) the line
+    /// is 188 points wide with letters of 12 points (iOS 27.3), and what is longer ends in "…".
+    private static func fit(_ texts: [String]) -> String {
+        let font: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 12)]
+        return texts.first { ($0 as NSString).size(withAttributes: font).width <= 184 } ?? texts.last ?? ""
+    }
+
     // Runs on the data queue: text only, the CarPlay objects are made on the main thread.
     private func info(_ s: CarSite, _ country: String) -> Info {
         let data = CarData.shared
@@ -488,22 +497,26 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         var summary = s.ops.joined(separator: ", ")
         // The card holds two short lines; a text of three is not shown at all (iOS 27.3). First: how many points, or how many are free
         // and at what time that was. Second: the price, else the fast points, else how old the live status is and whose it is.
-        var first = s.pts > 0 ? CarText.t("%d charge points", s.pts) : "", second = data.price(country, s) ?? ""
+        var first = s.pts > 0 ? CarText.t("%d charge points", s.pts) : "", second = Self.fit(data.price(country, s))
         if let (v, at, src) = data.liveAt(country, s.lat, s.lon) {
-            summary = CarText.t("Free now: %d of %d", v.f, v.f + v.b + v.o)
+            let all = v.f + v.b + v.o
+            summary = CarText.t("Free now: %d of %d", v.f, all)
             let clock = DateFormatter()
             clock.locale = NavText.numbers
             clock.dateStyle = .none
             clock.timeStyle = .short
-            first = summary + " (" + clock.string(from: at) + ")"
-            if second.isEmpty {
-                second = v.dn > 0 ? CarText.t("Fast DC free: %d of %d", v.df, v.dn)
-                    : CarText.t("Live status, %d min ago", max(1, Int(Date().timeIntervalSince(at) / 60))) + (src.isEmpty ? "" : " · " + src)
+            let time = " (" + clock.string(from: at) + ")"
+            first = Self.fit([summary + time, CarText.t("Free: %d of %d", v.f, all) + time])
+            if second.isEmpty && v.dn > 0 {
+                second = Self.fit([CarText.t("Fast DC free: %d of %d", v.df, v.dn), "DC: \(v.df) / \(v.dn)"])
+            } else if second.isEmpty {
+                let age = CarText.t("Live status, %d min ago", max(1, Int(Date().timeIntervalSince(at) / 60)))
+                second = Self.fit(src.isEmpty ? [age] : ["\(age) · \(src)", age, src])
             }
         }
         func line(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " · ") }
         return Info(lat: s.lat, lon: s.lon, title: title, subtitle: line(dist, power), summary: summary.isEmpty ? nil : summary,
-                    detailSubtitle: line(s.ops.joined(separator: ", "), dist), detail: [first, second].filter { !$0.isEmpty }.joined(separator: "\n"))
+                    detailSubtitle: line(dist, s.ops.joined(separator: ", ")), detail: [first, second].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
     private func item(_ i: Info) -> CPPointOfInterest {
