@@ -1639,6 +1639,13 @@ html.native #onb.onb-kb .onb-act{padding-block-start:8px}html.native #onb.onb-kb
 .onb-dots{display:flex;justify-content:center;gap:7px;margin-bottom:8px}
 .onb-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .3s,background .3s}
 .onb-dots i.on{width:22px;background:#F5B800}
+/* The welcome's language menu: the app's words alone, the country stays (people who live in one country and read another language) */
+.onb-lw{order:-2;display:flex;justify-content:flex-end;margin:0 0 4px}
+.onb-lang{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;box-sizing:border-box;padding-inline:12px;border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;line-height:1.2}
+.onb-lang svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.onb-lang svg+span+svg{width:1em;height:1em;opacity:.7}
+.onb-lang span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onb-lang select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:16px;border:0}
+.onb-lang:focus-within{box-shadow:inset 0 0 0 2px #F5B800}
 .onb-s{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:520px;margin:0 auto}
 /* Large text or a zoomed screen (Android font and display size, iPhone Display Zoom): a step taller than the screen scrolls under
    its buttons, which stay in view at the bottom, so Start can always be reached. The car list keeps room for a few rows. */
@@ -1882,6 +1889,8 @@ function eur(v){ return isTL() || CINT[dSym()] ? dmon(conv(v)) : cur(fx(conv(v),
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar','ko','zh','ja'], lang = 'en';
 /* Country of the data (stations, places, prices, weather): the language, or an English-speaking country picked in the same menu */
 var CTRYS = {us:'en', ca:'en', au:'en', sg:'en'}, ctry = 'en';
+/* The country's own language (en for us, ca, au, sg). The words can be another one, picked on the welcome: lang. */
+function mLang(){ return CTRYS[ctry] || ctry; }
 function i18(s){ if (lang === 'en') return s; var vals = [], k = s.replace(/\d+(?:[.,:]\d+)*/g, function(m){ vals.push(m); return '#'; }), e = I18N[k], o = e && e[LANGS.indexOf(lang)-1], i = 0;
   return o ? o.replace(/#/g, function(){ return vals[i++]; }) : s; }
 var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98,'₩':1425.84,'CA$':1.553,'A$':1.6486,'S$':1.45,'NT$':34.7,'₽':91,'د.إ':3.9865}, USD = FX['$'], EZ = {de:1,es:1,fr:1,it:1,pt:1,nl:1},
@@ -1889,7 +1898,7 @@ var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98
 /* Display currency: the money of the country the data is for (the language's country, or the English-speaking country picked in the
    same menu), euros where the euro is the money, dollars where there is none of our data. conv() turns an amount in any currency into it.
    cur() puts the symbol on the side the country writes it; yen and won have no cents. */
-function dSym(){ return EZ[lang] ? '€' : CCUR[ctry] || '$'; }
+function dSym(){ return EZ[ctry] ? '€' : CCUR[ctry] || '$'; }
 function cur(t){ var s = dSym(); return CSUF[s] ? t + ' ' + s : s + t; }
 function isTL(){ return dSym() === '₺'; }
 function conv(v, from){ var a = FX[from || '€'], b = FX[dSym()]; return a && b ? v / a * b : v; }
@@ -3508,13 +3517,13 @@ function drawBest(){ var t = tarNow();
     $('hp-price').textContent = cfmt(netMin(n), t) + ' /kWh'; $('hp-where').textContent = Tf(ac ? '%s, AC. Published tariff.' : '%s, DC. Published tariff.', n[0]); return; }
   $('hp-price').textContent = eur(best.ac) + ' /kWh'; $('hp-where').textContent = Tf('%s, AC. Sample price.', i18(best.n)); }
 /* Country features: a section shows only where this country has real data for it */
-function featOn(){ var t = tarNow(); return {live:!!LV[lang], bill:lang === 'tr' && !!t, tariffs:!!t, idle:!!(t && t.nets.some(function(n){ return n[3] && !n[3].app; }))}; }
+function featOn(){ var t = tarNow(); return {live:!!LV[mLang()], bill:lang === 'tr' && ctry === 'tr' && !!t, tariffs:!!t, idle:!!(t && t.nets.some(function(n){ return n[3] && !n[3].app; }))}; }
 function feat(){ var f = featOn(); [].forEach.call(document.querySelectorAll('[data-feat]'), function(el){ var k = el.dataset.feat, neg = k.charAt(0) === '!', on = !!f[neg ? k.slice(1) : k]; el.hidden = neg ? on : !on; }); }
 var piIdle = 30;
 /* Bill check. Strong findings only for what a receipt proves; speed and timing are shown as information, never as an overcharge. */
 function billNets(){ var t = tarNow(), el = $('b-net'); if (!t || !el) return; var v = el.value; el.innerHTML = t.nets.map(function(n, i){ return '<option value="'+i+'">'+hesc(n[0])+'</option>'; }).join(''); if (v && +v < t.nets.length) el.value = v; }
 function tl(v){ return v.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ₺'; }
-function billCheck(){ var box = $('b-out'), t = tarNow(); if (!box || !t || lang !== 'tr') return;
+function billCheck(){ var box = $('b-out'), t = tarNow(); if (!box || !t || lang !== 'tr' || ctry !== 'tr') return;
   var V = function(id){ var x = $(id).value; return x === '' ? null : +x; }, n = t.nets[+$('b-net').value], dc = $('b-type').value === 'dc', kwh = V('b-kwh'), pay = V('b-pay'), idle = V('b-idle') || 0, idm = V('b-idm'), oth = V('b-oth') || 0, dur = V('b-dur'), s0 = V('b-s0'), s1 = V('b-s1'), dup = $('b-dup').checked, L = [], strong = [];
   $('b-cav').textContent = 'Önemli: Tarifeleri ağların kendi sitelerinden her gün kontrol ediyoruz (son kontrol: '+(CARDATE || '-')+'). Ağlar fiyatı her an değiştirebilir, kampanya ya da üyelik fiyatı uygulayabilir. En kesin ölçü, şarjdan önce istasyonda veya uygulamada size gösterilen fiyattır; biliyorsanız onu girin. Bu kontrol bir ön değerlendirmedir, resmî ya da hukuki bir tespit değildir.';
   if (!n || !(kwh > 0) || !(pay > 0)){ box.innerHTML = '<p class="note">Enerji (kWh) ve şarj bedelini girince kontrol başlar.</p>'; return; }
@@ -4103,7 +4112,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
   ['car-start','car-trip','car-from','car-to','car-price','car-speed'].forEach(function(id){ $(id).addEventListener('input', carDraw); });
   if (none) tripCar(); else carPick();
 }).catch(function(){});
-dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; if (dSym() !== '€') setLang($('lang').value); }).catch(function(){});
+dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; if (dSym() !== '€') setLang(); }).catch(function(){});
 dfetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); }).catch(function(){});
 function geo(q){ return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language='+lang+'&name='+encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(j){ if (!j.results || !j.results[0]) throw 0; return j.results[0]; }); }
 $('car-open').addEventListener('click', function(){ var c = $('car-card'), open = c.hidden; c.hidden = !open; this.setAttribute('aria-expanded', open);
@@ -4114,15 +4123,35 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
       out.innerHTML = '<b data-raw>'+Math.round(dv(km))+' '+dU()+'</b> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'">Open in Google Maps</a>'; })
     .catch(function(){ out.textContent = 'Route not found. Type the distance instead.'; }); });
 
-function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
-  try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
+/* The header menu says language and country together (EN · UK, TR). While the words are another language than the
+   country's, it shows both (TR · DE) on a line that cannot be picked, so picking DE or TR there still changes something. */
+var RCODE = {en:'UK', us:'US', ca:'CA', au:'AU', sg:'SG', ar:'AE', ko:'KR', zh:'TW', ja:'JP'};
+function langMenus(){ var s = $('lang'), o = $('lang-mix'), mix = lang !== mLang(), w = $('onb-lang');
+  if (mix && !o){ o = document.createElement('option'); o.id = 'lang-mix'; o.value = ''; o.disabled = o.hidden = true; s.insertBefore(o, s.firstChild); }
+  if (mix) o.textContent = (lang === 'zh' ? '中文' : lang.toUpperCase()) + ' · ' + (RCODE[ctry] || ctry.toUpperCase()); else if (o) s.removeChild(o);
+  s.value = mix ? '' : ctry;
+  if (w){ w.value = lang; $('onb-lang-t').textContent = w.selectedIndex > -1 ? w.options[w.selectedIndex].text : lang; } }
+/* l: a pick from the header menu (en, us, ca, …, tr, de, …): a country and its language. u: a language alone, from the
+   welcome: the words change, the country stays with its stations, money, tariffs and units. The language alone is kept
+   as evpark-ui while it differs from the country's own. */
+function setLang(l, u){ var mk = !!l;
+  if (mk){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; }
+  if (u && LANGS.indexOf(u) > -1) lang = u;
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; langMenus();
+  try { localStorage.setItem('evpark-lang', ctry); if (lang === mLang()) localStorage.removeItem('evpark-ui'); else localStorage.setItem('evpark-ui', lang); } catch(e){}
+  if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
   if (RT && RT.inf){ rtInfo(RT.inf[0], RT.inf[1]); if (rtAlong.last && rtAlong.last[1] === RT) rtAlong(rtAlong.last[0], RT); } /* the open route card: its sentence, its unit and its stops */
   applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
-var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
-var nav = navigator.language || 'en'; setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nav.slice(0,2)));
+var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
+/* First start: the country from the phone's region where we cover it, the words from its language (tr-DE: Turkish words,
+   German stations and euros; en-NL: English words, Dutch stations). A language we do not have reads in English. */
+var nav = navigator.language || 'en', np = nav.split('-'), nl = np[0].toLowerCase(),
+  RMK = {GB:'en', UK:'en', US:'us', CA:'ca', AU:'au', SG:'sg', TR:'tr', DE:'de', ES:'es', FR:'fr', IT:'it', PT:'pt', NL:'nl', PL:'pl', RU:'ru', AE:'ar', KR:'ko', TW:'zh', JP:'ja'},
+  nr = RMK[(np.filter(function(x, i){ return i && x.length === 2; })[0] || '').toUpperCase()];
+if (!saved && nr){ saved = nr; if (!ui && nl !== (CTRYS[nr] || nr)) ui = LANGS.indexOf(nl) > -1 ? nl : 'en'; }
+setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nl), ui);
 
 /* ---------- App: a welcome on first launch: what Evpark does, which car, then location ---------- */
 if (NATIVE) (function(){
@@ -4130,7 +4159,8 @@ if (NATIVE) (function(){
     ico = function(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; }, pin = '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
   ov.className = 'onb'; ov.id = 'onb'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'onb-h');
   ov.innerHTML = '<div class="onb-dots" aria-hidden="true"><i></i><i></i><i></i></div>' +
-    '<div class="onb-s" data-s="0"><div class="onb-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F5B800"/><path d="M18.4 4 8.8 17.6h6.4L13.6 28l9.6-13.6h-6.4z" fill="#12161B"/></svg></div>' +
+    '<div class="onb-s" data-s="0"><div class="onb-lw"><div class="onb-lang">' + ico('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z"/>') +
+      '<span id="onb-lang-t" data-raw></span>' + ico('<path d="M6 9l6 6 6-6"/>') + '<select id="onb-lang" aria-label="Language"><option value="de" lang="de">Deutsch</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option><option value="fr" lang="fr">Français</option><option value="it" lang="it">Italiano</option><option value="nl" lang="nl">Nederlands</option><option value="pl" lang="pl">Polski</option><option value="pt" lang="pt">Português</option><option value="tr" lang="tr">Türkçe</option><option value="ru" lang="ru">Русский</option><option value="ar" lang="ar">العربية</option><option value="ko" lang="ko">한국어</option><option value="zh" lang="zh-Hant">繁體中文</option><option value="ja" lang="ja">日本語</option></select></div></div><div class="onb-logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F5B800"/><path d="M18.4 4 8.8 17.6h6.4L13.6 28l9.6-13.6h-6.4z" fill="#12161B"/></svg></div>' +
       '<h2 id="onb-h">Find a charger near you, see the cheapest price, check what you pay.</h2><ul class="onb-pts">' +
       '<li>' + ico(pin) + '<span>Every public charger on one live map</span></li>' +
       '<li>' + ico('<path d="M3 12.5V4h8.5l9.5 9.5L13.5 21z"/><circle cx="7.5" cy="8.5" r="1.2"/>') + '<span>Today\'s prices from the networks, in your currency</span></li>' +
@@ -4142,7 +4172,8 @@ if (NATIVE) (function(){
     '<div class="onb-s" data-s="2" hidden><div class="onb-ic">' + ico(pin) + '</div>' +
       '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you draw a route or navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. It is never sent to us.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
       '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Continue</button></div></div>';
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); langMenus();
+  $('onb-lang').addEventListener('change', function(){ setLang(null, this.value); });
   function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function row(i, j){ var m = CARS[i], c = m[1][j]; return '<button type="button" class="onb-row" data-car="' + i + ',' + j + '"><b data-raw>' + hesc(m[0] + ' ' + c[0]) + '</b><small data-raw>' + nf(c[1]) + ' kWh · ' + Math.round(dv(c[2])) + ' ' + dU() + '</small></button>'; }
   /* No search: the makes, then the models of the make you tap. A search: every make and model that matches. */
