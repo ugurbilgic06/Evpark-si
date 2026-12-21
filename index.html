@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems https://evpark-community.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://evpark-wx.vardan.systems https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems https://evpark-community.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -32,7 +32,7 @@
 {"@type":"Brand","@id":"https://evpark.si/#brand","name":"evpark","slogan":"Park. Plug in. Leave full.","url":"https://evpark.si/"},
 {"@type":"FAQPage","mainEntity":[
 {"@type": "Question", "name": "What is evpark.si?", "acceptedAnswer": {"@type": "Answer", "text": "A free guide for electric car drivers: every public charger on one map, what a charge costs on each network, how far your car goes in today's weather, and where you parked. No account is needed."}},
-{"@type": "Question", "name": "Where does the information come from?", "acceptedAnswer": {"@type": "Answer", "text": "Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from Open-Meteo. Every page names its source and when it was updated."}},
+{"@type": "Question", "name": "Where does the information come from?", "acceptedAnswer": {"@type": "Answer", "text": "Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from MET Norway and sunshine from NASA POWER. Every page names its source and when it was updated."}},
 {"@type": "Question", "name": "What does Super Intelligence · live data mean?", "acceptedAnswer": {"@type": "Answer", "text": "evpark.si works with a super intelligence that keeps it current on its own: it refreshes the stations and checks the prices every day, and updates charger and car park availability every 15 minutes where a country publishes it. The strip at the top shows how fresh each part is."}},
 {"@type": "Question", "name": "How do I choose my country?", "acceptedAnswer": {"@type": "Answer", "text": "Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick."}},
 {"@type": "Question", "name": "How do I find a charger near me?", "acceptedAnswer": {"@type": "Answer", "text": "Open Find a bay, tap Stations near me and allow your location. Tap a station to see its power, its network and today's price."}},
@@ -456,6 +456,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 <div class="card rt" id="rt" hidden aria-live="polite">
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
       <p class="rt-m" id="rt-m" data-raw></p>
+      <p class="rt-wx" id="rt-wx" data-raw hidden></p>
       <div class="rt-ways" id="rt-ways" role="radiogroup" hidden></div>
       <div class="cta"><button class="btn primary" id="rt-go" type="button">Start navigation</button><select id="rt-app" aria-label="Navigation app" data-tr><option value="g">Google Maps</option><option value="w">Waze</option><option value="a">Apple Maps</option></select></div>
       <p class="note rt-cam" id="rt-cam" hidden>Waze warns you about speed cameras on the way.</p>
@@ -747,7 +748,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>Which languages and currencies does evpark.si use?</summary><p>Thirteen languages. Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars everywhere else, converted with the European Central Bank's daily rate.</p></details>
       <details><summary>Is it free? Do I need an account?</summary><p>Finding chargers, prices, routes and the city guides are free and need no account. Only the personal reports and SI Live are paid. There are no ads and no tracking.</p></details>
       <details><summary>How do I put evpark.si on my phone?</summary><p>On Discover, tap Install the app. On iPhone, tap Share and then Add to Home Screen. It opens like an app, with no store and no account.</p></details>
-      <details><summary>Where does the information come from?</summary><p>Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from Open-Meteo. Every page names its source and when it was updated.</p></details>
+      <details><summary>Where does the information come from?</summary><p>Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from MET Norway and sunshine from NASA POWER. Every page names its source and when it was updated.</p></details>
       <details><summary>What does Super Intelligence · live data mean?</summary><p>evpark.si works with a super intelligence that keeps it current on its own: it refreshes the stations and checks the prices every day, and updates charger and car park availability every 15 minutes where a country publishes it. The strip at the top shows how fresh each part is.</p></details>
       <h3 class="faq-g">Chargers and routes</h3>
       <details><summary>How do I find a charger near me?</summary><p>Open Find charger, tap Stations near me under the map and allow your location. The nearest stations appear in a list; tap one to see its power, network and price, or to draw the route to it.</p></details>
@@ -775,7 +776,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details class="web-only"><summary>How do I order and pay for a report?</summary><p>Tap Get the report. We reply on WhatsApp, ask what we need and confirm the exact price in writing; you pay only then. We never ask for card numbers or passwords in messages.</p></details>
       <details class="web-only"><summary>What are Market and SI Live?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. SI Live is a subscription that adds alerts, spoken speed camera warnings and favourites on all your devices; it opens with the app.</p></details>
       <h3 class="faq-g">Privacy and safety</h3>
-      <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you and is never sent to us.</p></details>
+      <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you.<span> For the weather and the solar estimate, a rounded position goes to our weather server, which keeps nothing that identifies you.</span></p></details>
       <details><summary>What does evpark.si do with my personal data?</summary><p>The site and app collect none. If you write to us, we use your details only to answer you and delete them when they are no longer needed. Your rights under KVKK and GDPR are explained in our privacy policy and legal notice.</p></details>
       <details><summary>Is the information on evpark.si always correct?</summary><p>We take it from official and open sources and update it every day, but we cannot guarantee that it is complete or current. Check the price and the plug at the station, follow road signs and the speed limit, and see our legal notice for the details.</p></details>
       <details><summary>How do I contact you?</summary><p>On WhatsApp with the green button at the bottom right, or by e-mail at info@vardan.systems.</p></details>
@@ -847,7 +848,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <div role="img" class="he-sk" id="he-sk" aria-label="Roof sketch"></div>
         </div>
       </div>
-      <p class="he-note">Estimate from last year's sunshine at your location (Open-Meteo), typical panel and inverter sizes and your car's data. Local rules, the roof's shade and the fuse box decide the final design: a licensed electrician must check the installation.</p>
+      <p class="he-note">Estimate from the long-term average sunshine at your location (NASA POWER), typical panel and inverter sizes and your car's data. Local rules, the roof's shade and the fuse box decide the final design: a licensed electrician must check the installation.</p>
       <div class="he-vids" id="he-vids" data-raw hidden><video src="video/ges-tr.mp4" poster="video/ges-tr.jpg" controls playsinline preload="none" aria-label="Güneşle şarj: 20 saniyelik anlatım"></video><video src="video/evde-sarj-tr.mp4" poster="video/evde-sarj-tr.jpg" controls playsinline preload="none" aria-label="Evde hangi şarj cihazı: 24 saniyelik anlatım"></video></div>
       <div class="cta"><a class="btn primary web-only" id="he-rep" target="_blank" rel="noopener" href="https://wa.me/905054831860">Get a priced report with a sketch</a></div>
     </details>
@@ -1684,6 +1685,11 @@ html.native .fmc [hidden]{display:none!important}
 html.native .fmc input[type=file]{padding:8px;font-size:.88rem}
 html.native .fmc input[type=file]::file-selector-button{margin-inline-end:10px;padding:8px 14px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 .85rem/1 var(--body)}
 /* Route: the fast chargers on the way and the charging plan (app) */
+html.native .rt-wx{margin:6px 0 0;font-size:.9rem;line-height:1.4;color:var(--muted)}
+.rt-wx[hidden]{display:none}
+html.native .rt-plan small.rt-cold{color:#1D4ED8}
+@media (prefers-color-scheme:dark){html.native:not([data-theme="light"]) .rt-plan small.rt-cold{color:#93C5FD}}
+html.native[data-theme="dark"] .rt-plan small.rt-cold{color:#93C5FD}
 html.native .rt-al{margin-top:16px}
 html.native .rt-al > .code{margin-top:6px}
 html.native .rt-al a{align-items:baseline}
@@ -2347,10 +2353,15 @@ $('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown,
    App only, off until a build turns it on (window.EVP_FLAGS.nav). Routes come from our routing server (Valhalla answering in OSRM format, or OSRM);
    a request carries only the start, the destination and, when the route is worked out again, your heading. ---------- */
 var NAVF = window.EVP_FLAGS || {}, NAVON = NATIVE && !!NAVF.nav, NAVU = NAVF.navu || 'https://route.vardan.systems', NAVK = NAVF.navk || 'valhalla', NV = null, NAVHOME = null, NAVCAM = {};
+/* Weather and sunshine come from our weather server (evpark-wx.vardan.systems: MET Norway's forecast, NASA POWER's sunshine,
+   store-kit/weather/worker.js). In the app the route card can also weigh the weather on the way: off until a build turns it on (window.EVP_FLAGS.rwx). */
+var WXU = 'https://evpark-wx.vardan.systems', RWX = NATIVE && !!NAVF.rwx;
 /* With navigation on, Help says where the location goes, how the camera warnings work and which button starts Evpark's navigation */
 if (NAVON) [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), k = q ? q.textContent.trim() : '', p = d.querySelector('p'),
     a = k === 'Is my location stored?' ? 'No. Your location is used on your phone to find what is near you. When you draw a route or navigate in Evpark, your position and destination go to our route server to plan the route and are not stored.' : k === 'Which navigation app opens?' ? 'Evpark\'s own navigation, inside the app. Next to Go with Evpark you can switch to Google Maps, Waze or Apple Maps instead.' : k === 'How do I plan a route?' ? 'Open Route, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Go with Evpark.' : k === 'Do I see speed cameras while I navigate?' ? 'Yes. With Evpark (in this app) chosen, draw a route and tap Go with Evpark. While the Speed cameras button is on, Evpark warns you before each speed camera on the route and says the limit. Germany and France are the exception: the law does not allow it there.' : '';
-  if (a && p) p.textContent = a; });
+  if (a && p){ if (p.children.length && p.firstChild && p.firstChild.nodeType === 3) p.replaceChild(document.createTextNode(a), p.firstChild); else p.textContent = a; } });
+if (RWX) [].forEach.call(document.querySelectorAll('#help details'), function(d){ var q = d.querySelector('summary'), p = d.querySelector('p'), s;
+  if (!q || !p || q.textContent.trim() !== 'Is my location stored?') return; s = document.createElement('span'); s.textContent = ' On a route over 30 km, points along it, rounded to about 10 km, also go to our weather server for the forecast on the way.'; p.appendChild(s); });
 var NAVTTS = {en:'en-GB', tr:'tr-TR', de:'de-DE', es:'es-ES', fr:'fr-FR', it:'it-IT', pt:'pt-PT', nl:'nl-NL', pl:'pl-PL', ru:'ru-RU', ar:'ar-SA', ko:'ko-KR', zh:'zh-TW', ja:'ja-JP'};
 function nvLang(){ return lang === 'en' && ctry === 'us' ? 'en-US' : NAVTTS[lang] || 'en-GB'; }
 function nvLc(t){ return t.charAt(0).toLocaleLowerCase(nvLang()) + t.slice(1); }
@@ -2642,11 +2653,56 @@ function rtWays(d){ var box = $('rt-ways'), rs = d.alts || []; box.hidden = rs.l
 $('rt-ways').addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (b && RT && RT.pick) RT.pick(+b.dataset.i); });
 /* Highway speed costs range. The same speed model as My car's trip (the rated range holds at 90 km/h), at the route's cruising
    speed: its average from the router plus 15 %, never above the speed set under My car. Slower routes keep the rated range. */
-function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; var v = Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); return Math.min(1, spd(90) / spd(v)); }
-function rtInfo(k, min){ if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
-  if (myCar){ var f = (wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
+function rtV(k, min){ return Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); }
+function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min))); }
+function rtInfo(k, min){ if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
+  if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
+  if (myCar){ var f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
   $('rt-m').textContent = s; }
+/* Weather on the way (app, EVP_FLAGS.rwx). For a route over 30 km: the forecast at points about every 50 km (at most 16, sent
+   rounded to about 10 km) for the hour you pass each one. Cold or heat (the same curve as the weather page), head- or tailwind
+   along the road (a car feels about 70 % of the wind forecast 10 m up; the same air drag model as the speed, spd; a tailwind
+   counts half, so the plan never leans on it) and rain or
+   snow on the road (more rolling resistance) change what each stretch takes. Each point stands for the road halfway to its
+   neighbours. The arrival estimate and the charging plan use it; a line on the card says how much it changes the range and why. */
+var WXP = {};
+function wxAt(j, ts){ var b = null; (j && j.h || []).forEach(function(x){ if (!b || Math.abs(x[0] + 1800 - ts) < Math.abs(b[0] + 1800 - ts)) b = x; }); return b; }
+function wxGet(la, lo){ var k = la.toFixed(1) + ',' + lo.toFixed(1), c = WXP[k]; if (c && Date.now() - c.at < 12e5) return c.p;
+  var ctl = new AbortController(), tm = setTimeout(function(){ ctl.abort(); }, 6000),
+    p = fetch(WXU + '/w?la=' + la.toFixed(1) + '&lo=' + lo.toFixed(1), {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(j){ if (!j || !j.h || !j.h.length) throw 0; return j; });
+  WXP[k] = {at:Date.now(), p:p}; p.then(function(){ clearTimeout(tm); }, function(){ clearTimeout(tm); if (WXP[k] && WXP[k].p === p) delete WXP[k]; }); return p; }
+/* Energy for a metre at kmh against a headwind of w km/h (negative: tailwind): spd() with the air coming at the car's speed plus the wind */
+function spdW(kmh, w){ var v = kmh / 3.6, a = (kmh + w) / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * a * Math.abs(a); return (f * v / .88 + 600) / v; }
+function rtAt(co, cum, x){ var n = cum.length - 1, j = 0; while (j < n - 1 && cum[j+1] < x) j++; var a = co[j], b = co[Math.min(j + 1, n)], L = cum[Math.min(j + 1, n)] - cum[j], t = L > 0 ? Math.max(0, Math.min(1, (x - cum[j]) / L)) : 0;
+  return [a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * t]; }
+function rtWx(co, d, k, min){ var key = d.wxk; if (!RWX || !key || !(k > 30) || !(min > 0) || !co || co.length < 2) return; d.wxc = d.wxc || {}; if (d.wxc[key]) return;
+  var cum = [0], i; for (i = 1; i < co.length; i++) cum.push(cum[i-1] + km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]));
+  var D = cum[cum.length - 1], n = Math.min(15, Math.max(1, Math.round(D / 50))), t0 = Date.now() / 1000, pts = []; if (!(D > 0)) return;
+  for (i = 0; i <= n; i++){ var x = D * i / n; pts.push({x:x, at:rtAt(co, cum, x), br:brg(rtAt(co, cum, Math.max(0, x - 2)), rtAt(co, cum, Math.min(D, x + 2)))}); }
+  Promise.all(pts.map(function(p){ return wxGet(p.at[0], p.at[1]).then(function(j){ p.w = wxAt(j, t0 + min * 60 * p.x / D); }, function(){}); })).then(function(){
+    var ok = pts.filter(function(p){ return p.w; }); if (ok.length < Math.ceil(pts.length / 2)) return;
+    var v = rtV(k, min), all = 0, sT = 0, sW = 0, sR = 0, wet = 0, snow = 0, lo = 99, hi = -99,
+      seg = ok.map(function(p, i){ var w = p.w, a = i ? (ok[i-1].x + p.x) / 2 : 0, b = i < ok.length - 1 ? (p.x + ok[i+1].x) / 2 : D, L = b - a,
+          hw = w[2] * 3.6 * .7 * Math.cos((w[3] - p.br) * Math.PI / 180), hw = Math.max(-.25 * v, Math.min(.6 * v, hw < 0 ? hw / 2 : hw)),
+          sn = w[4] >= .2 && (w[1] <= .5 || [71, 73, 75, 85, 86].indexOf(w[5]) > -1), rn = !sn && w[4] >= .2,
+          cT = 1 / factor(w[1]), cW = spdW(v, hw) / spd(v), cR = sn ? 1 + Math.min(.2, .08 + .03 * w[4]) : rn ? 1 + Math.min(.12, .04 + .02 * w[4]) : 1;
+        all += L * cT * cW * cR; sT += L * cT; sW += L * cW; sR += L * cR; if (rn) wet += L; if (sn) snow += L; lo = Math.min(lo, w[1]); hi = Math.max(hi, w[1]);
+        return [a, i < ok.length - 1 ? b : Infinity, cT * cW * cR, w[1]]; }),
+      r = {seg:seg, F:D / all, T:sT / D - 1, W:sW / D - 1, R:sR / D - 1, wet:wet / D, snow:snow / D, lo:lo, hi:hi};
+    d.wxc[key] = r; if (RT !== d || d.wxk !== key) return; d.wx = r;
+    if (d.inf) rtInfo(d.inf[0], d.inf[1]); if (rtAlong.last && rtAlong.last[1] === d) rtAlong(rtAlong.last[0], d); }); }
+/* The line on the card: how much the weather on the way changes the range, and the main reasons */
+function rtWxSay(w){ var p = Math.round((1 - w.F) * 100), u = function(t){ return deg(t) + '°' + degU(); }, parts = [], list;
+  if (Math.abs(p) < 3) return Tf('Weather on the way barely changes your range.');
+  if (w.lo < 18 && w.T > .01) parts.push(Tf('%s at the coldest', u(w.lo)));
+  if (w.hi > 27 && factor(w.hi) < .995) parts.push(Tf('%s at the hottest', u(w.hi)));
+  if (w.W > .02) parts.push(Tf('headwind')); else if (w.W < -.02) parts.push(Tf('tailwind'));
+  if (w.snow > .1) parts.push(Tf('snow')); else if (w.wet > .1) parts.push(Tf('rain'));
+  if (!parts.length){ var m = Math.max(w.T, w.W, w.R); parts.push(p < 0 ? Tf('tailwind') : m === w.W ? Tf('headwind') : m === w.R ? Tf(w.snow > w.wet ? 'snow' : 'rain') : w.lo < 20 ? Tf('%s at the coldest', u(w.lo)) : Tf('%s at the hottest', u(w.hi))); }
+  list = parts.join(lang === 'ar' ? '، ' : /^(zh|ja)$/.test(lang) ? '、' : ', ');
+  return Tf(p > 0 ? 'Weather on the way: about %s less range (%s).' : 'Weather on the way: about %s more range (%s).', pct(Math.abs(p)), list); }
 /* Fast chargers within about 1.5 km of a longer route, in the order you reach them */
 function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (!l || ccKm([co[0][1], co[0][0]], k) < ccKm([co[0][1], co[0][0]], l)) l = k; });
   var pts = [], km0 = 0; for (var i = 0; i < co.length; i++){ if (i) km0 += km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]); if (!pts.length || km0 - pts[pts.length-1][2] > .8) pts.push([co[i][1], co[i][0], km0]); }
@@ -2660,30 +2716,37 @@ function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (
     rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d, dd) + (pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''); }); }
 /* Charging plan: stop at the last fast charger you reach with 10% left and charge to what the rest of the trip needs
-   (plus a little, at most 80%), until the destination is in reach. Factory range, today's temperature, the route's highway speed, the car's DC peak. */
-function rtPlan(out, k, sf){ if (!myCar || !(k > 0)) return null; var f = wx && wx.live ? factor(wx.t) : 1, rf = myCar[2] * f * (sf || 1), st = +$('car-start').value || 80, slow = siSlow(wx && wx.live ? wx.t : null);
-  if (!(rf > 0) || st - k / rf * 100 >= 10) return null;
+   (plus a little, at most 80%), until the destination is in reach. Factory range, the route's highway speed, the car's DC peak,
+   and the weather: on the way when the card has it (each stretch its own energy, the charging speed from the temperature at
+   the stop), otherwise today's temperature for the whole trip. */
+function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return null;
+  var R = myCar[2] * (d.sf || 1), st = +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
+    use = function(a, b){ var e = 0; seg.forEach(function(g){ var x = Math.max(a, g[0]), y = Math.min(b, g[1]); if (y > x) e += (y - x) * g[2]; }); return e / R * 100; },
+    reach = function(a, pc){ var e = pc / 100 * R; for (var i = 0; i < seg.length; i++){ var g = seg[i]; if (g[1] <= a) continue; var x = Math.max(a, g[0]), c = (g[1] - x) * g[2]; if (c >= e) return x + e / g[2]; e -= c; } return Infinity; },
+    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; };
+  if (!(R > 0) || st - use(0, k) >= 10) return null;
   var pos = 0, soc = st, stops = [];
-  while (soc - (k - pos) / rf * 100 < 10){ var reach = pos + (soc - 10) / 100 * rf, c = null;
-    out.forEach(function(o){ if (o[0] > pos + 5 && o[0] <= reach && (!c || o[0] > c[0])) c = o; });
+  while (soc - use(pos, k) < 10){ var lim = reach(pos, soc - 10), c = null;
+    out.forEach(function(o){ if (o[0] > pos + 5 && o[0] <= lim && (!c || o[0] > c[0])) c = o; });
     if (!c || stops.length > 5) return {stops:stops, fail:true};
-    var arr = soc - (c[0] - pos) / rf * 100, to = Math.min(80, Math.max(Math.ceil(arr + 10), Math.ceil((10 + (k - c[0]) / rf * 100) / 5) * 5 + 5));
-    stops.push({o:c, arr:arr, to:to, min:chargeMin(myCar[1], arr, to, Math.min(c[1][2], myCar[4] || c[1][2]) * slow, true)}); pos = c[0]; soc = to; }
-  return {stops:stops, left:soc - (k - pos) / rf * 100}; }
-function rtPlanHtml(out, d, dd){ var p = rtPlan(out, d.km, d.sf); if (!p) return '';
+    var arr = soc - use(pos, c[0]), to = Math.min(80, Math.max(Math.ceil(arr + 10), Math.ceil((10 + use(c[0], k)) / 5) * 5 + 5)), t = tAt(c[0]);
+    stops.push({o:c, arr:arr, to:to, t:w ? t : null, min:chargeMin(myCar[1], arr, to, Math.min(c[1][2], myCar[4] || c[1][2]) * siSlow(t), true)}); pos = c[0]; soc = to; }
+  return {stops:stops, left:soc - use(pos, k)}; }
+function rtPlanHtml(out, d, dd){ var p = rtPlan(out, d); if (!p) return '';
   if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>';
   var nm = function(x){ return x[5] || dd.ops[x[4]] || Tf('Charging station'); };
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1];
       return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(nm(x))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+hesc(nm(x))+'</b><small data-raw>'+
-        hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)))+'</small></a></li>'; }).join('') +
+        hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)))+'</small>'+
+        (s.t != null && s.t < 5 ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b></li></ol></div>'; }
-function rtClear(){ RT = null; $('rt').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
+function rtClear(){ RT = null; $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
-  box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
+  box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (NATIVE && r.distance > 30000) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })
@@ -2703,8 +2766,7 @@ function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site'
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
 function find(q){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
   return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-    .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; })
-    .catch(function(){ return geo(q).then(function(g){ return {la:g.latitude, lo:g.longitude, n:g.name}; }); }); }
+    .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; }); }
 $('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value, d = a.__p; a.value = b.value; b.value = t; a.__p = b.__p; b.__p = d; });
 /* Suggestions under the start and destination fields while you type, nearest first */
 function pick(inp, q){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q); }
@@ -3362,28 +3424,37 @@ function camWeb(){ var box = $('g-cam-msg');
       camDraw(); }, function(e){ $('cam-msg').textContent = Tf(NATIVE ? (e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to use the camera guide.') : 'Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf(NATIVE ? 'The camera is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */
+/* Sunshine at the place: NASA POWER's long-term monthly averages (all-sky sunshine on flat ground and its diffuse part, kWh/m² a day),
+   through our weather server; kept on the phone per place (about 10 km) for half a year. The figures this replaced (last year's,
+   from Open-Meteo) are cleared once. */
 var HEG = {};
+(function(){ try { for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (/^evpark-g[ht]i-/.test(k)) localStorage.removeItem(k); } } catch(e){} })();
 function heGhi(la, lo, fn){ var k = la.toFixed(1)+','+lo.toFixed(1); if (HEG[k]) return fn(HEG[k]);
-  try { var c = JSON.parse(localStorage.getItem('evpark-ghi-'+k) || 'null'); if (c){ HEG[k] = c; return fn(c); } } catch(e){}
-  var y = new Date().getFullYear() - 1;
-  fetch('https://archive-api.open-meteo.com/v1/archive?latitude='+la.toFixed(2)+'&longitude='+lo.toFixed(2)+'&start_date='+y+'-01-01&end_date='+y+'-12-31&daily=shortwave_radiation_sum&timezone=auto')
-    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var a = (j.daily && j.daily.shortwave_radiation_sum || []).filter(function(v){ return v != null; });
-      if (a.length < 300) throw 0; var g = {kwh:Math.round(a.reduce(function(s, v){ return s + v; }, 0) / 3.6 * 365 / a.length), y:y}; HEG[k] = g; try { localStorage.setItem('evpark-ghi-'+k, JSON.stringify(g)); } catch(e){} fn(g); })
+  try { var c = JSON.parse(localStorage.getItem('evpark-sun-'+k) || 'null'); if (c && c.g && Date.now() - c.at < 1.6e10){ HEG[k] = c; return fn(c); } } catch(e){}
+  fetch(WXU+'/s?la='+la.toFixed(1)+'&lo='+lo.toFixed(1)).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
+      if (!j || !j.g || j.g.length !== 12) throw 0; var g = {g:j.g, f:j.f, r:j.r, at:Date.now()}; HEG[k] = g; try { localStorage.setItem('evpark-sun-'+k, JSON.stringify(g)); } catch(e){} fn(g); })
     .catch(function(){ fn(null); }); }
 function heSketch(panels, roof){ var cols = Math.max(1, Math.round(Math.sqrt(panels * 1.6))), rows = Math.ceil(panels / cols), pw = 1.13, ph = 1.72, W = Math.max(cols * pw + .6, Math.sqrt(roof * 1.6)), H = Math.max(rows * ph + .6, roof / W), sc = 300 / W, g = '';
   for (var i = 0; i < panels; i++){ var c = i % cols, r = Math.floor(i / cols); g += '<rect x="'+((.3 + c * pw) * sc)+'" y="'+((.3 + r * ph) * sc)+'" width="'+(pw * sc - 2)+'" height="'+(ph * sc - 2)+'" rx="2" fill="#1E3A8A" stroke="#93C5FD" stroke-width="1"/>'; }
   return '<svg viewBox="0 0 300 '+Math.round(H * sc)+'" role="img"><rect width="300" height="'+Math.round(H * sc)+'" fill="#D1D5DB" stroke="#6B7280"/>'+g+'<text x="6" y="'+(Math.round(H * sc) - 6)+'" font-size="11" fill="#374151">'+hesc(Math.round(roof)+' m² · '+panels+' × 430 W')+'</text></svg>'; }
-// Sun on the roof plane: last year's hourly irradiance on a surface with this tilt and bearing (Open-Meteo works it out
-// from the sun's position each hour). Kept as twelve monthly sums. If it does not load, the horizontal figure and a factor are used.
+// Sun on the roof plane, month by month (Hay and Davies): the direct part scaled by the sun's angle on the roof against flat
+// ground over the month's average day (Klein's days); of the diffuse part, the share that comes from around the sun (as much as
+// the direct part is of the sunshine above the air) goes with the direct part, the rest by the share of sky the roof sees; and
+// 20 % of the sunshine reflected from the ground onto a tilted roof. Without the diffuse part, the usual estimate from how clear
+// the month is (Erbs). tilt in degrees from flat; az the way the roof faces from south: 0 south, 45 south-east or -west, 90 east or west, 180 north.
 var HES = {};
-function heSun(la, lo, tilt, az, fn){ var k = la.toFixed(1)+','+lo.toFixed(1)+','+tilt+','+az; if (HES[k]) return fn(HES[k]);
-  try { var c = JSON.parse(localStorage.getItem('evpark-gti-'+k) || 'null'); if (c){ HES[k] = c; return fn(c); } } catch(e){}
-  var y = new Date().getFullYear() - 1;
-  fetch('https://archive-api.open-meteo.com/v1/archive?latitude='+la.toFixed(2)+'&longitude='+lo.toFixed(2)+'&start_date='+y+'-01-01&end_date='+y+'-12-31&hourly=global_tilted_irradiance&tilt='+tilt+'&azimuth='+az+'&timezone=auto')
-    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var t = j.hourly && j.hourly.time || [], v = j.hourly && j.hourly.global_tilted_irradiance || [], m = [0,0,0,0,0,0,0,0,0,0,0,0], n = 0;
-      for (var i = 0; i < v.length; i++) if (v[i] != null){ m[+t[i].substr(5, 2) - 1] += v[i] / 1000; n++; }
-      if (n < 7200) throw 0; var g = {kwh:Math.round(m.reduce(function(a, b){ return a + b; }, 0) * 8760 / n), m:m.map(function(x){ return Math.round(x); }), y:y}; HES[k] = g; try { localStorage.setItem('evpark-gti-'+k, JSON.stringify(g)); } catch(e){} fn(g); })
-    .catch(function(){ heGhi(la, lo, function(g){ fn(g ? {kwh:Math.round(g.kwh * (tilt === 0 ? 1 : 1 + (({0:1.15, 45:1.1, 90:.95, 180:.7})[az] - 1) * Math.min(tilt, 35) / 30 - Math.max(0, tilt - 35) * .004)), y:g.y, flat:1} : null); }); }); }
+function heSun(la, lo, tilt, az, fn){ heGhi(la, lo, function(s){ if (!s) return fn(null); var key = la.toFixed(1)+','+lo.toFixed(1)+','+tilt+','+az; if (HES[key]) return fn(HES[key]);
+  var r = Math.PI / 180, ph = la * r, be = tilt * r, ga = az * r, ND = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344], DM = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], m = [];
+  for (var i = 0; i < 12; i++){ var H = s.g[i], de = 23.45 * r * Math.sin(2 * Math.PI * (284 + ND[i]) / 365), sh = 0, sz = 0, Hd;
+    for (var w = -180; w <= 180; w++){ var o = w * r, cz = Math.cos(ph) * Math.cos(de) * Math.cos(o) + Math.sin(ph) * Math.sin(de); if (cz <= 0) continue;
+      sz += cz; sh += Math.max(0, Math.sin(de) * Math.sin(ph) * Math.cos(be) - Math.sin(de) * Math.cos(ph) * Math.sin(be) * Math.cos(ga) + Math.cos(de) * Math.cos(ph) * Math.cos(be) * Math.cos(o)
+        + Math.cos(de) * Math.sin(ph) * Math.sin(be) * Math.cos(ga) * Math.cos(o) + Math.cos(de) * Math.sin(be) * Math.sin(ga) * Math.sin(o)); }
+    var ws = Math.acos(Math.max(-1, Math.min(1, -Math.tan(ph) * Math.tan(de)))), H0 = 24 / Math.PI * 1.367 * (1 + .033 * Math.cos(2 * Math.PI * ND[i] / 365)) * (Math.cos(ph) * Math.cos(de) * Math.sin(ws) + ws * Math.sin(ph) * Math.sin(de)), K;
+    if (s.f && s.f[i] != null) Hd = Math.min(H, s.f[i]); else { K = Math.max(.3, Math.min(.8, H0 > 0 ? H / H0 : .5));
+      Hd = H * (ws <= 81.4 * r ? 1.391 - 3.560 * K + 4.189 * K * K - 2.137 * K * K * K : 1.311 - 3.022 * K + 3.427 * K * K - 1.821 * K * K * K); }
+    var Hb = H - Hd, Ai = H0 > 0 ? Math.min(1, Hb / H0) : 0;
+    m.push(((Hb + Hd * Ai) * (sz > 0 ? sh / sz : 0) + Hd * (1 - Ai) * (1 + Math.cos(be)) / 2 + H * .2 * (1 - Math.cos(be)) / 2) * DM[i]); }
+  var g = {kwh:Math.round(m.reduce(function(a, b){ return a + b; }, 0)), m:m.map(function(x){ return Math.round(x); }), y:String(s.r || '').replace('-', '–')}; HES[key] = g; fn(g); }); }
 // Other cars in the same home: [make, model, km a day]; consumption and AC power come from the car data.
 var HEC = []; try { HEC = JSON.parse(localStorage.getItem('evpark-he-cars') || '[]') || []; } catch(e){}
 function heCarRow(c){ var mk = null; (CARS || []).forEach(function(m){ if (m[0] === c[0]) mk = m; }); if (!mk) return null; var md = mk[1][0]; mk[1].forEach(function(x){ if (x[0] === c[1]) md = x; }); return {mk:mk, md:md, use:md[1] / md[2] * 100 * 1.15, ac:md[5] || 0, km:dk(+c[2] || 0), raw:+c[2] || 0}; }
@@ -3404,7 +3475,7 @@ function heDraw(){ var km_ = dk(+$('he-km').value || 0), use = (+$('he-use').val
   $('he-chg-n').textContent = (more.length ? Tf('With one charger the cars take turns; the time shown is for all of them.') + ' ' : '') + (ac > sup ? Tf('Your car could take %s kW, but the supply limits it.', ac) + ' ' : '') + Tf('A dedicated circuit with a type A residual-current device and DC fault protection (or type B) is the usual rule.');
   var c = typeof WXC === 'object' && WXC ? (WXC[ctry] || WXC.en)[0] : {n:'', la:51.51, lo:-0.13}, la = (CAM.me || NEARME || [c.la, c.lo])[0], lo = (CAM.me || NEARME || [c.la, c.lo])[1], seq = heDraw.seq = (heDraw.seq || 0) + 1;
   clearTimeout(heDraw.t); heDraw.t = setTimeout(function(){ heSun(la, lo, tilt, az, function(g){ if (seq !== heDraw.seq) return; var poa = g ? g.kwh : null, at = (NEARME || CAM.me) ? Tf('your location') : c.n;
-    $('he-ghi').textContent = !g ? Tf('Sunshine data did not load; try again later.') : g.flat ? Tf('Sunshine at %s: %s kWh/m² in %s (Open-Meteo).', at, nf(poa), g.y) : Tf("Sun on your roof plane at %s: %s kWh/m² in %s, worked out hour by hour from the sun's position (Open-Meteo).", at, nf(poa), g.y);
+    $('he-ghi').textContent = !g ? Tf('Sunshine data did not load; try again later.') : Tf('Sun on your roof plane at %s: about %s kWh/m² a year (NASA POWER, %s average).', at, nf(poa), g.y);
     if (!poa) return; var yld = poa * .8 * (+$('he-sh').value || 1), kwp = day * 365 / yld, pan = Math.max(1, Math.ceil(kwp / .43)), area = pan * 1.95 * 1.1, fit = Math.floor(roof / (1.95 * 1.1)), inst = Math.min(pan, fit) * .43;
     HEL.kwp = kwp; HEL.pan = pan; if (HXD) hxDraw();
     $('he-kwp').textContent = fx(kwp, 1) + ' kWp · ' + Math.round(yld) + ' kWh/kWp'; $('he-pan').textContent = pan; $('he-area').textContent = Math.round(area) + ' m²';
@@ -3686,7 +3757,7 @@ function deg(t){ return Math.round(degU() === 'F' ? t*9/5+32 : t); }
 $('hdr-t').addEventListener('click', function(){ try { localStorage.setItem('evpark-deg', degU() === 'F' ? 'C' : 'F'); } catch (e) {} drawWx(); });
 function drawWx(){
   var f = wx.live ? factor(wx.t) : 1, rated = +$('wx-rated').value, k = kind(wx.code);
-  $('wx-src').textContent = Tf(wx.live ? '%s · live from Open-Meteo' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(city.n));
+  $('wx-src').textContent = Tf(wx.live ? '%s · live from MET Norway' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(city.n));
   $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(city.n))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
   var d0 = new Date(); $('wx-days').innerHTML = wx.days.map(function(d,i){ var day = new Date(d0.getTime()+i*864e5); return '<div>'+(i?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()]:'Today')+icon(kind(d.code)).replace('class="ic"','')+'<b>'+deg(d.hi)+'°</b><span>'+deg(d.lo)+'°</span></div>'; }).join('');
   if (typeof carDraw === 'function' && myCar) carDraw();
@@ -3697,9 +3768,9 @@ function drawWx(){
 function loadWx(){
   wx = sample(city); drawWx();
   var c = city;
-  fetch('https://api.open-meteo.com/v1/forecast?latitude='+c.la+'&longitude='+c.lo+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5')
-    .then(function(r){ return r.json(); }).then(function(j){ if (c !== city) return;
-      wx = {live:true, t:j.current.temperature_2m, code:j.current.weather_code, wind:j.current.wind_speed_10m, days:j.daily.time.map(function(_,i){ return {hi:j.daily.temperature_2m_max[i], lo:j.daily.temperature_2m_min[i], code:j.daily.weather_code[i]}; })}; drawWx(); })
+  fetch(WXU+'/w?la='+(+c.la).toFixed(2)+'&lo='+(+c.lo).toFixed(2))
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ if (c !== city) return; var h = wxAt(j, Date.now() / 1000); if (!h) throw 0;
+      wx = {live:true, t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
     .catch(function(){ if (c !== city) return; wx.fail = true; drawWx(); setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
 function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+c.n+'</button>'; }).join(''); }
@@ -4133,7 +4204,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
 }).catch(function(){});
 dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; if (dSym() !== '€') setLang(); }).catch(function(){});
 dfetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); }).catch(function(){});
-function geo(q){ return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language='+lang+'&name='+encodeURIComponent(q)).then(function(r){ return r.json(); }).then(function(j){ if (!j.results || !j.results[0]) throw 0; return j.results[0]; }); }
+function geo(q){ return find(q).then(function(p){ return {latitude:p.la, longitude:p.lo, name:p.n}; }); }
 $('car-open').addEventListener('click', function(){ var c = $('car-card'), open = c.hidden; c.hidden = !open; this.setAttribute('aria-expanded', open);
   if (open){ carDraw(); if (M && !calm) M.animate(c, {opacity:[0,1], y:[10,0]}, {duration:.3}); } });
 $('car-route').addEventListener('click', function(){ var a = $('car-a').value.trim(), b = $('car-b').value.trim(), out = $('car-route-out'); if (!a || !b) return; out.textContent = '…';
@@ -4190,7 +4261,7 @@ if (NATIVE) (function(){
       '<input type="search" id="onb-q" class="onb-q" data-tr placeholder="Search make or model" aria-label="Search make or model" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">' +
       '<div class="onb-res" id="onb-res"></div><div class="onb-act"><button type="button" class="onb-b onb-2" data-go="2">Later</button></div></div>' +
     '<div class="onb-s" data-s="2" hidden><div class="onb-ic">' + ico(pin) + '</div>' +
-      '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you draw a route or navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. It is never sent to us.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
+      '<h2>See the stations nearest to you</h2><p class="onb-p">' + (NAVON ? 'Your location sorts nearby stations by distance, on your phone. When you draw a route or navigate in Evpark, it goes to our route server to plan the route and is not stored.' : 'Your location sorts nearby stations by distance, on your phone. We do not keep it.') + '</p><p class="onb-car" id="onb-car" data-raw hidden></p>' +
       '<div class="onb-act"><button type="button" class="onb-b" id="onb-loc">Continue</button></div></div>';
   document.body.appendChild(ov); langMenus();
   $('onb-lang').addEventListener('change', function(){ setLang(null, this.value); });

@@ -32,4 +32,4 @@ A charging plan for every trip (where to stop and for how long), alerts when the
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://evpark.si/privacy.html
 
-14 languages and 18 countries. No account, no ads, no tracking. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server, which does not keep them, and the weather and camera-guide tools send it to the service that answers.
+14 languages and 18 countries. No account, no ads, no tracking. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server and the weather a rounded position to our weather server, neither of which keeps them, and the camera guide sends it to the service that answers.

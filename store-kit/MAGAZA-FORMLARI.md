@@ -3,6 +3,7 @@
 Uygulama hesap açtırmaz, reklam ve analitik içermez, sunucumuza kişisel veri göndermez.
 Konum, istasyonları sıralamak için telefonda kullanılır ve sunucumuza gönderilmez. **15.12.2026 değişikliği:** üç araç konumu dış servise gönderir: hava durumu ve GES tahmini (Open-Meteo, yaklaşık 1 km'ye yuvarlanmış), kamera rehberi (OpenStreetMap Overpass, yalnız rehber açıkken). Bu servisleri biz işletmiyoruz. Ayarlar (dil, araç) telefonda saklanır.
 Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye gider; bunlar bizim saklamadığımız, isteği o anda cevaplayan servislerdir.
+**21.12.2026 değişikliği (1.0.2 sonrası yapı ve site, Mirac'ın gizlilik metni onayıyla birlikte):** Open-Meteo'nun ücretsiz servisi ticari kullanıma kapalı olduğu için hava durumu ve güneş tahmini artık kendi hava sunucumuzdan (evpark-wx.vardan.systems, Cloudflare; MET Norway ve NASA POWER'a yalnız yuvarlanmış yeri sorar, kayıt tutmaz, yanıtı yuvarlanmış yerle en çok 1 saat / güneşlenme 30 gün önbellekte tutar). Uygulamada `rwx` bayrağı açıkken 30 km'den uzun rotada yol üstündeki ~10 km'ye yuvarlanmış noktalar da bu sunucuya gider. Yol planlayıcıdaki yer adları artık Photon'a gider. App Privacy cevabı değişmez (Location → Precise, App Functionality, kullanıcıya bağlı değil, izleme yok).
 
 ## App Store Connect
 

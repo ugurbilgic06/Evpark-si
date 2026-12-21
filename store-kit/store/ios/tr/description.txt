@@ -34,4 +34,4 @@ Gizlilik Politikası: https://evpark.si/privacy.html
 
 14 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça, Korece, Çince ve Japonca.
 
-Hesap yok, reklam yok, takip yok. Konumunuz telefonunuzda kalır, yalnızca sizi yanıtlaması gereken bir araç onu kullanır: navigasyon konumunuzu ve hedefinizi saklamayan rota sunucumuza, hava ve kamera rehberi araçları da isteğinizi yanıtlayan servise gönderir.
+Hesap yok, reklam yok, takip yok. Konumunuz telefonunuzda kalır, yalnızca sizi yanıtlaması gereken bir araç onu kullanır: navigasyon konumunuzu ve hedefinizi rota sunucumuza, hava durumu yuvarlanmış bir konumu hava sunucumuza gönderir ve ikisi de bunları saklamaz; kamera rehberi de isteğinizi yanıtlayan servise gönderir.

@@ -24,4 +24,4 @@ See how far your car goes in today's weather.
 WHILE YOU WAIT
 Cafés, restaurants and sights near the charger.
 
-14 languages and 18 countries. No account, no ads, no tracking. Your location is never sent to us: only the weather, route and camera-guide tools send it to the service that answers your request.
+14 languages and 18 countries. No account, no ads, no tracking. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server and the weather a rounded position to our weather server, neither of which keeps them, and the camera guide sends it to the service that answers.

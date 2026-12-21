@@ -23,4 +23,4 @@ BEKLERKEN
 
 14 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça, Korece, Çince ve Japonca. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da gösterilir.
 
-Hesap yok, reklam yok, takip yok. Konumunuz bize gönderilmez: yalnızca hava, rota ve kamera rehberi araçları onu isteğinizi yanıtlayan servise gönderir.
+Hesap yok, reklam yok, takip yok. Konumunuz telefonunuzda kalır, yalnızca sizi yanıtlaması gereken bir araç onu kullanır: navigasyon konumunuzu ve hedefinizi rota sunucumuza, hava durumu yuvarlanmış bir konumu hava sunucumuza gönderir ve ikisi de bunları saklamaz; kamera rehberi de isteğinizi yanıtlayan servise gönderir.

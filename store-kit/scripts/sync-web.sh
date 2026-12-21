@@ -16,7 +16,8 @@ done
 # design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026;
 # comm: the Community tab, news with reactions and comments, server store-kit/community; gid: the Google web client id for
 # Sign in with Google on Android, set when it exists; car: the phone talks to Evpark's navigation on the car screen, CarPlay
-# builds signed with ios/App/App/CarPlayNav.entitlements).
+# builds signed with ios/App/App/CarPlayNav.entitlements; rwx: the weather on the way on the route card, from our weather server
+# evpark-wx.vardan.systems, store-kit/weather).
 # The design goes in as a <style> right before i18n.js: after every style block of the page, so it wins where it should,
 # and only in the app copy, so the website does not carry it. Every selector in it starts with html.native.
 node -e '
