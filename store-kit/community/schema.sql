@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS comments_i ON comments (i, t);
 CREATE INDEX IF NOT EXISTS comments_u ON comments (u, t);
 CREATE INDEX IF NOT EXISTS comments_s ON comments (s);
 -- Reports (notice and action). d is the SHA-256 of the comment id and the reporter's device key: one report per device.
--- done is the minute a moderator dealt with it.
+-- done is the minute a moderator dealt with it. Reports older than 400 days are deleted.
 CREATE TABLE IF NOT EXISTS reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   c INTEGER NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS blocks (u TEXT NOT NULL, b TEXT NOT NULL, t INTEGER N
 -- Kept apart from the comment text and deleted after 400 days.
 CREATE TABLE IF NOT EXISTS traffic (c INTEGER NOT NULL, u TEXT NOT NULL, ip TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS traffic_t ON traffic (t);
--- What happened and why (held, report, block, delete, account-deleted, and the moderator's approve, remove, ban).
+-- What happened and why (held, report, block, delete, account-deleted, and the moderator's approve, remove, ban). Deleted after 400 days.
 CREATE TABLE IF NOT EXISTS log (t INTEGER NOT NULL, a TEXT NOT NULL, c INTEGER, u TEXT, note TEXT);
 CREATE INDEX IF NOT EXISTS log_t ON log (t);
 

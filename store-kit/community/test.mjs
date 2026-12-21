@@ -175,8 +175,13 @@ r = await call('POST', '/c/out', undefined, A); ok(r.st === 204, 'sign out');
 // Daily clean-up
 db.prepare("INSERT INTO traffic (c, u, ip, t) VALUES (1, 'x', '9.9.9.9', ?)").run(M - 401 * 1440);
 db.prepare("INSERT INTO reactions (i, d, r, t) VALUES ('ffffffffffffffff', 'x', 0, ?)").run(M - 366 * 1440);
+db.prepare("INSERT INTO reports (c, k, d, t) VALUES (1, 'spam', 'old-report', ?)").run(M - 401 * 1440);
+db.prepare("INSERT INTO log (t, a, note) VALUES (?, 'report', 'old-log')").run(M - 401 * 1440);
+const keptReports = db.prepare('SELECT COUNT(*) AS n FROM reports').get().n - 1, keptLog = db.prepare('SELECT COUNT(*) AS n FROM log').get().n - 1;
 await W.scheduled({}, env);
 ok(!db.prepare("SELECT 1 FROM traffic WHERE ip = '9.9.9.9'").get() && !db.prepare("SELECT 1 FROM reactions WHERE d = 'x'").get(), 'clean-up');
+ok(!db.prepare("SELECT 1 FROM reports WHERE d = 'old-report'").get() && !db.prepare("SELECT 1 FROM log WHERE note = 'old-log'").get(), 'old reports and log go');
+ok(db.prepare('SELECT COUNT(*) AS n FROM reports').get().n === keptReports && db.prepare('SELECT COUNT(*) AS n FROM log').get().n === keptLog, 'recent reports and log stay');
 // Without AI the comment waits for review
 const noAI = { ...env, AI: undefined };
 r = await W.fetch(new Request(H + '/c/in', { method: 'POST', body: JSON.stringify({ p: 'apple', t: await idToken({ sub: 'apple-3', nonce: await sha('n4') }), n: 'n4' }) }), noAI, ctx); const T3 = (await r.json()).s;

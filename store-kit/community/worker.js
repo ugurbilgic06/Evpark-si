@@ -5,7 +5,7 @@
 // and an automatic check (Workers AI) before others see it; a held comment waits for review, and so does a comment that
 // three devices report. Users can block other users and delete their account with everything they wrote.
 // Turkish law 5651 asks hosts to keep traffic data for one to two years: the address and minute of each comment stay in
-// "traffic" for 400 days, apart from the comment text.
+// "traffic" for 400 days, apart from the comment text. Reports and the moderation log go after 400 days too.
 // Deployed as the Cloudflare Worker "evpark-community" at https://evpark-community.vardan.systems (workers.dev off, logs off)
 // with the D1 database "evpark-community-db" bound as DB (schema.sql), Workers AI as AI and a rate limit per address as RL.
 // Variables: APPLE_AUD (the app's bundle id), GOOGLE_AUD (OAuth client ids, comma separated). To revoke Apple's tokens when an
@@ -309,11 +309,13 @@ export default {
   async fetch(req, env, ctx) {
     try { return await handle(req, env, ctx); } catch (e) { return none(500); }
   },
-  // Once a day (Cron Trigger "23 3 * * *"): traffic data after 400 days, reactions and sessions after a year.
+  // Once a day (Cron Trigger "23 3 * * *"): traffic data, reports and the log after 400 days, reactions and sessions after a year.
   async scheduled(ev, env) {
     const now = minute();
     await env.DB.batch([
       env.DB.prepare('DELETE FROM traffic WHERE t < ?1').bind(now - 400 * 1440),
+      env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(now - 400 * 1440),
+      env.DB.prepare('DELETE FROM log WHERE t < ?1').bind(now - 400 * 1440),
       env.DB.prepare('DELETE FROM reactions WHERE t < ?1').bind(now - 365 * 1440),
       env.DB.prepare('DELETE FROM sessions WHERE t < ?1').bind(now - 365 * 1440)]);
   }
