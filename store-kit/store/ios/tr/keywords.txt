@@ -1,1 +1,1 @@
-şarj,istasyon,elektrikli araç,menzil,işgaliye,hızlı şarj,DC,AC,fiyat,EPDK,fiş,hatırlatıcı,harita
+elektrikli araç,navigasyon,hız kamerası,hızlı şarj,istasyon,harita,rota,işgaliye,EPDK,DC,AC,fiş

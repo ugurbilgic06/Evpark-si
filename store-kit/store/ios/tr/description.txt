@@ -1,7 +1,10 @@
-Evpark, elektrikli araç sürücüleri için tek uygulamada şarj rehberi.
+Evpark, elektrikli araç sürücüleri için şarj rehberi: istasyonu bulun, aracınıza kaça mal olacağını görün ve Evpark ile yola çıkın.
 
 TÜM İSTASYONLAR, RESMÎ VERİYLE
 Türkiye'deki halka açık şarj istasyonları her gün EPDK'nın açık verisinden güncellenir. Haritada istasyonları görün, "yakınımda" ile size en yakınları sıralayın.
+
+EVPARK İLE YOLA ÇIK
+Uygulamanın içinde sesli, adım adım navigasyon: kalan süre ve mesafe, her hız kamerasından önce uyarı. Navigasyon Türkiye ve Hollanda'da çalışır; başka ülkelerde rota harita uygulamanızda açılır.
 
 ARACINIZA GÖRE SÜRE VE TUTAR
 Aracınızı ve model yılını seçin. Bir istasyona dokunduğunuzda orada hangi ağların olduğunu, aracınızın kaç dakikada dolacağını ve her ağda kaça mal olacağını görün. Soğuk havada hızlı şarjın yavaşladığını da hesaba katar.
@@ -9,8 +12,11 @@ Aracınızı ve model yılını seçin. Bir istasyona dokunduğunuzda orada hang
 GÜNCEL FİYATLAR
 Ağların yayımladığı AC ve DC fiyatları her gün kontrol edilir; her fiyatın yanında ağın kendi fiyat sayfasına bağlantı vardır.
 
-İŞGALİYE HATIRLATICISI
-Şarj bitmeden önce hatırlatıcı kurun: şarj bitince ve işgaliye başlamadan 5 dakika önce telefonunuz sizi uyarır. Süreyi aracınızın ekranına göre ayarlayabilirsiniz.
+İSTASYON ŞU AN NASIL?
+Sürücüler bir istasyonun durumunu birbirine bildirir: çalışıyor, arızalı, sıra var ya da fiyat farklı. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da haritada görünür.
+
+ROTA VE FAVORİLER
+Rotanızı planlayın, yol üstündeki hızlı şarj istasyonlarını görün. Üç favori istasyon ücretsizdir.
 
 FİŞ KONTROLÜ
 Şarj fişinizdeki enerji ve tutarı girin. Fiyat, size gösterilen fiyatla ya da yayımlanan tarifeyle karşılaştırılır; enerjinin bataryanıza sığıp sığmadığı, yasak ek ücret ve çift çekim kontrol edilir. Sorun varsa ağa göndermek üzere kibar bir itiraz metni hazırlanır. Bu bir ön değerlendirmedir, hukuki tespit değildir.
@@ -21,6 +27,11 @@ Bugünkü hava durumuna göre aracınızın ne kadar gideceğini görün.
 BEKLERKEN
 İstasyonun çevresindeki kafe, restoran ve gezilecek yerler.
 
-14 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça, Korece, Çince ve Japonca. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da gösterilir.
+EVPARK PLUS (İSTEĞE BAĞLI)
+Her yolculuk için şarj planı (nerede ve ne kadar duracağınız), şarj bitince ve işgaliye başlamadan önce uyarı, sınırsız favori. Aylık ya da yıllık; yıllık plan 1 haftalık ücretsiz denemeyle başlar. Ödeme, satın almayı onayladığınızda Apple Hesabınızdan alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; Apple Hesabı ayarlarınızdan yönetebilir ya da iptal edebilirsiniz.
+Kullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik Politikası: https://evpark.si/privacy.html
 
-Hesap yok, reklam yok, takip yok. Konumunuz bize gönderilmez: yalnızca hava, rota ve kamera rehberi araçları onu isteğinizi yanıtlayan servise gönderir.
+14 dil: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Arapça, Korece, Çince ve Japonca.
+
+Hesap yok, reklam yok, takip yok. Konumunuz telefonunuzda kalır, yalnızca sizi yanıtlaması gereken bir araç onu kullanır: navigasyon konumunuzu ve hedefinizi saklamayan rota sunucumuza, hava ve kamera rehberi araçları da isteğinizi yanıtlayan servise gönderir.

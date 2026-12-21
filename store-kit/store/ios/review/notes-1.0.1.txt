@@ -1,0 +1,23 @@
+No account or sign-in is needed. There are no ads and no tracking.
+
+WHAT IS NEW IN 1.0.1
+1. A three-step welcome on first launch (car, location, done) and four tabs: Map, Route, Tools, My car.
+2. In-app turn-by-turn navigation ("Go with Evpark") with spoken instructions and speed camera warnings. Our route server covers Türkiye and the Netherlands only. Outside these two countries the app says the route is not covered and offers Apple Maps instead. A screen recording of a drive in the Netherlands is attached. To try it on a device or simulator with a simulated location: set the location to Amsterdam Centraal (52.3791, 4.9003), open Route, enter "Utrecht Centraal" as the destination and tap "Go with Evpark".
+3. Background modes "location" and "audio" are used only while a navigation is running, so turn-by-turn guidance and spoken instructions continue when the screen is locked or another app is in front. The app asks only for "While Using" location permission, never "Always". Location updates stop when the navigation ends.
+4. Station reports: in a station's sheet, "How is this station now?" (Working, Out of order, Queue, Price differs). On the map, with the speed camera layer on, "Report a speed camera here". No account, name or free text; the same device can send the same report once a day.
+5. Evpark Plus, auto-renewable subscriptions in the group "Evpark Plus": yearly (with a 1-week free trial) and monthly. The offer appears in My car > Evpark Plus, when adding a fourth favourite, when tapping "Alert me" in a station's sheet, and on a planned trip that needs a charging stop. The sheet shows the price, the period, the trial, Restore purchases, the Terms of Use (Apple's standard EULA) and the Privacy Policy. Purchases go through StoreKit (RevenueCat SDK) and work with the sandbox account of the review device. Maps, stations, prices, routes and navigation stay free.
+
+HOW TO TRY THE REST
+1. Map: tap "near me" and allow location to list public chargers by distance. Tap a station for the networks there, the charging time and cost for the chosen car, directions, favourites and reports.
+2. Route: plan a route and see the fast chargers on the way.
+3. Tools: today's published prices, the cheapest network, the bill check and the visit cost calculator.
+4. My car: the car, Evpark Plus, help, privacy and legal pages.
+
+DATA
+Location is used only when the user taps "near me", plans or drives a route, or opens the weather or the camera guide. Navigation sends the position and the destination to our route server (route.vardan.systems), which keeps no logs. The weather and solar estimate send a rounded position to Open-Meteo; addresses typed into Plan a route go to Photon. Five anonymous counters (no identifier) count per day, country and platform: welcome finished, location allowed, route drawn, navigation started, Plus sheet opened. Details: https://evpark.si/privacy.html
+
+Camera guide: the camera image is shown on screen only, to point at nearby places and chargers. Nothing is recorded or uploaded.
+
+Speed cameras: fixed camera locations from OpenStreetMap. The map layer is optional; during an Evpark navigation the warnings are on unless the driver switched the layer off. Not offered where such alerts are prohibited (Germany, France).
+
+Data sources: national open charging data (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, Netherlands NDW), OpenStreetMap contributors (ODbL), OpenFreeMap map tiles, Wikipedia and Wikimedia Commons texts and photos under their licences.

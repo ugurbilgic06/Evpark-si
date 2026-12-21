@@ -1,1 +1,8 @@
-First release.
+A bigger, simpler Evpark.
+
+• New look: the map comes first, with four tabs: Map, Route, Tools and My car.
+• Go with Evpark: turn-by-turn navigation in the app, with voice guidance and speed camera warnings. It covers Türkiye and the Netherlands; elsewhere Evpark opens the route in your maps app.
+• Tell other drivers how a charger is doing right now: working, out of order, a queue or a different price.
+• Keep your favourite stations.
+• Charging news is back on the Map page.
+• New: Evpark Plus, an optional subscription. A charging plan for every trip, alerts when the charge is done and before idle fees start, and unlimited favourites. Maps, stations, prices, routes and navigation stay free.

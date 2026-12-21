@@ -1,1 +1,1 @@
-ev,charging,charger,electric car,range,idle fee,fast charge,DC,AC,price,map,reminder,station
+charger,electric car,navigation,speed camera,fast charge,map,route,idle fee,station,DC,AC,plug,kWh
