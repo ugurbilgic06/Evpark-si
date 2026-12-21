@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Evpark Test only (APP_ID_SUFFIX set in the build): the name on the phone and in the car -->
+<resources>
+    <string name="app_name">Evpark Test</string>
+    <string name="title_activity_main">Evpark Test</string>
+</resources>

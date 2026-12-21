@@ -9,12 +9,16 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // Turn-by-turn navigation on the Android Auto screen (src/carnav, category NAVIGATION, Evpark's own map): only when CAR_NAV=1.
 // Other builds keep the chargers-only car screen (category POI) and carry no map library.
 def carNav = System.getenv('CAR_NAV') == '1'
+// Evpark Test (si.evpark.app.test): a separate app on Google Play whose internal test reaches real cars (Android Auto shows
+// only apps installed from Play) while the store app waits for review. Only when APP_ID_SUFFIX is set (the test APK workflow).
+def appIdSuffix = System.getenv('APP_ID_SUFFIX') ?: ''
+if (appIdSuffix && !(appIdSuffix ==~ /^\.[a-z][a-z0-9_]*$/)) throw new GradleException('APP_ID_SUFFIX: a dot, then lowercase letters, for example .test')
 
 android {
     namespace = "si.evpark.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "si.evpark.app"
+        applicationId "si.evpark.app" + appIdSuffix
         minSdkVersion rootProject.ext.minSdkVersion
         // ARCore Geospatial key for the camera guide: GitHub secret ARCORE_API_KEY, never in the repository
         manifestPlaceholders = [arcoreKey: (System.getenv('ARCORE_API_KEY') ?: '')]
@@ -43,6 +47,13 @@ android {
             main.java.srcDir 'src/carnav/java'
             debug.manifest.srcFile 'src/carnav/AndroidManifest.xml'
             release.manifest.srcFile 'src/carnav/AndroidManifest.xml'
+        }
+    }
+    if (appIdSuffix) {
+        // Its name on the phone and in the car: "Evpark Test", next to the store app
+        sourceSets {
+            debug.res.srcDir 'src/apptest/res'
+            release.res.srcDir 'src/apptest/res'
         }
     }
     buildTypes {
