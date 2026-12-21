@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://evpark-wx.vardan.systems https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems https://evpark-community.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; connect-src 'self' https://evpark.si https://evpark-wx.vardan.systems https://router.project-osrm.org https://tiles.openfreemap.org https://raw.githubusercontent.com https://overpass-api.de https://*.wikipedia.org https://photon.komoot.io https://evpark-count.vardan.systems https://route.vardan.systems https://evpark-report.vardan.systems https://evpark-community.vardan.systems https://evpark-push.vardan.systems; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evpark.si | EV charging stations, prices and range tools</title>
@@ -119,6 +119,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .chg-dot{width:10px;height:10px;border-radius:50%;background:#fff;flex:none}.chg.on .chg-dot{animation:silp 1.6s ease-in-out infinite}
 .si-chg{margin-top:18px;padding:14px;border-radius:14px;border:2px solid var(--line)}.si-chg.on{border-color:#16A34A;background:color-mix(in srgb,#16A34A 10%,var(--surface))}.si-chg.wait{border-color:#EAB308;background:color-mix(in srgb,#EAB308 14%,var(--surface))}.si-chg.off{border-color:#DC2626;background:color-mix(in srgb,#DC2626 8%,var(--surface))}
 .btn.go{background:#16A34A;color:#fff}.btn.stop{background:#DC2626;color:#fff}
+.cm-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.cm-ask span{flex:1 1 100%}#si-push-m:empty,#push-m:empty{display:none}
 .fav-b{font:600 .86rem/1 var(--body);padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;margin:8px 0 4px}.fav-b[aria-pressed=true]{border-color:#F5B800;background:color-mix(in srgb,#F5B800 22%,var(--surface))}
 .favs{margin:0 0 14px;padding:16px 18px}.favs[hidden]{display:none}#fav-list:empty{display:none}.fav-empty{margin:6px 0 0}.fav-st{border:0;background:none;font-size:1.35rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:#F5B800}.fav-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fav-r button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:start}.fav-r small{display:block;color:var(--muted)}.fav-x{color:var(--muted)!important;font-size:.82rem!important}
 .fmc-ph{display:block;max-width:220px;border-radius:12px;margin-top:10px}.fmc-left.late{color:#DC2626;font-weight:700}
@@ -1855,6 +1856,8 @@ var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.
 if (NATIVE) document.documentElement.classList.add('native');
 /* Community (the Topluluk tab): reactions and comments under the news. App only, off until a build turns it on (window.EVP_FLAGS.comm) */
 var COMMON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.comm);
+/* Alerts (push notifications): app only, off until a build turns them on (window.EVP_FLAGS.push) and carries the FirebaseMessaging plugin */
+var PUSHON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.push) && !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging);
 /* On iPhone the WebView's own location asks a second time, as "localhost". The app asks once, through the Geolocation plugin. */
 if (NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios' && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('Geolocation')) (function(G){
   var pos = function(p){ var c = p.coords || {}; return {timestamp: p.timestamp, coords: {latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy, altitude: c.altitude, altitudeAccuracy: c.altitudeAccuracy, heading: c.heading, speed: c.speed}}; };
@@ -1996,6 +1999,7 @@ if (NATIVE){
       '<button type="button" id="mc-plus" hidden>' + ico('<circle cx="12" cy="12" r="9"/><path d="M13 6.5 9 12.5h3.2L11 17.5l4-6h-3.2z"/>') + '<span>Evpark Plus</span><span class="mc-n" id="mc-plus-s" data-raw></span></button>' +
       '<button type="button" id="mc-fav">' + ico('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Favourites</span></button>' +
       (COMMON ? '<button type="button" id="mc-comm">' + ico('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.4-.4 4.4 1 5 3.8"/>') + '<span>Community account</span><span class="mc-n" id="mc-comm-s" data-raw></span></button>' : '') +
+      (PUSHON ? '<button type="button" id="mc-push">' + ico('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>') + '<span>Alerts</span><span class="mc-n" id="mc-push-s" data-raw></span></button>' : '') +
       '<a href="#help">' + ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.5-1.2 1-1.2 2M12 17h.01"/>') + '<span>Help</span></a>' +
       '<a href="privacy.html">' + ico('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>') + '<span>Privacy</span></a>' +
       '<a href="legal.html">' + ico('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>') + '<span>Legal notice</span></a>' +
@@ -2004,6 +2008,7 @@ if (NATIVE){
     mc.id = 'mycar'; $('home').insertBefore(mc, $('home').querySelector('section'));
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
+    if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
     $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
     document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'); a.setAttribute('href', h[0] + ((h[1] || '').indexOf('plus') === 0 ? (lang === 'tr' ? '#plus-tr' : '#plus') : (lang === 'tr' ? '#tr' : ''))); } }, true);
@@ -2968,13 +2973,14 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   if (t && t.idleSrc && featOn().idle) h += '<p class="note">'+hesc(Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc))+'</p>';
   h += chgBox(gs, t);
   var qk = '<div class="si-quick"><a class="btn primary sm go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>'+hesc(Tf('Directions'))+'</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-raw>Google Maps</span></a></div>';
-  var sn = c[5] || d.ops[c[4]] || '', fv = favHas(c, sn); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + qk + h;
+  var sn = c[5] || d.ops[c[4]] || '', fv = favHas(c, sn); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + (PUSHON && REPON && fv ? '<button type="button" class="fav-b" id="si-push" data-raw></button><p class="note" id="si-push-m" role="status" data-raw></p>' : '') + qk + h;
   var rk = remKeepI === siIdx && $('si-rem-op') ? {op:$('si-rem-op').value, m:remEdited ? $('si-rem-m').value : null, lim:$('si-rem-lim').value, cl:$('si-rem-cl').value} : null;
   $('si-body').innerHTML = h; siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
   if (rk && $('si-rem-op')){ if ([].some.call($('si-rem-op').options, function(o){ return o.value === rk.op; })) $('si-rem-op').value = rk.op;
     $('si-rem-lim').value = rk.lim; $('si-rem-cl').value = rk.cl; if (rk.m != null){ $('si-rem-m').value = rk.m; remEdited = true; } }
   siCalc(); chgWire(gs, t, c); if (REPON) repWire(ids);
   $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : ''); siteDraw(); });
+  if ($('si-push')){ var pk = repKey(ids); pushStBtn($('si-push'), !!pushStBase(stShown, pk)); $('si-push').addEventListener('click', function(){ pushSt(this, stShown, pk, [c[0], c[1], sn]); }); }
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
   ['si-from','si-to','si-idle'].forEach(function(id){ var el = $(id); if (el) el.addEventListener('input', function(){ if (id === 'si-from') siFrom = +this.value; else if (id === 'si-to') siTo = +this.value; else siIdle = +this.value; siCalc(); }); });
@@ -3166,7 +3172,7 @@ fmcDraw();
 /* ---------- Favourite places: kept in this browser only ---------- */
 var FAVK = 'evpark-favs';
 function favs(){ try { var a = JSON.parse(localStorage.getItem(FAVK) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
-function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); carState(); }
+function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); carState(); if (PUSHON) pushFavSync(); }
 /* Same place and same name. Neighbours in one garage are listed on their own (one row per charger in the US), so each keeps its own star */
 function favIs(f, c, n){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4 && (!n || !f.n || f.n === String(n).slice(0, 60)); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
@@ -3180,6 +3186,119 @@ $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('b
   var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
   if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
 favDraw();
+/* ---------- Alerts (app only; off until a build turns them on with window.EVP_FLAGS.push and the FirebaseMessaging plugin).
+   Each alert is an FCM topic in the app's language. The phone subscribes itself and tells our push server
+   (evpark-push.vardan.systems, store-kit/push) only the topic and the language, so alerts go out only where someone follows.
+   No token, device ID or address goes to our server. Topics: st_ + 16 hex of SHA-256 of "country|place" for a favourite
+   station (a driver reported it out of order or a queue), cold_lat_lon for frost nights at a place rounded to 0.1°, and
+   cm_ + comment id for replies to one's own comment. The list stays on this phone (evpark-push) and is renewed once a day
+   while the app is used; the server forgets a topic nobody renewed for 60 days. ---------- */
+var PUSHU = 'https://evpark-push.vardan.systems/sub', PUSHK = 'evpark-push', PUSHW = [];
+function pushP(){ return PUSHON && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging || null; }
+function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:''}; }
+function pushSave(s){ try { localStorage.setItem(PUSHK, JSON.stringify(s)); } catch(e){} pushRow(); }
+function pushDay(){ return Math.floor(Date.now() / 864e5); }
+function pushLang(){ return LANGS.indexOf(lang) > -1 ? lang : 'en'; }
+function pushAndroid(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android'); }
+function pushHex(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b).slice(0, 8), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+/* A plugin call, but not forever: on Android a topic call waits while there is no network */
+function pushT(p, ms){ return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, ms || 15000); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); no(e); }); }); }
+/* Tells the push server which topics have a follower in which language, 20 to a request */
+function pushSub(s){ var b = Object.keys(s.t), out = [];
+  for (var i = 0; i < b.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:b.slice(i, i + 20).map(function(x){ return [x, s.l]; })})}).then(function(r){ if (!r.ok) throw 0; }));
+  return Promise.all(out).then(function(){ var n = pushS(); n.d = pushDay(); pushSave(n); }); }
+/* FCM auto-init is off, so the app registers itself: when an alert is turned on, and at each start while it has alerts.
+   FCM's ID for this phone never leaves the phone; a short hash of it is kept to notice a new one and subscribe again. */
+function pushListen(){ var P = pushP(); if (!P || pushListen.on) return; pushListen.on = 1;
+  P.addListener('registered', function(ev){ var w = PUSHW; PUSHW = []; w.forEach(function(f){ f(ev && ev.fid || ''); }); });
+  P.addListener('notificationActionPerformed', function(ev){ pushOpen(ev && ev.notification && ev.notification.data || {}); }); }
+function pushReg(){ var P = pushP(); pushListen();
+  return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, 20000); PUSHW.push(function(f){ clearTimeout(t); ok(f); }); P.register().catch(function(){ clearTimeout(t); no('net'); }); })
+    .then(function(fid){ return pushHex('fid|' + fid).then(function(h){ var s = pushS(), was = s.f; if (h === was) return; s.f = h; pushSave(s); if (was && Object.keys(s.t).length) return pushAll(s.l); }); }); }
+/* Subscribes every alert in the app's language (after a language change or a new FCM ID) */
+function pushAll(old){ var P = pushP(), l = pushLang(), b = Object.keys(pushS().t);
+  return Promise.all(b.map(function(x){ return (old && old !== l ? pushT(P.unsubscribeFromTopic({topic:x + '_' + old})).catch(function(){}) : Promise.resolve())
+    .then(function(){ return pushT(P.subscribeToTopic({topic:x + '_' + l})); }).catch(function(){}); }))
+    .then(function(){ var s = pushS(); s.l = l; pushSave(s); return pushSub(s); }).catch(function(){}); }
+function pushChan(){ var P = pushP(); if (P && pushAndroid()) P.createChannel({id:'alerts', name:Tf('Alerts'), description:Tf('Alerts you turned on in Evpark'), importance:3}).catch(function(){}); }
+/* Asks for permission only when the person turns an alert on. Gives true, or why not: 'denied', 'off' or 'net' */
+function pushReady(){ var P = pushP(); if (!P) return Promise.resolve('off');
+  return (pushAndroid() ? P.isAvailable().then(function(a){ if (!a || !a.isAvailable) throw 'off'; }) : Promise.resolve())
+    .then(function(){ return P.checkPermissions(); })
+    .then(function(p){ return p.receive === 'granted' || p.receive === 'denied' ? p : P.requestPermissions(); })
+    .then(function(p){ if (p.receive !== 'granted') return 'denied'; pushChan(); return pushReg().then(function(){ return true; }); })
+    .catch(function(e){ return e === 'off' ? 'off' : 'net'; }); }
+function pushOn(base, e){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang();
+  return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var s = pushS(), old = s.l; s.t[base] = e; if (!old) s.l = l; pushSave(s);
+    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true; }, function(){ return 'net'; }); }); }
+function pushOff(base){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return Promise.resolve(); delete s.t[base]; pushSave(s);
+  return P ? pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}) : Promise.resolve(); }
+function pushWhy(r){ return Tf(r === 'denied' ? 'Notifications are off for Evpark. Turn them on in your phone settings.' : r === 'off' ? 'Alerts do not work on this phone.' : 'Could not turn the alert on. Check your connection and try again.'); }
+/* A favourite station: an alert when a driver reports it out of order or a queue. It goes when the favourite goes. */
+function pushStBase(l, k){ var t = pushS().t, r = null; Object.keys(t).forEach(function(b){ var e = t[b]; if (e.k === 'st' && e.c === l && e.p === k) r = b; }); return r; }
+function pushStBtn(btn, on){ btn.setAttribute('aria-pressed', on); btn.textContent = on ? '🔔 ' + Tf('Alert on: out of order or a queue') : '🔕 ' + Tf('Alert me if drivers report it out of order or a queue'); }
+function pushSt(btn, l, k, f){ var b = pushStBase(l, k), m = $('si-push-m'); btn.disabled = true;
+  (b ? pushOff(b).then(function(){ return true; }) : pushHex(l + '|' + k).then(function(h){ return pushOn('st_' + h, {k:'st', c:l, p:k, n:String(f[2] || '').slice(0, 60), f:f}); }))
+    .then(function(r){ btn.disabled = false; pushStBtn(btn, !!pushStBase(l, k)); if (m) m.textContent = r === true ? '' : pushWhy(r); }); }
+function pushFavSync(){ var s = pushS(), a = favs();
+  Object.keys(s.t).forEach(function(b){ var e = s.t[b]; if (e.k === 'st' && e.f && !a.some(function(f){ return favIs(f, [e.f[0], e.f[1]], e.f[2]); })) pushOff(b); }); }
+/* Frost nights where the phone is (the weather place follows the location in the app): the server looks at tonight's
+   forecast once a day, around 17:00 there. The switch sits in My car, Alerts: the app does not show the weather card. */
+function pushWxBase(){ return 'cold_' + (+city.la).toFixed(1) + '_' + (+city.lo).toFixed(1); }
+function pushWx(){ var b = $('push-wx'); if (!b) return; var on = !!pushS().t[pushWxBase()];
+  b.setAttribute('aria-pressed', on); b.textContent = (on ? '🔔 ' : '🔕 ') + Tf(on ? 'Frost alerts on for %s' : 'Warn me about frost nights in %s', i18(city.n)); }
+function pushWxTap(){ var btn = this, base = pushWxBase(), m = $('push-m'), on = !!pushS().t[base]; btn.disabled = true; m.textContent = '';
+  (on ? pushOff(base).then(function(){ return true; }) : pushOn(base, {k:'cold', n:city.n})).then(function(r){ btn.disabled = false; m.textContent = r === true ? '' : pushWhy(r); pushDraw(); }); }
+/* Replies to one's own comment: asked once, after a comment; the answer is kept and can be changed under Alerts */
+function pushCmAsk(id, x, msg, ask){ var s = pushS(), base = 'cm_' + id, e = {k:'cm', n:Array.from(x).slice(0, 60).join('')}, old = msg.parentNode.querySelector('.cm-ask');
+  if (old) old.remove(); if (s.cm === 1){ pushOn(base, e); return; } if (s.cm === 0 || !ask) return;
+  var box = document.createElement('div'); box.className = 'cm-ask'; box.setAttribute('data-raw', '');
+  box.innerHTML = '<span>' + hesc(Tf('Shall we let you know when someone replies?')) + '</span><button type="button" class="btn sm" data-pa="1">' + hesc(Tf('Yes')) + '</button><button type="button" class="btn sm" data-pa="0">' + hesc(Tf('No')) + '</button>';
+  msg.after(box);
+  box.addEventListener('click', function(ev){ var b = ev.target.closest('[data-pa]'); if (!b) return; var yes = b.dataset.pa === '1', n = pushS(); n.cm = yes ? 1 : 0; pushSave(n); box.remove();
+    if (yes) pushOn(base, e).then(function(r){ msg.textContent = r === true ? Tf('We will let you know when someone replies.') : pushWhy(r); }); }); }
+/* My car, Alerts: what is on, with Remove, and replies to one's comments on or off */
+function pushRow(){ var el = $('mc-push-s'); if (el){ var n = Object.keys(pushS().t).length; el.textContent = n ? String(n) : ''; } }
+function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = Object.keys(t);
+  $('push-empty').hidden = !!b.length;
+  box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(e.n || '')) : Tf('Replies to your comment');
+    return '<div class="fav-r"><div><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
+  var c = $('push-cm'); c.hidden = !COMMON; c.setAttribute('aria-pressed', s.cm === 1); c.textContent = (s.cm === 1 ? '🔔 ' : '🔕 ') + Tf('Replies to my comments'); pushWx(); }
+function pushDlg(){ var d = $('push-dlg');
+  if (!d){ d = document.createElement('dialog'); d.className = 'fav-dlg'; d.id = 'push-dlg'; d.setAttribute('aria-labelledby', 'push-t');
+    d.innerHTML = '<div class="card favs"><button class="rt-x fav-c" id="push-c" type="button" aria-label="Close">×</button><h3 id="push-t">Alerts</h3><div id="push-list"></div>' +
+      '<p class="note fav-empty" id="push-empty">No alerts yet. Turn them on below, at a favourite station or after you comment.</p>' +
+      '<button type="button" class="fav-b" id="push-wx" data-raw></button><button type="button" class="fav-b" id="push-cm" data-raw></button><p class="note" id="push-m" role="status" data-raw></p>' +
+      '<p class="note">Alerts come through Google Firebase Cloud Messaging. Our server keeps no list of phones, only which alerts are followed and in which language.</p></div>';
+    document.body.appendChild(d);
+    $('push-c').addEventListener('click', function(){ d.close(); });
+    d.addEventListener('click', function(e){ if (e.target === d){ d.close(); return; } var x = e.target.closest('[data-px]'); if (x) pushOff(x.dataset.px).then(pushDraw); });
+    $('push-wx').addEventListener('click', pushWxTap);
+    $('push-cm').addEventListener('click', function(){ var btn = this, s = pushS(); btn.disabled = true; $('push-m').textContent = '';
+      if (s.cm === 1){ s.cm = 0; pushSave(s); Promise.all(Object.keys(s.t).filter(function(b){ return s.t[b].k === 'cm'; }).map(pushOff)).then(function(){ btn.disabled = false; pushDraw(); }); return; }
+      pushReady().then(function(r){ btn.disabled = false; if (r === true){ var n = pushS(); n.cm = 1; pushSave(n); } else $('push-m').textContent = pushWhy(r); pushDraw(); }); }); }
+  pushDraw(); if (d.showModal){ if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
+/* Tapping an alert opens the station, the weather card or the comment */
+function pushOpen(d){ if (!d || !d.t) return;
+  if (d.t === 'st' && d.c && d.k){ var go = function(){ var S = ST[d.c]; if (!S) return; var i = S.s.findIndex(function(x){ return x[0].toFixed(4) + ',' + x[1].toFixed(4) === d.k; }); if (i < 0) return;
+      if (location.hash !== '#locations') location.hash = '#locations'; setTimeout(function(){ siteOpen(i); }, 400); };
+    if (d.c !== stShown) stGet(d.c, function(x){ if (x){ stShown = d.c; stMeta(); stLayer(); } go(); }); else go(); return; }
+  if (d.t === 'cm' && d.i && COMMON){ location.hash = '#community';
+    setTimeout(function(){ cmOpen(String(d.i)); setTimeout(function(){ var el = document.querySelector('#cm-list [data-id="' + String(d.c || '').replace(/\D/g, '') + '"]'); if (el) el.scrollIntoView({block:'nearest'}); }, 1500); }, 400); return; }
+  if (d.t === 'cold'){ var p = String(d.b || '').split('_'), e = pushS().t[d.b];
+    if (p.length === 3 && p[1] !== '' && p[2] !== '' && isFinite(p[1]) && isFinite(p[2]) && pushWxBase() !== d.b){ city = CITIES.filter(function(c){ return e && c.n === e.n; })[0] || {n:e && e.n || city.n, la:+p[1], lo:+p[2]}; loadWx(); }
+    if (location.hash !== '#home') location.hash = '#home'; else window.scrollTo(0, 0); } }
+/* At start: listen for taps; with alerts on, register, follow a language change and renew the list once a day */
+function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P || !Object.keys(s.t).length) return;
+  P.checkPermissions().then(function(p){ if (p.receive !== 'granted') return; pushChan();
+    return pushReg().then(function(){ var n = pushS(); if (n.l && n.l !== pushLang()) return pushAll(n.l); if (n.d !== pushDay()) return pushSub(n); }); }).catch(function(){}); }
+/* A language change by the person; the one at start waits for pushInit, which first checks the permission */
+function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !Object.keys(s.t).length || s.l === pushLang()) return; pushChan(); pushAll(s.l); }
+if (PUSHON){
+  pushListen();
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (Object.keys(s.t).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });
+  pushRow(); setTimeout(pushInit, 1500);
+}
 /* ---------- Counts (app only): five actions, sent without an ID to our counter at vardan.systems (Cloudflare):
    welcome finished, location allowed in the welcome, route drawn, navigation started, Plus opened.
    Each count carries the action, iPhone or Android and the region set on the phone. Nothing is stored on the phone. ---------- */
@@ -3763,7 +3882,7 @@ function drawWx(){
   if (typeof carDraw === 'function' && myCar) carDraw();
   $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
   $('wx-tip').textContent = wx.t < 5 ? 'Cold day. Warm the cabin while still plugged in and you keep that energy for the road.' : wx.t > 30 ? 'Hot day. Park covered and cool the cabin on the charger before you leave.' : 'Good battery weather. You should see close to the rated figure.';
-  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today'; if (NATIVE) $('pl-km').hidden = !myCar;
+  $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today'; if (NATIVE) $('pl-km').hidden = !myCar; if (PUSHON) pushWx();
 }
 function loadWx(){
   wx = sample(city); drawWx();
@@ -4006,6 +4125,7 @@ function cmSend(btn){ var ta = $('cm-ta'), msg = btn.parentNode.parentNode.query
   if (!x || !r) return; if (Array.from(x).length > 500){ msg.textContent = Tf('%s characters left', 500 - Array.from(x).length); return; }
   btn.disabled = true; msg.textContent = '';
   cmApi('POST', '/c/c', {i:item, l:lang, x:x, p:to ? to.id : 0, h:unesc(r.t), u:r.u}, true).then(function(j){ ta.value = ''; cmTa(); CM.reply = null; cmTo(); if (j.s === 'ok') cmCount(item, 1);
+    if (PUSHON && !to && j.id) pushCmAsk(j.id, x, msg, j.s === 'ok');
     if (j.s !== 'ok') msg.textContent = Tf('Sent. Only you can see it until it is reviewed.');
     cmLoad(function(){ var el = document.querySelector('#cm-list [data-id="' + j.id + '"]'); if (el) el.scrollIntoView({block:'nearest'}); }); })
     .catch(function(e){ var k = e.j && e.j.e;
@@ -4229,7 +4349,7 @@ function setLang(l, u){ var mk = !!l;
   if (u && LANGS.indexOf(u) > -1) lang = u;
   document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; langMenus();
   try { localStorage.setItem('evpark-lang', ctry); if (lang === mLang()) localStorage.removeItem('evpark-ui'); else localStorage.setItem('evpark-ui', lang); } catch(e){}
-  if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
+  if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); if (PUSHON) pushRelang(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
   if (RT && RT.inf){ rtInfo(RT.inf[0], RT.inf[1]); if (rtAlong.last && rtAlong.last[1] === RT) rtAlong(rtAlong.last[0], RT); } /* the open route card: its sentence, its unit and its stops */
   applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
