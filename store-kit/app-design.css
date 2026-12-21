@@ -105,7 +105,7 @@ html.native nav.tabs a.on{
   background:var(--accent);color:var(--on-accent);font-weight:750
 }
 html.native nav.tabs a svg{width:25px;height:25px}
-html.native nav.tabs a.on svg{stroke-width:2.3}
+html.native nav.tabs a.on svg{stroke:currentColor;fill:none;stroke-width:2.3}
 
 /* Harita: compact dock, edge-to-edge map, continuous page */
 html.native #locations>section:first-child{
