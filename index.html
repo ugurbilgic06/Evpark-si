@@ -2368,7 +2368,7 @@ function navIcon(s){ var t = s.type, m = s.mod, w = function(d){ return '<svg vi
 /* Spoken distances: metres (2 km once, on fast roads), or yards and miles where the map uses miles */
 function navVd(m){ if (mi()){ var y = m * 1.09361; if (y < 450) return Tf('%s yards', Math.max(50, Math.round(y / 50) * 50)); return Tf('%s miles', fx(Math.round(m / 160.934) / 10, 1)); }
   if (m >= 1750) return Tf('%s kilometres', 2); return Tf('%s metres', m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / (m < 1000 ? 50 : 100)) * (m < 1000 ? 50 : 100)); }
-function navSay(t){ if (!NV || !NV.voice || !t) return; var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech, L = nvLang(); NV.spoke = (NV.spoke || []).concat(t).slice(-20);
+function navSay(t){ if (!NV || !NV.voice || !t || CARG) return; var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech, L = nvLang(); NV.spoke = (NV.spoke || []).concat(t).slice(-20);
   try { if (P && P.speak){ P.speak({text:t, lang:L, rate:1, volume:1, category:'ambient'}).catch(function(){}); return; } } catch(e){}
   var S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return; try { S.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = L; S.speak(u); } catch(e){} }
 function navHush(){ var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech; try { if (P && P.stop) P.stop().catch(function(){}); } catch(e){} try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
@@ -2486,7 +2486,7 @@ function navStart(d){ if (!d || NV) return; var me = d.me || NEARME, el = $('nav
   if (MAP){ requestAnimationFrame(function(){ if (MAP) MAP.resize(); });
     if (!navStart.mv){ navStart.mv = 1; MAP.on('rotate', navCmp); MAP.on('movestart', function(e){ if (NV && NV.follow && e.originalEvent){ NV.follow = false; $('nav-c').hidden = false; navCred(); } });
     MAP.on('touchstart', function(){ navStart.tp = Date.now(); }); MAP.on('touchend', function(){ navStart.tp = 0; }); MAP.on('touchcancel', function(){ navStart.tp = 0; }); } }
-  var n = NV; navCmp(); navWatch(n); if (me) navRoute([me[1], me[0]], null); navAwake(true, n); navCamsLoad(); }
+  var n = NV; navCmp(); navWatch(n); if (me) navRoute([me[1], me[0]], null); navAwake(true, n); navCamsLoad(); carGo(d); }
 /* The compass needle points north on the map; pressed means the map is kept north up */
 function navCmp(){ var b = $('nav-cmp'); if (!b) return; b.setAttribute('aria-pressed', NV && NV.north ? 'true' : 'false'); if (MAP) b.firstChild.style.transform = 'rotate(' + (-MAP.getBearing()) + 'deg)'; }
 /* App builds with the background location plugin: positions keep coming with the screen locked or another app in front
@@ -2504,7 +2504,7 @@ function navWatch(n){ var B = n.nobg ? null : navBg();
     if (e && e.code === 1){ navEnd(); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
     if (e && e.code === 3){ n.lost = 1; navMsg(Tf('Waiting for GPS…')); if (NATIVE){ navigator.geolocation.clearWatch(n.wid); n.wid = null; setTimeout(function(){ if (NV === n) navWatch(n); }, 1000); } } },
     {enableHighAccuracy:true, maximumAge:0, timeout:30000}); }
-function navEnd(){ var n = NV; if (!n) return; NV = null; navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n); if (n.camAuto){ LAY.cam = 0; layApply(); }
+function navEnd(){ var n = NV; if (!n) return; NV = null; carGo(null); navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n); if (n.camAuto){ LAY.cam = 0; layApply(); }
   var el = $('nav'), box = el && el.querySelector('.mapbox'); if (box && NAVHOME){ var h = NAVHOME[1] && NAVHOME[1].parentNode === NAVHOME[0] ? NAVHOME[1] : null; NAVHOME[0].insertBefore(box, h); } NAVHOME = null;
   if (el){ el.hidden = true; el.style.removeProperty('--cr'); } document.documentElement.classList.remove('nav-on'); topTint();
   if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if (n.r && RT) rtLine({coordinates:n.r.co}, NEARME, RT); }
@@ -2976,7 +2976,7 @@ fmcDraw();
 /* ---------- Favourite places: kept in this browser only ---------- */
 var FAVK = 'evpark-favs';
 function favs(){ try { var a = JSON.parse(localStorage.getItem(FAVK) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
-function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); }
+function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); carState(); }
 /* Same place and same name. Neighbours in one garage are listed on their own (one row per charger in the US), so each keeps its own star */
 function favIs(f, c, n){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4 && (!n || !f.n || f.n === String(n).slice(0, 60)); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
@@ -3005,7 +3005,7 @@ function plusP(){ return NATIVE && window.Capacitor && Capacitor.Plugins && Capa
 function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
 /* Limits apply only while Plus can actually be bought */
 function plusGate(){ return PLUS.ready && !PLUS.on; }
-function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); }
+function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); carState(); }
 function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
   a.forEach(function(p){ if (p.packageType === 'ANNUAL') y = y || p; else if (p.packageType === 'MONTHLY') m = m || p; }); return [y, m].filter(Boolean); }
 function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve();
@@ -3071,6 +3071,17 @@ function favMarks(){ rtFav(); [].forEach.call(document.querySelectorAll('button[
   var sd = $('site'); if (sd && sd.open) siteDraw(); }
 $('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last; plusOpen('route', function(){ if (a && RT === a[1]) rtAlong(a[0], a[1]); }); });
 if (NATIVE) plusInit();
+/* ---------- The car screen (CarPlay navigation builds, flag car; store-kit/ios/App/App/CarNav.swift): the app tells it what the phone
+   knows (Plus, language, units, the camera warning choice, favourites, the route server), hands it the trip the phone starts and
+   stays quiet while the car screen guides. Turn-by-turn on the car screen is part of Plus; the car screen never sells it. ---------- */
+var CARON = NATIVE && !!NAVF.car, CARG = false;
+function carP(){ var C = window.Capacitor; return CARON && C && C.isPluginAvailable && C.isPluginAvailable('EvparkCar') && C.Plugins && C.Plugins.EvparkCar || null; }
+function carState(){ var P = carP(); if (!P) return; var e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
+  try { P.state({plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK,
+    favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
+function carGo(d){ var P = carP(); if (!P) return; try { P.navigate(d ? {la:d.la, lo:d.lo, n:String(d.n || '')} : {stop:true}).then(function(r){ CARG = !!(r && r.guiding); }, function(){}); } catch(x){} }
+if (carP()){ try { carP().addListener('car', function(e){ CARG = !!(e && e.guiding); if (CARG) navHush(); }); } catch(x){}
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) carState(); }); }
 /* ---------- My charge: Start turns the bar green, Stop turns it red; the driver's own entries drive it ---------- */
 var CHGK = 'evpark-charge', chgTick = null;
 function chgGet(){ try { var s = JSON.parse(localStorage.getItem(CHGK) || 'null'); return s && s.t0 ? s : null; } catch(e){ return null; } }
@@ -3991,7 +4002,7 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
 
 function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
   try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw(); applyLang(); moveInd(); }
+  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw(); applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}

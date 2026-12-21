@@ -9,6 +9,10 @@ on:
         description: 'CarPlay screen on (only after Apple has granted the EV Charging entitlement)'
         type: boolean
         default: false
+      carplay_nav:
+        description: 'CarPlay navigation on (only after Apple has granted the navigation entitlement; set car to 1 in app-flags.json too)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -34,7 +38,7 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/evpark.xcarchive" archive \
-            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 ${{ inputs.carplay && 'CODE_SIGN_ENTITLEMENTS=App/CarPlay.entitlements' || '' }} \
+            DEVELOPMENT_TEAM='${{ secrets.APPLE_TEAM_ID }}' CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.0 ${{ inputs.carplay_nav && 'CODE_SIGN_ENTITLEMENTS=App/CarPlayNav.entitlements' || inputs.carplay && 'CODE_SIGN_ENTITLEMENTS=App/CarPlay.entitlements' || '' }} \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" \
             -authenticationKeyID '${{ secrets.ASC_KEY_ID }}' -authenticationKeyIssuerID '${{ secrets.ASC_ISSUER_ID }}'
       - name: Upload to App Store Connect

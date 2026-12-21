@@ -10,17 +10,22 @@ import UIKit
 // Shows only after Apple adds the CarPlay EV Charging entitlement (com.apple.developer.carplay-charging)
 // to the developer account; see store-kit/carplay/APPLE-IZIN-BASVURUSU.md.
 
-// MARK: - Labels in the app's 11 languages
+// MARK: - Labels in the app's 14 languages
 
 enum CarText {
     static let langs = ["en", "tr", "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "ar", "ko", "zh", "ja"]
-    static let lang: String = {
+    static let deviceLang: String = {
         for p in Locale.preferredLanguages {
             let c = String(p.prefix(2)).lowercased()
             if langs.contains(c) { return c }
         }
         return "en"
     }()
+    /// The language chosen in the app (sent by the phone part, see CarNav.swift), else the phone's
+    static var lang: String {
+        if let l = UserDefaults.standard.string(forKey: "evp.car.lang"), langs.contains(l) { return l }
+        return deviceLang
+    }
     // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     static let table: [String: [String]] = [
         "Nearest charger": ["En yakın şarj", "Nächste Ladestation", "Cargador más cercano", "Borne la plus proche", "Colonnina più vicina", "Carregador mais próximo", "Dichtstbijzijnde lader", "Najbliższa ładowarka", "Ближайшая зарядка", "أقرب شاحن", "가장 가까운 충전소", "最近的充電站", "最寄りの充電器"],
@@ -37,15 +42,16 @@ enum CarText {
         "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن", "충전소", "充電站", "充電スポット"],
         "OK": ["Tamam", "OK", "OK", "OK", "OK", "OK", "OK", "OK", "ОК", "حسنًا", "확인", "確定", "OK"],
     ]
-    /// Translated label; %d and %@ are filled in order from args.
+    /// Translated label; %d, %@ and %s (the page's placeholder) are filled in order from args.
     static func t(_ key: String, _ args: CustomStringConvertible...) -> String {
         var s = key
-        if lang != "en", let row = table[key], let i = langs.firstIndex(of: lang), i - 1 < row.count { s = row[i - 1] }
+        let l = lang
+        if l != "en", let row = table[key] ?? nav[key], let i = langs.firstIndex(of: l), i - 1 < row.count { s = row[i - 1] }
         var out = "", rest = Substring(s), k = 0
         while let r = rest.range(of: "%") {
             out += rest[..<r.lowerBound]
             let after = rest[r.upperBound...]
-            if let c = after.first, c == "d" || c == "@", k < args.count {
+            if let c = after.first, c == "d" || c == "@" || c == "s", k < args.count {
                 out += args[k].description; k += 1; rest = after.dropFirst()
             } else { out += "%"; rest = after }
         }
@@ -102,7 +108,7 @@ final class CarData {
     }
 
     /// Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app.
-    private func data(_ path: String, maxAge: TimeInterval) -> Data? {
+    func data(_ path: String, maxAge: TimeInterval) -> Data? {
         let c = cacheURL(path)
         if let m = try? c.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
            Date().timeIntervalSince(m) < maxAge, let d = try? Data(contentsOf: c) { return d }
@@ -156,6 +162,25 @@ final class CarData {
                                pts: s.pts, dc: s.dc, kw: s.kw))
         }
         return (best.0, out)
+    }
+
+    /// The country file for this spot (the same choice as sites(near:)).
+    func country(near lat: Double, _ lon: Double) -> String { sites(near: lat, lon, max: 1).0 }
+
+    private var camFiles: [String: [(Double, Double, String)]] = [:]
+
+    /// Speed cameras of a country from OpenStreetMap (cams/<country>.json, the file the app's camera layer uses): lat, lon, limit.
+    func cams(_ l: String) -> [(Double, Double, String)] {
+        if let c = camFiles[l] { return c }
+        guard let d = data("cams/\(l).json", maxAge: 86400),
+              let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let rows = j["c"] as? [[Any]] else { return [] }
+        let c: [(Double, Double, String)] = rows.compactMap { r in
+            guard r.count >= 2, let la = CarData.num(r[0]), let lo = CarData.num(r[1]) else { return nil }
+            let ms = r.count > 2 ? (r[2] as? String ?? (r[2] as? NSNumber)?.stringValue ?? "") : ""
+            return (la, lo, ms)
+        }
+        camFiles[l] = c
+        return c
     }
 
     // Live free/busy: only where the country publishes it; ignored when older than 3 hours.
@@ -258,6 +283,19 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         interface = nil
         poi = nil
         grid = nil
+    }
+
+    // Navigation builds (CarPlayNav.entitlements): CarPlay calls these instead of the two above and hands over a window,
+    // where Evpark draws its own map; see CarNav.swift.
+    private var nav: CarNav?
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
+        nav = CarNav(interfaceController: interfaceController, window: window, scene: templateApplicationScene)
+    }
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
+        nav?.disconnect()
+        nav = nil
     }
 
     private static let labels = ["Nearest charger", "Fast charger", "Free now"]

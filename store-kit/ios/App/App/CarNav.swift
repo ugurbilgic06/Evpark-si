@@ -1,0 +1,1168 @@
+import AVFoundation
+import CarPlay
+import CoreLocation
+import MapKit
+import MapLibre
+import UIKit
+
+// Evpark's own navigation on the car screen: CarPlay's navigation category (com.apple.developer.carplay-maps; Evpark applied
+// to Apple for it on 21 Dec 2026). Our map, the same OpenFreeMap map as on the phone, is drawn in the car's window; routes come
+// from our route server (route.vardan.systems, Valhalla answering in OSRM format), and the guidance works like the phone's
+// navigation in index.html: the same maneuver texts, voice timing, rerouting and speed camera warnings.
+// Turn-by-turn guidance on the car screen is part of Evpark Plus (decision of 21 Dec 2026). Plus is never sold on the car
+// screen (a CarPlay rule): the car only says where to turn it on.
+// CarPlay hands a window to templateApplicationScene(_:didConnect:to:) only in apps with the navigation entitlement, so none
+// of this runs in builds signed with App.entitlements or CarPlay.entitlements (EV charging). CarPlayNav.entitlements turns it on.
+
+// MARK: - What the phone part of the app tells the car screen (written by EvparkCarPlugin)
+
+enum CarState {
+    static let defaults = UserDefaults.standard
+
+    static func save(_ o: [String: Any]) {
+        let d = defaults
+        if let v = o["plus"] as? Bool { d.set(v, forKey: "evp.car.plus") }
+        if let v = o["until"] as? NSNumber { d.set(v.doubleValue, forKey: "evp.car.until") }
+        if let v = o["lang"] as? String, CarText.langs.contains(v) { d.set(v, forKey: "evp.car.lang") }
+        if let v = o["mi"] as? Bool { d.set(v, forKey: "evp.car.mi") }
+        if let v = o["ctry"] as? String, v.count == 2 { d.set(v, forKey: "evp.car.ctry") }
+        if let v = o["cam"] as? Bool { d.set(v, forKey: "evp.car.cam") }
+        if let v = o["navu"] as? String, v.hasPrefix("https://") { d.set(v, forKey: "evp.car.navu") }
+        if let v = o["navk"] as? String, v == "valhalla" || v == "osrm" { d.set(v, forKey: "evp.car.navk") }
+        if let v = o["favs"] as? [[String: Any]] {
+            let favs: [[String: Any]] = v.prefix(12).compactMap { f in
+                guard let la = (f["la"] as? NSNumber)?.doubleValue, let lo = (f["lo"] as? NSNumber)?.doubleValue else { return nil }
+                return ["la": la, "lo": lo, "n": String((f["n"] as? String ?? "").prefix(60)), "op": String((f["op"] as? String ?? "").prefix(40))]
+            }
+            d.set(favs, forKey: "evp.car.favs")
+        }
+    }
+
+    /// Plus as the phone last saw it. The phone refreshes the end date whenever the app opens; a week of grace covers a renewal
+    /// it has not seen yet.
+    static var plus: Bool {
+        guard defaults.bool(forKey: "evp.car.plus") else { return false }
+        let until = defaults.double(forKey: "evp.car.until") / 1000
+        return until <= 0 || Date().timeIntervalSince1970 < until + 7 * 86400
+    }
+    static var miles: Bool {
+        if defaults.object(forKey: "evp.car.mi") != nil { return defaults.bool(forKey: "evp.car.mi") }
+        return Locale.current.measurementSystem != .metric
+    }
+    static var feet: Bool { (defaults.string(forKey: "evp.car.ctry") ?? Locale.current.region?.identifier.lowercased() ?? "") == "us" }
+    /// Speed camera warnings: on unless the driver switched the camera layer off on the phone.
+    static var cams: Bool { defaults.object(forKey: "evp.car.cam") == nil || defaults.bool(forKey: "evp.car.cam") }
+    /// The car screen's own mute button.
+    static var muted: Bool {
+        get { defaults.bool(forKey: "evp.car.mute") }
+        set { defaults.set(newValue, forKey: "evp.car.mute") }
+    }
+    static var favs: [(name: String, op: String, lat: Double, lon: Double)] {
+        (defaults.array(forKey: "evp.car.favs") as? [[String: Any]] ?? []).compactMap { f in
+            guard let la = f["la"] as? Double, let lo = f["lo"] as? Double else { return nil }
+            return (f["n"] as? String ?? "", f["op"] as? String ?? "", la, lo)
+        }
+    }
+    static var routeURL: String { defaults.string(forKey: "evp.car.navu") ?? "https://route.vardan.systems" }
+    static var routeKind: String { defaults.string(forKey: "evp.car.navk") ?? "valhalla" }
+}
+
+/// The phone and the car screen: the page hands its trip to the car screen, and the car screen says when it is guiding,
+/// so the phone stays quiet (EvparkCarPlugin passes both ways).
+@MainActor
+final class CarLink {
+    static let shared = CarLink()
+    weak var nav: CarNav?
+    var listener: ((Bool) -> Void)?
+    var guiding = false { didSet { if guiding != oldValue { listener?(guiding) } } }
+
+    /// A trip started on the phone (nil: the phone ended its trip). False when no car screen shows Evpark's navigation.
+    func navigate(_ c: CLLocationCoordinate2D?, name: String) -> Bool {
+        guard let n = nav else { return false }
+        if let c = c { n.go(to: c, name: name, start: true, fromPhone: true) } else { n.phoneEnded() }
+        return true
+    }
+}
+
+// MARK: - Texts: the phone's navigation strings (from i18n.js) and the car screen's own
+
+extension CarText {
+    // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]; the same words as the phone's navigation
+    static let nav: [String: [String]] = [
+        "Your destination is on the left": ["Varış noktanız solda", "Dein Ziel ist links", "Tu destino está a la izquierda", "Votre destination est à gauche", "La destinazione è a sinistra", "O destino fica à esquerda", "Je bestemming ligt links", "Cel jest po lewej stronie", "Пункт назначения слева", "وجهتك على اليسار", "목적지는 왼쪽에 있습니다", "目的地在左側", "目的地は左側です"],
+        "Your destination is on the right": ["Varış noktanız sağda", "Dein Ziel ist rechts", "Tu destino está a la derecha", "Votre destination est à droite", "La destinazione è a destra", "O destino fica à direita", "Je bestemming ligt rechts", "Cel jest po prawej stronie", "Пункт назначения справа", "وجهتك على اليمين", "목적지는 오른쪽에 있습니다", "目的地在右側", "目的地は右側です"],
+        "You have arrived": ["Varış noktasına ulaştınız", "Du hast dein Ziel erreicht", "Has llegado a tu destino", "Vous êtes à destination", "Hai raggiunto la destinazione", "Chegou ao destino", "Je bent op je bestemming", "Jesteś na miejscu", "Вы прибыли", "لقد وصلت إلى وجهتك", "목적지에 도착했습니다", "你已抵達目的地", "目的地に到着しました"],
+        "Start the route": ["Rotaya başlayın", "Route starten", "Inicia la ruta", "Démarrez l'itinéraire", "Inizia il percorso", "Inicie o percurso", "Start de route", "Rozpocznij trasę", "Начните движение по маршруту", "ابدأ المسار", "경로 안내를 시작합니다", "開始沿路線行駛", "ルート案内を開始します"],
+        "At the roundabout, take exit %s": ["Dönel kavşakta %s. çıkıştan çıkın", "Im Kreisverkehr die %s. Ausfahrt nehmen", "En la rotonda, toma la salida %s", "Au rond-point, prenez la sortie %s", "Alla rotonda, prendi l'uscita %s", "Na rotunda, tome a saída %s", "Neem op de rotonde afslag %s", "Na rondzie zjedź %s. zjazdem", "На круговом движении — съезд %s", "في الدوار، اسلك المخرج %s", "회전교차로에서 %s번째 출구로 나가세요", "在圓環從第%s個出口駛出", "ロータリーで%s番目の出口を出てください"],
+        "Enter the roundabout": ["Dönel kavşağa girin", "In den Kreisverkehr fahren", "Entra en la rotonda", "Entrez dans le rond-point", "Entra nella rotonda", "Entre na rotunda", "Rij de rotonde op", "Wjedź na rondo", "Въезжайте на круговое движение", "ادخل الدوار", "회전교차로에 진입하세요", "駛入圓環", "ロータリーに入ってください"],
+        "Exit the roundabout": ["Dönel kavşaktan çıkın", "Den Kreisverkehr verlassen", "Sal de la rotonda", "Sortez du rond-point", "Esci dalla rotonda", "Saia da rotunda", "Verlaat de rotonde", "Zjedź z ronda", "Съезжайте с кругового движения", "اخرج من الدوار", "회전교차로를 빠져나가세요", "駛出圓環", "ロータリーを出てください"],
+        "Keep left": ["Soldan devam edin", "Links halten", "Mantente a la izquierda", "Restez à gauche", "Tieni la sinistra", "Mantenha-se à esquerda", "Houd links aan", "Trzymaj się lewej strony", "Держитесь левее", "الزم اليسار", "왼쪽 방향을 유지하세요", "靠左行駛", "左方向です"],
+        "Keep right": ["Sağdan devam edin", "Rechts halten", "Mantente a la derecha", "Restez à droite", "Tieni la destra", "Mantenha-se à direita", "Houd rechts aan", "Trzymaj się prawej strony", "Держитесь правее", "الزم اليمين", "오른쪽 방향을 유지하세요", "靠右行駛", "右方向です"],
+        "Merge left": ["Soldan yola katılın", "Links einfädeln", "Incorpórate por la izquierda", "Insérez-vous par la gauche", "Immettiti a sinistra", "Entre na via pela esquerda", "Voeg links in", "Włącz się do ruchu z lewej strony", "Перестройтесь влево", "اندمج إلى اليسار", "왼쪽으로 합류하세요", "向左匯入", "左から合流してください"],
+        "Merge right": ["Sağdan yola katılın", "Rechts einfädeln", "Incorpórate por la derecha", "Insérez-vous par la droite", "Immettiti a destra", "Entre na via pela direita", "Voeg rechts in", "Włącz się do ruchu z prawej strony", "Перестройтесь вправо", "اندمج إلى اليمين", "오른쪽으로 합류하세요", "向右匯入", "右から合流してください"],
+        "Go straight on": ["Düz devam edin", "Geradeaus weiterfahren", "Sigue recto", "Continuez tout droit", "Prosegui dritto", "Siga em frente", "Ga rechtdoor", "Jedź prosto", "Двигайтесь прямо", "استمر للأمام", "직진하세요", "直行", "直進です"],
+        "Take the ramp on the left": ["Soldaki bağlantı yoluna girin", "Links auf die Auffahrt fahren", "Toma el acceso de la izquierda", "Prenez la bretelle à gauche", "Prendi la rampa a sinistra", "Siga pelo acesso à esquerda", "Neem de oprit links", "Wjedź na łącznicę po lewej", "Поверните на въезд слева", "اسلك المنحدر على اليسار", "왼쪽 진입로로 들어가세요", "從左側匝道駛入", "左側の入口から入ってください"],
+        "Take the ramp on the right": ["Sağdaki bağlantı yoluna girin", "Rechts auf die Auffahrt fahren", "Toma el acceso de la derecha", "Prenez la bretelle à droite", "Prendi la rampa a destra", "Siga pelo acesso à direita", "Neem de oprit rechts", "Wjedź na łącznicę po prawej", "Поверните на въезд справа", "اسلك المنحدر على اليمين", "오른쪽 진입로로 들어가세요", "從右側匝道駛入", "右側の入口から入ってください"],
+        "Take the exit on the left": ["Soldaki çıkışı kullanın", "Links die Ausfahrt nehmen", "Toma la salida de la izquierda", "Prenez la sortie à gauche", "Prendi l'uscita a sinistra", "Saia pela saída à esquerda", "Neem de afrit links", "Zjedź zjazdem po lewej", "Сверните на съезд слева", "اسلك المخرج على اليسار", "왼쪽 출구로 나가세요", "從左側出口駛出", "左側の出口を出てください"],
+        "Take the exit on the right": ["Sağdaki çıkışı kullanın", "Rechts die Ausfahrt nehmen", "Toma la salida de la derecha", "Prenez la sortie à droite", "Prendi l'uscita a destra", "Saia pela saída à direita", "Neem de afrit rechts", "Zjedź zjazdem po prawej", "Сверните на съезд справа", "اسلك المخرج على اليمين", "오른쪽 출구로 나가세요", "從右側出口駛出", "右側の出口を出てください"],
+        "At the end of the road, turn left": ["Yolun sonunda sola dönün", "Am Ende der Straße links abbiegen", "Al final de la calle, gira a la izquierda", "Au bout de la route, tournez à gauche", "Alla fine della strada, svolta a sinistra", "No fim da estrada, vire à esquerda", "Sla aan het einde van de weg linksaf", "Na końcu drogi skręć w lewo", "В конце дороги поверните налево", "في نهاية الطريق، انعطف يسارًا", "길 끝에서 좌회전하세요", "在道路盡頭左轉", "突き当たりを左折です"],
+        "At the end of the road, turn right": ["Yolun sonunda sağa dönün", "Am Ende der Straße rechts abbiegen", "Al final de la calle, gira a la derecha", "Au bout de la route, tournez à droite", "Alla fine della strada, svolta a destra", "No fim da estrada, vire à direita", "Sla aan het einde van de weg rechtsaf", "Na końcu drogi skręć w prawo", "В конце дороги поверните направо", "في نهاية الطريق، انعطف يمينًا", "길 끝에서 우회전하세요", "在道路盡頭右轉", "突き当たりを右折です"],
+        "Make a U-turn": ["U dönüşü yapın", "Wenden", "Cambia de sentido", "Faites demi-tour", "Fai inversione a U", "Faça inversão de marcha", "Keer om", "Zawróć", "Развернитесь", "استدر للخلف", "유턴하세요", "迴轉", "Uターンしてください"],
+        "Turn sharp left": ["Keskin sola dönün", "Scharf links abbiegen", "Gira bruscamente a la izquierda", "Tournez franchement à gauche", "Svolta decisamente a sinistra", "Vire acentuadamente à esquerda", "Sla scherp linksaf", "Skręć ostro w lewo", "Резко поверните налево", "انعطف بحدة إلى اليسار", "왼쪽으로 급하게 꺾으세요", "向左急轉", "大きく左方向です"],
+        "Turn sharp right": ["Keskin sağa dönün", "Scharf rechts abbiegen", "Gira bruscamente a la derecha", "Tournez franchement à droite", "Svolta decisamente a destra", "Vire acentuadamente à direita", "Sla scherp rechtsaf", "Skręć ostro w prawo", "Резко поверните направо", "انعطف بحدة إلى اليمين", "오른쪽으로 급하게 꺾으세요", "向右急轉", "大きく右方向です"],
+        "Turn slightly left": ["Hafif sola dönün", "Leicht links abbiegen", "Gira ligeramente a la izquierda", "Tournez légèrement à gauche", "Svolta leggermente a sinistra", "Vire ligeiramente à esquerda", "Sla flauw linksaf", "Skręć lekko w lewo", "Плавно поверните налево", "انعطف قليلًا إلى اليسار", "왼쪽으로 살짝 꺾으세요", "微向左轉", "斜め左方向です"],
+        "Turn slightly right": ["Hafif sağa dönün", "Leicht rechts abbiegen", "Gira ligeramente a la derecha", "Tournez légèrement à droite", "Svolta leggermente a destra", "Vire ligeiramente à direita", "Sla flauw rechtsaf", "Skręć lekko w prawo", "Плавно поверните направо", "انعطف قليلًا إلى اليمين", "오른쪽으로 살짝 꺾으세요", "微向右轉", "斜め右方向です"],
+        "Turn left": ["Sola dönün", "Links abbiegen", "Gira a la izquierda", "Tournez à gauche", "Svolta a sinistra", "Vire à esquerda", "Sla linksaf", "Skręć w lewo", "Поверните налево", "انعطف يسارًا", "좌회전하세요", "左轉", "左折です"],
+        "Turn right": ["Sağa dönün", "Rechts abbiegen", "Gira a la derecha", "Tournez à droite", "Svolta a destra", "Vire à direita", "Sla rechtsaf", "Skręć w prawo", "Поверните направо", "انعطف يمينًا", "우회전하세요", "右轉", "右折です"],
+        "Then %s": ["Ardından %s", "Dann %s", "Después, %s", "Puis %s", "Poi %s", "Depois, %s", "Daarna: %s", "Następnie %s", "Затем %s", "ثم %s", "그다음 %s", "然後%s", "その先、%s"],
+        "In %s, %s": ["%s sonra %s", "In %s %s", "En %s, %s", "Dans %s, %s", "Tra %s, %s", "Daqui a %s, %s", "Over %s, %s", "Za %s %s", "Через %s %s", "بعد %s، %s", "%s 앞에서 %s", "%s後，%s", "%s先、%s"],
+        "%s metres": ["%s metre", "%s Metern", "%s metros", "%s mètres", "%s metri", "%s metros", "%s meter", "%s metrów", "%s метров", "%s متر", "%s미터", "%s公尺", "%sメートル"],
+        "%s kilometres": ["%s kilometre", "%s Kilometern", "%s kilómetros", "%s kilomètres", "%s chilometri", "%s quilómetros", "%s kilometer", "%s kilometry", "%s километра", "%s كيلومتر", "%s킬로미터", "%s公里", "%sキロ"],
+        "%s yards": ["%s yarda", "%s Yards", "%s yardas", "%s yards", "%s iarde", "%s jardas", "%s yard", "%s jardów", "%s ярдов", "%s ياردة", "%s야드", "%s碼", "%sヤード"],
+        "%s miles": ["%s mil", "%s Meilen", "%s millas", "%s miles", "%s miglia", "%s milhas", "%s mijl", "%s mili", "%s мили", "%s ميل", "%s마일", "%s英里", "%sマイル"],
+        "Speed camera": ["Hız kamerası", "Blitzer", "Radar", "Radar", "Autovelox", "Radar", "Flitspaal", "Fotoradar", "Камера", "كاميرا سرعة", "과속 단속 카메라", "測速照相", "オービス"],
+        "Speed camera ahead": ["İleride hız kamerası var", "Achtung, Blitzer voraus", "Radar más adelante", "Radar en approche", "Autovelox più avanti", "Radar à frente", "Flitspaal verderop", "Uwaga, fotoradar", "Впереди камера", "كاميرا سرعة أمامك", "전방에 과속 단속 카메라가 있습니다", "前方有測速照相", "この先、オービスがあります"],
+        "Speed limit %s": ["Hız sınırı %s", "Tempolimit %s", "Límite de velocidad %s", "Vitesse limitée à %s", "Limite di velocità %s", "Limite de velocidade %s", "Maximumsnelheid %s", "Ograniczenie prędkości %s", "Ограничение скорости %s", "الحد الأقصى للسرعة %s", "제한 속도 %s", "速限 %s", "制限速度%s"],
+        "Rerouting…": ["Rota yeniden hesaplanıyor…", "Route wird neu berechnet …", "Recalculando la ruta…", "Recalcul de l'itinéraire…", "Ricalcolo del percorso…", "A recalcular o percurso…", "Route wordt herberekend…", "Wyznaczam nową trasę…", "Перестраиваю маршрут…", "جارٍ إعادة حساب المسار…", "경로를 다시 찾는 중…", "正在重新規劃路線…", "ルートを再検索しています…"],
+        "Could not get a route. Check your connection and try again.": ["Rota alınamadı. Bağlantınızı kontrol edip yeniden deneyin.", "Keine Route gefunden. Prüfe die Verbindung und versuch es noch einmal.", "No se pudo obtener la ruta. Revisa la conexión e inténtalo de nuevo.", "Impossible d'obtenir l'itinéraire. Vérifiez la connexion et réessayez.", "Impossibile ottenere il percorso. Controlla la connessione e riprova.", "Não foi possível obter o percurso. Verifique a ligação e tente novamente.", "Geen route gevonden. Controleer je verbinding en probeer het opnieuw.", "Nie udało się wyznaczyć trasy. Sprawdź połączenie i spróbuj ponownie.", "Не удалось построить маршрут. Проверьте подключение и попробуйте снова.", "تعذّر الحصول على مسار. تحقّق من الاتصال وحاول مرة أخرى.", "경로를 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.", "無法取得路線，請檢查網路後再試一次。", "ルートを取得できませんでした。接続を確認して、もう一度お試しください。"],
+        "Evpark cannot guide this route yet. Your map app can.": ["Evpark bu rotada henüz yol tarifi veremiyor; harita uygulaman verebilir.", "Für diese Route kann Evpark noch nicht navigieren, deine Karten-App schon.", "Evpark aún no puede guiarte en esta ruta; tu app de mapas sí.", "Evpark ne peut pas encore vous guider sur cet itinéraire ; votre app de cartes, si.", "Evpark non può ancora guidarti su questo percorso; la tua app di mappe sì.", "A Evpark ainda não consegue guiá-lo neste percurso; a sua app de mapas consegue.", "Evpark kan je op deze route nog niet de weg wijzen; je kaarten-app wel.", "Evpark nie poprowadzi jeszcze tą trasą; Twoja aplikacja z mapami tak.", "Evpark пока не может вести по этому маршруту, а ваше приложение с картами может.", "لا يستطيع Evpark إرشادك في هذا المسار بعد، لكن تطبيق الخرائط لديك يستطيع.", "Evpark는 아직 이 경로를 안내할 수 없습니다. 지도 앱에서는 가능합니다.", "Evpark 目前還無法為這條路線導航，你的地圖 App 可以。", "このルートはまだEvparkで案内できません。地図アプリなら案内できます。"],
+        "Open in %s": ["%s ile aç", "In %s öffnen", "Abrir en %s", "Ouvrir dans %s", "Apri in %s", "Abrir no %s", "Openen in %s", "Otwórz w %s", "Открыть в %s", "افتح في %s", "%s에서 열기", "在 %s 開啟", "%sで開く"],
+        "End": ["Bitir", "Beenden", "Finalizar", "Terminer", "Termina", "Terminar", "Stoppen", "Zakończ", "Завершить", "إنهاء", "종료", "結束", "終了"],
+        "Waiting for GPS…": ["GPS bekleniyor…", "Warte auf GPS …", "Esperando al GPS…", "En attente du GPS…", "In attesa del GPS…", "A aguardar o GPS…", "Wachten op gps…", "Czekam na GPS…", "Ожидание GPS…", "بانتظار GPS…", "GPS 신호를 기다리는 중…", "正在等待 GPS…", "GPSを待っています…"],
+        "%s without traffic": ["trafiksiz %s", "%s ohne Verkehr", "%s sin tráfico", "%s hors trafic", "%s senza traffico", "%s sem trânsito", "%s zonder verkeer", "%s bez korków", "%s без пробок", "%s دون ازدحام", "%s(교통 미반영)", "%s（未計路況）", "%s（渋滞考慮なし）"],
+        "min": ["dk", "Min.", "min", "min", "min", "min", "min", "min", "мин", "د", "분", "分", "分"],
+        "h": ["sa", "Std.", "h", "h", "h", "h", "u", "godz.", "ч", "س", "시간", "小時", "時間"],
+        "Favourites": ["Favoriler", "Favoriten", "Favoritos", "Favoris", "Preferiti", "Favoritos", "Favorieten", "Ulubione", "Избранное", "المفضلة", "즐겨찾기", "收藏", "お気に入り"],
+        "Chargers": ["Şarj noktaları", "Ladepunkte", "Cargadores", "Bornes", "Colonnine", "Carregadores", "Laadpunten", "Ładowarki", "Зарядки", "الشواحن", "충전소", "充電站", "充電スポット"],
+        "Cancel": ["Vazgeç", "Abbrechen", "Cancelar", "Annuler", "Annulla", "Cancelar", "Annuleren", "Anuluj", "Отмена", "إلغاء", "취소", "取消", "キャンセル"],
+        "Start": ["Başla", "Los geht's", "Empezar", "Commencer", "Inizia", "Começar", "Beginnen", "Zaczynamy", "Начать", "ابدأ", "시작하기", "開始", "はじめる"],
+        "Route": ["Rota", "Route", "Ruta", "Itinéraire", "Percorso", "Rota", "Route", "Trasa", "Маршрут", "المسار", "경로", "路線", "ルート"],
+        // The car screen only (written for it, 21 Dec 2026)
+        "Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone.": ["Araç ekranında navigasyon Evpark Plus’a dahildir. Telefonunuzdaki Evpark’tan açabilirsiniz.", "Die Navigation auf dem Autodisplay gehört zu Evpark Plus. Du kannst es in Evpark auf deinem Handy aktivieren.", "La navegación en la pantalla del coche forma parte de Evpark Plus. Puedes activarlo en Evpark en tu móvil.", "La navigation sur l’écran de la voiture fait partie d’Evpark Plus. Vous pouvez l’activer dans Evpark sur votre téléphone.", "La navigazione sullo schermo dell’auto fa parte di Evpark Plus. Puoi attivarlo in Evpark sul telefono.", "A navegação no ecrã do carro faz parte do Evpark Plus. Pode ativá-lo no Evpark, no seu telemóvel.", "Navigatie op het autoscherm hoort bij Evpark Plus. Je kunt het aanzetten in Evpark op je telefoon.", "Nawigacja na ekranie samochodu jest częścią Evpark Plus. Możesz ją włączyć w Evpark na telefonie.", "Навигация на экране автомобиля входит в Evpark Plus. Включить её можно в Evpark на телефоне.", "التنقل على شاشة السيارة جزء من Evpark Plus. يمكنك تفعيله من Evpark على هاتفك.", "차량 화면 내비게이션은 Evpark Plus에 포함됩니다. 휴대폰의 Evpark에서 켤 수 있습니다.", "車機螢幕導航包含在 Evpark Plus 中，可在手機上的 Evpark 開啟。", "車の画面でのナビは Evpark Plus に含まれます。スマートフォンの Evpark でオンにできます。"],
+    ]
+}
+
+enum NavText {
+    static let tts = ["en": "en-GB", "tr": "tr-TR", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "it": "it-IT", "pt": "pt-PT",
+                      "nl": "nl-NL", "pl": "pl-PL", "ru": "ru-RU", "ar": "ar-SA", "ko": "ko-KR", "zh": "zh-TW", "ja": "ja-JP"]
+    static var voiceLang: String { CarText.lang == "en" && CarState.feet ? "en-US" : tts[CarText.lang] ?? "en-GB" }
+
+    /// What to do at a maneuver (navTxt in index.html; the road's name is shown, not spoken)
+    static func instruction(_ s: NavStep) -> String {
+        let t = s.type, m = s.mod, L = m.contains("left"), R = m.contains("right")
+        if t == "arrive" { return CarText.t(L ? "Your destination is on the left" : R ? "Your destination is on the right" : "You have arrived") }
+        if t == "depart" { return CarText.t("Start the route") }
+        if t == "roundabout" || t == "rotary" { return s.exit > 0 ? CarText.t("At the roundabout, take exit %s", s.exit) : CarText.t("Enter the roundabout") }
+        if t == "exit roundabout" || t == "exit rotary" { return CarText.t("Exit the roundabout") }
+        if t == "fork" { return CarText.t(L ? "Keep left" : "Keep right") }
+        if t == "merge" { return CarText.t(L ? "Merge left" : R ? "Merge right" : "Go straight on") }
+        if t == "on ramp" { return CarText.t(L ? "Take the ramp on the left" : "Take the ramp on the right") }
+        if t == "off ramp" { return CarText.t(L ? "Take the exit on the left" : "Take the exit on the right") }
+        if t == "end of road" { return CarText.t(L ? "At the end of the road, turn left" : "At the end of the road, turn right") }
+        switch m {
+        case "uturn": return CarText.t("Make a U-turn")
+        case "sharp left": return CarText.t("Turn sharp left")
+        case "sharp right": return CarText.t("Turn sharp right")
+        case "slight left": return CarText.t(t == "turn" ? "Turn slightly left" : "Keep left")
+        case "slight right": return CarText.t(t == "turn" ? "Turn slightly right" : "Keep right")
+        case "left": return CarText.t("Turn left")
+        case "right": return CarText.t("Turn right")
+        default: return CarText.t("Go straight on")
+        }
+    }
+
+    /// The maneuver's picture on the guidance card
+    static func symbol(_ s: NavStep) -> UIImage {
+        let name: String
+        switch (s.type, s.mod) {
+        case ("arrive", _): name = "mappin.and.ellipse"
+        case (_, "uturn"): name = "arrow.uturn.left"
+        case ("roundabout", _), ("rotary", _), ("exit roundabout", _), ("exit rotary", _): name = "arrow.triangle.turn.up.right.circle"
+        case ("merge", _): name = "arrow.merge"
+        case (_, "sharp left"): name = "arrow.turn.down.left"
+        case (_, "sharp right"): name = "arrow.turn.down.right"
+        case (_, "left"): name = "arrow.turn.up.left"
+        case (_, "right"): name = "arrow.turn.up.right"
+        case (_, "slight left"): name = "arrow.up.left"
+        case (_, "slight right"): name = "arrow.up.right"
+        default: name = "arrow.up"
+        }
+        let cfg = UIImage.SymbolConfiguration(pointSize: 40, weight: .bold)
+        let img = UIImage(systemName: name, withConfiguration: cfg) ?? UIImage(systemName: "arrow.up", withConfiguration: cfg) ?? UIImage()
+        return img.withTintColor(.white, renderingMode: .alwaysOriginal)
+    }
+
+    /// Lower-cases the first letter, for an instruction in the middle of a sentence ("In 300 metres, turn left")
+    static func lc(_ t: String) -> String {
+        guard let f = t.first else { return t }
+        return String(f).lowercased(with: Locale(identifier: voiceLang)) + t.dropFirst()
+    }
+
+    static func fx(_ v: Double, _ digits: Int) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: voiceLang)
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = digits
+        return f.string(from: NSNumber(value: v)) ?? String(v)
+    }
+
+    /// Spoken distances (navVd in index.html): metres (2 km once, on fast roads), or yards and miles where the map uses miles
+    static func spoken(_ m: Double) -> String {
+        if CarState.miles {
+            let y = m * 1.09361
+            if y < 450 { return CarText.t("%s yards", max(50, Int((y / 50).rounded()) * 50)) }
+            return CarText.t("%s miles", fx((m / 160.934).rounded() / 10, 1))
+        }
+        if m >= 1750 { return CarText.t("%s kilometres", 2) }
+        let r = m < 100 ? max(10, Int((m / 10).rounded()) * 10) : Int((m / (m < 1000 ? 50 : 100)).rounded()) * (m < 1000 ? 50 : 100)
+        return CarText.t("%s metres", r)
+    }
+
+    /// Distances for the guidance card and the trip estimates; CarPlay writes them out in the car's language
+    static func measure(_ m: Double) -> Measurement<UnitLength> {
+        if CarState.miles {
+            let mi = m / 1609.344
+            if mi < 0.1 {
+                return CarState.feet ? Measurement(value: max(10, (m * 3.28084 / 10).rounded() * 10), unit: UnitLength.feet)
+                    : Measurement(value: max(10, (m * 1.09361 / 10).rounded() * 10), unit: UnitLength.yards)
+            }
+            return Measurement(value: (mi * 10).rounded() / 10, unit: UnitLength.miles)
+        }
+        if m < 1000 { return Measurement(value: max(10, (m / 10).rounded() * 10), unit: UnitLength.meters) }
+        return Measurement(value: (m / 100).rounded() / 10, unit: UnitLength.kilometers)
+    }
+
+    /// A short distance for a list row: "850 m", "4.2 km", "0.8 mi"
+    static func short(_ km: Double) -> String {
+        if CarState.miles { return fx((km / 1.609344 * 10).rounded() / 10, 1) + " mi" }
+        return km < 1 ? "\(Int((km * 1000).rounded())) m" : fx((km * 10).rounded() / 10, 1) + " km"
+    }
+
+    /// Minutes as on the phone (fmtMin): "25 min", "1 h 10 min"
+    static func minutes(_ s: Double) -> String {
+        let total = max(1, Int((s / 60).rounded()))
+        if total < 60 { return "\(total) " + CarText.t("min") }
+        return "\(total / 60) " + CarText.t("h") + (total % 60 > 0 ? " \(total % 60) " + CarText.t("min") : "")
+    }
+}
+
+// MARK: - Routes (navParse, navSnap and navCamsFit in index.html)
+
+struct NavStep {
+    var at: Double
+    let type: String, mod: String, exit: Int, name: String, ref: String, dur: Double
+}
+
+struct NavRoute {
+    let id = UUID()
+    let co: [CLLocationCoordinate2D]
+    let cum: [Double]
+    let st: [NavStep]
+    let dist: Double
+
+    /// Metres between two points (the same short-distance sum as nvM in index.html)
+    static func m(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let x = (b.longitude - a.longitude) * cos((a.latitude + b.latitude) * .pi / 360), y = b.latitude - a.latitude
+        return sqrt(x * x + y * y) * 111195
+    }
+
+    static func bearing(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let k = Double.pi / 180
+        let y = sin((b.longitude - a.longitude) * k) * cos(b.latitude * k)
+        let x = cos(a.latitude * k) * sin(b.latitude * k) - sin(a.latitude * k) * cos(b.latitude * k) * cos((b.longitude - a.longitude) * k)
+        return (atan2(y, x) / k + 360).truncatingRemainder(dividingBy: 360)
+    }
+
+    static func polyline(_ s: String, _ f: Double) -> [CLLocationCoordinate2D] {
+        let b = Array(s.utf8)
+        var i = 0, la = 0, lo = 0, out: [CLLocationCoordinate2D] = []
+        while i < b.count {
+            var r = [0, 0]
+            for j in 0..<2 {
+                var sh = 0, v = 0, c = 32
+                while c >= 32 && i < b.count { c = Int(b[i]) - 63; i += 1; v |= (c & 31) << sh; sh += 5 }
+                r[j] = (v & 1) != 0 ? ~(v >> 1) : v >> 1
+            }
+            la += r[0]; lo += r[1]
+            out.append(CLLocationCoordinate2D(latitude: Double(la) / f, longitude: Double(lo) / f))
+        }
+        return out
+    }
+
+    static func num(_ a: Any?) -> Double? { (a as? NSNumber)?.doubleValue }
+
+    /// A route with its maneuvers placed along the line: st[i].at is how far along the route maneuver i is
+    static func parse(_ json: Any, kind: String) -> NavRoute? {
+        guard let o = json as? [String: Any], let r = (o["routes"] as? [[String: Any]])?.first else { return nil }
+        var co: [CLLocationCoordinate2D] = []
+        if let g = r["geometry"] as? [String: Any], let cs = g["coordinates"] as? [[Double]] {
+            co = cs.compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) : nil }
+        } else if let s = r["geometry"] as? String {
+            co = polyline(s, kind == "valhalla" ? 1e6 : 1e5)
+        }
+        guard co.count >= 2 else { return nil }
+        var cum = [0.0]
+        for i in 1..<co.count { cum.append(cum[i - 1] + m(co[i - 1], co[i])) }
+        let tot = cum[cum.count - 1], rd = num(r["distance"]) ?? 0, sc = rd > 0 ? tot / rd : 1
+        var S = 0.0, p = 0, st: [NavStep] = []
+        for lg in r["legs"] as? [[String: Any]] ?? [] {
+            for s in lg["steps"] as? [[String: Any]] ?? [] {
+                let mv = s["maneuver"] as? [String: Any] ?? [:]
+                let e = S * sc
+                var bi = -1, bd = 1e9
+                while p < co.count - 1 && cum[p] < e - 400 { p += 1 }
+                var loc: CLLocationCoordinate2D?
+                if let l = mv["location"] as? [Double], l.count >= 2 { loc = CLLocationCoordinate2D(latitude: l[1], longitude: l[0]) }
+                var k = p
+                while k < co.count && cum[k] <= e + 400 {
+                    let d = loc.map { m(co[k], $0) } ?? abs(cum[k] - e)
+                    if d < bd { bd = d; bi = k }
+                    k += 1
+                }
+                var a = bi < 0 ? min(e, tot) : cum[bi]
+                if let last = st.last, a < last.at { a = last.at }
+                S += num(s["distance"]) ?? 0
+                st.append(NavStep(at: a, type: mv["type"] as? String ?? "turn", mod: mv["modifier"] as? String ?? "",
+                                  exit: Int(num(mv["exit"]) ?? 0), name: s["name"] as? String ?? "", ref: s["ref"] as? String ?? "",
+                                  dur: num(s["duration"]) ?? 0))
+            }
+        }
+        if st.last?.type != "arrive" { st.append(NavStep(at: tot, type: "arrive", mod: "", exit: 0, name: "", ref: "", dur: 0)) }
+        return NavRoute(co: co, cum: cum, st: st, dist: tot)
+    }
+
+    struct Snap {
+        var d = 1e9, i = 0, at = 0.0
+        var c = CLLocationCoordinate2D()
+        var b = 0.0
+    }
+
+    /// Where you are on the route: the nearest point of the line just around the last one, or anywhere when you have left it
+    func snap(_ p: CLLocationCoordinate2D, from si: Int, upTo lim: Double) -> Snap {
+        var best = Snap(c: p)
+        let kx = cos(p.latitude * .pi / 180) * 111195
+        func scan(_ a: Int, _ lim: Double) {
+            var i = a
+            while i < co.count - 1 && cum[i] <= lim {
+                let A = co[i], B = co[i + 1]
+                let ax = (A.longitude - p.longitude) * kx, ay = (A.latitude - p.latitude) * 111195
+                let dx = (B.longitude - A.longitude) * kx, dy = (B.latitude - A.latitude) * 111195
+                let L = dx * dx + dy * dy, t = L > 0 ? max(0, min(1, -(ax * dx + ay * dy) / L)) : 0
+                let d = sqrt(pow(ax + t * dx, 2) + pow(ay + t * dy, 2))
+                if d < best.d {
+                    best = Snap(d: d, i: i, at: cum[i] + t * (cum[i + 1] - cum[i]),
+                                c: CLLocationCoordinate2D(latitude: A.latitude + t * (B.latitude - A.latitude), longitude: A.longitude + t * (B.longitude - A.longitude)),
+                                b: NavRoute.bearing(A, B))
+                }
+                i += 1
+            }
+        }
+        scan(max(0, si - 2), lim)
+        if best.d > 100 { scan(0, .infinity) }
+        return best
+    }
+
+    /// Driving time between two points of the route, from the time of each step (navRemT in index.html)
+    func time(from a0: Double, to b0: Double) -> Double {
+        var t = 0.0
+        for i in 0..<st.count {
+            let a = st[i].at, b = i + 1 < st.count ? st[i + 1].at : dist
+            let lo = max(a, a0), hi = min(b, b0)
+            if hi > lo && b > a { t += st[i].dur * (hi - lo) / (b - a) }
+        }
+        return t
+    }
+
+    /// Speed cameras on the route; two within 100 m of each other (two on one pole) are one warning
+    func cams(_ list: [(Double, Double, String)]) -> [(at: Double, ms: String, c: CLLocationCoordinate2D)] {
+        var lo0 = 180.0, la0 = 90.0, lo1 = -180.0, la1 = -90.0
+        for q in co { lo0 = min(lo0, q.longitude); la0 = min(la0, q.latitude); lo1 = max(lo1, q.longitude); la1 = max(la1, q.latitude) }
+        var out: [(at: Double, ms: String, c: CLLocationCoordinate2D)] = []
+        for (la, lo, ms) in list {
+            if lo < lo0 - 0.01 || lo > lo1 + 0.01 || la < la0 - 0.01 || la > la1 + 0.01 { continue }
+            let kx = cos(la * .pi / 180) * 111195
+            var best = 1e9, at = 0.0
+            for i in 0..<(co.count - 1) {
+                let A = co[i], B = co[i + 1]
+                if min(A.longitude, B.longitude) - lo > 0.004 || lo - max(A.longitude, B.longitude) > 0.004
+                    || min(A.latitude, B.latitude) - la > 0.003 || la - max(A.latitude, B.latitude) > 0.003 { continue }
+                let ax = (A.longitude - lo) * kx, ay = (A.latitude - la) * 111195
+                let dx = (B.longitude - A.longitude) * kx, dy = (B.latitude - A.latitude) * 111195
+                let L = dx * dx + dy * dy, t = L > 0 ? max(0, min(1, -(ax * dx + ay * dy) / L)) : 0
+                let d = sqrt(pow(ax + t * dx, 2) + pow(ay + t * dy, 2))
+                if d < best { best = d; at = cum[i] + t * (cum[i + 1] - cum[i]) }
+            }
+            if best < 25 { out.append((at, ms, CLLocationCoordinate2D(latitude: la, longitude: lo))) }
+        }
+        out.sort { $0.at < $1.at }
+        var merged: [(at: Double, ms: String, c: CLLocationCoordinate2D)] = []
+        for c in out {
+            if let p = merged.last, c.at - p.at < 100 {
+                if p.ms.isEmpty { merged[merged.count - 1].ms = c.ms }
+                continue
+            }
+            merged.append(c)
+        }
+        return merged
+    }
+}
+
+enum NavError: Error { case noRoute, failed }
+
+enum NavRouter {
+    /// A route from our server. The request carries only the start, the destination and, when the route is worked out again,
+    /// the heading. noRoute: the server's map does not cover this trip (a 4xx answer, or a route that ends more than 500 m short).
+    static func request(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D, heading: Double?, done: @escaping (Result<NavRoute, NavError>) -> Void) {
+        let base = CarState.routeURL, kind = CarState.routeKind
+        var url: URL?
+        if kind == "osrm" {
+            var s = base + "/route/v1/driving/\(from.longitude),\(from.latitude);\(to.longitude),\(to.latitude)?overview=full&geometries=geojson&steps=true"
+            if let h = heading { s += "&bearings=\(Int(h.rounded())),60;" }
+            url = URL(string: s)
+        } else {
+            var a: [String: Any] = ["lat": from.latitude, "lon": from.longitude, "search_cutoff": 2000]
+            if let h = heading { a["heading"] = Int(h.rounded()); a["heading_tolerance"] = 60 }
+            let q: [String: Any] = ["locations": [a, ["lat": to.latitude, "lon": to.longitude, "search_cutoff": 2000]], "costing": "auto",
+                                    "format": "osrm", "shape_format": "geojson", "units": "kilometers"]
+            if let d = try? JSONSerialization.data(withJSONObject: q), let j = String(data: d, encoding: .utf8),
+               let e = j.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
+                url = URL(string: base + "/route?json=" + e)
+            }
+        }
+        guard let u = url else { done(.failure(.failed)); return }
+        let req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
+        URLSession.shared.dataTask(with: req) { data, resp, _ in
+            var res: Result<NavRoute, NavError> = .failure(.failed)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if code >= 400 && code < 500 && code != 429 {
+                res = .failure(.noRoute)
+            } else if code == 200, let d = data, let j = try? JSONSerialization.jsonObject(with: d), let r = NavRoute.parse(j, kind: kind) {
+                res = NavRoute.m(r.co[r.co.count - 1], to) > 500 ? .failure(.noRoute) : .success(r)
+            }
+            DispatchQueue.main.async { done(res) }
+        }.resume()
+    }
+}
+
+// MARK: - Voice: short prompts over the car's audio, music turned down meanwhile
+
+final class NavVoice: NSObject, AVSpeechSynthesizerDelegate {
+    private let synth = AVSpeechSynthesizer()
+
+    override init() {
+        super.init()
+        synth.delegate = self
+    }
+
+    func say(_ text: String) {
+        guard !text.isEmpty, !CarState.muted else { return }
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try? s.setActive(true)
+        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        let u = AVSpeechUtterance(string: text)
+        u.voice = AVSpeechSynthesisVoice(language: NavText.voiceLang)
+        synth.speak(u)
+    }
+
+    func hush() { if synth.isSpeaking { synth.stopSpeaking(at: .immediate) } }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { release() }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { release() }
+
+    /// Music back to full volume once nothing is being said
+    private func release() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self = self, !self.synth.isSpeaking else { return }
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+}
+
+/// One trip: the destination, the route and where the driver is on it
+final class NavGuide {
+    let dest: CLLocationCoordinate2D, name: String, fromPhone: Bool
+    var r: NavRoute?
+    var si = 0, along = 0.0, step = 1, said = Set<String>(), off = 0, wrong = 0
+    var req = Date.distantPast, busy = false, v = 0.0, hd: Double?, hdm: Double?, last: CLLocation?
+    var noRoute = false, arrived = false, guiding = false
+    var cams: [(at: Double, ms: String, c: CLLocationCoordinate2D)] = []
+    var camSaid = Set<Int>()
+
+    init(dest: CLLocationCoordinate2D, name: String, fromPhone: Bool) {
+        self.dest = dest
+        self.name = name
+        self.fromPhone = fromPhone
+    }
+}
+
+// MARK: - The map in the car's window
+
+final class CarMapVC: UIViewController, MLNMapViewDelegate {
+    let map = MLNMapView(frame: .zero)
+    private let puck = UIImageView()
+    private let credit = UILabel()
+    private var routeCo: [CLLocationCoordinate2D] = []
+    private var camCo: [CLLocationCoordinate2D] = []
+    private(set) var follow = true
+    private var me: CLLocationCoordinate2D?
+    private(set) var heading = 0.0
+    private var speed = 0.0
+    private var dark = false
+    private var panCam: MLNMapCamera?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        map.frame = view.bounds
+        map.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        map.delegate = self
+        map.logoView.isHidden = true
+        map.attributionButton.isHidden = true
+        map.compassView.isHidden = true
+        map.automaticallyAdjustsContentInset = false
+        map.minimumZoomLevel = 4
+        map.maximumZoomLevel = 18
+        view.addSubview(map)
+        let blue = UIColor(red: 0.184, green: 0.42, blue: 1, alpha: 1)
+        puck.image = UIImage(systemName: "location.north.circle.fill",
+                             withConfiguration: UIImage.SymbolConfiguration(pointSize: 36, weight: .bold).applying(UIImage.SymbolConfiguration(paletteColors: [.white, blue])))
+        puck.sizeToFit()
+        puck.isHidden = true
+        view.addSubview(puck)
+        // The map's credits, as on the phone; a plain label, the car's base view takes no controls
+        credit.text = "© OpenStreetMap · OpenFreeMap"
+        credit.font = .systemFont(ofSize: 9, weight: .medium)
+        credit.textColor = .secondaryLabel
+        credit.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(credit)
+        NSLayoutConstraint.activate([
+            credit.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -6),
+            credit.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -3)
+        ])
+        dark = traitCollection.userInterfaceStyle == .dark
+        map.styleURL = styleURL()
+    }
+
+    private func styleURL() -> URL {
+        URL(string: dark ? "https://tiles.openfreemap.org/styles/dark" : "https://tiles.openfreemap.org/styles/liberty")!
+    }
+
+    /// The car switches to its night look: the map follows
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        let d = traitCollection.userInterfaceStyle == .dark
+        if d != dark { dark = d; map.styleURL = styleURL() }
+    }
+
+    func mapViewDidFailLoadingMap(_ mapView: MLNMapView, withError error: Error) {
+        if dark { dark = false; map.styleURL = styleURL() }
+    }
+
+    /// A new style has no route on it: the route and the cameras go back on
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+        let blue = UIColor(red: 0.184, green: 0.42, blue: 1, alpha: 1)
+        let rt = MLNShapeSource(identifier: "rt", shape: nil, options: nil)
+        style.addSource(rt)
+        let casing = MLNLineStyleLayer(identifier: "rt-cs", source: rt)
+        casing.lineColor = NSExpression(forConstantValue: UIColor.white)
+        casing.lineWidth = NSExpression(forConstantValue: 12)
+        casing.lineCap = NSExpression(forConstantValue: "round")
+        casing.lineJoin = NSExpression(forConstantValue: "round")
+        style.addLayer(casing)
+        let line = MLNLineStyleLayer(identifier: "rt-ln", source: rt)
+        line.lineColor = NSExpression(forConstantValue: blue)
+        line.lineWidth = NSExpression(forConstantValue: 7)
+        line.lineCap = NSExpression(forConstantValue: "round")
+        line.lineJoin = NSExpression(forConstantValue: "round")
+        style.addLayer(line)
+        let cam = MLNShapeSource(identifier: "cam", shape: nil, options: nil)
+        style.addSource(cam)
+        let dot = MLNCircleStyleLayer(identifier: "cam-pt", source: cam)
+        dot.circleColor = NSExpression(forConstantValue: UIColor(red: 0.863, green: 0.149, blue: 0.149, alpha: 1))
+        dot.circleRadius = NSExpression(forConstantValue: 7)
+        dot.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
+        dot.circleStrokeWidth = NSExpression(forConstantValue: 2)
+        style.addLayer(dot)
+        drawRoute()
+        drawCams()
+    }
+
+    func setRoute(_ co: [CLLocationCoordinate2D]) { routeCo = co; drawRoute() }
+    func setCams(_ co: [CLLocationCoordinate2D]) { camCo = co; drawCams() }
+
+    private func drawRoute() {
+        guard let src = map.style?.source(withIdentifier: "rt") as? MLNShapeSource else { return }
+        if routeCo.count < 2 { src.shape = nil; return }
+        var c = routeCo
+        src.shape = MLNPolylineFeature(coordinates: &c, count: UInt(c.count))
+    }
+
+    private func drawCams() {
+        guard let src = map.style?.source(withIdentifier: "cam") as? MLNShapeSource else { return }
+        let pts: [MLNPointFeature] = camCo.map { c in
+            let f = MLNPointFeature()
+            f.coordinate = c
+            return f
+        }
+        src.shape = MLNShapeCollectionFeature(shapes: pts)
+    }
+
+    /// The point the map turns around: the middle of the part of the screen the car's panels leave free
+    private var focus: CGPoint {
+        let i = map.contentInset, b = map.bounds
+        return CGPoint(x: i.left + (b.width - i.left - i.right) / 2, y: i.top + (b.height - i.top - i.bottom) / 2)
+    }
+
+    /// Following: the map turns the way you drive, you sit low on the screen with the road ahead above you (as on the phone)
+    func show(_ c: CLLocationCoordinate2D, course: Double, speed v: Double) {
+        me = c
+        heading = course
+        speed = v
+        if follow {
+            let across: Double = v > 25 ? 2600 : v > 14 ? 1400 : 700
+            map.setCamera(MLNMapCamera(lookingAtCenter: c, acrossDistance: across, pitch: 45, heading: course),
+                          withDuration: 1, animationTimingFunction: CAMediaTimingFunction(name: .linear))
+        }
+        placePuck()
+    }
+
+    func setFollow(_ on: Bool) {
+        follow = on
+        applyInsets()
+        if on, let c = me { show(c, course: heading, speed: speed) }
+    }
+
+    /// The whole route on the screen, north up
+    func overview(_ co: [CLLocationCoordinate2D]) {
+        guard co.count > 1 else { return }
+        var s = co[0], n = co[0]
+        for c in co {
+            s.latitude = min(s.latitude, c.latitude); s.longitude = min(s.longitude, c.longitude)
+            n.latitude = max(n.latitude, c.latitude); n.longitude = max(n.longitude, c.longitude)
+        }
+        map.camera = MLNMapCamera(lookingAtCenter: map.centerCoordinate, acrossDistance: 5000, pitch: 0, heading: 0)
+        let cam = map.cameraThatFitsCoordinateBounds(MLNCoordinateBounds(sw: s, ne: n), edgePadding: UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36))
+        map.setCamera(cam, animated: true)
+        placePuck()
+    }
+
+    func zoom(_ by: Double) { map.setZoomLevel(map.zoomLevel + by, animated: true) }
+
+    func panBy(_ dx: CGFloat, _ dy: CGFloat) {
+        let f = focus
+        map.setCenter(map.convert(CGPoint(x: f.x + dx, y: f.y + dy), toCoordinateFrom: map), animated: true)
+    }
+
+    func panBegin() { panCam = map.camera }
+
+    /// The finger's path since the pan began, applied to the map as it was then
+    func panMove(_ t: CGPoint) {
+        guard let c = panCam else { return }
+        map.camera = c
+        let f = focus
+        map.setCenter(map.convert(CGPoint(x: f.x - t.x, y: f.y - t.y), toCoordinateFrom: map), animated: false)
+    }
+
+    func panEnd() { panCam = nil }
+
+    private func placePuck() {
+        guard let c = me else { puck.isHidden = true; return }
+        puck.isHidden = false
+        if follow {
+            puck.center = focus
+            puck.transform = .identity
+        } else {
+            puck.center = map.convert(c, toPointTo: view)
+            puck.transform = CGAffineTransform(rotationAngle: CGFloat((heading - map.direction) * .pi / 180))
+        }
+    }
+
+    func mapViewRegionIsChanging(_ mapView: MLNMapView) { if !follow { placePuck() } }
+    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { if !follow { placePuck() } }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        applyInsets()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        applyInsets()
+    }
+
+    /// The car's panels (the guidance card, the buttons) set the safe area; while following, the free part's top 40 % is
+    /// road ahead, so you sit lower
+    private func applyInsets() {
+        let s = view.safeAreaInsets, h = view.bounds.height
+        let top = follow ? s.top + max(0, (h - s.top - s.bottom) * 0.4) : s.top
+        let inset = UIEdgeInsets(top: top, left: s.left, bottom: s.bottom, right: s.right)
+        if map.contentInset != inset { map.setContentInset(inset, animated: false, completionHandler: nil) }
+        placePuck()
+    }
+}
+
+// MARK: - The car screen: map template, charger list, trip preview and guidance
+
+@MainActor
+final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
+    /// Countries where speed camera positions may be shown to drivers (CAMC in index.html; not Germany or France)
+    static let camsOK: Set<String> = ["ar", "au", "ca", "en", "es", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sg", "tr", "us", "zh"]
+
+    private weak var ic: CPInterfaceController?
+    private weak var scene: CPTemplateApplicationScene?
+    private let window: CPWindow
+    private let mapVC = CarMapVC()
+    private let mapT = CPMapTemplate()
+    private let loc = CLLocationManager()
+    private let voice = NavVoice()
+    private var here: CLLocation?
+    private var g: NavGuide?
+    private var trip: CPTrip?
+    private var session: CPNavigationSession?
+    private var shown: [CPManeuver] = []
+    private var shownStep = -1
+    private var alerted = false
+    private var pending: (CLLocationCoordinate2D, String, Bool, Bool)?
+
+    init(interfaceController: CPInterfaceController, window: CPWindow, scene: CPTemplateApplicationScene) {
+        ic = interfaceController
+        self.window = window
+        self.scene = scene
+        super.init()
+        window.rootViewController = mapVC
+        mapT.mapDelegate = self
+        mapT.guidanceBackgroundColor = UIColor(red: 0.07, green: 0.086, blue: 0.106, alpha: 1)
+        mapT.tripEstimateStyle = .dark
+        setButtons()
+        interfaceController.setRootTemplate(mapT, animated: false, completion: nil)
+        loc.delegate = self
+        loc.desiredAccuracy = kCLLocationAccuracyBestForNavigation
+        loc.activityType = .automotiveNavigation
+        loc.distanceFilter = kCLDistanceFilterNone
+        loc.pausesLocationUpdatesAutomatically = false
+        loc.allowsBackgroundLocationUpdates = true  // Info.plist UIBackgroundModes has location
+        loc.requestWhenInUseAuthorization()
+        loc.startUpdatingLocation()
+        CarLink.shared.nav = self
+    }
+
+    func disconnect() {
+        loc.stopUpdatingLocation()
+        voice.hush()
+        session?.cancelTrip()
+        session = nil
+        g = nil
+        CarLink.shared.guiding = false
+        if CarLink.shared.nav === self { CarLink.shared.nav = nil }
+    }
+
+    // MARK: Buttons
+
+    private func setButtons() {
+        let mute = CPBarButton(image: UIImage(systemName: CarState.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") ?? UIImage()) { [weak self] _ in
+            CarState.muted.toggle()
+            if CarState.muted { self?.voice.hush() }
+            self?.setButtons()
+        }
+        if session != nil {
+            mapT.leadingNavigationBarButtons = [mute]
+            mapT.trailingNavigationBarButtons = [CPBarButton(title: CarText.t("End")) { [weak self] _ in self?.end() }]
+        } else if trip != nil {
+            mapT.leadingNavigationBarButtons = [CPBarButton(title: CarText.t("Cancel")) { [weak self] _ in self?.end() }]
+            mapT.trailingNavigationBarButtons = []
+        } else {
+            mapT.leadingNavigationBarButtons = [CPBarButton(title: CarText.t("Chargers")) { [weak self] _ in self?.openChargers() }]
+            mapT.trailingNavigationBarButtons = [mute]
+        }
+        var b: [CPMapButton] = []
+        if !mapVC.follow { b.append(mapButton("location.fill") { [weak self] in self?.recenter() }) }
+        b.append(mapButton("plus.magnifyingglass") { [weak self] in self?.mapVC.zoom(1) })
+        b.append(mapButton("minus.magnifyingglass") { [weak self] in self?.mapVC.zoom(-1) })
+        b.append(mapButton("arrow.up.and.down.and.arrow.left.and.right") { [weak self] in
+            guard let self = self else { return }
+            if self.mapT.isPanningInterfaceVisible { self.mapT.dismissPanningInterface(animated: true) } else { self.mapT.showPanningInterface(animated: true) }
+        })
+        mapT.mapButtons = b
+    }
+
+    private func mapButton(_ symbol: String, _ f: @escaping () -> Void) -> CPMapButton {
+        let b = CPMapButton { _ in f() }
+        b.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 22, weight: .semibold))
+        return b
+    }
+
+    private func recenter() {
+        if mapT.isPanningInterfaceVisible { mapT.dismissPanningInterface(animated: true) }
+        mapVC.setFollow(true)
+        setButtons()
+        if let l = here { fix(l) }
+    }
+
+    // MARK: Destinations: favourites from the phone and the chargers around you
+
+    private func openChargers() {
+        guard let ic = ic else { return }
+        guard let c = here?.coordinate else { alert(CarText.t("Waiting for GPS…")); return }
+        let data = CarData.shared
+        data.queue.async { [weak self] in
+            let fast = data.sites(near: c.latitude, c.longitude, max: 6, fast: true).1
+            let near = data.sites(near: c.latitude, c.longitude, max: 6).1
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                var left = Int(CPListTemplate.maximumItemCount)
+                var sections: [CPListSection] = []
+                func add(_ items: [CPListItem], _ header: String) {
+                    let use = Array(items.prefix(max(0, left)))
+                    if use.isEmpty { return }
+                    left -= use.count
+                    sections.append(CPListSection(items: use, header: header, sectionIndexTitle: nil))
+                }
+                add(CarState.favs.prefix(4).map { f in
+                    let km = CarData.km(c.latitude, c.longitude, f.lat, f.lon)
+                    return self.row(f.name.isEmpty ? (f.op.isEmpty ? CarText.t("Charging station") : f.op) : f.name, NavText.short(km),
+                                    CLLocationCoordinate2D(latitude: f.lat, longitude: f.lon), "star.fill")
+                }, CarText.t("Favourites"))
+                add(fast.map { self.site($0) }, CarText.t("Fast charger"))
+                add(near.filter { s in !fast.contains { $0.lat == s.lat && $0.lon == s.lon } }.map { self.site($0) }, CarText.t("Nearest charger"))
+                if sections.isEmpty { self.alert(CarText.t("No stations here. Move the map.")); return }
+                ic.pushTemplate(CPListTemplate(title: CarText.t("Chargers"), sections: sections), animated: true, completion: nil)
+            }
+        }
+    }
+
+    private func site(_ s: CarSite) -> CPListItem {
+        let op = s.ops.first ?? ""
+        let title = s.name.isEmpty ? (op.isEmpty ? CarText.t("Charging station") : op) : s.name
+        let power = s.kw > 0 ? "\(Int(s.kw)) kW" + (s.dc > 0 ? " DC" : " AC") : "AC"
+        return row(title, NavText.short(s.dist) + " · " + power + (op.isEmpty || op == title ? "" : " · " + op),
+                   CLLocationCoordinate2D(latitude: s.lat, longitude: s.lon), s.dc > 0 ? "bolt.fill" : "powerplug.fill")
+    }
+
+    private func row(_ title: String, _ detail: String, _ c: CLLocationCoordinate2D, _ symbol: String) -> CPListItem {
+        let item = CPListItem(text: title, detailText: detail, image: UIImage(systemName: symbol))
+        item.handler = { [weak self] _, done in
+            self?.ic?.popToRootTemplate(animated: true, completion: nil)
+            self?.go(to: c, name: title, start: false, fromPhone: false)
+            done()
+        }
+        return item
+    }
+
+    // MARK: Trip: preview, then guidance
+
+    /// Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on
+    func go(to dest: CLLocationCoordinate2D, name: String, start: Bool, fromPhone: Bool) {
+        if session != nil || trip != nil { end() }
+        guard let me = here else { pending = (dest, name, start, fromPhone); return }
+        let gd = NavGuide(dest: dest, name: name, fromPhone: fromPhone)
+        g = gd
+        gd.busy = true
+        gd.req = Date()
+        NavRouter.request(from: me.coordinate, to: dest, heading: me.course >= 0 && me.speed > 2 ? me.course : nil) { [weak self] res in
+            guard let self = self, self.g === gd else { return }
+            gd.busy = false
+            switch res {
+            case .success(let r):
+                gd.r = r
+                self.loadCams(gd)
+                self.preview(gd, start: start)
+            case .failure(let e):
+                self.g = nil
+                self.noRoute(dest, e)
+            }
+        }
+    }
+
+    private func preview(_ gd: NavGuide, start: Bool) {
+        guard let r = gd.r else { return }
+        mapVC.setRoute(r.co)
+        let dest = MKMapItem(placemark: MKPlacemark(coordinate: gd.dest))
+        dest.name = gd.name
+        let time = r.time(from: 0, to: r.dist)
+        let choice = CPRouteChoice(summaryVariants: [gd.name.isEmpty ? CarText.t("Route") : gd.name],
+                                   additionalInformationVariants: [CarText.t("%s without traffic", NavText.minutes(time))], selectionSummaryVariants: [])
+        let tr = CPTrip(origin: MKMapItem.forCurrentLocation(), destination: dest, routeChoices: [choice])
+        trip = tr
+        if start && CarState.plus { startGuidance(tr); return }
+        mapVC.setFollow(false)
+        mapVC.overview(r.co)
+        setButtons()
+        mapT.showTripPreviews([tr], textConfiguration: CPTripPreviewTextConfiguration(startButtonTitle: CarText.t("Start"), additionalRoutesButtonTitle: nil, overviewButtonTitle: nil))
+        mapT.updateEstimates(CPTravelEstimates(distanceRemaining: NavText.measure(r.dist), timeRemaining: time), for: tr)
+    }
+
+    func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) { startGuidance(trip) }
+
+    private func startGuidance(_ tr: CPTrip) {
+        guard let gd = g, gd.r != nil else { return }
+        guard CarState.plus else { alert(CarText.t("Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone.")); return }
+        mapT.hideTripPreviews()
+        session = mapT.startNavigationSession(for: tr)
+        gd.guiding = true
+        gd.step = 1
+        gd.said = []
+        shownStep = -1
+        CarLink.shared.guiding = true
+        mapVC.setFollow(true)
+        setButtons()
+        if let l = here { fix(l) }
+    }
+
+    /// Ends the trip, or the preview
+    private func end() {
+        session?.cancelTrip()
+        session = nil
+        voice.hush()
+        clear()
+    }
+
+    /// The phone ended the trip it handed over
+    func phoneEnded() { if g?.fromPhone == true { end() } }
+
+    private func clear() {
+        mapT.hideTripPreviews()
+        g = nil
+        trip = nil
+        shown = []
+        shownStep = -1
+        CarLink.shared.guiding = false
+        mapVC.setRoute([])
+        mapVC.setCams([])
+        mapVC.setFollow(true)
+        setButtons()
+    }
+
+    func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) {
+        session = nil
+        voice.hush()
+        clear()
+    }
+
+    // MARK: Guidance, one position at a time (navFix and navStep in index.html)
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let l = locations.last else { return }
+        here = l
+        if let p = pending { pending = nil; go(to: p.0, name: p.1, start: p.2, fromPhone: p.3) }
+        fix(l)
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        switch manager.authorizationStatus {
+        case .denied, .restricted:
+            if !alerted { alerted = true; alert(CarText.t("Location is off. Open Evpark on your phone and allow location.")) }
+        case .authorizedWhenInUse, .authorizedAlways:
+            manager.startUpdatingLocation()
+        default:
+            break
+        }
+    }
+
+    private func fix(_ l: CLLocation) {
+        let p = l.coordinate, acc = l.horizontalAccuracy
+        guard let gd = g, gd.guiding else {
+            mapVC.show(p, course: l.course >= 0 && l.speed > 2 ? l.course : mapVC.heading, speed: max(0, l.speed))
+            return
+        }
+        guard acc >= 0 && acc < 200 else { return }
+        let now = Date()
+        if let last = gd.last {
+            let dt = l.timestamp.timeIntervalSince(last.timestamp), dd = NavRoute.m(last.coordinate, p)
+            if dt > 0 {
+                let v = l.speed >= 0 ? l.speed : dd / dt
+                gd.v = gd.v > 0 ? gd.v * 0.5 + v * 0.5 : v
+            }
+            if dd > 3 { gd.hdm = NavRoute.bearing(last.coordinate, p) }
+        }
+        gd.last = l
+        if l.course >= 0 && gd.v > 2 { gd.hd = l.course } else if gd.v > 2, let h = gd.hdm { gd.hd = h }
+        guard let r = gd.r else {
+            if !gd.busy && !gd.noRoute && now.timeIntervalSince(gd.req) > 10 { reroute(gd, l) }
+            mapVC.show(p, course: gd.hd ?? mapVC.heading, speed: gd.v)
+            return
+        }
+        let s = r.snap(p, from: gd.si, upTo: gd.along + max(1000, gd.v * 60))
+        let on = s.d <= max(30, min(80, acc * 1.5))
+        gd.off = on ? 0 : gd.off + 1
+        if on && gd.v > 4, let hd = gd.hd, abs((hd - s.b + 540).truncatingRemainder(dividingBy: 360) - 180) > 150 { gd.wrong += 1 } else { gd.wrong = 0 }
+        if (gd.off >= 3 || gd.wrong >= 4) && !gd.busy && !gd.arrived && !gd.noRoute && now.timeIntervalSince(gd.req) > 10 {
+            session?.pauseTrip(for: .rerouting, description: CarText.t("Rerouting…"))
+            voice.say(CarText.t("Rerouting…"))
+            reroute(gd, l)
+        }
+        if on {
+            gd.si = s.i
+            gd.along = s.at
+            gd.noRoute = false
+        }
+        mapVC.show(on ? s.c : p, course: on ? s.b : gd.hd ?? s.b, speed: gd.v)
+        step(gd, r)
+        camCheck(gd)
+        estimates(gd, r)
+    }
+
+    private func reroute(_ gd: NavGuide, _ l: CLLocation) {
+        gd.busy = true
+        gd.req = Date()
+        NavRouter.request(from: l.coordinate, to: gd.dest, heading: gd.hd) { [weak self] res in
+            guard let self = self, self.g === gd else { return }
+            gd.busy = false
+            switch res {
+            case .success(let r):
+                gd.r = r
+                gd.si = 0; gd.along = 0; gd.step = 1; gd.said = []; gd.off = 0; gd.wrong = 0; gd.noRoute = false
+                self.shownStep = -1
+                self.mapVC.setRoute(r.co)
+                self.loadCams(gd)
+                if let last = gd.last { self.fix(last) }
+            case .failure(let e):
+                // Off our map: say so once and offer Apple Maps. A failed connection tries again with a later position.
+                if e == .noRoute && !gd.noRoute { gd.noRoute = true; self.noRoute(gd.dest, e) }
+            }
+        }
+    }
+
+    /// Voice once when the maneuver is far (a long stretch before it), once when it is near, and the arrival
+    private func step(_ gd: NavGuide, _ r: NavRoute) {
+        let st = r.st
+        var i = max(1, gd.step)
+        while i < st.count - 1 && st[i].at <= gd.along + 3 { i += 1 }
+        i = min(i, st.count - 1)
+        gd.step = i
+        let s = st[i], dd = s.at - gd.along, v = max(gd.v, 8)
+        let far: Double = v > 25 ? 2000 : v > 14 ? 1000 : 400, near: Double = v > 25 ? 500 : v > 14 ? 300 : 120, k = "\(i):"
+        if s.type == "arrive" {
+            if dd < 30 && !gd.arrived {
+                voice.say(CarText.t("You have arrived"))
+                arrive(gd)
+                return
+            } else if dd < near && dd >= 30 && !gd.said.contains(k + "n") {
+                gd.said.insert(k + "n")
+                voice.say(NavText.instruction(s))
+            }
+        } else if dd <= far && dd > near + 100 && !gd.said.contains(k + "f") && s.at - st[i - 1].at > far * 0.6 {
+            gd.said.insert(k + "f")
+            sayStep(r, i, dd)
+        } else if dd <= near && !gd.said.contains(k + "n") {
+            gd.said.insert(k + "n")
+            gd.said.insert(k + "f")
+            sayStep(r, i, dd > 35 ? dd : nil)
+        }
+        if shownStep != i { shownStep = i; showManeuvers(gd, r, i) }
+    }
+
+    private func sayStep(_ r: NavRoute, _ i: Int, _ d: Double?) {
+        let s = r.st[i], t = NavText.instruction(s)
+        var then = ""
+        if i + 1 < r.st.count, r.st[i + 1].type != "arrive", r.st[i + 1].at - s.at < 150 { then = CarText.t("Then %s", NavText.lc(NavText.instruction(r.st[i + 1]))) }
+        let head = d.map { CarText.t("In %s, %s", NavText.spoken($0), NavText.lc(t)) } ?? t
+        voice.say(head + (then.isEmpty ? "" : ". " + then))
+    }
+
+    /// The guidance card: this maneuver and the one after it
+    private func showManeuvers(_ gd: NavGuide, _ r: NavRoute, _ i: Int) {
+        guard let ss = session else { return }
+        var ms: [CPManeuver] = []
+        for j in i..<min(i + 2, r.st.count) {
+            let s = r.st[j], m = CPManeuver(), txt = NavText.instruction(s)
+            let road = s.type == "arrive" ? gd.name : [s.name, s.ref].filter { !$0.isEmpty }.joined(separator: " · ")
+            m.instructionVariants = road.isEmpty ? [txt] : [txt + " · " + road, txt]
+            m.symbolImage = NavText.symbol(s)
+            m.initialTravelEstimates = CPTravelEstimates(distanceRemaining: NavText.measure(max(0, s.at - gd.along)), timeRemaining: r.time(from: gd.along, to: s.at))
+            ms.append(m)
+        }
+        shown = ms
+        ss.upcomingManeuvers = ms
+    }
+
+    private func estimates(_ gd: NavGuide, _ r: NavRoute) {
+        guard let ss = session, let tr = trip, let m = shown.first else { return }
+        let s = r.st[min(gd.step, r.st.count - 1)]
+        ss.updateEstimates(CPTravelEstimates(distanceRemaining: NavText.measure(max(0, s.at - gd.along)), timeRemaining: r.time(from: gd.along, to: s.at)), for: m)
+        mapT.update(CPTravelEstimates(distanceRemaining: NavText.measure(max(0, r.dist - gd.along)), timeRemaining: r.time(from: gd.along, to: r.dist)), for: tr, with: .default)
+    }
+
+    private func arrive(_ gd: NavGuide) {
+        gd.arrived = true
+        gd.guiding = false
+        session?.finishTrip()
+        session = nil
+        CarLink.shared.guiding = false
+        setButtons()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            guard let self = self, self.g === gd else { return }
+            self.clear()
+        }
+    }
+
+    // MARK: Speed cameras (navCamsLoad and navCamCheck in index.html)
+
+    private func loadCams(_ gd: NavGuide) {
+        guard CarState.cams, let r = gd.r else { gd.cams = []; mapVC.setCams([]); return }
+        let mid = r.co[r.co.count / 2], data = CarData.shared, ok = CarNav.camsOK
+        data.queue.async { [weak self] in
+            let l = data.country(near: mid.latitude, mid.longitude)
+            let fit = ok.contains(l) ? r.cams(data.cams(l)) : []
+            DispatchQueue.main.async {
+                guard let self = self, self.g === gd, gd.r?.id == r.id else { return }
+                gd.cams = fit
+                self.mapVC.setCams(fit.map { $0.c })
+            }
+        }
+    }
+
+    private func camCheck(_ gd: NavGuide) {
+        guard CarState.cams, let c = gd.cams.first(where: { $0.at > gd.along - 15 }) else { return }
+        let dd = c.at - gd.along, k = Int(c.at.rounded())
+        guard dd <= max(400, gd.v * 25), !gd.camSaid.contains(k) else { return }
+        gd.camSaid.insert(k)
+        let limit = c.ms.isEmpty ? "" : CarText.t("Speed limit %s", c.ms)
+        voice.say(CarText.t("Speed camera ahead") + (limit.isEmpty ? "" : ". " + limit))
+        let ok = CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in }
+        mapT.present(navigationAlert: CPNavigationAlert(titleVariants: [CarText.t("Speed camera")], subtitleVariants: limit.isEmpty ? [] : [limit],
+                                                        image: UIImage(systemName: "camera.fill"), primaryAction: ok, secondaryAction: nil, duration: 10), animated: true)
+    }
+
+    // MARK: Messages
+
+    private func alert(_ text: String, extra: CPAlertAction? = nil) {
+        guard let ic = ic, ic.presentedTemplate == nil else { return }
+        var actions = [CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) }]
+        if let e = extra { actions.insert(e, at: 0) }
+        ic.presentTemplate(CPAlertTemplate(titleVariants: [text], actions: actions), animated: true, completion: nil)
+    }
+
+    /// No route from our server (its map does not cover this trip yet): the driver's map app can take it
+    private func noRoute(_ dest: CLLocationCoordinate2D, _ e: NavError) {
+        guard e == .noRoute else { alert(CarText.t("Could not get a route. Check your connection and try again.")); return }
+        let open = CPAlertAction(title: CarText.t("Open in %s", "Apple Maps"), style: .default) { [weak self] _ in
+            guard let self = self else { return }
+            self.ic?.dismissTemplate(animated: true, completion: nil)
+            self.end()
+            if let u = URL(string: "maps://?daddr=\(dest.latitude),\(dest.longitude)&dirflg=d") { self.scene?.open(u, options: nil, completionHandler: nil) }
+        }
+        alert(CarText.t("Evpark cannot guide this route yet. Your map app can."), extra: open)
+    }
+
+    // MARK: Moving the map by hand: following stops until Recentre
+
+    func mapTemplateDidShowPanningInterface(_ mapTemplate: CPMapTemplate) {
+        if mapVC.follow { mapVC.setFollow(false); setButtons() }
+    }
+
+    func mapTemplate(_ mapTemplate: CPMapTemplate, panWith direction: CPMapTemplate.PanDirection) {
+        let w = mapVC.view.bounds.width / 3, h = mapVC.view.bounds.height / 3
+        mapVC.panBy(direction.contains(.right) ? w : direction.contains(.left) ? -w : 0, direction.contains(.down) ? h : direction.contains(.up) ? -h : 0)
+    }
+
+    func mapTemplateDidBeginPanGesture(_ mapTemplate: CPMapTemplate) {
+        if mapVC.follow { mapVC.setFollow(false); setButtons() }
+        mapVC.panBegin()
+    }
+
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didUpdatePanGestureWithTranslation translation: CGPoint, velocity: CGPoint) {
+        mapVC.panMove(translation)
+    }
+
+    func mapTemplate(_ mapTemplate: CPMapTemplate, didEndPanGestureWithVelocity velocity: CGPoint) { mapVC.panEnd() }
+}

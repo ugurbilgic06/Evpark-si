@@ -20,6 +20,9 @@
 		9575E84B30C4A1D0004C1ED7 /* CarPlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E84A30C4A1CE004C1ED7 /* CarPlay.swift */; };
 		9575E84E30C4A1D4004C1ED7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9575E84D30C4A1D3004C1ED7 /* PrivacyInfo.xcprivacy */; };
 		4805B7B531B36DDCDC3A2C16 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 163CF7444552A28BC62432CA /* InfoPlist.strings */; };
+		B326A3CBDECB865AF71908A9 /* CarNav.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */; };
+		64A48E0BE395E70C5E537135 /* EvparkCarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */; };
+		C3E65DA314B4D07CE1F78A80 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = AD3A1DE8D04FD3141E5C9F41 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +54,9 @@
 		C1B535D34A2F84C662BC5D90 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		EC550C4541DE1CFBD9E90E37 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hant; path = zh-Hant.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		19AB38CE1CA31B4F110ABBCE /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarNav.swift; sourceTree = "<group>"; };
+		8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvparkCarPlugin.swift; sourceTree = "<group>"; };
+		237EE7C006C8F2CE467EE45B /* CarPlayNav.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CarPlayNav.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +65,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				C3E65DA314B4D07CE1F78A80 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,8 +97,11 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				9575E84A30C4A1CE004C1ED7 /* CarPlay.swift */,
+				5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */,
+				8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */,
 				2743316AE42E3680C64C2268 /* App.entitlements */,
 				9575E84C30C4A1D2004C1ED7 /* CarPlay.entitlements */,
+				237EE7C006C8F2CE467EE45B /* CarPlayNav.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -121,6 +131,7 @@
 			name = App;
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				AD3A1DE8D04FD3141E5C9F41 /* MapLibre */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -166,6 +177,7 @@
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+				9E85AC4B656C8221F676B2B1 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -203,6 +215,8 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				9575E84B30C4A1D0004C1ED7 /* CarPlay.swift in Sources */,
+				B326A3CBDECB865AF71908A9 /* CarNav.swift in Sources */,
+				64A48E0BE395E70C5E537135 /* EvparkCarPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -423,11 +437,27 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		9E85AC4B656C8221F676B2B1 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.30.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		AD3A1DE8D04FD3141E5C9F41 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9E85AC4B656C8221F676B2B1 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

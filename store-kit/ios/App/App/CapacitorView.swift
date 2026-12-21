@@ -23,6 +23,8 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // The page and the car screen (CarPlay navigation builds); see EvparkCarPlugin.swift
+        bridge?.registerPluginInstance(EvparkCarPlugin())
         if let webView = webView {
             stripCover.isUserInteractionEnabled = false
             stripCover.translatesAutoresizingMaskIntoConstraints = false
