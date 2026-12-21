@@ -466,7 +466,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         try {
             NotificationManager nmgr = c.getSystemService(NotificationManager.class);
             if (nmgr.getNotificationChannel(CHANNEL) == null) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL, NavText.t("Route"), NotificationManager.IMPORTANCE_HIGH);
+                // Low on the phone, or a banner covers its own guidance card at every turn; the car goes by the extender's importance below
+                NotificationChannel ch = new NotificationChannel(CHANNEL, NavText.t("Route"), NotificationManager.IMPORTANCE_LOW);
                 ch.setSound(null, null);
                 nmgr.createNotificationChannel(ch);
             }
