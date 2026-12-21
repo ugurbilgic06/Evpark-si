@@ -20,8 +20,5 @@ jobs:
       - run: |
           git config user.name "evpark-places"
           git config user.email "evpark-places@users.noreply.github.com"
-          for l in us ca au sg ko zh ja tr en de es fr it pt nl pl ru ar; do
-            node .github/scripts/fetch-places.mjs $l || true
-            git add places
-            git diff --cached --quiet || (git commit -m "Refresh places ($l)" && git pull --rebase && git push) || true
-          done
+          # Every country about every three days, a third of them a day: the map servers answer too slowly for all in one go
+          bash .github/scripts/refresh.sh places 66 75 "Refresh places" fetch-places.mjs

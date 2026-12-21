@@ -48,22 +48,23 @@ jobs:
             [ $round = 3 ] || sleep 780
           done
       # GitHub's scheduler skips most runs on this repository, so the jobs keep each other going:
-      # this run starts the next live run and any data job whose last run is too old.
+      # this run starts the next live run and any data job whose last good run is too old. After a run that failed or was cut off, the
+      # job rests for a quarter of its interval first.
       - name: Keep the data jobs going
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
         run: |
-          last() { gh api "repos/$R/actions/workflows/$1/runs?per_page=1&status=success" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"'; }
+          last() { gh api "repos/$R/actions/workflows/$1/runs?per_page=1$2" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"'; }
           busy() { gh api "repos/$R/actions/workflows/$1/runs?per_page=5" --jq '[.workflow_runs[]|select(.status!="completed")]|length'; }
-          age() { echo $(( ( $(date -u +%s) - $(date -u -d "$(last $1)" +%s) ) / 60 )); }
-          kick() { if [ "$(busy $1)" = 0 ] && [ "$(age $1)" -ge "$2" ]; then gh workflow run "$1" -R "$R" --ref main && echo "started $1"; fi; }
+          age() { echo $(( ( $(date -u +%s) - $(date -u -d "$(last "$1" "$2")" +%s) ) / 60 )); }
+          kick() { if [ "$(busy $1)" = 0 ] && [ "$(age $1 '&status=success')" -ge "$2" ] && [ "$(age $1)" -ge $(( $2 / 4 )) ]; then gh workflow run "$1" -R "$R" --ref main && echo "started $1"; fi; }
           kick news.yml 55
           kick stations.yml 1380
           kick places.yml 1380
           kick cars.yml 1380
-          kick guide.yml 10020
+          kick guide.yml 1380 # refreshes only the countries that are due
           kick cams.yml 10020
           kick guide-cats.yml 1380
           kick fill-cats.yml 1380
