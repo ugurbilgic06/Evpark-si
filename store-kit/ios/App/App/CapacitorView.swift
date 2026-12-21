@@ -13,13 +13,17 @@ public struct CapacitorView: UIViewControllerRepresentable {
 /// The strip under the clock sits outside the page (contentInset "always"), so iOS fills it with the web view's own
 /// background, which Capacitor sets to the system black or white. In dark mode that left a seam under the app's header.
 /// The page keeps its theme-color on the colour at the top of the screen (topTint in index.html); paint the strip with it.
-/// The clock's text follows the phone's light or dark setting, so a colour it could not be read on is skipped.
+/// A page without one (Privacy, Legal notice) lends its own background.
+/// The clock's text follows the strip: light on a dark colour, dark on a light one, whatever the phone's setting is.
 final class EvparkBridgeViewController: CAPBridgeViewController {
     private var themeColorObservation: NSKeyValueObservation?
+    private var pageColorObservation: NSKeyValueObservation?
     /// iOS paints ordinary page content above the page's top edge but not sticky content, so on a scrolled page the strip
     /// under the clock showed the map or a button there, whatever the header did. A plain view over the web view, down to
     /// the safe area and painted with the strip's colour, covers it. It takes no touches.
     private let stripCover = UIView()
+    /// The bottom room taken back from the scroll view (viewSafeAreaInsetsDidChange).
+    private var bottomTaken: CGFloat = 0
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -36,21 +40,34 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
                 stripCover.bottomAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.topAnchor)
             ])
         }
-        themeColorObservation = webView?.observe(\.themeColor, options: [.initial, .new]) { [weak self] webView, _ in
-            self?.paintTopStrip(webView.themeColor)
+        themeColorObservation = webView?.observe(\.themeColor, options: [.initial, .new]) { [weak self] _, _ in
+            self?.paintTopStrip()
+        }
+        pageColorObservation = webView?.observe(\.underPageBackgroundColor, options: [.new]) { [weak self] _, _ in
+            self?.paintTopStrip()
         }
     }
 
-    private func paintTopStrip(_ themeColor: UIColor?) {
-        let color = UIColor { traits in
-            if let themeColor = themeColor, themeColor.isDark == (traits.userInterfaceStyle == .dark) {
-                return themeColor
-            }
-            return UIColor.systemBackground.resolvedColor(with: traits)
-        }
-        webView?.backgroundColor = color
-        webView?.scrollView.backgroundColor = color
+    /// The page's tab bar already leaves room for the home indicator. With contentInset "always" iOS adds that room once more
+    /// below the end of the page (34 pt), and a fixed layer never leaves the page: on the last 34 pt of every page the tab bar
+    /// rose and left an empty strip under it. Closing the keyboard on Route left the page scrolled there. Take that room back,
+    /// so a page ends at the bottom edge of the screen; the top stays. (additionalSafeAreaInsets has no effect inside SwiftUI.)
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        guard let scrollView = webView?.scrollView else { return }
+        let bottom = view.safeAreaInsets.bottom
+        scrollView.contentInset.bottom += bottomTaken - bottom
+        bottomTaken = bottom
+    }
+
+    private func paintTopStrip() {
+        guard let webView = webView else { return }
+        let color = (webView.themeColor ?? webView.underPageBackgroundColor ?? .systemBackground).resolvedColor(with: traitCollection)
+        webView.backgroundColor = color
+        webView.scrollView.backgroundColor = color
         stripCover.backgroundColor = color
+        let style: UIStatusBarStyle = color.isDark ? .lightContent : .darkContent
+        if style != preferredStatusBarStyle { setStatusBarStyle(style) }
     }
 }
 

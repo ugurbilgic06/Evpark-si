@@ -1629,7 +1629,11 @@ html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 html.onb-open,html.onb-open body{overflow:hidden}
 .onb{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 16px)}
 .onb[hidden],.onb-s[hidden]{display:none}
-.onb.onb-kb{padding-block:10px 8px}.onb.onb-kb .onb-dots{display:none}.onb.onb-kb .onb-act{padding-top:8px}
+/* Keyboard up (car search): the text and most of the spacing step aside for the list; the welcome's colour goes on behind the keyboard, which lets the page below show through */
+.onb.onb-kb::after{content:"";position:absolute;inset-inline:0;top:100%;height:100vh;background:inherit}
+html.native #onb.onb-kb{padding-block:10px 8px}html.native #onb.onb-kb :is(.onb-dots,.onb-s>.onb-p){display:none}html.native #onb.onb-kb .onb-s{padding-block:0}
+html.native #onb.onb-kb h2{margin-block:0 8px;font-size:24px}html.native #onb.onb-kb .onb-q{margin-block-start:0}html.native #onb.onb-kb .onb-res{margin-block-start:8px}
+html.native #onb.onb-kb .onb-act{padding-block-start:8px}html.native #onb.onb-kb .onb-b{min-height:52px}
 .onb-dots{display:flex;justify-content:center;gap:7px;margin-bottom:8px}
 .onb-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .3s,background .3s}
 .onb-dots i.on{width:22px;background:#F5B800}
@@ -1854,7 +1858,7 @@ var $ = function(id){ return document.getElementById(id); };
    the colour at the top of the screen: the navigation header, the welcome screen or the page header. */
 var TINT = NATIVE && document.querySelector('meta[name="theme-color"]');
 function topTint(){ if (!TINT) return; var o = $('onb'), c,
-    el = document.documentElement.classList.contains('nav-on') ? document.querySelector('#nav .nav-top') : o && !o.hidden ? o : document.querySelector('header.top');
+    el = document.documentElement.classList.contains('nav-on') ? document.querySelector('#nav .nav-top') : o && !o.hidden ? o : !$('cam').hidden ? $('cam') : document.querySelector('header.top');
   c = el && getComputedStyle(el).backgroundColor; if (!c || /^transparent$|^rgba\(.*,\s*0\)$/.test(c)) c = getComputedStyle(document.body).backgroundColor;
   /* An open dialog dims the page under it: the header's cover carries the same dimming, so the strip takes it from there */
   var hd = document.querySelector('header.top'), d = hd && tintRgb(getComputedStyle(hd, '::before').boxShadow), b = d && tintRgb(c);
@@ -2462,10 +2466,10 @@ function navBuild(){ var el = document.createElement('div'); el.className = 'nav
   el.innerHTML = '<div class="nav-hd"><div class="nav-top"><div class="nav-ic" id="nav-ic" aria-hidden="true"></div><div class="nav-tx"><b class="nav-d" id="nav-d" data-raw></b><span class="nav-i" id="nav-i" data-raw></span><span class="nav-r" id="nav-r" data-raw></span></div>' +
     '<button type="button" class="nav-cmp" id="nav-cmp" aria-pressed="false" aria-label="' + hesc(Tf('North up')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2.5l4.5 9.5h-9z"/><path class="s" d="M12 21.5L7.5 12h9z"/></svg></button></div>' +
     '<p class="nav-then" id="nav-then" data-raw hidden></p><p class="nav-cam" id="nav-cam" role="alert" hidden></p><p class="nav-msg" id="nav-msg" role="status" data-raw hidden></p><button type="button" class="btn primary nav-ext" id="nav-ext" hidden></button></div>' +
-    '<button type="button" class="btn sm nav-c" id="nav-c" hidden>' + hesc(Tf('Recentre')) + '</button>' +
+    '<button type="button" class="btn sm nav-c" id="nav-c" hidden>Recentre</button>' + /* the button texts stay English here: applyLang() translates them, also after a language change */
     '<div class="nav-bot"><span class="nav-sp" id="nav-sp"></span><div class="nav-eta"><b id="nav-eta" data-raw></b><span id="nav-rem" data-raw></span></div>' +
     '<button type="button" class="nav-b" id="nav-k" aria-label="' + hesc(Tf('Speed cameras')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="14" height="10" rx="2"/><path d="M17 10l4-2v8l-4-2"/><circle cx="10" cy="12" r="2.5"/></svg></button>' +
-    '<button type="button" class="nav-b" id="nav-v"></button><button type="button" class="btn nav-x" id="nav-x">' + hesc(Tf('End')) + '</button></div>';
+    '<button type="button" class="nav-b" id="nav-v"></button><button type="button" class="btn nav-x" id="nav-x">End</button></div>';
   document.body.appendChild(el);
   $('nav-x').addEventListener('click', function(){ navEnd(); });
   $('nav-ext').addEventListener('click', function(){ var n = NV; if (!n) return; window.open(navUrl(n.d, null, this.dataset.app), '_blank', 'noopener'); navEnd(); });
@@ -2552,7 +2556,7 @@ function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) re
 /* Highway speed costs range. The same speed model as My car's trip (the rated range holds at 90 km/h), at the route's cruising
    speed: its average from the router plus 15 %, never above the speed set under My car. Slower routes keep the rated range. */
 function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; var v = Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); return Math.min(1, spd(90) / spd(v)); }
-function rtInfo(k, min){ var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
+function rtInfo(k, min){ if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
   if (myCar){ var f = (wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
   $('rt-m').textContent = s; }
@@ -3191,7 +3195,7 @@ function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), 
     : '<h3>P '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.tot ? Tf('%s of %s spaces free', nf(p.free), nf(p.tot)) : Tf('%s spaces free', nf(p.free)))+'</p>';
   if (p.t === 'o') camWiki(p);
   var a = $('cam-st'); if (a) a.addEventListener('click', function(e){ e.preventDefault(); camClose(); siteOpen(p.i); }); }
-function camClose(){ CAM.on = false; $('cam').hidden = true; if (CAM.st) CAM.st.getTracks().forEach(function(t){ t.stop(); }); CAM.st = null;
+function camClose(){ CAM.on = false; $('cam').hidden = true; topTint(); if (CAM.st) CAM.st.getTracks().forEach(function(t){ t.stop(); }); CAM.st = null;
   if (CAM.wid != null) navigator.geolocation.clearWatch(CAM.wid); CAM.wid = null; window.removeEventListener('deviceorientationabsolute', camHead); window.removeEventListener('deviceorientation', camHead); document.body.style.overflow = ''; }
 $('cam-x').addEventListener('click', camClose);
 // Free aerial trial: the 3D map tilts and circles slowly around the driver's position (or the map centre) until it is touched.
@@ -3223,7 +3227,7 @@ function camWeb(){ var box = $('g-cam-msg');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !navigator.geolocation){ box.hidden = false; box.textContent = Tf('This browser cannot use the camera guide.'); return; }
   var ask = window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function' ? DeviceOrientationEvent.requestPermission().catch(function(){ return 'denied'; }) : Promise.resolve('granted');
   ask.then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false}); }).then(function(st){
-    CAM.st = st; CAM.on = true; CAM.hd = null; CAM.last = ''; $('cam-v').srcObject = st; $('cam').hidden = false; $('cam-card').hidden = true; document.body.style.overflow = 'hidden'; loadGuide();
+    CAM.st = st; CAM.on = true; CAM.hd = null; CAM.last = ''; $('cam-v').srcObject = st; $('cam').hidden = false; topTint(); $('cam-card').hidden = true; document.body.style.overflow = 'hidden'; loadGuide();
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', camHead); else window.addEventListener('deviceorientation', camHead);
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
       var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
@@ -3717,10 +3721,10 @@ function cmDlg(){ var d = $('cm-dlg'); if (d) return d;
     '<div class="cm-list" id="cm-list"></div><p class="cm-msg cm-toast" id="cm-toast" role="status"></p><div class="cm-comp" id="cm-comp"></div>';
   document.body.appendChild(d);
   d.addEventListener('click', cmClick); d.addEventListener('input', function(e){ if (e.target.id === 'cm-ta') cmTa(); });
-  d.addEventListener('close', function(){ CM.item = ''; CM.reply = null; d.style.height = ''; d.style.marginBottom = ''; });
+  d.addEventListener('close', function(){ CM.item = ''; CM.reply = null; }); cmStill(d);
   return d; }
 function cmHead(){ var r = cmRow(CM.item), a = $('cm-sub'); if (!a) return; a.innerHTML = r ? r.t : ''; a.href = r ? safeU(r.u) : '#'; }
-function cmOpen(id){ var d = cmDlg(); CM.item = id; CM.reply = null; CM.list = null; cmHead(); cmComp(); $('cm-toast').textContent = '';
+function cmOpen(id){ var d = cmDlg(); cmHere(); CM.item = id; CM.reply = null; CM.list = null; cmHead(); cmComp(); $('cm-toast').textContent = '';
   if (d.showModal) d.showModal(); else d.setAttribute('open', ''); cmVV(); cmLoad(); }
 function cmLoad(then){ var id = CM.item, box = $('cm-list'); if (!CM.list) box.innerHTML = '<p class="cm-empty">' + hesc(Tf('Loading comments…')) + '</p>';
   cmApi('GET', '/c/c?i=' + id, null, true).then(function(j){ if (CM.item !== id) return; CM.now = j.now; CM.lat = Date.now(); CM.list = j.c || [];
@@ -3831,8 +3835,8 @@ function cmMe(){ if (!CM.s) return; cmApi('GET', '/c/me', null, true).then(funct
 /* My car, Community account: who you are signed in as, your nickname, blocked people, the rules, signing out and deleting the account */
 function cmAcc(){ var d = $('cm-acc'); if (!d){ d = document.createElement('dialog'); d.className = 'cm-dlg cm-acc'; d.id = 'cm-acc'; d.setAttribute('aria-labelledby', 'cm-at');
     d.innerHTML = '<div class="cm-top"><h3 id="cm-at">Community account</h3><button class="rt-x" type="button" data-a="x" aria-label="Close">×</button></div><div class="cm-list" id="cm-acc-b"></div>';
-    document.body.appendChild(d); d.addEventListener('click', cmAccClick); }
-  cmAccDraw(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); cmMe(); }
+    document.body.appendChild(d); d.addEventListener('click', cmAccClick); cmStill(d); }
+  cmAccDraw(); cmHere(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); cmMe(); }
 function cmAccDraw(note){ var box = $('cm-acc-b'), s = CM.s, ios = cmIOS(); if (!box) return; var h = note ? '<p class="cm-ok-msg" role="status">' + hesc(note) + '</p>' : '';
   if (s) h += '<p>' + hesc(Tf(s.p === 'google' ? 'Signed in with Google.' : 'Signed in with Apple.')) + (s.n ? ' ' + hesc(Tf('Your nickname: %s', s.n)) : '') + '</p>' +
     (s.n ? '<div class="cm-f"><label class="cm-lab" for="cm-nn">' + hesc(Tf('Change nickname')) + '</label><div class="cm-row"><input id="cm-nn" class="cm-in" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + hesc(s.n) + '"><button type="button" class="cm-btn cm-sec cm-sm" data-a="nick">' + hesc(Tf('Save')) + '</button></div><p class="cm-msg" role="status"></p></div>' : '') +
@@ -3857,9 +3861,16 @@ function cmAccClick(e){ var b = e.target.closest('button'), d = $('cm-acc'); if 
   else if (a === 'del-y'){ b.disabled = true; msg = b.closest('.cm-p').querySelector('.cm-msg');
     cmApi('DELETE', '/c/me', null, true).then(function(){ CM.s = null; cmSave(); cmComp(); cmAccDraw(Tf('Your account and your comments are deleted.')); CM.at = 0; cmCounts(); },
       function(){ b.disabled = false; msg.textContent = Tf('Could not send. Check your connection and try again.'); }); } }
-/* iPhone: the keyboard covers the bottom of the screen without resizing the page, so the sheet sits on top of it */
+/* iPhone: the keyboard covers the bottom of the screen without resizing the page, so the sheet takes the part above it. iOS also
+   moves that visible part down to the text field (offsetTop): the sheet's height comes from the keyboard, its place from both. */
 function cmVV(){ var v = window.visualViewport; ['cm-dlg', 'cm-acc'].forEach(function(k){ var d = $(k); if (!d || !d.open || !v) return;
-  var kb = Math.max(0, innerHeight - v.height - v.offsetTop); d.style.marginBottom = kb ? kb + 'px' : ''; d.style.height = kb ? Math.max(240, Math.min(innerHeight * .92, v.height - 8)) + 'px' : ''; }); }
+  var up = innerHeight - v.height > 80, kb = up ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0, a = document.activeElement, b, r, q;
+  d.classList.toggle('cm-kb', up); d.style.marginBottom = kb ? kb + 'px' : ''; d.style.height = up ? Math.max(240, Math.min(innerHeight * .92, v.height - 8)) + 'px' : '';
+  if (up && (b = a && a.closest('.cm-list')) && d.contains(b)){ r = a.getBoundingClientRect(); q = b.getBoundingClientRect(); if (r.bottom > q.bottom - 12) b.scrollTop += r.bottom - q.bottom + 20; } }); }
+/* The page behind a sheet stays where it was: iOS scrolls it to bring the text field above the keyboard and leaves it there */
+function cmStill(d){ d.addEventListener('close', function(){ d.classList.remove('cm-kb'); d.style.height = d.style.marginBottom = ''; });
+  d.addEventListener('focusout', function(){ [0, 400].forEach(function(t){ setTimeout(function(){ var a = document.activeElement; if (location.hash === CM.h && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) scrollTo(0, CM.y); }, t); }); }); }
+function cmHere(){ CM.y = scrollY; CM.h = location.hash; }
 if (COMMON){
   CM.mine = cmGet('evpark-cm-r', {}); CM.hid = cmGet('evpark-cm-hid', []); CM.blk = cmGet('evpark-cm-blk', []); CM.s = cmGet('evpark-cm-s', null);
   if (CM.s && !/^[A-Za-z0-9_-]{43}$/.test(CM.s.s || '')) CM.s = null; cmSave();
@@ -4002,7 +4013,9 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
 
 function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
   try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw(); applyLang(); moveInd(); carState(); }
+  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
+  if (RT && RT.inf){ rtInfo(RT.inf[0], RT.inf[1]); if (rtAlong.last && rtAlong.last[1] === RT) rtAlong(rtAlong.last[0], RT); } /* the open route card: its sentence, its unit and its stops */
+  applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
@@ -4052,6 +4065,7 @@ if (NATIVE) (function(){
   ov.addEventListener('click', function(e){ var g = e.target.closest('[data-go]'); if (g) show(+g.getAttribute('data-go')); });
   $('onb-q').addEventListener('input', function(){ mk = -1; list(this.value); });
   $('onb-q').addEventListener('blur', function(){ setTimeout(still, 0); setTimeout(still, 400); });
+  $('onb-q').addEventListener('keydown', function(e){ if (e.key === 'Enter') this.blur(); }); /* the Search key: close the keyboard, show the whole list */
   $('onb-res').addEventListener('click', function(e){ var r = e.target.closest('.onb-row'); if (!r) return;
     if (r.hasAttribute('data-make')){ mk = +r.getAttribute('data-make'); list(''); $('onb-res').scrollTop = 0; return; }
     var p = r.getAttribute('data-car').split(','); years(+p[0], +p[1]); });

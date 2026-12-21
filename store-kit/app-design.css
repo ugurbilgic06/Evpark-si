@@ -473,6 +473,15 @@ html.native #onb .onb-s:is([data-s="0"],[data-s="2"])::before{
   content:"";order:-1;flex:1 1 auto;min-height:96px;
   margin-block:8px 20px;background:center/contain no-repeat
 }
+/* Short screens (iPhone SE: 647 px, any iPhone held sideways): the first step was taller than the screen and its button was cut off
+   or out of reach. Smaller spacing keeps the button in view; a step that is longer still scrolls under its button. */
+@media (max-height:700px){
+html.native #onb .onb-s{padding-block:8px 0}html.native #onb .onb-s:not([data-s="1"]){overflow-y:auto}
+html.native #onb .onb-s:not([data-s="1"]) .onb-act{position:sticky;bottom:0;background:var(--surface)}
+html.native #onb .onb-s:is([data-s="0"],[data-s="2"])::before{min-height:64px;margin-block:4px 12px}
+html.native #onb h2{margin-block:8px;font-size:clamp(24px,7vw,28px)}html.native #onb .onb-p{margin-block:0 12px;font-size:16px}
+html.native #onb .onb-pts{margin-block-start:12px;gap:8px}html.native #onb .onb-pts li{padding:8px 12px}
+}
 html.native #onb .onb-s[data-s="0"]::before{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 320 180' xmlns='http://www.w3.org/2000/svg' fill='none'%3E%3Crect x='20' y='12' width='280' height='156' rx='28' fill='%2311151B' opacity='.045'/%3E%3Cg stroke='%2311151B' stroke-width='9' stroke-linecap='round' opacity='.09'%3E%3Cpath d='M38 63h83l27 27h133'/%3E%3Cpath d='M94 28v38l-28 32v50'/%3E%3Cpath d='M174 27v42l-33 34v46'/%3E%3Cpath d='M244 30v119'/%3E%3Cpath d='M36 126h102l30 23h114'/%3E%3C/g%3E%3Cpath d='M69 127h43q13 0 13-13V95q0-14 14-14h53q13 0 13-13V48' stroke='%2311151B' stroke-width='5' stroke-linecap='round' stroke-dasharray='3 10'/%3E%3Ccircle cx='69' cy='127' r='19' fill='%23F5B800' opacity='.3'/%3E%3Ccircle cx='69' cy='127' r='11' fill='%23F5B800' stroke='%2311151B' stroke-width='3'/%3E%3Cpath d='M205 92c-8-8-32-29-32-49a32 32 0 1 1 64 0c0 20-24 41-32 49Z' fill='%23F5B800' stroke='%2311151B' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M211 22 191 47h12l-5 19 21-27h-12Z' fill='%2311151B'/%3E%3Cg transform='translate(240 111)'%3E%3Crect width='38' height='40' rx='12' fill='%23F5B800'/%3E%3Cpath d='M13 11v8m12-8v8m-15-1h18v3a9 9 0 0 1-18 0Zm9 12v3' stroke='%2311151B' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E")}
 html.native #onb .onb-s[data-s="2"]::before{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 320 180' xmlns='http://www.w3.org/2000/svg' fill='none'%3E%3Cg stroke='%2311151B' stroke-width='2'%3E%3Ccircle cx='160' cy='90' r='76' opacity='.09'/%3E%3Ccircle cx='160' cy='90' r='54' opacity='.13'/%3E%3Ccircle cx='160' cy='90' r='32' opacity='.18'/%3E%3C/g%3E%3Cpath d='M160 90 210 33a76 76 0 0 1 26 57Z' fill='%23F5B800' opacity='.24'/%3E%3Cpath d='M160 90 210 33' stroke='%23F5B800' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='160' cy='90' r='21' fill='%23F5B800' opacity='.28'/%3E%3Ccircle cx='160' cy='90' r='12' fill='%23F5B800' stroke='%2311151B' stroke-width='3'/%3E%3Cg fill='%23F5B800' stroke='%2311151B' stroke-width='3'%3E%3Ccircle cx='96' cy='54' r='19'/%3E%3Ccircle cx='222' cy='112' r='19'/%3E%3Ccircle cx='126' cy='145' r='15'/%3E%3C/g%3E%3Cg fill='%2311151B'%3E%3Cpath d='m100 41-12 15h7l-3 11 13-16h-8Z'/%3E%3Cpath d='m226 99-12 15h7l-3 11 13-16h-8Z'/%3E%3Cpath d='m129 135-9 12h5l-2 8 10-12h-6Z'/%3E%3C/g%3E%3Cg stroke='%2311151B' stroke-width='3' stroke-linecap='round' opacity='.3'%3E%3Cpath d='M47 91h14m-7-7v14'/%3E%3Cpath d='M252 49h14m-7-7v14'/%3E%3Cpath d='M262 139h10m-5-5v10'/%3E%3C/g%3E%3C/svg%3E")}
 html.native #onb .onb-s[data-s="0"] .onb-logo,html.native #onb .onb-s[data-s="2"] .onb-ic{display:none}
@@ -504,3 +513,14 @@ html.native #locations .wrap:has(>#cam-rep[hidden])>.mapbox{height:clamp(280px,c
 /* iPhones with rounded screen corners: env(safe-area-inset-bottom) is 0 in the app, so the bar sat 9 pt from the bottom and
    the corner cut the outer tabs by about 3 pt. 16 px more keeps them clear (iPhone 17 Pro screen mask). iPad and Android are not affected. */
 @supports (-webkit-touch-callout:none){@media (max-device-width:500px) and (min-device-height:812px) and (orientation:portrait){html.native{--b:16px}}}
+/* iOS leaves the home indicator's room out of the page's own height: a page shorter than the screen (Route and Tools on an iPad)
+   ended above it, and the tab bar with it. This makes every page at least that much taller (34 px on iPhones, 20 on iPads). */
+@supports (-webkit-touch-callout:none){html.native{min-height:calc(100% + 34px)}}
+/* The Community sheets end at the bottom edge of the screen: they leave the corners the same room as the tab bar, not while the keyboard is up */
+html.native .cm-comp{padding-block-end:calc(10px + var(--b))}html.native .cm-dlg.cm-kb .cm-comp{padding-block-end:10px}html.native .cm-acc .cm-list{padding-block-end:calc(18px + var(--b))}
+/* Wide screens (an iPad held sideways): the tabs sit in the top bar. With the phone bar's sizes their box hung 18 px below it. */
+@media (min-width:1040px){
+html.native nav.tabs{top:5px;padding:4px;border:1px solid var(--line);box-shadow:none}
+html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{height:44px;padding:0 6px}
+html.native nav.tabs a svg{width:20px;height:20px}
+}
