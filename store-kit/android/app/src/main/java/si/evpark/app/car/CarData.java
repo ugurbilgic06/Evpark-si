@@ -247,8 +247,20 @@ final class CarData {
         return o.n > 0 && o.f + o.b + o.o > 0 ? o : null;
     }
 
-    private static String norm(String s) {
-        return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9ğüşıöçé]+", " ").trim();
+    private static String[] words(String s) {
+        return s == null ? new String[]{""} : s.toLowerCase(Locale.ROOT).replace("株式会社", "").replaceAll("\\(.*?\\)", " ")
+                .replaceAll("[^\\p{L}\\p{N}+]+", " ").trim().split(" ");
+    }
+
+    /** Whether an operator belongs to a network of our price list: netIs in index.html, word for word. A first word that says too
+     *  little by itself ("e-POwer", "K-Şarj", "Charge AD") is read with the next one, so that Enyakıt or KES never get another
+     *  network's price; one of two letters (bp, SP) has to stand as a word; Tesla Destination chargers are not Superchargers. */
+    static boolean isNet(String op, String net) {
+        String[] o = words(op), w = words(net);
+        String a = String.join("", o), k = w[0];
+        if (a.isEmpty() || k.isEmpty() || Arrays.asList(o).contains("destination")) return false;
+        if (w.length > 1 && (k.length() == 1 || k.equals("charge") || k.equals("city"))) k += w[1];
+        return o[0].equals(k) || a.startsWith(String.join("", w)) || (k.length() > 2 && a.startsWith(k));
     }
 
     /** {"Operator: AC x · DC y /kWh", "checked date"} from tariffs.json, or null when the operator is not in our list. */
@@ -266,14 +278,11 @@ final class CarData {
             String cur = c.optString("cur", "");
             boolean suffix = c.optInt("suffix", 0) != 0;
             for (String op : ops) {
-                String o = norm(op);
-                if (o.isEmpty()) continue;
-                String first = o.split(" ")[0];
                 for (int i = 0; i < nets.length(); i++) {
                     JSONArray n = nets.optJSONArray(i);
                     if (n == null) continue;
-                    String name = n.optString(0, ""), w = norm(name).split(" ")[0];
-                    if (w.isEmpty() || !(o.equals(w) || first.equals(w) || o.startsWith(w))) continue;
+                    String name = n.optString(0, "");
+                    if (!isNet(op, name)) continue;
                     double ac = n.optDouble(1, 0), dc = n.optDouble(2, 0);
                     List<String> parts = new ArrayList<>();
                     if (ac > 0) parts.add("AC " + fmt(ac, cur, suffix));

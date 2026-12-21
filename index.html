@@ -2953,11 +2953,15 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) m
 /* end of near-me */
 /* ---------- Station sheet: what is at this place, what your car gets there, what it costs, and the idle fees ---------- */
 var siIdx = -1, siFrom = 20, siTo = 80, siIdle = 30;
-function norm(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9ğüşıöçé]+/g, ' ').trim(); }
+/* Which network of our price list an operator belongs to. A first word that says too little by itself ("e-POwer", "K-Şarj", "Charge AD") is
+   read with the next one, so that Enyakıt or KES never get another network's price; one of two letters (bp, SP) has to stand as a word;
+   Tesla's hotel chargers (Tesla Destination) are not Superchargers. The same rule stands in CarPlay.swift and Android's CarData.java. */
+function netWords(x){ return String(x || '').toLowerCase().replace(/株式会社/g, '').replace(/\(.*?\)/g, ' ').replace(/[^\p{L}\p{N}+]+/gu, ' ').trim().split(' '); }
+function netIs(op, net){ var o = netWords(op), w = netWords(net), a = o.join(''), k = /^(.|charge|city)$/.test(w[0]) ? w.slice(0, 2).join('') : w[0];
+  return !!a && !!k && o.indexOf('destination') < 0 && (o[0] === k || a.indexOf(w.join('')) === 0 || (k.length > 2 && a.indexOf(k) === 0)); }
 function netUrl(n){ var t = tarNow(), u = n && t && t.links && t.links[n[0]]; return u && /^https:\/\//.test(u) ? u : ''; }
 function netA(n, txt){ var u = netUrl(n); return u ? '<a class="netlnk" href="'+hesc(u)+'" target="_blank" rel="noopener">'+hesc(txt || Tf('Check the price on their site'))+' <span aria-hidden="true">↗</span></a>' : ''; }
-function netFor(op){ var t = tarNow(), o = norm(op); if (!t || !o) return null;
-  return t.nets.filter(function(n){ var w = norm(n[0]).split(' ')[0]; return w && (o === w || o.split(' ')[0] === w || o.indexOf(w) === 0); })[0] || null; }
+function netFor(op){ var t = tarNow(); return t && t.nets.filter(function(n){ return netIs(op, n[0]); })[0] || null; }
 function idleFee(r, m, dc){ if (!r) return null; if (r.app) return 'app';
   var pm = r.pm || (dc ? r.pmdc : r.pmac); if (pm) return m <= r.g ? 0 : (m - r.g) * pm;
   var t = r.t || (dc ? r.dc : r.ac) || [], f = 0; t.forEach(function(x){ if (m >= x[0]) f = x[1]; });
