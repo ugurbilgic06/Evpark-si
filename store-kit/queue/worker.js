@@ -1,6 +1,7 @@
 // Evpark shared chargers (the app's Site charging, flag "bq"): a page for the charge points that the residents of a site or a
 // building share. One resident opens it and shares its link in the residents' group; everyone then sees which point is free,
-// who is plugged in until about when, and who waits next. When a point comes free, the first in the queue is told.
+// who is plugged in until about when, and who waits next. When a point comes free, the first in the queue is told (with two free,
+// the first two), and when they leave the queue, the one after them.
 // No account: a resident picks a nickname and, if they like, a block or flat; their phone keeps a random key for their place on
 // the page and we keep only its SHA-256. No IP address, phone number or device ID is stored. Anyone with the link can open the
 // page, so it is meant for the residents' own group. A page nobody used for 90 days is deleted with everything on it; a resident
@@ -8,17 +9,20 @@
 // split electricity bills: the price per kWh is the residents' own figure, shown so each can see the cost of their own charge.
 // Deployed as the Cloudflare Worker "evpark-queue" at https://evpark-queue.vardan.systems (workers.dev off, logs off), with the
 // D1 database "evpark-queue-db" bound as DB (schema.sql) and a rate limit per address bound as RL (60 requests a minute).
-// Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): "your turn" for the first in the queue.
+// Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): "your turn" for whoever's turn has just come.
 //   GET  /q/s?id=CODE                                    -> page, 404 when there is none (deleted, expired or a wrong code)
 //   POST /q/new   {"n","u":[kW,...],"p","c","nick","b"}   -> {"ak","m","k", ...page}   (whoever opens it is the first resident)
 //   POST /q/join  {"id","nick","b"}                       -> {"m","k", ...page}
-//   POST /q/act   {"id","m","k","a", ...}                 -> page, with "next":[member, nick] when a point came free for the queue
-//          a = plug {"i","e":minutes} | unplug {"i"} | queue | unqueue | broken {"i"} | fixed {"i"} | me {"nick","b"} | leave
+//   POST /q/act   {"id","m","k","a", ...}                 -> page, with "next":[member, nick, point] when someone's turn came with it
+//          a = plug {"i","e":minutes} | until {"i","e":minutes} (a new end for one's own plug-in) | unplug {"i"} | queue | unqueue |
+//              used {"i"} (someone who is not on this page is plugged in) | free {"i"} (such a point, or one past its expected end) |
+//              broken {"i"} | fixed {"i"} | me {"nick","b"} | leave
 //   POST /q/admin {"id","ak","a", ...}                    -> page (204 after del)
 //          a = check | edit {"n","u","p","c"} | kick {"m"} | free {"i"} | del
 //   POST /q/report {"id","why"}                           -> 204   (to Evpark, for abuse; we look at the page and may delete it)
 // page: {"id","v","now","n","p","c","u":[[kW, state, member, from, until]],"q":[[member, since]],"r":[[member, nick, block]]}
-//   state 0 free, 1 in use (member plugged in at from, done at about until), 2 out of order (member who said so, from when);
+//   state 0 free, 1 in use (member plugged in at from, done at about until; no member: someone who is not on this page),
+//   2 out of order (member who said so, from when);
 //   p the price per kWh in currency c, or null; times are minutes since 1970. Errors: 400, 403 (wrong key), 404, 409 {"e":why}, 429.
 const CODE = /^[2-9A-HJKMNP-Z]{7}$/, MID = /^[a-km-np-z2-9]{4}$/, KEY = /^[A-Za-z0-9_-]{43}$/, CUR = /^[A-Z]{3}$/;
 const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', MALPH = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -73,24 +77,26 @@ async function load(env, id) {
   const row = await env.DB.prepare('SELECT doc, ak, v, seen FROM sites WHERE id = ?1').bind(id).first();
   return row ? { d: JSON.parse(row.doc), ak: row.ak, v: row.v, seen: row.seen } : null; }
 // Read, change and write back unless someone changed the page in between (then again, up to four times).
-// fn returns an error response, or what happened: {freed: point index} when a point came free, {del: 1} to delete the page.
+// fn returns an error response, {del: 1} to delete the page, or nothing; was is whose turn it was before.
 async function change(env, id, now, fn) {
   for (let i = 0; i < 4; i++) {
     const s = await load(env, id); if (!s) return { res: none(404) };
-    tidy(s.d, now);
+    const was = turn(s.d); tidy(s.d, now);
     const r = fn(s) || {}; if (r instanceof Response) return { res: r };
     if (r.del) { const x = await env.DB.prepare('DELETE FROM sites WHERE id = ?1 AND v = ?2').bind(id, s.v).run(); if (x.meta.changes === 1) return { del: true }; continue; }
     const x = await env.DB.prepare('UPDATE sites SET doc = ?1, v = v + 1, seen = ?2 WHERE id = ?3 AND v = ?4').bind(JSON.stringify(s.d), now, id, s.v).run();
-    if (x.meta.changes === 1) return { s: { ...s, v: s.v + 1 }, r };
+    if (x.meta.changes === 1) return { s: { ...s, v: s.v + 1 }, was };
   }
   return { res: fail(409, 'busy') };
 }
-// A point came free and someone waits: tell the first in the queue (an alert when their phone asked for one) and the app
-// (which offers to tell the group when the alert cannot go)
-function next(env, ctx, id, d, i) {
-  const h = d.q[0]; if (!h) return null;
-  if (env.PUSH) ctx.waitUntil(env.PUSH.fetch('https://push.internal/sq', { method: 'POST', body: JSON.stringify({ b: 'sq_' + id + '_' + h[0], n: d.n, u: i + 1 }) }).catch(() => {}));
-  return [h[0], d.r[h[0]] ? d.r[h[0]][0] : '']; }
+// Whose turn it is: with two points free (f), the first two in the queue (m)
+const turn = d => { const f = d.u.flatMap((u, i) => u.s === 0 ? [i] : []); return { f, m: d.q.slice(0, f.length).map(x => x[0]) }; };
+// Whose turn has just come: each gets an alert (when their phone asked for one) that names a point that has just come free, or else
+// a free one. The first of them goes to the app of whoever made the change (by), which offers to tell the group as well.
+function tell(env, ctx, id, d, was, by) {
+  const t = turn(d), fresh = t.f.filter(i => !was.f.includes(i)), due = t.m.filter(m => m !== by && !was.m.includes(m)).map((m, j) => [m, d.r[m][0], fresh[j] ?? t.f[0]]);
+  if (env.PUSH) for (const [m, , i] of due) ctx.waitUntil(env.PUSH.fetch('https://push.internal/sq', { method: 'POST', body: JSON.stringify({ b: 'sq_' + id + '_' + m, n: d.n, u: i + 1 }) }).catch(() => {}));
+  return due[0]; }
 
 export default {
   async fetch(req, env, ctx) {
@@ -102,9 +108,10 @@ export default {
       if (path !== '/q/s' || !CODE.test(id)) return none(path === '/q/s' ? 400 : 404);
       const s = await load(env, id); if (!s) return none(404);
       // Opening the page counts as using it (written at most once a day); what ended by itself is written back
+      const was = turn(s.d);
       if (tidy(s.d, now) || now - s.seen > DAY) {
         const x = await env.DB.prepare('UPDATE sites SET doc = ?1, v = v + 1, seen = ?2 WHERE id = ?3 AND v = ?4').bind(JSON.stringify(s.d), now, id, s.v).run();
-        if (x.meta.changes === 1) s.v++; }
+        if (x.meta.changes === 1) { s.v++; tell(env, ctx, id, s.d, was); } }
       return json(page(id, s.v, s.d, now));
     }
     if (req.method !== 'POST') return none(405);
@@ -152,7 +159,7 @@ export default {
       let nick, blk;
       if (a === 'me') { nick = text(b.nick, 1, 20); blk = text(b.b, 0, 12); if (nick == null || blk == null) return none(400); }
       const e = Math.round(Number(b.e));
-      if (a === 'plug' && !(e >= 10 && e <= 1440)) return none(400);
+      if ((a === 'plug' || a === 'until') && !(e >= 10 && e <= 1440)) return none(400);
       const out = await change(env, id, now, s => {
         const d = s.d, me = d.r[m]; if (!me || me[2] !== kh) return none(403);
         me[3] = now;
@@ -161,8 +168,14 @@ export default {
           case 'plug':
             if (!p) return none(400); if (mine) return fail(409, 'mine'); if (p.s !== 0) return fail(409, 'taken');
             d.q = d.q.filter(x => x[0] !== m); p.s = 1; p.m = m; p.f = now; p.e = now + e; return;
+          case 'until':
+            if (!p) return none(400); if (p.s !== 1 || p.m !== m) return fail(409, 'notyours'); p.e = now + e; return;
           case 'unplug':
-            if (!p) return none(400); if (p.s !== 1 || p.m !== m) return fail(409, 'notyours'); free(p); return { freed: i };
+            if (!p) return none(400); if (p.s !== 1 || p.m !== m) return fail(409, 'notyours'); free(p); return;
+          case 'used':
+            if (!p) return none(400); if (p.s !== 0) return fail(409, 'taken'); p.s = 1; p.f = p.e = now; return;
+          case 'free':
+            if (!p) return none(400); if (p.s === 0) return; if (p.s !== 1 || p.m && p.m !== m && p.e > now) return fail(409, 'notyours'); free(p); return;
           case 'queue':
             if (mine) return fail(409, 'mine'); if (d.q.some(x => x[0] === m)) return; if (d.q.length >= MAXQ) return fail(409, 'full');
             d.q.push([m, now]); return;
@@ -170,15 +183,13 @@ export default {
           case 'broken':
             if (!p) return none(400); if (p.s === 2) return; p.s = 2; p.m = m; p.f = now; delete p.e; return;
           case 'fixed':
-            if (!p) return none(400); if (p.s !== 2) return; free(p); return { freed: i };
+            if (!p) return none(400); if (p.s !== 2) return; free(p); return;
           case 'me': me[0] = nick; me[1] = blk; return;
           case 'leave': gone(d, m); return;
           default: return none(400);
         } });
       if (out.res) return out.res;
-      const o = page(id, out.s.v, out.s.d, now);
-      if (out.r.freed != null) { const nx = next(env, ctx, id, out.s.d, out.r.freed); if (nx) o.next = nx; }
-      return json(o);
+      return json({ ...page(id, out.s.v, out.s.d, now), next: tell(env, ctx, id, out.s.d, out.was, m) });
     }
 
     if (path === '/q/admin') {
@@ -195,15 +206,13 @@ export default {
             d.n = n; d.p = pc[0]; d.c = pc[1];
             d.u = u.map((k, j) => d.u[j] ? Object.assign(d.u[j], { k }) : { k, s: 0 }); return;
           case 'kick': if (!d.r[String(b.m)]) return none(404); gone(d, String(b.m)); return;
-          case 'free': { const p = unit(d, i); if (!p) return none(400); if (p.s === 0) return; free(p); return { freed: i }; }
+          case 'free': { const p = unit(d, i); if (!p) return none(400); if (p.s === 0) return; free(p); return; }
           case 'del': return { del: 1 };
           default: return none(400);
         } });
       if (out.res) return out.res;
       if (out.del) return none(204);
-      const o = page(id, out.s.v, out.s.d, now);
-      if (out.r.freed != null) { const nx = next(env, ctx, id, out.s.d, out.r.freed); if (nx) o.next = nx; }
-      return json(o);
+      return json({ ...page(id, out.s.v, out.s.d, now), next: tell(env, ctx, id, out.s.d, out.was) });
     }
     return new Response('Not found', { status: 404 });
   },

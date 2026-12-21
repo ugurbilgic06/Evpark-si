@@ -18,7 +18,7 @@ done
 # Sign in with Google on Android, set when it exists; car: the phone talks to Evpark's navigation on the car screen, CarPlay
 # builds signed with ios/App/App/CarPlayNav.entitlements; rwx: the weather on the way on the route card, from our weather server
 # evpark-wx.vardan.systems, store-kit/weather; push: alerts through FCM topics, server store-kit/push, needs the
-# FirebaseMessaging plugin).
+# FirebaseMessaging plugin; bq: shared chargers, a page for the charge points that residents share, server store-kit/queue).
 # The design goes in as a <style> right before i18n.js: after every style block of the page, so it wins where it should,
 # and only in the app copy, so the website does not carry it. Every selector in it starts with html.native.
 node -e '

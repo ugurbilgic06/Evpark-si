@@ -80,10 +80,22 @@ ok((await act(bm, bk, 'plug', { i: 0, e: 60 })).j.e === 'taken', 'a point in use
 ok((await act(bm, ak, 'plug', { i: 1, e: 60 })).s === 403, 'a wrong key is 403');
 ok((await act(bm, bk, 'plug', { i: 1, e: 5 })).s === 400 && (await act(bm, bk, 'plug', { i: 1, e: 1441 })).s === 400, 'from 10 minutes to 24 hours');
 ok((await act(bm, bk, 'plug', { i: 3, e: 60 })).s === 400 && (await act(bm, bk, 'plug', { i: '1', e: 60 })).s === 400, 'a point that is not there');
+r = await act(am, ak, 'until', { i: 0, e: 200 });
+ok(r.s === 200 && r.j.u[0][1] === 1 && r.j.u[0][2] === am && r.j.u[0][3] === min() && r.j.u[0][4] === min() + 200 && !r.j.next, 'a new end for your own plug-in; it stays yours');
+ok((await act(bm, bk, 'until', { i: 0, e: 60 })).j.e === 'notyours' && (await act(am, ak, 'until', { i: 1, e: 60 })).j.e === 'notyours', 'not for someone else, nor for a free point');
+ok((await act(am, ak, 'until', { i: 0, e: 9 })).s === 400 && (await act(am, ak, 'until', { i: 9, e: 60 })).s === 400, 'the same limits as plugging in');
 ok((await act(bm, bk, 'dance')).s === 400, 'an unknown action is 400');
 ok((await post('/q/act', { id: ID, m: 'XXXX', k: bk, a: 'queue' })).s === 400, 'a malformed resident id is 400');
 
-// The queue
+// Someone who is not on this page is plugged in
+r = await act(bm, bk, 'used', { i: 1 });
+ok(JSON.stringify(r.j.u[1]) === JSON.stringify([7.4, 1, null, min(), min()]), 'in use by someone who is not on this page: no name, no end');
+ok((await act(cm, ck, 'used', { i: 1 })).j.e === 'taken' && (await act(cm, ck, 'plug', { i: 1, e: 60 })).j.e === 'taken' && (await act(cm, ck, 'used', { i: 7 })).s === 400, 'only a free point');
+ok((await act(cm, ck, 'free', { i: 1 })).j.u[1][1] === 0, 'any resident says it is free again');
+ok((await act(cm, ck, 'free', { i: 1 })).s === 200 && (await act(cm, ck, 'free', { i: 7 })).s === 400, 'a point that is free already, or not there');
+await act(bm, bk, 'used', { i: 1 }); await act(bm, bk, 'used', { i: 2 });
+
+// The queue (every point is in use)
 r = await act(bm, bk, 'queue');
 ok(r.j.q.length === 1 && r.j.q[0][0] === bm && r.j.q[0][1] === min(), 'join the queue');
 ok((await act(bm, bk, 'queue')).j.q.length === 1, 'not twice');
@@ -96,13 +108,14 @@ ok((await act(bm, bk, 'unplug', { i: 0 })).j.e === 'notyours', 'only who is plug
 pushed.length = 0;
 r = await act(am, ak, 'unplug', { i: 0 });
 ok(r.j.u[0][1] === 0 && r.j.u[0][2] === null, 'unplugged: the point is free');
-ok(r.j.next && r.j.next[0] === bm && r.j.next[1] === 'Mert', 'the app learns who is next');
+ok(JSON.stringify(r.j.next) === JSON.stringify([bm, 'Mert', 0]), 'the app learns who is next and at which point');
 await Promise.all(waits);
 ok(pushed.length === 1 && pushed[0].u === 'https://push.internal/sq' && pushed[0].b.b === 'sq_' + ID + '_' + bm && pushed[0].b.n === 'Bahar Sitesi' && pushed[0].b.u === 1, 'and the push Worker alerts them');
 r = await act(bm, bk, 'plug', { i: 0, e: 240 });
 ok(r.j.u[0][2] === bm && r.j.q.map(x => x[0]).join() === cm, 'plugging in takes you out of the queue');
 r = await act(cm, ck, 'unqueue');
 ok(r.j.q.length === 0, 'leave the queue');
+await act(am, ak, 'free', { i: 1 }); await act(am, ak, 'free', { i: 2 });
 
 // Out of order
 r = await act(cm, ck, 'broken', { i: 1 });
@@ -112,11 +125,12 @@ pushed.length = 0;
 r = await act(am, ak, 'fixed', { i: 1 });
 ok(r.j.u[1][1] === 0 && !r.j.next, 'fixed: free again, nobody waiting');
 await Promise.all(waits); ok(pushed.length === 0, 'no alert without a queue');
-await act(cm, ck, 'queue'); await act(am, ak, 'broken', { i: 1 }); pushed.length = 0;
+await act(am, ak, 'used', { i: 2 }); await act(am, ak, 'broken', { i: 1 }); await act(cm, ck, 'queue'); pushed.length = 0;
+ok((await act(am, ak, 'free', { i: 1 })).j.e === 'notyours', 'an out-of-order point does not come free this way');
 r = await act(bm, bk, 'fixed', { i: 1 });
-ok(r.j.next && r.j.next[0] === cm, 'a fixed point tells the first in the queue');
+ok(r.j.next && r.j.next[0] === cm && r.j.next[2] === 1, 'a fixed point tells the first in the queue');
 await Promise.all(waits); ok(pushed.length === 1 && pushed[0].b.u === 2, 'with the point number');
-await act(cm, ck, 'unqueue');
+await act(cm, ck, 'unqueue'); await act(am, ak, 'free', { i: 2 });
 
 // A nickname change and leaving
 r = await act(am, ak, 'me', { nick: 'Ayşe K.', b: 'B3 daire 5' });
@@ -165,13 +179,42 @@ ok((await adminCall('edit', { n: 'Bahar', u: [], p: null })).s === 400, 'edit ne
 r = await adminCall('edit', { n: 'Bahar Sitesi', u: [11, 22, 7.4], p: '' });
 ok(r.j.u.length === 3 && r.j.u[2][1] === 0 && r.j.p === null && r.j.c === null, 'a new point starts free; the price can be removed');
 const Dj = await post('/q/join', { id: ID, nick: 'Can' }); const dm = Dj.j.m;
+await act(am, ak, 'used', { i: 1 }); await act(am, ak, 'used', { i: 2 });
 await post('/q/act', { id: ID, m: dm, k: Dj.j.k, a: 'queue' }); pushed.length = 0;
 r = await adminCall('free', { i: 0 });
-ok(r.j.u[0][1] === 0 && r.j.next && r.j.next[0] === dm, 'the admin frees a point someone forgot');
+ok(r.j.u[0][1] === 0 && r.j.next && r.j.next[0] === dm && r.j.next[2] === 0, 'the admin frees a point someone forgot');
 r = await adminCall('kick', { m: dm });
 ok(!r.j.r.some(x => x[0] === dm) && r.j.q.length === 0, 'the admin removes a resident');
 ok((await adminCall('kick', { m: dm })).s === 404, 'a resident who is not there');
 ok((await adminCall('shout')).s === 400, 'an unknown admin action is 400');
+
+// Whose turn it is: with n points free, the first n in the queue; each is told once, when their turn comes
+{
+  const S = await post('/q/new', { n: 'Çınar Apartmanı', u: [11, 22], nick: 'Ece' }), sid = S.j.id, P = { e: [S.j.m, S.j.k] };
+  for (const [x, nick] of [['f', 'Fatih'], ['g', 'Gül'], ['h', 'Hasan'], ['i', 'Işıl']]) { const j = (await post('/q/join', { id: sid, nick })).j; P[x] = [j.m, j.k]; }
+  const go = async (x, a, y = {}) => { pushed.length = 0; const o = (await post('/q/act', { id: sid, m: P[x][0], k: P[x][1], a, ...y })).j; await Promise.all(waits); return { ...o, to: pushed.map(z => Object.keys(P).find(k => z.b.b === 'sq_' + sid + '_' + P[k][0]) + z.b.u).join() }; };
+  let o = await go('f', 'queue'); ok(o.to === '' && !o.next, 'joining the queue while a point is free alerts nobody: it is on the screen');
+  o = await go('g', 'queue'); ok(o.to === '', 'two free, two waiting');
+  o = await go('h', 'queue'); ok(o.to === '', 'a third waits for the next one');
+  o = await go('f', 'unqueue'); ok(o.to === 'h1' && o.next[1] === 'Hasan' && o.next[2] === 0, 'when someone whose turn it is leaves the queue, the one after them is told');
+  o = await go('g', 'plug', { i: 0, e: 60 }); ok(o.to === '' && o.q.length === 1, 'plugging in takes both the place and the point');
+  o = await go('i', 'plug', { i: 1, e: 30 }); ok(o.to === '' && o.q.length === 1, 'someone who does not wait can plug in as well');
+  o = await go('i', 'unplug', { i: 1 }); ok(o.to === 'h2' && o.next[2] === 1, 'then the one who waited is told again, with the point that came free');
+  o = await go('g', 'unplug', { i: 0 }); ok(o.to === '' && !o.next, 'and not a third time for another free point');
+  o = await go('h', 'plug', { i: 1, e: 60 }); o = await go('g', 'plug', { i: 0, e: 60 }); o = await go('f', 'queue'); o = await go('i', 'queue');
+  o = await go('g', 'leave'); ok(o.to === 'f1' && o.u[0][1] === 0, 'a resident who leaves the page frees their point and the next is told');
+  o = await go('f', 'plug', { i: 0, e: 15 }); ok((await go('i', 'free', { i: 0 })).e === 'notyours', 'before its expected end only who is plugged in frees a point');
+  NOW += 15 * 60000; o = await go('e', 'free', { i: 0 }); ok(o.u[0][1] === 0 && o.to === 'i1' && o.next[1] === 'Işıl', 'after it any resident can, and the next is told');
+  o = await go('i', 'plug', { i: 0, e: 600 }); o = await go('i', 'free', { i: 0 }); ok(o.u[0][1] === 0, 'your own at any time');
+  // both points end by themselves 12 hours after their end: whoever opens the page then sees it, and those who wait are told
+  await go('h', 'unplug', { i: 1 }); await go('h', 'plug', { i: 1, e: 10 }); await go('i', 'plug', { i: 0, e: 10 }); NOW += 700 * 60000; await go('e', 'queue'); await go('f', 'queue'); NOW += 31 * 60000; pushed.length = 0;
+  const g = (await get(sid)).j; await Promise.all(waits); ok(g.u.every(u => u[1] === 0) && pushed.map(z => z.b.u).join() === '1,2' && pushed[0].b.b.endsWith(P.e[0]) && pushed[1].b.b.endsWith(P.f[0]), 'two points at once: the first two are told, each about their own point');
+  pushed.length = 0; await get(sid); await Promise.all(waits); ok(pushed.length === 0, 'once');
+  await go('e', 'unqueue'); await go('f', 'unqueue'); await go('i', 'plug', { i: 0, e: 60 }); await go('h', 'plug', { i: 1, e: 60 }); await go('e', 'queue'); pushed.length = 0;
+  o = (await post('/q/admin', { id: sid, ak: S.j.ak, a: 'kick', m: P.i[0] })).j; await Promise.all(waits); ok(o.next[1] === 'Ece' && pushed.length === 1, 'removing a resident who is plugged in tells the next as well');
+  await go('f', 'plug', { i: 0, e: 60 }); pushed.length = 0;
+  o = (await post('/q/admin', { id: sid, ak: S.j.ak, a: 'edit', n: 'Çınar Apartmanı', u: [11, 22, 22] })).j; await Promise.all(waits); ok(o.next[2] === 2 && pushed.length === 1 && pushed[0].b.u === 3, 'and so does a new point');
+}
 
 // A report to Evpark
 ok((await post('/q/report', { id: ID, why: 'abuse' })).s === 204, 'report a page');
