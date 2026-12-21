@@ -16,9 +16,24 @@ public struct CapacitorView: UIViewControllerRepresentable {
 /// The clock's text follows the phone's light or dark setting, so a colour it could not be read on is skipped.
 final class EvparkBridgeViewController: CAPBridgeViewController {
     private var themeColorObservation: NSKeyValueObservation?
+    /// iOS paints ordinary page content above the page's top edge but not sticky content, so on a scrolled page the strip
+    /// under the clock showed the map or a button there, whatever the header did. A plain view over the web view, down to
+    /// the safe area and painted with the strip's colour, covers it. It takes no touches.
+    private let stripCover = UIView()
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        if let webView = webView {
+            stripCover.isUserInteractionEnabled = false
+            stripCover.translatesAutoresizingMaskIntoConstraints = false
+            webView.addSubview(stripCover)
+            NSLayoutConstraint.activate([
+                stripCover.topAnchor.constraint(equalTo: webView.topAnchor),
+                stripCover.leadingAnchor.constraint(equalTo: webView.leadingAnchor),
+                stripCover.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
+                stripCover.bottomAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.topAnchor)
+            ])
+        }
         themeColorObservation = webView?.observe(\.themeColor, options: [.initial, .new]) { [weak self] webView, _ in
             self?.paintTopStrip(webView.themeColor)
         }
@@ -33,6 +48,7 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         }
         webView?.backgroundColor = color
         webView?.scrollView.backgroundColor = color
+        stripCover.backgroundColor = color
     }
 }
 
