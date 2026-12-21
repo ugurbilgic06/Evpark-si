@@ -372,9 +372,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
+            alerted = false
             manager.startUpdatingLocation()
             if noteUp { interface?.dismissTemplate(animated: true, completion: nil); noteUp = false }
-        default: locationNote()
+        default:
+            here = nil  // taken back on the way: the last position no longer says where the car is
+            locationNote()
         }
     }
 
@@ -396,12 +399,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     // The driver moved the map: show the places around the new centre. Favourites stay as they are.
     func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
         if mode == 3 { return }
-        // Before the first position the map opens somewhere in the country: nothing is near there until the driver moves it
+        pending?.cancel()
+        // Before the first position the map opens somewhere in the country: nothing is near there until the driver moves it.
+        // The list's panel and the note shift it a little by themselves, so a move counts from a fifth of what the map shows.
         if here == nil {
             guard let s = startCenter else { startCenter = region.center; return }
-            if CarData.km(s.latitude, s.longitude, region.center.latitude, region.center.longitude) < 1 { return }
+            if CarData.km(s.latitude, s.longitude, region.center.latitude, region.center.longitude) < max(1, region.span.latitudeDelta * 111 / 5) { return }
         }
-        pending?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.reload(region.center) }
         pending = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: w)
