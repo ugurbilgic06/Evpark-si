@@ -1,5 +1,7 @@
 # Apple CarPlay izin başvurusu (EV Charging)
 
+**Durum:** Apple izni 21 Aralık 2026'da verdi (başvuru aynı gün, Request ID Q58WFV9SH9) ve izin si.evpark.app App ID'sinde açıldı. Araç ekranı, `App/CarPlay.entitlements` ile imzalanan yapılarda görünür. Evpark'ın araçtaki kendi navigasyonu ayrı bir izin ister (CarPlay Navigation, 21 Aralık 2026'da başvuruldu, cevap bekliyor; `App/CarPlayNav.entitlements`).
+
 CarPlay ekranı ancak Apple, geliştirici hesabına **CarPlay EV Charging App** iznini (`com.apple.developer.carplay-charging`) ekledikten sonra çalışır. Başvuruyu hesabın sahibi (Account Holder) yapar.
 
 **Nereye:** https://developer.apple.com/contact/carplay (Apple hesabıyla gir, "EV Charging" seç, CarPlay Entitlement Addendum'u kabul et).
