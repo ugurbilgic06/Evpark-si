@@ -2,7 +2,8 @@
 // they use. Kept apart from worker.js so the local test can read them: a Worker module exports only its handlers.
 export const LANGS = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'ru', 'ar', 'ko', 'zh', 'ja'];
 
-// What each alert says, in the app's languages: [title, body]. {t} the night's lowest temperature, {p} the range lost.
+// What each alert says, in the app's languages: [title, body]. {t} the night's lowest temperature, {p} the range lost,
+// {s} a shared charger page's name (the residents' own text) and {u} the number of the charge point that came free.
 export const TX = {
   broken: {
     en: ['Favourite charger reported out of order', 'A driver reported it a moment ago. Tap to see it and the chargers nearby.'],
@@ -51,6 +52,22 @@ export const TX = {
     ko: ['오늘 밤 영하, 최저 {t}', '아침에는 주행 가능 거리가 약 {p}% 줄어듭니다. 가능하면 충전기에 연결된 상태에서 차를 미리 데워 두세요.'],
     zh: ['今晚低溫結霜，最低 {t}', '明早續航約減少 {p}%。可以的話，請在車輛仍接著充電時先預熱。'],
     ja: ['今夜は氷点下、最低 {t}', '朝は航続距離が約{p}%短くなります。可能なら、充電ケーブルにつないだまま車を暖めておきましょう。']
+  },
+  turn: {
+    en: ['{s}: your turn', 'Charge point {u} is free. Tap to see it, and say when you plug in.'],
+    tr: ['{s}: sıra sende', '{u} numaralı ünite boşaldı. Görmek için dokun; taktığında Evpark’ta söyle.'],
+    de: ['{s}: Sie sind dran', 'Ladepunkt {u} ist frei. Tippen Sie, um ihn zu sehen, und melden Sie, wenn Sie anstecken.'],
+    es: ['{s}: es su turno', 'El punto de carga {u} está libre. Toque para verlo y avise cuando enchufe.'],
+    fr: ['{s} : c’est votre tour', 'La borne {u} est libre. Touchez pour la voir et signalez quand vous branchez.'],
+    it: ['{s}: tocca a te', 'Il punto di ricarica {u} è libero. Tocca per vederlo e segnala quando colleghi l’auto.'],
+    pt: ['{s}: é a sua vez', 'O ponto de carregamento {u} está livre. Toque para o ver e avise quando ligar o carro.'],
+    nl: ['{s}: jij bent aan de beurt', 'Laadpunt {u} is vrij. Tik om het te zien en meld het als je inplugt.'],
+    pl: ['{s}: Twoja kolej', 'Punkt ładowania {u} jest wolny. Dotknij, aby go zobaczyć, i daj znać, gdy podłączysz auto.'],
+    ru: ['{s}: ваша очередь', 'Зарядный пост {u} свободен. Нажмите, чтобы открыть, и отметьте, когда подключитесь.'],
+    ar: ['{s}: حان دورك', 'نقطة الشحن {u} متاحة الآن. اضغط لرؤيتها، وأخبر الآخرين عندما توصل سيارتك.'],
+    ko: ['{s}: 차례가 되었어요', '{u}번 충전기가 비었습니다. 눌러서 확인하고, 연결하면 알려 주세요.'],
+    zh: ['{s}：輪到你了', '{u} 號充電樁空出來了。點一下查看，插上後記得告訴大家。'],
+    ja: ['{s}：あなたの番です', '{u}番の充電器が空きました。タップして確認し、接続したら知らせてください。']
   },
   reply: {
     en: ['New reply to your comment', 'Tap to read it in Community.'],

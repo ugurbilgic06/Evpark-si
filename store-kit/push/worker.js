@@ -4,6 +4,7 @@
 //   st_<16 hex>_<lang>        a favourite station: SHA-256 of "country|place" (the station report key), first 16 hex
 //   cold_<lat>_<lon>_<lang>   cold nights at a place rounded to 0.1° (about 10 km)
 //   cm_<comment id>_<lang>    replies to one's own comment in the Community tab
+//   sq_<page code>_<resident>_<lang>  "your turn" at a shared charger page (store-kit/queue), for one resident's place in its queue
 // Deployed as the Cloudflare Worker "evpark-push" at https://evpark-push.vardan.systems (workers.dev off, logs off), as two
 // modules, worker.js (main) and texts.js (the alert texts), with:
 //   DB  the D1 database "evpark-push-db" (schema.sql): followed topics by language, and what was last sent
@@ -15,13 +16,14 @@
 // Only through a service binding (the URL's host is push.internal; requests from the internet never have it):
 //   POST /st {"c":"tr","k":"41.0123,28.9876","s":"broken"|"queue"}  -> {"n":sent}   (evpark-report, after a report)
 //   POST /cm {"top":123,"i":"news id"}                               -> {"n":sent}   (evpark-community, after a reply)
+//   POST /sq {"b":"sq_K7P2QXM_ab3d","n":"page name","u":2}            -> {"n":sent}   (evpark-queue, a point came free)
 // Cron every 10 minutes: places where it is about 17:00-19:00 get tonight's forecast once a day; a night at or below 0 °C
 // sends the alert, again only after three days or when the night is at least 3 °C colder than the last one sent.
 // Every day at 03:00 UTC, topics nobody renewed for 60 days and send records older than 30 days are deleted.
 import { LANGS, TX, factor, deg } from './texts.js';
 
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
-const TOPIC = /^(st_[0-9a-f]{16}|cold_-?\d{1,2}\.\d_-?\d{1,3}\.\d|cm_\d{1,12})$/;
+const TOPIC = /^(st_[0-9a-f]{16}|cold_-?\d{1,2}\.\d_-?\d{1,3}\.\d|cm_\d{1,12}|sq_[2-9A-HJKMNP-Z]{7}_[a-km-np-z2-9]{4})$/;
 const DAY = 86400000, HOUR = 3600000;
 const none = (status) => new Response(null, { status, headers: OPEN });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...OPEN, 'Content-Type': 'application/json' } });
@@ -48,14 +50,14 @@ async function token(env) {
   TOK = { v: j.access_token, exp: Date.now() + (Math.min(+j.expires_in || 3600, 3600) - 300) * 1000, p: sa.project_id };
   return TOK;
 }
-// One alert to each followed language. kind: broken | queue | cold | reply; tag groups the alert on the phone (one per
+// One alert to each followed language. kind: broken | queue | cold | reply | turn; tag groups the alert on the phone (one per
 // station, place or comment); ttl: seconds the alert is still worth delivering.
 async function sendAll(env, base, langs, kind, o, data, ttl) {
   if (!env.FCM_SA || !langs.length) return 0;
   const tk = await token(env), tag = base.slice(0, 60);
   const res = await Promise.all(langs.map(l => {
-    const t = TX[kind][l] || TX[kind].en;
-    const msg = { topic: base + '_' + l, notification: { title: fill(t[0], { t: o.t != null ? deg(l, o.t) : null, p: o.p }), body: fill(t[1], { t: o.t != null ? deg(l, o.t) : null, p: o.p }) },
+    const t = TX[kind][l] || TX[kind].en, v = { t: o.t != null ? deg(l, o.t) : null, p: o.p, u: o.u, s: o.s };
+    const msg = { topic: base + '_' + l, notification: { title: fill(t[0], v), body: fill(t[1], v) },
       data: { ...data, kind },
       android: { priority: 'HIGH', ttl: ttl + 's', collapse_key: tag, notification: { channel_id: 'alerts', tag } },
       apns: { headers: { 'apns-priority': '10', 'apns-collapse-id': tag, 'apns-expiration': String(Math.floor(Date.now() / 1000) + ttl) }, payload: { aps: { sound: 'default', 'thread-id': tag } } } };
@@ -91,6 +93,18 @@ async function reply(env, b, now) {
   if (last && now - last.t < 10 * 60000) return { n: 0, why: 'recent' };
   await env.DB.prepare('INSERT INTO sent (k, t) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET t = excluded.t').bind(base, now).run();
   return { n: await sendAll(env, base, langs, 'reply', {}, { t: 'cm', i, c: String(top) }, 86400) };
+}
+// A shared charge point came free and the first in its queue follows their place: "your turn", at most once in 5 minutes
+// per resident (two points coming free together send one alert). The page's name is the residents' own text.
+async function turn(env, b, now) {
+  const base = String(b.b || ''), u = Number(b.u), name = String(b.n || '').slice(0, 40);
+  if (!/^sq_[2-9A-HJKMNP-Z]{7}_[a-km-np-z2-9]{4}$/.test(base) || !Number.isInteger(u) || u < 1 || u > 12 || !name) return { n: 0, why: 'bad' };
+  const langs = await followed(env, base, Math.floor(now / DAY));
+  if (!langs.length) return { n: 0, why: 'nobody' };
+  const last = await env.DB.prepare('SELECT t FROM sent WHERE k = ?1').bind(base).first();
+  if (last && now - last.t < 5 * 60000) return { n: 0, why: 'recent' };
+  await env.DB.prepare('INSERT INTO sent (k, t) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET t = excluded.t').bind(base, now).run();
+  return { n: await sendAll(env, base, langs, 'turn', { u, s: name }, { t: 'sq', s: base.slice(3, 10) }, 2 * 3600) };
 }
 
 // Cold nights: places where it is about 17:00-19:00 now (the longitude's hours, as the weather Worker counts them),
@@ -141,6 +155,7 @@ export default {
       try {
         if (url.pathname === '/st') return json(await station(env, b, now));
         if (url.pathname === '/cm') return json(await reply(env, b, now));
+        if (url.pathname === '/sq') return json(await turn(env, b, now));
       } catch (e) { return json({ n: 0, why: 'error' }, 500); }
       return none(404);
     }

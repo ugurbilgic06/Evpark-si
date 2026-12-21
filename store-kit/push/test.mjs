@@ -108,6 +108,19 @@ NOW += 11 * 60000; r = await internal('/cm', { top: 123, i: I }); ok(r.j.n === 1
 r = await internal('/cm', { top: 0, i: I }); ok(r.j.why === 'bad', 'bad comment id');
 r = await internal('/cm', { top: 5, i: 'zz' }); ok(r.j.why === 'bad', 'bad item');
 
+// "Your turn" at a shared charger page: one resident's place in one page's queue
+r = await call('POST', H + '/sub', { s: [['sq_K7P2QXM_ab3d', 'tr']] }); ok(r.st === 204, 'subscribe a queue place');
+r = await call('POST', H + '/sub', { s: [['sq_K7P2QXI_ab3d', 'tr']] }); ok(r.st === 400, 'a page code with I refused');
+r = await call('POST', H + '/sub', { s: [['sq_K7P2QXM_ab3l', 'tr']] }); ok(r.st === 400, 'a resident id with l refused');
+r = await internal('/sq', { b: 'sq_K7P2QXM_zzzz', n: 'Bahar Sitesi', u: 1 }); ok(r.j.n === 0 && r.j.why === 'nobody', 'nobody follows that place');
+r = await internal('/sq', { b: 'sq_K7P2QXM_ab3d', n: 'Bahar Sitesi', u: 13 }); ok(r.j.why === 'bad', 'point 13 refused');
+r = await internal('/sq', { b: 'sq_K7P2QXM_ab3d', n: '', u: 2 }); ok(r.j.why === 'bad', 'a page needs its name');
+{ const n1 = sent.length; r = await internal('/sq', { b: 'sq_K7P2QXM_ab3d', n: 'Bahar Sitesi', u: 2 }); const sq = sent[sent.length - 1];
+  ok(r.j.n === 1 && sent.length === n1 + 1 && sq.topic === 'sq_K7P2QXM_ab3d_tr' && sq.notification.title === 'Bahar Sitesi: sıra sende' && /^2 numaralı ünite boşaldı/.test(sq.notification.body) &&
+    sq.data.t === 'sq' && sq.data.s === 'K7P2QXM' && sq.data.kind === 'turn' && sq.android.ttl === '7200s', 'your turn: in Turkish, with the page and the point', sq); }
+r = await internal('/sq', { b: 'sq_K7P2QXM_ab3d', n: 'Bahar Sitesi', u: 3 }); ok(r.j.why === 'recent', 'a second point within 5 minutes: one alert');
+NOW += 5 * 60000 + 1000; r = await internal('/sq', { b: 'sq_K7P2QXM_ab3d', n: 'Bahar Sitesi', u: 1 }); ok(r.j.n === 1, 'after 5 minutes: alerted again');
+
 // Cold nights. Ankara (32.9 E: UTC+2 by longitude) in Turkish and English, Amsterdam (4.9 E: UTC+0) in Dutch
 const ANK = 'cold_39.9_32.9', AMS = 'cold_52.4_4.9';
 await call('POST', H + '/sub', { s: [[ANK, 'tr'], [ANK, 'en'], [AMS, 'nl']] });
@@ -152,7 +165,7 @@ await run(Date.UTC(2027, 0, 10, 3, 5));
 ok(!db.prepare("SELECT 1 FROM subs WHERE b = 'cm_999'").get() && !db.prepare("SELECT 1 FROM sent WHERE k = 'cm_999'").get(), 'old rows deleted at 03:00');
 ok(db.prepare("SELECT COUNT(*) AS n FROM subs WHERE b = ?").get(ANK).n === 2, 'renewed followers kept');
 // Every text is there in every language, with its placeholders
-for (const k of Object.keys(M.TX)) for (const l of M.LANGS) { const t = M.TX[k][l]; ok(Array.isArray(t) && t.length === 2 && t.every(x => x && x.length < 200) && (k !== 'cold' || (/\{t\}/.test(t[0]) && /\{p\}/.test(t[1]))), 'text ' + k + ' ' + l); }
+for (const k of Object.keys(M.TX)) for (const l of M.LANGS) { const t = M.TX[k][l]; ok(Array.isArray(t) && t.length === 2 && t.every(x => x && x.length < 200) && (k !== 'cold' || (/\{t\}/.test(t[0]) && /\{p\}/.test(t[1]))) && (k !== 'turn' || (/\{s\}/.test(t[0]) && /\{u\}/.test(t[1]))), 'text ' + k + ' ' + l); }
 ok(Math.abs(M.factor(-6) - 0.74) < 1e-9 && M.factor(20) === 1, 'range factor as in the app');
 
 Date.now = realNow;
