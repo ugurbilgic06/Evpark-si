@@ -29,6 +29,12 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         // The page and the car screen (CarPlay navigation builds); see EvparkCarPlugin.swift
         bridge?.registerPluginInstance(EvparkCarPlugin())
+        // WebKit gives a page the phone's language with that language's own country (tr-DE arrives as tr-TR, en-NL as en-GB),
+        // so the phone's region goes to the page from here; the first start picks the country by it (EVP_REGION in index.html).
+        if let region = Locale.current.region?.identifier, region.count == 2 {
+            webView?.configuration.userContentController.addUserScript(WKUserScript(source: "window.EVP_REGION='\(region)'",
+                                                                                    injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         if let webView = webView {
             stripCover.isUserInteractionEnabled = false
             stripCover.translatesAutoresizingMaskIntoConstraints = false

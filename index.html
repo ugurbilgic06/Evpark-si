@@ -4146,10 +4146,11 @@ $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
 /* First start: the country from the phone's region where we cover it, the words from its language (tr-DE: Turkish words,
-   German stations and euros; en-NL: English words, Dutch stations). A language we do not have reads in English. */
+   German stations and euros; en-NL: English words, Dutch stations). A language we do not have reads in English.
+   The iPhone app hands the region over as EVP_REGION, because WebKit leaves it out of navigator.language (tr-DE reads tr-TR). */
 var nav = navigator.language || 'en', np = nav.split('-'), nl = np[0].toLowerCase(),
   RMK = {GB:'en', UK:'en', US:'us', CA:'ca', AU:'au', SG:'sg', TR:'tr', DE:'de', ES:'es', FR:'fr', IT:'it', PT:'pt', NL:'nl', PL:'pl', RU:'ru', AE:'ar', KR:'ko', TW:'zh', JP:'ja'},
-  nr = RMK[(np.filter(function(x, i){ return i && x.length === 2; })[0] || '').toUpperCase()];
+  nr = RMK[(window.EVP_REGION || np.filter(function(x, i){ return i && x.length === 2; })[0] || '').toUpperCase()];
 if (!saved && nr){ saved = nr; if (!ui && nl !== (CTRYS[nr] || nr)) ui = LANGS.indexOf(nl) > -1 ? nl : 'en'; }
 setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nl), ui);
 
