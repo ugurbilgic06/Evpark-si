@@ -5,5 +5,10 @@
 	<!-- Used only after Apple grants the CarPlay EV Charging entitlement (app-ios workflow: carplay = true). -->
 	<key>com.apple.developer.carplay-charging</key>
 	<true/>
+	<!-- Sign in with Apple, as in App.entitlements (this file replaces it in CarPlay builds). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>
