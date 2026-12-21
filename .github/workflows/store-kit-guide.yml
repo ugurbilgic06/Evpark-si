@@ -1,0 +1,34 @@
+name: City guide on the work branch
+# Tries the city guide's scripts on the work branch before they go to main: the texts in the readers' languages for main's present guide files,
+# then the refresh of the countries that are due, for as many minutes as store-kit/.guide-run says. Writes only to this branch.
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['store-kit/.guide-run']
+permissions:
+  contents: write
+concurrency:
+  group: store-kit-guide
+  cancel-in-progress: true
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config user.name "evpark-guide"
+          git config user.email "evpark-guide@users.noreply.github.com"
+          git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD -- guide && git add guide && (git diff --cached --quiet || git commit -q -m "City guide files as on main")
+      - name: Texts in the readers' languages
+        run: |
+          for g in "us ca au sg ko zh" "ja tr en de es fr" "it pt nl pl ru ar"; do node .github/scripts/fetch-guide-texts.mjs $g & done; wait
+          git add guide && git commit -q -m "City guide texts in the readers' languages" && git pull -q --rebase && git push -q
+          ls guide/t | wc -l; du -sh guide/t
+      - name: Refresh the countries that are due
+        run: |
+          m=$(cat store-kit/.guide-run); [ "$m" -gt 0 ] || exit 0
+          bash .github/scripts/refresh.sh guide 144 "$m" "Refresh city guide" fetch-guide.mjs fetch-guide-texts.mjs
