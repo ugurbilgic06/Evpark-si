@@ -1,0 +1,90 @@
+package si.evpark.app.car;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * A route from our server. The request carries only the start, the destination and, when the route is worked out again,
+ * the heading. NO_ROUTE: the server's map does not cover this trip (a 4xx answer, or a route that ends more than 500 m short).
+ */
+final class NavRouter {
+    static final int OK = 0, NO_ROUTE = 1, FAILED = 2;
+
+    interface Done { void done(NavRoute r, int err); }
+
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private NavRouter() { }
+
+    static void request(Context c, double fla, double flo, double tla, double tlo, Double heading, Done done) {
+        String base = CarState.routeURL(c), kind = CarState.routeKind(c);
+        IO.execute(() -> {
+            NavRoute route = null;
+            int err = FAILED;
+            HttpURLConnection h = null;
+            try {
+                String url;
+                if (kind.equals("osrm")) {
+                    url = base + "/route/v1/driving/" + flo + "," + fla + ";" + tlo + "," + tla + "?overview=full&geometries=geojson&steps=true"
+                            + (heading != null ? "&bearings=" + Math.round(heading) + ",60;" : "");
+                } else {
+                    JSONObject a = new JSONObject().put("lat", fla).put("lon", flo).put("search_cutoff", 2000);
+                    if (heading != null) a.put("heading", Math.round(heading)).put("heading_tolerance", 60);
+                    JSONObject b = new JSONObject().put("lat", tla).put("lon", tlo).put("search_cutoff", 2000);
+                    JSONObject q = new JSONObject().put("locations", new JSONArray().put(a).put(b)).put("costing", "auto")
+                            .put("format", "osrm").put("shape_format", "geojson").put("units", "kilometers");
+                    url = base + "/route?json=" + URLEncoder.encode(q.toString(), "UTF-8");
+                }
+                h = (HttpURLConnection) new URL(url).openConnection();
+                h.setConnectTimeout(12000);
+                h.setReadTimeout(12000);
+                h.setUseCaches(false);
+                int code = h.getResponseCode();
+                if (code >= 400 && code < 500 && code != 429) {
+                    err = NO_ROUTE;
+                } else if (code == 200) {
+                    NavRoute r = NavRoute.parse(new JSONObject(read(h.getInputStream())), kind);
+                    if (r != null) {
+                        int last = r.size() - 1;
+                        if (NavRoute.m(r.la[last], r.lo[last], tla, tlo) > 500) err = NO_ROUTE;
+                        else {
+                            route = r;
+                            err = OK;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                err = FAILED;
+            } finally {
+                if (h != null) h.disconnect();
+            }
+            final NavRoute fr = route;
+            final int fe = err;
+            MAIN.post(() -> done.done(fr, fe));
+        });
+    }
+
+    private static String read(InputStream in) throws Exception {
+        try (InputStream i = in) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = i.read(buf)) > 0) o.write(buf, 0, n);
+            return new String(o.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+}

@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Android Auto navigation (src/carnav, CAR_NAV=1): EvCarAppService and MainActivity load these by name
+-keep class si.evpark.app.car.NavSession { public <init>(); }
+-keep class si.evpark.app.car.EvparkCarPlugin { *; }

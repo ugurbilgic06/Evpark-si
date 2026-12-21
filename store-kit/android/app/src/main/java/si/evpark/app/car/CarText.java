@@ -25,7 +25,12 @@ final class CarText {
         T.put("OK", new String[]{"Tamam", "OK", "OK", "OK", "OK", "OK", "OK", "OK", "ОК", "حسنًا", "확인", "確定", "OK"});
     }
 
+    /** The language chosen in the app, when the app has told the car screen (navigation builds); else the phone's language */
+    static volatile String app;
+
     static String lang() {
+        String a = app;
+        if (a != null) for (String l : LANGS) if (l.equals(a)) return l;
         String c = Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT);
         for (String l : LANGS) if (l.equals(c)) return l;
         return "en";

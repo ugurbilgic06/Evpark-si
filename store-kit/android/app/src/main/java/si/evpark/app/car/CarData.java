@@ -99,6 +99,9 @@ final class CarData {
     }
 
     /** Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app. */
+    /** A file of evpark.si, kept on the phone for maxAgeMs (speed cameras for the car screen's navigation) */
+    String text(String path, long maxAgeMs) { return data(path, maxAgeMs); }
+
     private String data(String path, long maxAgeMs) {
         File f = new File(ctx.getCacheDir(), "car-" + path.replace('/', '-'));
         try {

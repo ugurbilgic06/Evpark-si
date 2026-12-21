@@ -1,0 +1,124 @@
+package si.evpark.app.car;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * What the phone part of the app tells the car screen (written by EvparkCarPlugin): Plus, the app's language, miles or
+ * kilometres, the speed camera choice, favourites and the route server. ios/App/App/CarNav.swift keeps the same.
+ */
+final class CarState {
+    static final class Fav {
+        final String name, op;
+        final double lat, lon;
+
+        Fav(String name, String op, double lat, double lon) {
+            this.name = name;
+            this.op = op;
+            this.lat = lat;
+            this.lon = lon;
+        }
+    }
+
+    private CarState() { }
+
+    private static SharedPreferences p(Context c) { return c.getApplicationContext().getSharedPreferences("evp.car", Context.MODE_PRIVATE); }
+
+    static void save(Context c, JSONObject o) {
+        SharedPreferences.Editor e = p(c).edit();
+        if (o.has("plus")) e.putBoolean("plus", o.optBoolean("plus"));
+        if (o.has("until")) e.putLong("until", (long) o.optDouble("until", 0));
+        String lang = o.optString("lang", "");
+        if (Arrays.asList(CarText.LANGS).contains(lang)) e.putString("lang", lang);
+        if (o.has("mi")) e.putBoolean("mi", o.optBoolean("mi"));
+        String ctry = o.optString("ctry", "");
+        if (ctry.length() == 2) e.putString("ctry", ctry);
+        if (o.has("cam")) e.putBoolean("cam", o.optBoolean("cam"));
+        String u = o.optString("navu", "");
+        if (u.startsWith("https://")) e.putString("navu", u);
+        String k = o.optString("navk", "");
+        if (k.equals("valhalla") || k.equals("osrm")) e.putString("navk", k);
+        JSONArray f = o.optJSONArray("favs");
+        if (f != null) {
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < f.length() && out.length() < 12; i++) {
+                JSONObject x = f.optJSONObject(i);
+                if (x == null) continue;
+                double la = x.optDouble("la", Double.NaN), lo = x.optDouble("lo", Double.NaN);
+                if (Double.isNaN(la) || Double.isNaN(lo)) continue;
+                try {
+                    JSONObject y = new JSONObject();
+                    y.put("la", la);
+                    y.put("lo", lo);
+                    y.put("n", cut(x.optString("n", ""), 60));
+                    y.put("op", cut(x.optString("op", ""), 40));
+                    out.put(y);
+                } catch (Exception ignored) { }
+            }
+            e.putString("favs", out.toString());
+        }
+        e.apply();
+        if (!lang.isEmpty()) CarText.app = lang(c);
+    }
+
+    private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+
+    /** The app's language as the phone last told it, or null */
+    static String lang(Context c) {
+        String l = p(c).getString("lang", null);
+        return l != null && Arrays.asList(CarText.LANGS).contains(l) ? l : null;
+    }
+
+    /** Plus as the phone last saw it. The phone refreshes the end date whenever the app opens; a week of grace covers a renewal it has not seen yet. */
+    static boolean plus(Context c) {
+        SharedPreferences s = p(c);
+        if (!s.getBoolean("plus", false)) return false;
+        long until = s.getLong("until", 0);
+        return until <= 0 || System.currentTimeMillis() < until + 7 * 86400000L;
+    }
+
+    static boolean miles(Context c) {
+        SharedPreferences s = p(c);
+        if (s.contains("mi")) return s.getBoolean("mi", false);
+        String r = Locale.getDefault().getCountry();
+        return r.equals("US") || r.equals("GB") || r.equals("LR") || r.equals("MM");
+    }
+
+    static boolean feet(Context c) {
+        String r = p(c).getString("ctry", Locale.getDefault().getCountry().toLowerCase(Locale.ROOT));
+        return "us".equals(r);
+    }
+
+    /** Speed camera warnings: on unless the driver switched the camera layer off on the phone */
+    static boolean cams(Context c) { return p(c).getBoolean("cam", true); }
+
+    /** The car screen's own mute button */
+    static boolean muted(Context c) { return p(c).getBoolean("mute", false); }
+
+    static void setMuted(Context c, boolean on) { p(c).edit().putBoolean("mute", on).apply(); }
+
+    static List<Fav> favs(Context c) {
+        List<Fav> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(p(c).getString("favs", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject f = a.optJSONObject(i);
+                if (f == null) continue;
+                out.add(new Fav(f.optString("n", ""), f.optString("op", ""), f.optDouble("la"), f.optDouble("lo")));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static String routeURL(Context c) { return p(c).getString("navu", "https://route.vardan.systems"); }
+
+    static String routeKind(Context c) { return p(c).getString("navk", "valhalla"); }
+}
