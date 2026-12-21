@@ -96,7 +96,7 @@ html.native nav.tabs{
 }
 html.native nav.tabs>div{gap:4px;max-width:560px;margin-inline:auto}
 html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{
-  flex:1 1 0;min-width:auto;height:56px;gap:4px;border:0;
+  flex:1 1 0;min-width:auto;height:auto;min-height:56px;gap:4px;border:0;
   padding:4px 2px;border-radius:18px;box-sizing:border-box;
   color:var(--muted);background:transparent;box-shadow:none;
   font:600 11px/1.15 var(--body)
@@ -107,6 +107,11 @@ html.native nav.tabs a.on,html.native nav.tabs a.on:hover{
 /* Tabs share the bar equally; a tab whose label needs more room (Russian, Polish, Dutch, the fifth tab) takes it from the
    others instead of cutting the label. Below 360 px labels may still end in an ellipsis. */
 @media (max-width:359px){html.native nav.tabs a,html.native nav.tabs a.on{min-width:0;font-size:10px}}
+/* Large text (Android's font size reaches the app's text up to 200%): when the labels do not fit side by side, tabFit() makes
+   them smaller together (--tabk) so no tab is pushed off the screen, and a tab grows taller rather than cutting its label.
+   If they still do not fit, the tabs share the bar equally and a label ends in an ellipsis (.tight). */
+html.native nav.tabs a span{font-size:calc(1em * var(--tabk,1))}
+html.native nav.tabs.tight a,html.native nav.tabs.tight a.on{min-width:0}
 html.native nav.tabs a svg{width:25px;height:25px}
 html.native nav.tabs a.on svg{stroke:currentColor;fill:none;stroke-width:2.3}
 
@@ -328,8 +333,9 @@ html.native #nav .nav-bot{
   background:var(--surface);color:var(--ink);box-shadow:var(--float);
   align-items:center
 }
+/* A circle that grows into a pill with large text (Android's font size up to 200%) instead of spilling over the arrival time */
 html.native #nav-sp{
-  flex:0 0 56px;width:56px;height:56px;box-sizing:border-box;
+  flex:none;min-width:56px;min-height:56px;padding:0 3px;box-sizing:border-box;
   background:var(--panel);border:2px solid var(--line);color:var(--ink)
 }
 html.native #nav-sp b{font:800 25px/1 var(--display)}
@@ -362,7 +368,7 @@ html.native #nav-x{
 html.native #nav-c{min-width:52px;min-height:52px;box-shadow:var(--float)}
 @media(max-width:370px){
   html.native #nav .nav-bot{padding-inline:8px;gap:4px}
-  html.native #nav-sp{flex-basis:44px;width:44px;height:44px}
+  html.native #nav-sp{min-width:44px;min-height:44px}
   html.native #nav-x{padding-inline:10px;font-size:14px}
   html.native #nav-eta{font-size:16px}
   html.native #nav-d{font-size:34px}
@@ -473,11 +479,11 @@ html.native #onb .onb-s:is([data-s="0"],[data-s="2"])::before{
   content:"";order:-1;flex:1 1 auto;min-height:96px;
   margin-block:8px 20px;background:center/contain no-repeat
 }
-/* Short screens (iPhone SE: 647 px, any iPhone held sideways): the first step was taller than the screen and its button was cut off
-   or out of reach. Smaller spacing keeps the button in view; a step that is longer still scrolls under its button. */
+/* Every step scrolls under its buttons (index.html); here they keep the welcome's own colour behind them */
+html.native #onb .onb-act{background:var(--surface)}
+/* Short screens (iPhone SE: 647 px, any iPhone held sideways or zoomed): smaller spacing keeps more of the step in view */
 @media (max-height:700px){
-html.native #onb .onb-s{padding-block:8px 0}html.native #onb .onb-s:not([data-s="1"]){overflow-y:auto}
-html.native #onb .onb-s:not([data-s="1"]) .onb-act{position:sticky;bottom:0;background:var(--surface)}
+html.native #onb .onb-s{padding-block:8px 0}
 html.native #onb .onb-s:is([data-s="0"],[data-s="2"])::before{min-height:64px;margin-block:4px 12px}
 html.native #onb h2{margin-block:8px;font-size:clamp(24px,7vw,28px)}html.native #onb .onb-p{margin-block:0 12px;font-size:16px}
 html.native #onb .onb-pts{margin-block-start:12px;gap:8px}html.native #onb .onb-pts li{padding:8px 12px}
@@ -521,7 +527,7 @@ html.native .cm-comp{padding-block-end:calc(10px + var(--b))}html.native .cm-dlg
 /* Wide screens (an iPad held sideways): the tabs sit in the top bar. With the phone bar's sizes their box hung 18 px below it. */
 @media (min-width:1040px){
 html.native nav.tabs{top:5px;padding:4px;border:1px solid var(--line);box-shadow:none}
-html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{height:44px;padding:0 6px}
+html.native nav.tabs a,html.native nav.tabs a:hover,html.native nav.tabs a.on,html.native nav.tabs a.on:hover{min-height:44px;padding:0 6px}
 html.native nav.tabs a svg{width:20px;height:20px}
 }
 /* The Community sheets leave 64 px of backdrop under the clock strip, so a tap above a sheet closes it (92vh left only a few pt below the strip) */
