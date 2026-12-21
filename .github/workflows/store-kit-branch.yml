@@ -2,11 +2,12 @@ name: Store kit · first store release (branch)
 # Runs only on the claude/project-thread-nch5km branch, never on main.
 # 1) Builds the Android release bundle WITHOUT signing and puts it on the store-kit-build branch;
 #    it is signed outside CI with the upload key (no signing secrets in CI).
-# 2) Takes the store screenshots from the app's own content with live map and weather and commits them to this branch.
+# 2) Takes the store screenshots from the app's own content with live map, routes and weather and commits them to this branch
+#    ([android-shots] or [ios-shots] in the commit message limits them to one store).
 on:
   push:
     branches: [claude/project-thread-nch5km]
-    paths: ['.github/workflows/store-kit-branch.yml', 'store-kit/scripts/store-shots.mjs', 'store-kit/android/**', 'store-kit/.store-kit-run']
+    paths: ['.github/workflows/store-kit-branch.yml', 'store-kit/scripts/store-shots.mjs', 'store-kit/android/**', 'store-kit/.store-kit-run', 'store-kit/.shots-run']
 permissions:
   contents: write
 jobs:
@@ -51,11 +52,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci
-      - run: npm run web
+      # The screenshots show the app as the store build ships it: the feature flags in .shots-run, for this run only
+      # (app-flags.json goes back to the repository's own before the screenshots are committed)
+      - name: App with the store build's feature flags
+        run: |
+          if [ -f .shots-run ]; then node -e 'const fs = require("fs"), r = JSON.parse(fs.readFileSync(".shots-run", "utf8")); fs.writeFileSync("app-flags.json", JSON.stringify(r.flags || {}, null, 2) + "\n");'; fi
+          cat app-flags.json && npm run web && git checkout -- app-flags.json
       - run: npx playwright install --with-deps chromium
       - run: node scripts/store-shots.mjs
         env:
-          SHOTS_ONLY: ${{ contains(github.event.head_commit.message, '[android-shots]') && 'android' || '' }}
+          SHOTS_ONLY: ${{ contains(github.event.head_commit.message, '[android-shots]') && 'android' || contains(github.event.head_commit.message, '[ios-shots]') && 'ios' || '' }}
       - name: Commit the screenshots to this branch
         run: |
           git config user.name "github-actions[bot]"
