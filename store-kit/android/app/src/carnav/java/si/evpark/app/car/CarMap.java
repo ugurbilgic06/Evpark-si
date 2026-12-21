@@ -161,7 +161,11 @@ final class CarMap implements SurfaceCallback {
 
     void close() {
         release();
-        ctx.getCarService(AppManager.class).setSurfaceCallback(null);
+        try {
+            ctx.getCarService(AppManager.class).setSurfaceCallback(null);
+        } catch (RuntimeException ignored) {
+            // The car has gone already
+        }
     }
 
     private void release() {

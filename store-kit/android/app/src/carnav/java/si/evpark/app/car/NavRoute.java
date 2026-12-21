@@ -149,7 +149,9 @@ final class NavRoute {
                         s.optString("name", ""), s.optString("ref", ""), s.optDouble("duration", 0)));
             }
         }
-        if (st.isEmpty() || !st.get(st.size() - 1).type.equals("arrive")) st.add(new Step(tot, "arrive", "", 0, "", "", 0));
+        // Always a start and an arrival, so the step before the current one exists
+        if (st.isEmpty() || st.size() == 1 && st.get(0).type.equals("arrive")) st.add(0, new Step(0, "depart", "", 0, "", "", r.optDouble("duration", 0)));
+        if (!st.get(st.size() - 1).type.equals("arrive")) st.add(new Step(tot, "arrive", "", 0, "", "", 0));
         return new NavRoute(la, lo, cum, st);
     }
 

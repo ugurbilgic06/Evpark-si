@@ -145,7 +145,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         }
         try { nm.clearNavigationManagerCallback(); } catch (RuntimeException ignored) { }
         cancelNote();
-        map.close();
+        try { map.close(); } catch (RuntimeException ignored) { }
         if (CarLink.nav == this) CarLink.nav = null;
         CarLink.setGuiding(false);
         io.shutdown();
@@ -423,7 +423,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             int i = current(gd);
             NavRoute.Step s = r.st.get(i);
             t.addStep(step(gd, s), estimate(s.at - gd.along, r.time(gd.along, s.at)));
-            String road = join(r.st.get(i - 1).name, r.st.get(i - 1).ref);
+            String road = i > 0 ? join(r.st.get(i - 1).name, r.st.get(i - 1).ref) : "";
             if (!road.isEmpty()) t.setCurrentRoad(road);
         }
         try { nm.updateTrip(t.build()); } catch (RuntimeException ignored) { }
