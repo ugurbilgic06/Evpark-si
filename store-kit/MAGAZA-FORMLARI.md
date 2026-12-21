@@ -1,6 +1,7 @@
 # Mağaza formlarının cevapları
 
-Uygulama hesap açtırmaz, reklam ve analitik içermez, sunucumuza kişisel veri göndermez.
+**En güncel cevaplar en alttaki "1.0.2 App Store gönderimi" bölümündedir (22.12.2026).** Aşağıdaki ilk bölümler 1.0.0 ve 1.0.1 içindir.
+1.0.1'e kadar: uygulama hesap açtırmaz, reklam ve analitik içermez, sunucumuza kişisel veri göndermez.
 Konum, istasyonları sıralamak için telefonda kullanılır ve sunucumuza gönderilmez. **15.12.2026 değişikliği:** üç araç konumu dış servise gönderir: hava durumu ve GES tahmini (Open-Meteo, yaklaşık 1 km'ye yuvarlanmış), kamera rehberi (OpenStreetMap Overpass, yalnız rehber açıkken). Bu servisleri biz işletmiyoruz. Ayarlar (dil, araç) telefonda saklanır.
 Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye gider; bunlar bizim saklamadığımız, isteği o anda cevaplayan servislerdir.
 **21.12.2026 değişikliği (1.0.2 sonrası yapı ve site, Mirac'ın gizlilik metni onayıyla birlikte):** Open-Meteo'nun ücretsiz servisi ticari kullanıma kapalı olduğu için hava durumu ve güneş tahmini artık kendi hava sunucumuzdan (evpark-wx.vardan.systems, Cloudflare; MET Norway ve NASA POWER'a yalnız yuvarlanmış yeri sorar, kayıt tutmaz, yanıtı yuvarlanmış yerle en çok 1 saat / güneşlenme 30 gün önbellekte tutar). Uygulamada `rwx` bayrağı açıkken 30 km'den uzun rotada yol üstündeki ~10 km'ye yuvarlanmış noktalar da bu sunucuya gider. Yol planlayıcıdaki yer adları artık Photon'a gider. App Privacy cevabı değişmez (Location → Precise, App Functionality, kullanıcıya bağlı değil, izleme yok).
@@ -44,7 +45,7 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 **Contact** → info@vardan.systems · Website: https://evpark.si · Privacy: https://evpark.si/privacy.html
 
 ## Araç ekranı
-- **App Store:** CarPlay için ayrı form yok; izin Apple'ın CarPlay başvurusuyla gelir (`carplay/APPLE-IZIN-BASVURUSU.md`). İnceleme notuna ekle: "CarPlay: EV Charging entitlement. Grid template with two or three tools (nearest, fast, free now), each opening a point-of-interest template with nearby charging stations; Directions opens the navigation app."
+- **App Store:** CarPlay için ayrı form yok; şarj izni (EV Charging) 21.12.2026'da geldi ve App ID'de açıldı (`carplay/APPLE-IZIN-BASVURUSU.md`). İnceleme notundaki CarPlay paragrafı: `store/ios/review/notes-1.0.2.txt`.
 - **Google Play:** Form faktörleri → Android Auto ekli olmalı. Kategori: şarj (Charging, uygulama içinde `androidx.car.app.category.CHARGING`). Araç ekranı görüntüsü: en az 1, Desktop Head Unit'ten. Araç ekranında reklam ve animasyon yok; bu Google'ın araç kalitesi kuralıdır, eklenmemeli.
 - Araç ekranı veri güvenliği cevabını değiştirmez: konum araç ekranında yalnız telefonda kullanılıyor, hiçbir yere gönderilmiyor.
 
@@ -82,3 +83,36 @@ Bayrak açık ilk sürüm mağazaya gönderilirken yapılır (gönderim ayrıca 
 - **Data safety:** Cihaz veya diğer kimlikler → Toplanıyor, paylaşılmıyor (Google hizmet sağlayıcı olarak işler), isteğe bağlı, Uygulama işlevi. Konum → Yaklaşık konum zaten beyanlı; amaca bildirimler eklenir.
 - **Yapılandırma dosyaları depoda değildir.** Android: `google-services.json` GitHub Actions sırrı `EVPARK_GOOGLE_SERVICES_JSON`'dan gelir (store-kit-apk.yml, yalnız `push` açıkken). iPhone: `GoogleService-Info.plist` derleme Mac'lerinde `~/evpark-gizli/` içinde durur; `scripts/ios-firebase.sh` onu yalnız `push` açık yapıya koyar, dosya yoksa derleme durur.
 - **iPhone imzası:** `aps-environment` = production (App.entitlements, CarPlay.entitlements, CarPlayNav.entitlements); App ID'de Push Notifications açık olmalı (21.12.2026'da açıldı).
+
+## 1.0.2 App Store gönderimi (hazırlık, 22.12.2026; gönderim ayrıca sorulur)
+Bayraklar: rep, nav, design, comm, car, rwx = 1. push ve bq açılırsa aşağıdaki "açıksa" satırları da geçerlidir.
+
+**Metinler (EN ve TR):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. push ya da bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir.
+
+**App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim günü değiştirilir).** İzleme yok. Kaynak: developer.apple.com/app-store/app-privacy-details
+
+| Tür | Ne | Amaç | Kişiye bağlı |
+|---|---|---|---|
+| Location → Precise Location | hız kamerası bildiriminin yeri (~11 m), 30 gün | App Functionality | Hayır |
+| User Content → Other User Content | yorum ve yanıtlar (hesaba bağlı), tepkiler, istasyon bildirimleri | App Functionality | **Evet** (1.0.1'de Hayır) |
+| Identifiers → User ID (**yeni**) | hesabın tek yönlü kodu, rastgele genel kimlik, takma ad | App Functionality | Evet |
+| Identifiers → Device ID (**yeni**) | her yorumun IP adresi ve dakikası, 400 gün (5651). Apple saklanan IP'nin kullanıldığı türde beyanını istiyor | Other Purposes | Evet |
+| Usage Data → Product Interaction | altı kimliksiz sayaç | Analytics | Hayır |
+| Purchases → Purchase History | Evpark Plus (RevenueCat) | App Functionality, Analytics | Hayır |
+| push açıksa | Device ID'ye App Functionality eklenir; Location → Coarse Location (~10 km) | App Functionality | Coarse Location: Hayır |
+| bq açıksa | ortak şarj sayfasındaki takma ad, blok ve girdiler: Other User Content ile User ID'nin içinde | App Functionality | Evet |
+
+`PrivacyInfo.xcprivacy` aynı cevapları taşır (yapı 9'dan itibaren).
+
+**Age Rating.** Kaynak: App Store Connect yardımı, "Age ratings values and definitions".
+- User-Generated Content → **Yes**. Messaging and Chat → **Yes** (Apple'ın tanımı "public posting"i de sayıyor). İkisi de dünyada 4+ olarak kalır (Brezilya A12).
+- Social Media → **No**: akış haber başlıklarıdır; yorumlar yalnız haberin altında durur, beğenilmez, paylaşılmaz, öne çıkarılmaz. Apple farklı düşünürse Yes seçilir ve sonuç 13+ olur (Kore 15+, Vietnam 16+, Brezilya A16).
+- Unrestricted Web Access, Advertising, Shared Location, Parental Controls, Age Assurance → **No**.
+
+**1.2 kullanıcı içeriği şartları, uygulamadaki karşılığı:** yayından önce otomatik kontrol (kelime listesi ve Cloudflare'deki yapay zekâ modeli; 5.1.2(i) gereği kabul edilen kurallarda adıyla yazıyor), her yorumda Bildir ve Engelle, bildirimlere 24 saatte bakış (her gün 10.59 Amsterdam denetimi), Topluluk sekmesinde info@vardan.systems, uygulamada hesap silme.
+
+**Gönderimden önce şart:** `evpark-community` sunucusunda SIWA_KEY (gizli değer, Mirac girer), SIWA_KID ve APPLE_TEAM. Yoksa hesap silinince Apple jetonu iptal edilmez ve inceleme notundaki cümle doğru olmaz. Girildikten sonra bir deneme hesabı silinir; `log` satırında "revoked" yazmalı.
+
+**Google Play'de Topluluk açılırsa (comm):** Data safety → Personal info: User IDs (toplanıyor, uygulama işlevi, isteğe bağlı); Name ve Email address (Google girişinin jetonunda gelir, saklanmaz: "processed ephemerally"); App activity → Other user-generated content (yorum, tepki). IARC: kullanıcılar etkileşir → Evet. Play ayrıca hesabın uygulama dışından silinebileceği bir web adresi ister: evpark.si'de henüz yok, gizlilik sayfasına küçük bir bölüm gerekir (metin onayı ister).
+
+**Ortak şarj üniteleri (bayrak `bq`):** hesap yok; takma ad, isteğe bağlı blok adı, rastgele üye kimliği, taktım/çıkardım/sıra ve tahmini bitiş. Sayfayı bağlantısı olan herkes görür. 90 gün kullanılmayan sayfa silinir. Gizlilik sayfası: #queue ve #queue-tr (yayında). İnceleme notu cümlesi: "My car > Shared chargers: neighbours who share charge points open a page, pass its link on and see who is plugged in and who is next. No account; a nickname. Nothing is sold or billed there. A page can be reported and a member removed by the page's owner."

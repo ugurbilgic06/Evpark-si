@@ -4,7 +4,8 @@
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>
-	<!-- What the app's own code sends to us. None of it carries a name, account, device ID or advertising ID.
+	<!-- What the app's own code sends to us. Only comments (Community tab) and a place in a shared charger's queue belong to
+	     someone: an account behind a nickname, a random member ID. The rest carries no name, account, device ID or advertising ID.
 	     RevenueCat (Evpark Plus purchases) declares its data in its own SDK manifest.
 	     Navigation sends position and destination to our route server only to plan the route; it is not stored, so it is not "collected". -->
 	<key>NSPrivacyCollectedDataTypes</key>
@@ -35,17 +36,46 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- One-tap station reports (working, broken, queue, price differs), shown to others for 24 hours -->
+		<!-- Comments and reactions under the news and entries on a shared charger's page (nickname, plugged in, queue), linked to the
+		     account or member that wrote them; and one-tap station reports (working, broken, queue, price differs), shown to
+		     others for 24 hours and linked to nobody. One type has one answer, so: linked. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<!-- The Community account: a one-way code of the Apple account number, a random public ID and the nickname. No name, no e-mail -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<!-- The IP address and minute of each comment, kept apart from its text for 400 days because Turkish Law No. 5651 asks hosts
+		     to. Apple's App Privacy Details page asks for a stored IP address under the type it is used as; here it says which connection -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeOther</string>
 			</array>
 		</dict>
 		<!-- Frost alerts, if turned on: the place they are for, rounded to 0.1° (about 10 km), kept without any ID until nobody

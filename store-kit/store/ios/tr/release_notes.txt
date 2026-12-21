@@ -1,8 +1,8 @@
-Daha sade, daha güçlü Evpark.
-
-• Yeni görünüm: önce harita, dört sekme: Harita, Rota, Araçlar ve Arabam.
-• Evpark ile yola çık: uygulamanın içinde sesli, adım adım navigasyon ve hız kamerası uyarıları. Türkiye ve Hollanda'da çalışır; başka ülkelerde rota harita uygulamanızda açılır.
-• Bir istasyonun şu anki durumunu diğer sürücülere bildirin: çalışıyor, arızalı, sıra var ya da fiyat farklı.
-• Sevdiğiniz istasyonları favorilere ekleyin.
-• Şarj haberleri Harita sayfasında.
-• Yeni: Evpark Plus, isteğe bağlı abonelik. Her yolculuk için şarj planı, şarj bitince ve işgaliye başlamadan önce uyarı, sınırsız favori. Harita, istasyonlar, fiyatlar, rota ve navigasyon ücretsiz kalır.
+• Topluluk: günün elektrikli araç haberlerine tepki verin, diğer sürücülerle yorumlaşın. Haberler Harita sayfasından buraya taşındı.
+• CarPlay: en yakın istasyonlar, hızlı şarjlar ve favorileriniz aracınızın ekranında.
+• Yoldaki hava: uzun yolda soğuk, sıcak, rüzgâr ve yağış artık menzile ve şarj planına yansıyor.
+• Rota kartında iki seçenek daha; harita dönüşlerden önce yakınlaşıyor.
+• Kartla ödeme: resmî verinin belirttiği ülkelerde (Almanya, Fransa, Hollanda, ABD) banka kartının geçtiği istasyonları görün.
+• Zamanında çıkın: tabeladaki süre sınırını ya da otoparkın kapanış saatini şarj uyarınıza ekleyin.
+• Dil seçimi ilk ekranda. Fiyatlar yerel para biriminde.
+• Düzeltildi: bazı istasyonlar başka ağın fiyatını gösteriyordu. Büyük yazı artık ekrana sığıyor.

@@ -1,8 +1,8 @@
-A bigger, simpler Evpark.
-
-• New look: the map comes first, with four tabs: Map, Route, Tools and My car.
-• Go with Evpark: turn-by-turn navigation in the app, with voice guidance and speed camera warnings. It covers Türkiye and the Netherlands; elsewhere Evpark opens the route in your maps app.
-• Tell other drivers how a charger is doing right now: working, out of order, a queue or a different price.
-• Keep your favourite stations.
-• Charging news is back on the Map page.
-• New: Evpark Plus, an optional subscription. A charging plan for every trip, alerts when the charge is done and before idle fees start, and unlimited favourites. Maps, stations, prices, routes and navigation stay free.
+• Community: react to the day's EV news and talk about it with other drivers. The news has moved here from the Map page.
+• CarPlay: the nearest chargers, fast chargers and your favourites on your car's screen.
+• Weather on the way: on longer trips the cold, heat, wind and rain now count in your range and in the charging plan.
+• The route card shows up to two other ways, and the map comes closer before a turn.
+• Card payment: see where a bank card works, as far as the official data says (Germany, France, the Netherlands, United States).
+• Leave in time: add the time limit on the sign or the car park's closing time to your charge alert.
+• Choose your language on the first screen. Prices are in the local currency.
+• Fixed: some stations showed another network's price. Large text now fits.
