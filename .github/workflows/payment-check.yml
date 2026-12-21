@@ -1,0 +1,25 @@
+name: Station payment data check (temporary)
+# One-off (21 Dec 2026): counts how many stations in each source say how you can pay and when they are open.
+# Prints counts only and writes nothing. Removed after the run.
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['.github/workflows/payment-check.yml', '.github/scripts/payment-check.mjs']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [de, fr, nl, us, osm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --max-old-space-size=6000 .github/scripts/payment-check.mjs ${{ matrix.part }}
+        env:
+          NREL_API_KEY: ${{ secrets.NREL_API_KEY }}
