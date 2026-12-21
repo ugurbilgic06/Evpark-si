@@ -528,6 +528,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <div class="chips" id="loc-filters">
       <button class="chip" aria-pressed="false" data-f="free" hidden>Free now</button>
       <button class="chip" aria-pressed="false" data-f="dc">DC fast</button>
+      <button class="chip" aria-pressed="false" data-f="card" hidden>Card payment</button>
       <button class="chip" aria-pressed="false" data-f="Restaurant">Restaurant</button>
       <button class="chip" aria-pressed="false" data-f="Café">Café</button>
       <button class="chip" aria-pressed="false" data-f="Kids area">Kids area</button>
@@ -1208,7 +1209,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 <style>
 .site{width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto}
 .site h4{font:650 1.02rem/1.3 var(--display);margin:22px 0 10px}
-.si-ops{display:grid;gap:8px}.si-op{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.si-ops{display:grid;gap:8px}.si-pay{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-weight:600;font-size:.9rem}.si-pay svg{width:1.5em;height:1.5em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.si-op{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .si-op b{flex:1 1 8em;min-width:0;font-weight:650;overflow-wrap:anywhere}.si-op small{color:var(--muted);font-size:.8rem}.si-op .pr{flex:0 1 auto;min-width:0;max-width:100%;text-align:end;font-size:.86rem;font-variant-numeric:tabular-nums}
 .si-chips{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}.si-chips span{font:600 .76rem/1 var(--body);padding:6px 9px;border-radius:999px;background:var(--line)}.si-chips span.dc{background:var(--accent);color:#0B0D10}
 .si-now{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.si-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line);margin:2px 0 10px}.si-bar i{display:block;min-width:0}.si-bar .f{background:#22C55E}.si-bar .b{background:#EAB308}.si-bar .o{background:#6B7280}.si-bar .u{background:var(--line)}.si-now p{margin:0;font-size:.95rem}.si-now p b{color:#16A34A}.si-now small{display:block;margin-top:6px;color:var(--muted);font-size:.8rem}.k-lf{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #22C55E}.k-lb{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #EAB308}.k-lo{width:12px;height:12px;background:#fff;box-shadow:0 0 0 3px #6B7280}
@@ -2116,7 +2117,7 @@ function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); });
     MK.push(new maplibregl.Marker({element:el, anchor:'bottom'}).setLngLat(r.g).addTo(MAP)); el.setAttribute('aria-label', r.n); /* addTo() writes MapLibre's "Map marker" over it */ });
   if (!(NATIVE && NEARME) || setMarkers.city) MAP.fitBounds(b, {padding:54, pitch:50, duration:0, maxZoom:14}); setMarkers.city = 0; }
 function drawReal(){
-  var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
+  var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && (!active.card || stPayNear(s.la, s.lo) & 1) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(s){
     return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || RP.n)+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
       '<div class="lm-ic">'+['food','cafe','wc','kids','stay','shop'].filter(function(k){ return s.kinds.indexOf(k) > -1; }).map(function(k){ return '<span>'+NK[k]+'</span>'; }).join('')+'<span class="lm-more-l">'+(s.near.length ? Tf('%s places nearby', s.near.length) : '')+'</span></div><div class="lm-more">'+
@@ -2207,19 +2208,25 @@ function liveAt(c, r){ var j = LV[stShown], o = {f:0, b:0, o:0, u:0, df:0, dn:0,
 function lvState(c){ var v = liveAt(c, .06); if (!v || v.f + v.b + v.o === 0) return 0; return v.f ? 1 : v.b ? 2 : 3; }
 function stGet(l, fn){ if (ST[l] !== undefined) return fn(ST[l]);
   dfetch('stations/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ ST[l] = j && j.s && j.s.length ? j : null; fn(ST[l]); }).catch(function(){ ST[l] = null; fn(null); }); }
-function stMeta(){ var d = ST[stShown], el = $('st-meta');
+function stMeta(){ var d = ST[stShown], el = $('st-meta'); payChip();
   if (!d){ el.textContent = ''; $('k-st') && ($('k-st').textContent = '–'); return; }
   var when = ''; try { when = new Date(d.d).toLocaleDateString(lang === 'ar' ? 'ar-AE' : lang, {day:'numeric', month:'short', year:'numeric'}); } catch (e) {}
   el.innerHTML = '<b data-raw>'+nf(d.n)+'</b> '+hesc(Tf('public charging stations on the map'))+' · <span data-raw>'+hesc(Tf('Source: %s', d.src))+' · '+hesc(Tf('updated %s', when))+'</span>'+(LV[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live status at %s places', nf(LV[stShown].n)))+'</b>' : '')+(PK[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live free spaces at %s car parks', nf(PK[stShown].p.length)))+'</b>' : '');
   if ($('k-st')) $('k-st').textContent = nf(d.n); }
 function stData(){ var d = ST[stShown], f = [];
-  if (d) d.s.forEach(function(x, i){ if (!active.dc || x[2] >= 50) f.push({type:'Feature', geometry:{type:'Point', coordinates:[x[1], x[0]]}, properties:{i:i, dc:x[2] >= 50 ? 1 : 0, lv:LV[stShown] ? lvState(x) : 0}}); });
+  if (d) d.s.forEach(function(x, i){ if ((!active.dc || x[2] >= 50) && (!active.card || x[8] & 1)) f.push({type:'Feature', geometry:{type:'Point', coordinates:[x[1], x[0]]}, properties:{i:i, dc:x[2] >= 50 ? 1 : 0, lv:LV[stShown] ? lvState(x) : 0}}); });
   return {type:'FeatureCollection', features:f}; }
 var stOn = false, stDc = null;
+function stKey(){ return (active.dc ? 'd' : '') + (active.card ? 'c' : ''); }
+/* Card payment: x[8] bit 1 = a bank card works at the charger, bit 2 = it can be paid without an app another way (QR code or website, cash, free).
+   The file's pay is 2 where the source says yes and no (Germany, France: the filter chip shows), 1 where it only marks some stations (badge only). */
+function stPayNear(la, lo){ var d = ST[stShown], j = stNearest(la, lo); return j > -1 && d ? d.s[j][8] || 0 : 0; }
+function payChip(){ var b = $('loc-filters') && $('loc-filters').querySelector('[data-f="card"]'), on = !!(ST[stShown] && ST[stShown].pay === 2); if (!b) return;
+  b.hidden = !on; if (!on && active.card){ active.card = false; b.setAttribute('aria-pressed', 'false'); } }
 function stLayer(){ if (!MAP || !ST[stShown]) return;
   var src = MAP.getSource('st');
-  if (src){ var lt = LV[stShown] ? LV[stShown].__t : 0; if (stDc !== !!active.dc || src.__l !== stShown || src.__lt !== lt){ src.setData(stData()); src.__l = stShown; src.__lt = lt; stDc = !!active.dc; } return; }
-  MAP.addSource('st', {type:'geojson', data:stData(), cluster:true, clusterMaxZoom:13, clusterRadius:46}); MAP.getSource('st').__l = stShown; MAP.getSource('st').__lt = LV[stShown] ? LV[stShown].__t : 0; stDc = !!active.dc;
+  if (src){ var lt = LV[stShown] ? LV[stShown].__t : 0; if (stDc !== stKey() || src.__l !== stShown || src.__lt !== lt){ src.setData(stData()); src.__l = stShown; src.__lt = lt; stDc = stKey(); } return; }
+  MAP.addSource('st', {type:'geojson', data:stData(), cluster:true, clusterMaxZoom:13, clusterRadius:46}); MAP.getSource('st').__l = stShown; MAP.getSource('st').__lt = LV[stShown] ? LV[stShown].__t : 0; stDc = stKey();
   MAP.addLayer({id:'st-cl', type:'circle', source:'st', filter:['has','point_count'], paint:{'circle-color':'#0B0D10', 'circle-opacity':.9, 'circle-stroke-color':'#F5B800', 'circle-stroke-width':2, 'circle-radius':['step',['get','point_count'], 14, 25, 18, 200, 23, 1000, 29]}});
   MAP.addLayer({id:'st-cn', type:'symbol', source:'st', filter:['has','point_count'], layout:{'text-field':['get','point_count_abbreviated'], 'text-size':12, 'text-font':['Noto Sans Bold']}, paint:{'text-color':'#F5B800'}});
   MAP.addLayer({id:'st-pt', type:'circle', source:'st', filter:['!',['has','point_count']], paint:{'circle-color':['case',['==',['get','dc'],1],'#F5B800','#FFFFFF'], 'circle-radius':['case',['==',['get','dc'],1],7,4.5], 'circle-stroke-color':['match',['get','lv'],1,'#22C55E',2,'#EAB308',3,'#6B7280','#0B0D10'], 'circle-stroke-width':['case',['>',['get','lv'],0],3,2]}});
@@ -2836,7 +2843,9 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   gs.forEach(function(g){ var n = netFor(g.op);
     h += '<div class="si-op"><b data-raw>'+hesc(g.op)+'</b><span class="pr" data-raw>'+(n ? [n[1] ? 'AC '+cfmt(n[1], t) : '', n[2] ? 'DC '+cfmt(n[2], t) : ''].filter(Boolean).join(' · ') + netA(n) : '<small>'+hesc(Tf('price not in our list'))+'</small>')+'</span>'+
       '<div class="si-chips">'+(g.dc ? '<span class="dc" data-raw>DC '+g.dc+' × '+g.dkw+' kW</span>' : '')+(g.ac ? '<span data-raw>AC '+g.ac+' × '+(g.akw || 22)+' kW</span>' : '')+'</div></div>'; });
-  h += '</div>'; var lv = liveAt(c), lj = LV[stShown];
+  h += '</div>'; var pay = 0; ids.forEach(function(j){ pay |= d.s[j][8] || 0; });
+  if (pay) h += '<p class="si-pay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span>'+hesc(pay & 1 ? Tf('Pay here with a bank card') : Tf('Pay here without an app (QR code or website)'))+'</span></p>';
+  var lv = liveAt(c), lj = LV[stShown];
   if (lv && lv.f + lv.b + lv.o){ var ago = Math.max(1, Math.round((Date.now() - Date.parse(lj.d)) / 60000));
     h += '<h4>'+hesc(Tf('Right now'))+'</h4><div class="si-now"><div class="si-bar" aria-hidden="true"><i class="f" style="flex:'+lv.f+'"></i><i class="b" style="flex:'+lv.b+'"></i><i class="o" style="flex:'+lv.o+'"></i><i class="u" style="flex:'+lv.u+'"></i></div>'+
       '<p data-raw><b>'+hesc(Tf('Free: %s', lv.f))+'</b> · '+hesc(Tf('In use: %s', lv.b))+' · '+hesc(Tf('Out of order: %s', lv.o))+(lv.u ? ' · '+hesc(Tf('Unknown: %s', lv.u)) : '')+'</p>'+
