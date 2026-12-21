@@ -9,8 +9,8 @@ import UIKit
 // to Apple for it on 21 Dec 2026). Our map, the same OpenFreeMap map as on the phone, is drawn in the car's window; routes come
 // from our route server (route.vardan.systems, Valhalla answering in OSRM format), and the guidance works like the phone's
 // navigation in index.html: the same maneuver texts, voice timing, rerouting and speed camera warnings.
-// Turn-by-turn guidance on the car screen is part of Evpark Plus (decision of 21 Dec 2026). Plus is never sold on the car
-// screen (a CarPlay rule): the car only says where to turn it on.
+// Turn-by-turn guidance on the car screen is part of Evpark Plus (decision of 21 Dec 2026); the first 3 trips are free (21 Dec,
+// so drivers and App Review can try it). Plus is never sold on the car screen (a CarPlay rule): the car only says where to turn it on.
 // CarPlay hands a window to templateApplicationScene(_:didConnect:to:) only in apps with the navigation entitlement, so none
 // of this runs in builds signed with App.entitlements or CarPlay.entitlements (EV charging). CarPlayNav.entitlements turns it on.
 
@@ -44,6 +44,17 @@ enum CarState {
         guard defaults.bool(forKey: "evp.car.plus") else { return false }
         let until = defaults.double(forKey: "evp.car.until") / 1000
         return until <= 0 || Date().timeIntervalSince1970 < until + 7 * 86400
+    }
+    /// Trips a driver without Plus may guide on the car screen, so drivers (and App Review) can try it; counted on this phone
+    static let freeTrips = 3
+    static var freeLeft: Int { max(0, freeTrips - defaults.integer(forKey: "evp.car.free")) }
+    /// Guidance may start: Plus, or a free trip left
+    static var mayGuide: Bool { plus || freeLeft > 0 }
+    /// Counts a free trip and returns its number, 1 to freeTrips
+    static func useFree() -> Int {
+        let n = min(freeTrips, defaults.integer(forKey: "evp.car.free") + 1)
+        defaults.set(n, forKey: "evp.car.free")
+        return n
     }
     static var miles: Bool {
         if defaults.object(forKey: "evp.car.mi") != nil { return defaults.bool(forKey: "evp.car.mi") }
@@ -139,6 +150,9 @@ extension CarText {
         "Route": ["Rota", "Route", "Ruta", "Itinéraire", "Percorso", "Rota", "Route", "Trasa", "Маршрут", "المسار", "경로", "路線", "ルート"],
         // The car screen only (written for it, 21 Dec 2026)
         "Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone.": ["Araç ekranında navigasyon Evpark Plus’a dahildir. Telefonunuzdaki Evpark’tan açabilirsiniz.", "Die Navigation auf dem Autodisplay gehört zu Evpark Plus. Du kannst es in Evpark auf deinem Handy aktivieren.", "La navegación en la pantalla del coche forma parte de Evpark Plus. Puedes activarlo en Evpark en tu móvil.", "La navigation sur l’écran de la voiture fait partie d’Evpark Plus. Vous pouvez l’activer dans Evpark sur votre téléphone.", "La navigazione sullo schermo dell’auto fa parte di Evpark Plus. Puoi attivarlo in Evpark sul telefono.", "A navegação no ecrã do carro faz parte do Evpark Plus. Pode ativá-lo no Evpark, no seu telemóvel.", "Navigatie op het autoscherm hoort bij Evpark Plus. Je kunt het aanzetten in Evpark op je telefoon.", "Nawigacja na ekranie samochodu jest częścią Evpark Plus. Możesz ją włączyć w Evpark na telefonie.", "Навигация на экране автомобиля входит в Evpark Plus. Включить её можно в Evpark на телефоне.", "التنقل على شاشة السيارة جزء من Evpark Plus. يمكنك تفعيله من Evpark على هاتفك.", "차량 화면 내비게이션은 Evpark Plus에 포함됩니다. 휴대폰의 Evpark에서 켤 수 있습니다.", "車機螢幕導航包含在 Evpark Plus 中，可在手機上的 Evpark 開啟。", "車の画面でのナビは Evpark Plus に含まれます。スマートフォンの Evpark でオンにできます。"],
+        // The first trips without Plus (21 Dec 2026: drivers and the App Review can try guidance in the car)
+        "Free trip %s of %s": ["Ücretsiz yolculuk: %s/%s", "Kostenlose Fahrt %s von %s", "Viaje gratis %s de %s", "Trajet gratuit %s sur %s", "Viaggio gratuito %s di %s", "Viagem gratuita %s de %s", "Gratis rit %s van %s", "Darmowa trasa %s z %s", "Бесплатная поездка %s из %s", "رحلة مجانية %s من %s", "무료 주행 %s/%s", "免費導航 %s/%s", "無料ナビ %s/%s"],
+        "You have used the 3 free trips on the car screen.": ["Araç ekranındaki 3 ücretsiz yolculuğu kullandınız.", "Du hast die 3 kostenlosen Fahrten auf dem Autodisplay genutzt.", "Has usado los 3 viajes gratis en la pantalla del coche.", "Vous avez utilisé les 3 trajets gratuits sur l’écran de la voiture.", "Hai usato i 3 viaggi gratuiti sullo schermo dell’auto.", "Já usou as 3 viagens gratuitas no ecrã do carro.", "Je hebt de 3 gratis ritten op het autoscherm gebruikt.", "Wykorzystano 3 darmowe trasy na ekranie samochodu.", "Вы использовали 3 бесплатные поездки на экране автомобиля.", "لقد استخدمت الرحلات المجانية الثلاث على شاشة السيارة.", "차량 화면의 무료 주행 3회를 모두 사용했습니다.", "您已用完車機螢幕上的 3 次免費導航。", "車の画面での無料ナビ3回を使い切りました。"],
     ]
 }
 
@@ -883,7 +897,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
                                    additionalInformationVariants: [CarText.t("%s without traffic", NavText.minutes(time))], selectionSummaryVariants: [])
         let tr = CPTrip(origin: MKMapItem.forCurrentLocation(), destination: dest, routeChoices: [choice])
         trip = tr
-        if start && CarState.plus { startGuidance(tr); return }
+        if start && CarState.mayGuide { startGuidance(tr); return }
         mapVC.setFollow(false)
         mapVC.overview(r.co)
         setButtons()
@@ -895,9 +909,18 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
 
     private func startGuidance(_ tr: CPTrip) {
         guard let gd = g, gd.r != nil else { return }
-        guard CarState.plus else { alert(CarText.t("Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone.")); return }
+        guard CarState.mayGuide else {
+            alert(CarText.t("You have used the 3 free trips on the car screen.") + " " + CarText.t("Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone."))
+            return
+        }
         mapT.hideTripPreviews()
         session = mapT.startNavigationSession(for: tr)
+        if !CarState.plus {
+            let n = CarState.useFree()
+            let ok = CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in }
+            mapT.present(navigationAlert: CPNavigationAlert(titleVariants: [CarText.t("Free trip %s of %s", n, CarState.freeTrips)], subtitleVariants: [],
+                                                            image: nil, primaryAction: ok, secondaryAction: nil, duration: 6), animated: true)
+        }
         gd.guiding = true
         gd.step = 1
         gd.said = []

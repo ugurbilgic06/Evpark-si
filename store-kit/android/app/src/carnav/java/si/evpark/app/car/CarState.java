@@ -85,6 +85,21 @@ final class CarState {
         return until <= 0 || System.currentTimeMillis() < until + 7 * 86400000L;
     }
 
+    /** Trips a driver without Plus may guide on the car screen, so drivers (and the store reviewers) can try it; counted on this phone */
+    static final int FREE_TRIPS = 3;
+
+    static int freeLeft(Context c) { return Math.max(0, FREE_TRIPS - p(c).getInt("free", 0)); }
+
+    /** Guidance may start: Plus, or a free trip left */
+    static boolean mayGuide(Context c) { return plus(c) || freeLeft(c) > 0; }
+
+    /** Counts a free trip and returns its number, 1 to FREE_TRIPS */
+    static int useFree(Context c) {
+        int n = Math.min(FREE_TRIPS, p(c).getInt("free", 0) + 1);
+        p(c).edit().putInt("free", n).apply();
+        return n;
+    }
+
     static boolean miles(Context c) {
         SharedPreferences s = p(c);
         if (s.contains("mi")) return s.getBoolean("mi", false);

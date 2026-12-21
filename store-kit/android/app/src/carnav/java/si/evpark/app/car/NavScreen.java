@@ -71,7 +71,7 @@ import si.evpark.app.R;
 /**
  * The car screen in navigation builds (CarNav.swift on iPhone): Evpark's map, the chargers around you and your favourites,
  * a route preview, then turn-by-turn guidance with voice, speed camera warnings, the guidance card, the trip for the car's
- * instrument cluster and a navigation notification. Guidance needs Evpark Plus; the car only says where to turn it on.
+ * instrument cluster and a navigation notification. Guidance needs Evpark Plus after 3 free trips; the car only says where to turn it on.
  */
 public final class NavScreen extends Screen implements DefaultLifecycleObserver, NavigationManagerCallback, LocationListener {
     /** Countries where speed camera positions may be shown to drivers (CAMC in index.html; not Germany or France) */
@@ -538,7 +538,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             gd.r = r;
             map.setRoute(r);
             loadCams(gd);
-            if (start && CarState.plus(getCarContext())) {
+            if (start && CarState.mayGuide(getCarContext())) {
                 startGuidance();
                 return;
             }
@@ -549,8 +549,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     /** The Start button */
     private void start() {
-        if (!CarState.plus(getCarContext())) {
-            getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.PLUS), null));
+        if (!CarState.mayGuide(getCarContext())) {
+            getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
         }
         askNotifications();
@@ -560,10 +560,11 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     private void startGuidance() {
         Guide gd = g;
         if (gd == null || gd.r == null) return;
-        if (!CarState.plus(getCarContext())) {
-            getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.PLUS), null));
+        if (!CarState.mayGuide(getCarContext())) {
+            getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
         }
+        if (!CarState.plus(getCarContext())) toast(NavText.t(NavText.FREE, CarState.useFree(getCarContext()), CarState.FREE_TRIPS));
         gd.guiding = true;
         gd.step = 1;
         gd.said.clear();
