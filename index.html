@@ -3262,14 +3262,18 @@ function pushListen(){ var P = pushP(), LN = fmcLN(); if (!P || pushListen.on) r
 function pushNid(tag){ var h = 0, s = String(tag || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1e6; return 1000 + h; }
 function pushId(id){ if (!id) return Promise.resolve();
   return pushHex('fid|' + id).then(function(h){ var s = pushS(), was = s.f; if (h === was) return; s.f = h; pushSave(s); if (was && Object.keys(s.t).length) return pushAll(s.l); }).catch(function(){}); }
+/* Firebase registers an iPhone as soon as it is given Apple's push token, so the app keeps that token to itself until an alert is on
+   (AlertsToken in store-kit/ios/App/App/AppDelegate.swift): on passes it to Firebase, off keeps it again */
+function pushApple(on){ var E = !pushAndroid() && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.EvparkAlerts;
+  return E ? pushT(on ? E.start() : E.stop(), 8000).catch(function(){}) : Promise.resolve(); }
 /* The ID comes with an event, around the time the call answers; without one within 3 seconds after the answer the phone still counts as registered */
 function pushReg(){ var P = pushP(); pushListen();
-  return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, 20000), f = function(){ clearTimeout(t); ok(); };
-    PUSHW.push(f); P.register().then(function(){ setTimeout(f, 3000); }, function(){ clearTimeout(t); no('net'); }); })
-    .then(function(){ var s = pushS(); if (!s.r){ s.r = 1; pushSave(s); } }); }
+  return pushApple(true).then(function(){ return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, 20000), f = function(){ clearTimeout(t); ok(); };
+    PUSHW.push(f); P.register().then(function(){ setTimeout(f, 3000); }, function(){ clearTimeout(t); no('net'); }); }); })
+    .then(function(){ var s = pushS(); if (!s.r){ s.r = 1; pushSave(s); } }, function(e){ if (!Object.keys(pushS().t).length) pushApple(false); throw e; }); }
 /* With the last alert the phone leaves Firebase Cloud Messaging too; without a connection it tries again at the next start */
 function pushGone(){ var P = pushP(), s = pushS(); if (!P || !s.r || Object.keys(s.t).length) return;
-  return pushT(P.unregister()).then(function(){ var n = pushS(); n.r = 0; n.f = ''; pushSave(n); }, function(){}); }
+  return pushT(P.unregister()).then(function(){ var n = pushS(); n.r = 0; n.f = ''; pushSave(n); return pushApple(false); }, function(){}); }
 /* Subscribes every alert in the app's language (after a language change or a new FCM ID) */
 function pushAll(old){ var P = pushP(), l = pushLang(), b = Object.keys(pushS().t);
   return Promise.all(b.map(function(x){ return (old && old !== l ? pushT(P.unsubscribeFromTopic({topic:x + '_' + old})).catch(function(){}) : Promise.resolve())

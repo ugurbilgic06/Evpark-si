@@ -11,7 +11,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark does not store it.</string>
 	<!-- Alerts (the push flag, store-kit/push): Firebase Cloud Messaging topics. Nothing registers with Firebase until the person turns the
-	     first alert on; the app then registers itself under a Firebase installation ID. AppDelegate.swift passes on Apple's push token. -->
+	     first alert on; the app then registers itself under a Firebase installation ID. Until then AppDelegate.swift keeps Apple's push token. -->
 	<key>FirebaseMessagingAutoInitEnabled</key>
 	<false/>
 	<key>FirebaseMessagingInstallationIdEnabled</key>

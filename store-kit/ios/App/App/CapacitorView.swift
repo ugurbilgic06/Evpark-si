@@ -29,6 +29,8 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         // The page and the car screen (CarPlay navigation builds); see EvparkCarPlugin.swift
         bridge?.registerPluginInstance(EvparkCarPlugin())
+        // Alerts: Apple's push token waits on the phone until one is on; see AlertsToken in AppDelegate.swift
+        bridge?.registerPluginInstance(EvparkAlertsPlugin())
         // The tap on a notification that started the app, if one did; see LaunchTaps in AppDelegate.swift
         if let router = bridge?.notificationRouter { LaunchTaps.shared.pass(to: router) }
         // WebKit gives a page the phone's language with that language's own country (tr-DE arrives as tr-TR, en-NL as en-GB),

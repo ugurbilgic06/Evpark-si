@@ -3,12 +3,12 @@ import CoreLocation
 import MapKit
 import UIKit
 
-// CarPlay screen for Evpark: a home grid with one large picture button per tool (nearest, fast, free now),
+// CarPlay screen for Evpark: a home grid with one large picture button per tool (nearest, fast, free now, favourites),
 // each opening charging places on the car's map, with live free/busy status where the country publishes it
 // (France, Netherlands) and the operator's list price where we have one.
 // Uses the same files as the app: https://evpark.si/stations/<country>.json, tariffs.json and the live branch.
-// Shows only after Apple adds the CarPlay EV Charging entitlement (com.apple.developer.carplay-charging)
-// to the developer account; see store-kit/carplay/APPLE-IZIN-BASVURUSU.md.
+// Shows only in builds signed with CarPlay.entitlements (com.apple.developer.carplay-charging, granted by Apple on
+// 21 December 2026); see store-kit/carplay/APPLE-IZIN-BASVURUSU.md.
 
 // MARK: - Labels in the app's 14 languages
 
@@ -231,8 +231,13 @@ final class CarData {
             s.lowercased().replacingOccurrences(of: "[^a-z0-9ğüşıöçé]+", with: " ", options: .regularExpression)
                 .trimmingCharacters(in: .whitespaces)
         }
+        let two = NumberFormatter()
+        two.locale = NavText.numbers
+        two.minimumFractionDigits = 2
+        two.maximumFractionDigits = 2
+        two.minimumIntegerDigits = 1
         func fmt(_ v: Double) -> String {
-            let n = v >= 100 ? String(Int(v.rounded())) : String(format: "%.2f", v)
+            let n = v >= 100 ? String(Int(v.rounded())) : two.string(from: NSNumber(value: v)) ?? String(format: "%.2f", v)
             return suffix ? n + " " + cur : cur + n
         }
         for op in ops {
@@ -244,7 +249,8 @@ final class CarData {
                 let ac = n.count > 1 ? CarData.num(n[1]) ?? 0 : 0, dc = n.count > 2 ? CarData.num(n[2]) ?? 0 : 0
                 let p = [ac > 0 ? "AC " + fmt(ac) : "", dc > 0 ? "DC " + fmt(dc) : ""].filter { !$0.isEmpty }.joined(separator: " · ")
                 if p.isEmpty { continue }
-                return (name + ": " + p + " /kWh", t["checked"] as? String ?? "")
+                // The day as the phone writes it: 19.12.2026
+                return (name + ": " + p + " /kWh", (t["checked"] as? String ?? "").split(separator: "-").reversed().joined(separator: "."))
             }
         }
         return nil
@@ -258,7 +264,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var scene: CPTemplateApplicationScene?
     private var poi: CPPointOfInterestTemplate?
     private var grid: CPGridTemplate?
-    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now
+    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites
+    private var live = false  // this country publishes live status
+    private var gridIs = ""   // what the grid shows now, to redraw it only when that changes
     private var here: CLLocationCoordinate2D?
     private let location = CLLocationManager()
     private var lastCenter: CLLocationCoordinate2D?
@@ -268,9 +276,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         scene = templateApplicationScene
-        let g = CPGridTemplate(title: "Evpark", gridButtons: tools(live: false))
+        let g = CPGridTemplate(title: "Evpark", gridButtons: tools())
         grid = g
+        gridIs = gridNow
         interfaceController.setRootTemplate(g, animated: false, completion: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(phoneChanged), name: UserDefaults.didChangeNotification, object: nil)
         location.delegate = self
         location.desiredAccuracy = kCLLocationAccuracyHundredMeters
         location.distanceFilter = 300
@@ -279,10 +289,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
+        NotificationCenter.default.removeObserver(self, name: UserDefaults.didChangeNotification, object: nil)
         location.stopUpdatingLocation()
         interface = nil
         poi = nil
         grid = nil
+        gridIs = ""
     }
 
     // Navigation builds (CarPlayNav.entitlements): CarPlay calls these instead of the two above and hands over a window,
@@ -298,15 +310,35 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         nav = nil
     }
 
-    private static let labels = ["Nearest charger", "Fast charger", "Free now"]
+    private static let labels = ["Nearest charger", "Fast charger", "Free now", "Favourites"]
+    private static let symbols = ["location.fill", "bolt.fill", "checkmark", "star.fill"]
 
-    // Home grid. "Free now" appears only where the country publishes live status.
-    private func tools(live: Bool) -> [CPGridButton] {
-        let icons = ["location.fill", "bolt.fill", "checkmark.circle.fill"]
-        return (0..<(live ? 3 : 2)).map { m in
-            let img = UIImage(systemName: icons[m], withConfiguration: UIImage.SymbolConfiguration(pointSize: 44, weight: .semibold)) ?? UIImage()
-            return CPGridButton(titleVariants: [CarText.t(Self.labels[m])], image: img) { [weak self] _ in self?.open(m) }
+    // The phone part passed something on (CarState.save, on any thread): a favourite, the app's language, miles
+    @objc nonisolated private func phoneChanged() {
+        DispatchQueue.main.async { [weak self] in self?.gridSync() }
+    }
+
+    // Home grid. "Free now" appears only where the country publishes live status, "Favourites" once there is one on the phone.
+    private func tools() -> [CPGridButton] {
+        let favs = !CarState.favs.isEmpty
+        return [0, 1, 2, 3].filter { $0 < 2 || ($0 == 2 ? live : favs) }.map { m in
+            CPGridButton(titleVariants: [CarText.t(Self.labels[m])], image: Self.tile(Self.symbols[m])) { [weak self] _ in self?.open(m) }
         }
+    }
+
+    private var gridNow: String { "\(CarText.lang) \(live) \(CarState.favs.isEmpty)" }
+
+    private func gridSync() {
+        guard let g = grid, gridNow != gridIs else { return }
+        gridIs = gridNow
+        g.updateGridButtons(tools())
+    }
+
+    /// A tool's picture: the symbol in near-black on Evpark's yellow, the same on a light and a dark car screen
+    private static func tile(_ symbol: String) -> UIImage {
+        let img = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)) ?? UIImage()
+        return NavText.picture(img.withTintColor(UIColor(red: 0.043, green: 0.051, blue: 0.063, alpha: 1), renderingMode: .alwaysOriginal), side: 40,
+                               on: UIColor(red: 0.961, green: 0.722, blue: 0, alpha: 1))
     }
 
     private func open(_ m: Int) {
@@ -317,7 +349,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         t.pointOfInterestDelegate = self
         poi = t
         ic.pushTemplate(t, animated: true, completion: nil)
-        if let c = here { reload(c) }
+        if m == 3 { favourites() } else if let c = here { reload(c) }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -335,15 +367,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if first {
             let data = CarData.shared
             data.queue.async { [weak self] in
-                let live = CarData.liveCountries.contains(data.sites(near: c.latitude, c.longitude, max: 1).0)
-                DispatchQueue.main.async { if live, let s = self { s.grid?.updateGridButtons(s.tools(live: true)) } }
+                let live = CarData.liveCountries.contains(data.country(near: c.latitude, c.longitude))
+                DispatchQueue.main.async { if live, let s = self { s.live = true; s.gridSync() } }
             }
-            if poi != nil { reload(c) }
+            if poi != nil { if mode == 3 { favourites() } else { reload(c) } }
         }
     }
 
-    // The driver moved the map: show the places around the new centre.
+    // The driver moved the map: show the places around the new centre. Favourites stay as they are.
     func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
+        if mode == 3 { return }
         pending?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.reload(region.center) }
         pending = w
@@ -375,6 +408,29 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
     }
 
+    // The driver's favourites from the phone, nearest first, with what the station files say about each
+    private func favourites() {
+        let data = CarData.shared, favs = CarState.favs, at = here
+        data.queue.async { [weak self] in
+            var found: [(String, CarSite)] = []
+            for f in favs {
+                let (country, near) = data.sites(near: f.lat, f.lon, max: 1)
+                var s = near.first.flatMap { $0.dist <= 0.15 ? $0 : nil }
+                    ?? CarSite(lat: f.lat, lon: f.lon, dist: 0, name: "", ops: f.op.isEmpty ? [] : [f.op], pts: 0, dc: 0, kw: 0)
+                s.lat = f.lat
+                s.lon = f.lon
+                if !f.name.isEmpty { s.name = f.name }
+                s.dist = at.map { CarData.km($0.latitude, $0.longitude, f.lat, f.lon) } ?? -1
+                found.append((country, s))
+            }
+            let infos = found.sorted { $0.1.dist < $1.1.dist }.compactMap { self?.info($0.1, $0.0) }
+            DispatchQueue.main.async {
+                guard let self = self, let t = self.poi, self.mode == 3 else { return }
+                t.setPointsOfInterest(infos.map { self.item($0) }, selectedIndex: NSNotFound)
+            }
+        }
+    }
+
     private func emptyNote() {
         guard let ic = interface, ic.presentedTemplate == nil else { return }
         let a = CPAlertTemplate(titleVariants: [CarText.t("No stations here. Move the map.")],
@@ -389,10 +445,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let data = CarData.shared
         let op = s.ops.first ?? ""
         let title = s.name.isEmpty ? (op.isEmpty ? CarText.t("Charging station") : op) : s.name
-        let dist = s.dist < 1 ? "\(Int((s.dist * 1000).rounded())) m" : String(format: "%.1f km", s.dist)
-        let power = s.kw > 0 ? "\(Int(s.kw)) kW" + (s.dc > 0 ? " DC" : " AC") : "AC"
+        // dist is below zero before the first position, pts is 0 for a favourite that is not in the station file any more
+        let dist = s.dist < 0 ? "" : NavText.short(s.dist)
+        let power = s.kw > 0 ? "\(Int(s.kw)) kW" + (s.dc > 0 ? " DC" : " AC") : s.pts > 0 ? "AC" : ""
         var summary = s.ops.joined(separator: ", ")
-        var detail: [String] = [CarText.t("%d charge points", s.pts)]
+        var detail: [String] = s.pts > 0 ? [CarText.t("%d charge points", s.pts)] : []
         if let lv = data.liveAt(country, s.lat, s.lon) {
             let (v, at, src) = lv
             let line = CarText.t("Free now: %d of %d", v.f, v.f + v.b + v.o)
@@ -406,8 +463,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             detail.append(p)
             detail.append(CarText.t("List price, checked %@. Confirm at the charger.", checked))
         }
-        return Info(lat: s.lat, lon: s.lon, title: title, subtitle: dist + " · " + power, summary: summary.isEmpty ? nil : summary,
-                    detailSubtitle: s.ops.joined(separator: ", ") + (s.ops.isEmpty ? "" : " · ") + dist, detail: detail.joined(separator: "\n"))
+        func line(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " · ") }
+        return Info(lat: s.lat, lon: s.lon, title: title, subtitle: line(dist, power), summary: summary.isEmpty ? nil : summary,
+                    detailSubtitle: line(s.ops.joined(separator: ", "), dist), detail: detail.joined(separator: "\n"))
     }
 
     private func item(_ i: Info) -> CPPointOfInterest {

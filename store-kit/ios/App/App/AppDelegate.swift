@@ -9,13 +9,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
-    // Apple's push token for this phone goes to the alerts plugin (@capacitor-firebase/messaging), which keeps it on the phone until
-    // the person turns the first alert on. The plugin asks for it only in builds with alerts (scripts/ios-firebase.sh).
+    // Apple's push token for this phone: AlertsToken keeps it until an alert is on. The alerts plugin (@capacitor-firebase/messaging)
+    // asks Apple for it at each start, only in builds with alerts (scripts/ios-firebase.sh).
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+        AlertsToken.shared.came(deviceToken)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        AlertsToken.shared.failed()
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 
@@ -64,6 +65,70 @@ final class LaunchTaps: NSObject, UNUserNotificationCenterDelegate {
         taps = []
         for tap in waiting {
             router.userNotificationCenter(UNUserNotificationCenter.current(), didReceive: tap, withCompletionHandler: {})
+        }
+    }
+}
+
+/// Firebase registers the app as soon as it is given Apple's push token, whatever FirebaseMessagingAutoInitEnabled says. So the token
+/// stays here, on the phone, until the page asks for it: when the person turns the first alert on, and at each start while they
+/// have alerts. A phone without alerts is unknown to Firebase.
+@MainActor
+final class AlertsToken {
+    static let shared = AlertsToken()
+    private var token: Data?
+    private var open = false
+    private var waiting: [() -> Void] = []
+
+    func came(_ t: Data) {
+        token = t
+        if open { pass() }
+    }
+
+    /// No token: whoever waits goes on without one, and the page says that the alert could not be turned on.
+    func failed() { done() }
+
+    /// Passes the token on, now or as soon as Apple gives it (five seconds at most), then calls ready.
+    func start(_ ready: @escaping () -> Void) {
+        open = true
+        waiting.append(ready)
+        if token != nil { pass(); return }
+        UIApplication.shared.registerForRemoteNotifications()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.done() }
+    }
+
+    /// The last alert is off: a new token stays here again.
+    func stop() { open = false }
+
+    private func pass() {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: token)
+        done()
+    }
+
+    private func done() {
+        let ready = waiting
+        waiting = []
+        ready.forEach { $0() }
+    }
+}
+
+/// How the page reaches AlertsToken (pushReg and pushGone in index.html). An app-local plugin, registered in CapacitorView.swift.
+@objc(EvparkAlertsPlugin)
+public class EvparkAlertsPlugin: CAPInstancePlugin, CAPBridgedPlugin {
+    public let identifier = "EvparkAlertsPlugin"
+    public let jsName = "EvparkAlerts"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { AlertsToken.shared.start { call.resolve() } }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            AlertsToken.shared.stop()
+            call.resolve()
         }
     }
 }

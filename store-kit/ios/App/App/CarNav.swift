@@ -244,9 +244,12 @@ enum NavText {
         return String(f).lowercased(with: Locale(identifier: voiceLang)) + t.dropFirst()
     }
 
+    /// Numbers as the app's language writes them, with the digits the page uses in every language (0 to 9)
+    static var numbers: Locale { Locale(identifier: voiceLang + "@numbers=latn") }
+
     static func fx(_ v: Double, _ digits: Int) -> String {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: voiceLang)
+        f.locale = numbers
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = digits
         return f.string(from: NSNumber(value: v)) ?? String(v)
