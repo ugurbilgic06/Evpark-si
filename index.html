@@ -24,7 +24,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" as="image" href="bay06.jpg" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin-600-normal.woff2" crossorigin>
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="evpark">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="evpark"><meta name="apple-itunes-app" content="app-id=6849529700">
 <meta name="theme-color" content="#0B0D10">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
@@ -277,7 +277,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
 .appcard{position:relative;display:grid;gap:26px;align-items:center;padding:30px 26px;border-radius:28px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#F5B800 22%,transparent),transparent 60%),#0B0D10;color:#F3F5F7;overflow:hidden;box-shadow:0 30px 60px -34px rgba(11,13,16,.8)}
 .appcard .code{color:#F5B800}.appcard h2{color:#fff;font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.05;margin-top:8px}.appcard p{color:#B9C0C8;max-width:32rem;margin-top:12px}
 .appcard .feats{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}.appcard .feats li{display:flex;gap:10px;align-items:flex-start;font-size:.95rem;color:#E4E7EA}.appcard .feats svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:#F5B800;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.appcard .cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.appcard .btn.primary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.appcard .cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.appcard .btn:not(.primary){color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}.appcard .btn.primary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ap-hint{font-size:.88rem;color:#B9C0C8;margin:12px 0 0;max-width:30rem}.ap-hint[hidden]{display:none}
 .phone{justify-self:center;width:180px;aspect-ratio:9/18.5;border-radius:34px;padding:9px;background:linear-gradient(160deg,#2A2F36,#111418);box-shadow:inset 0 0 0 1.5px #3A4048,0 30px 50px -20px rgba(0,0,0,.7);transform:rotate(-4deg)}
 .ph-in{position:relative;height:100%;border-radius:26px;overflow:hidden;background:#E8ECEF radial-gradient(circle at 30% 20%,#fff 0 2px,transparent 3px) 0 0/34px 34px}
@@ -303,7 +303,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Today's range for your car and what a charge costs on each network</span></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Route, news and a city guide for the wait</span></li>
         </ul>
-        <div class="cta"><button class="btn primary" id="app-install" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install the app</button></div>
+        <div class="cta"><button class="btn primary" id="app-install" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install the app</button><a class="btn web-only" href="https://apps.apple.com/app/id6849529700" target="_blank" rel="noopener">App Store</a></div>
         <p class="ap-hint" id="app-hint" hidden></p>
       </div>
       <div class="phone" aria-hidden="true"><div class="ph-in">
@@ -1229,7 +1229,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
   <div class="cam-ui"><div class="cam-top"><b>Camera guide</b><button class="cam-x" id="cam-x" type="button">Close</button></div>
   <div class="cam-tags" id="cam-tags"></div>
   <div><p class="cam-msg" id="cam-msg" data-raw></p><div class="cam-card" id="cam-card" hidden data-raw></div></div></div></div>
-<footer><div class="wrap"><span>evpark.si · <a href="#news">News</a> · <a href="#help">Help</a> · <a href="privacy.html">Privacy</a> · <a href="legal.html">Legal notice</a> · <a href="#market">Market</a></span></div></footer>
+<footer><div class="wrap"><span>evpark.si · <a href="#news">News</a> · <a href="#help">Help</a> · <a href="privacy.html">Privacy</a> · <a href="legal.html">Legal notice</a> · <a href="#market">Market</a><span class="web-only"> · <a href="https://apps.apple.com/app/id6849529700" rel="noopener">App Store</a></span></span></div></footer>
 
 <style>
 @font-face{font-family:"Geist";font-style:normal;font-display:swap;font-weight:400;src:url(fonts/geist-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
