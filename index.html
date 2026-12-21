@@ -2349,7 +2349,7 @@ function navParse(j, ri){ var r = j && j.routes && j.routes[ri || 0], co = r ? n
     var a = bi < 0 ? Math.min(e, tot) : cum[bi]; if (st.length && a < st[st.length - 1].at) a = st[st.length - 1].at; S += s.distance || 0;
     st.push({at:a, type:m.type || 'turn', mod:m.modifier || '', exit:m.exit || 0, name:s.name || '', ref:s.ref || '', dur:s.duration || 0}); }); });
   if (!st.length || st[st.length - 1].type !== 'arrive') st.push({at:tot, type:'arrive', mod:'', exit:0, name:'', ref:'', dur:0});
-  return {co:co, cum:cum, st:st, dist:tot}; }
+  return {co:co, cum:cum, st:st, dist:tot, j:CARON ? r : null}; }
 /* alts: also up to that many other ways (the route card offers them); the answer is then a list, the fastest first */
 function navReq(from, to, hd, alts){ var ctl = new AbortController(), url; setTimeout(function(){ ctl.abort(); }, 12000);
   if (NAVK === 'osrm') url = NAVU + '/route/v1/driving/' + from[1] + ',' + from[0] + ';' + to[1] + ',' + to[0] + '?overview=full&geometries=geojson&steps=true' + (hd != null ? '&bearings=' + Math.round(hd) + ',60;' : '') + (alts ? '&alternatives=' + alts : '');
@@ -2397,9 +2397,10 @@ function navIcon(s){ var t = s.type, m = s.mod, w = function(d){ return '<svg vi
 /* Spoken distances: metres (2 km once, on fast roads), or yards and miles where the map uses miles */
 function navVd(m){ if (mi()){ var y = m * 1.09361; if (y < 450) return Tf('%s yards', Math.max(50, Math.round(y / 50) * 50)); return Tf('%s miles', fx(Math.round(m / 160.934) / 10, 1)); }
   if (m >= 1750) return Tf('%s kilometres', 2); return Tf('%s metres', m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / (m < 1000 ? 50 : 100)) * (m < 1000 ? 50 : 100)); }
-function navSay(t){ if (!NV || !NV.voice || !t || CARG) return; var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech, L = nvLang(); NV.spoke = (NV.spoke || []).concat(t).slice(-20);
-  try { if (P && P.speak){ P.speak({text:t, lang:L, rate:1, volume:1, category:'ambient'}).catch(function(){}); return; } } catch(e){}
-  var S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return; try { S.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = L; S.speak(u); } catch(e){} }
+/* after: waits for the sentence being said (a camera warning must not cut a turn short) */
+function navSay(t, after){ if (!NV || !NV.voice || !t || CARG) return; var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech, L = nvLang(); NV.spoke = (NV.spoke || []).concat(t).slice(-20);
+  try { if (P && P.speak){ P.speak({text:t, lang:L, rate:1, volume:1, category:'ambient', queueStrategy:after ? 1 : 0}).catch(function(){}); return; } } catch(e){}
+  var S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return; try { if (!after) S.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = L; S.speak(u); } catch(e){} }
 function navHush(){ var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech; try { if (P && P.stop) P.stop().catch(function(){}); } catch(e){} try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 function navSayStep(i, d){ var st = NV.r.st, s = st[i], nx = st[i + 1], t = navTxt(s), th = nx && nx.type !== 'arrive' && nx.at - s.at < 150 ? Tf('Then %s', nvLc(navTxt(nx))) : '';
   navSay((d != null ? Tf('In %s, %s', navVd(d), nvLc(t)) : t) + (th ? '. ' + th : '')); }
@@ -2427,7 +2428,7 @@ function navCamCheck(){ var n = NV, el = $('nav-cam'), c = null; if (!(camOk() &
   for (var i = 0; i < n.cams.length; i++) if (n.cams[i].at > n.along - 15){ c = n.cams[i]; break; }
   var dd = c ? c.at - n.along : 1e9; if (dd > Math.max(400, n.v * 25)){ el.hidden = true; return; }
   el.hidden = false; el.innerHTML = '<b>' + hesc(Tf('Speed camera')) + '</b> <span>' + hesc(dist(Math.max(0, dd) / 1000)) + '</span>' + (c.ms ? ' <i class="nav-lim">' + hesc(c.ms) + '</i>' : '');
-  var k = Math.round(c.at); if (!n.camSaid[k]){ n.camSaid[k] = 1; navSay(Tf('Speed camera ahead') + (c.ms ? '. ' + Tf('Speed limit %s', c.ms) : '')); } }
+  var k = Math.round(c.at); if (!n.camSaid[k]){ n.camSaid[k] = 1; navSay(Tf('Speed camera ahead') + (c.ms ? '. ' + Tf('Speed limit %s', c.ms) : ''), true); } }
 /* Where you are on the route: the nearest point of the line just around the last one, or anywhere when you have left it */
 function navSnap(p){ var r = NV.r, co = r.co, cum = r.cum, kx = Math.cos(p[1] * Math.PI / 180) * 111195, best = {d:1e9, i:0, at:0, x:p[0], y:p[1], b:0};
   function scan(a, lim){ for (var i = a; i < co.length - 1 && cum[i] <= lim; i++){ var A = co[i], B = co[i + 1], ax = (A[0] - p[0]) * kx, ay = (A[1] - p[1]) * 111195, dx = (B[0] - A[0]) * kx, dy = (B[1] - A[1]) * 111195,
@@ -2435,8 +2436,8 @@ function navSnap(p){ var r = NV.r, co = r.co, cum = r.cum, kx = Math.cos(p[1] * 
     if (d < best.d) best = {d:d, i:i, at:cum[i] + t * (cum[i + 1] - cum[i]), x:A[0] + t * (B[0] - A[0]), y:A[1] + t * (B[1] - A[1]), b:nvBrg(A, B)}; } }
   scan(Math.max(0, NV.si - 2), NV.along + Math.max(1000, NV.v * 60)); if (best.d > 100) scan(0, Infinity); return best; }
 function navRoute(p, hd, now){ var n = NV; if (!n || n.busy) return; n.busy = true; n.req = now || Date.now();
-  navReq([p[1], p[0]], [n.d.la, n.d.lo], hd).then(function(r){ if (NV !== n) return; n.busy = false; navUse(n, r); })
-    .catch(function(e){ if (NV !== n) return; n.busy = false; if (e && e.nr) return navNoRoute(n); navMsg(Tf('Could not get a route. Check your connection and try again.')); }); }
+  navReq([p[1], p[0]], [n.d.la, n.d.lo], hd).then(function(r){ if (NV !== n || n.arrived) return; n.busy = false; navUse(n, r); })
+    .catch(function(e){ if (NV !== n || n.arrived) return; n.busy = false; if (e && e.nr) return navNoRoute(n); navMsg(Tf('Could not get a route. Check your connection and try again.')); }); }
 function navUse(n, r){ n.r = r; n.si = 0; n.along = 0; n.step = 1; n.said = {}; n.off = n.wrong = 0; n.arrived = 0;
   n.nr = 0; $('nav-ext').hidden = true; navCamsFit(); navDraw(); navMsg(''); if (n.last) navFix(n.last.g, true); else navShow(); }
 function navFix(g, again){ var n = NV; if (!n || !g || !g.coords) return; var c = g.coords, p = [c.longitude, c.latitude], t = g.timestamp || Date.now(), acc = c.accuracy || 50;
@@ -2451,10 +2452,11 @@ function navFix(g, again){ var n = NV; if (!n || !g || !g.coords) return; var c 
   if (on){ n.si = s.i; n.along = s.at; if (n.nr){ n.nr = 0; navMsg(''); $('nav-ext').hidden = true; } }
   navPuck(on ? [s.x, s.y] : p, on ? s.b : n.hd); navFollow(on ? [s.x, s.y] : p, on ? s.b : n.hd); navStep(); navCamCheck(); navShow(); }
 /* Voice: once when the maneuver is far (a long stretch before it), once when it is near, and the arrival */
+function navArrive(quiet){ var n = NV; if (n.arrived) return; n.arrived = Date.now(); navMsg(''); if (!quiet) navSay(Tf('You have arrived')); setTimeout(function(){ if (NV === n) navEnd(); }, 15000); if (quiet && n.r) navShow(); }
 function navStep(){ var n = NV, st = n.r.st, i = Math.max(1, n.step); while (i < st.length - 1 && st[i].at <= n.along + 3) i++; n.step = i;
   var s = st[i], dd = s.at - n.along, v = Math.max(n.v, 8), far = v > 25 ? 2000 : v > 14 ? 1000 : 400, near = v > 25 ? 500 : v > 14 ? 300 : 120, k = i + ':';
-  if (s.type === 'arrive'){ if (dd < 30 && !n.arrived){ n.arrived = Date.now(); navSay(Tf('You have arrived')); setTimeout(function(){ if (NV === n) navEnd(); }, 15000); }
-    else if (dd < near && dd >= 30 && !n.said[k + 'n']){ n.said[k + 'n'] = 1; navSay(navTxt(s)); } return; }
+  if (s.type === 'arrive'){ if (dd < 30) navArrive();
+    else if (dd < near && !n.arrived && !n.said[k + 'n']){ n.said[k + 'n'] = 1; if (/left|right/.test(s.mod)) navSay(navTxt(s)); } return; } /* without a side the text is "You have arrived": too early here */
   if (dd <= far && dd > near + 100 && !n.said[k + 'f'] && s.at - st[i - 1].at > far * .6){ n.said[k + 'f'] = 1; navSayStep(i, dd); }
   else if (dd <= near && !n.said[k + 'n']){ n.said[k + 'n'] = n.said[k + 'f'] = 1; navSayStep(i, dd > 35 ? dd : null); } }
 function navRemT(){ var n = NV, st = n.r.st, t = 0; for (var i = 0; i < st.length; i++){ var a = st[i].at, b = i + 1 < st.length ? st[i + 1].at : n.r.dist;
@@ -3176,8 +3178,11 @@ function carP(){ var C = window.Capacitor; return CARON && C && C.isPluginAvaila
 function carState(){ var P = carP(); if (!P) return; var e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
   try { P.state({plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK,
     favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
-function carGo(d){ var P = carP(); if (!P) return; try { P.navigate(d ? {la:d.la, lo:d.lo, n:String(d.n || '')} : {stop:true}).then(function(r){ CARG = !!(r && r.guiding); }, function(){}); } catch(x){} }
-if (carP()){ try { carP().addListener('car', function(e){ CARG = !!(e && e.guiding); if (CARG) navHush(); }); } catch(x){}
+/* The phone's own route for the car (what its parser reads): the driver may have chosen another way than the fastest. Not while off it: the car then asks for one from here */
+function carRoute(n){ var r = n && !n.off && n.r && n.r.j; return !r ? '' : JSON.stringify({routes:[{geometry:r.geometry, distance:r.distance, legs:(r.legs || []).map(function(l){ return {steps:(l.steps || []).map(function(s){ var m = s.maneuver || {};
+  return {distance:s.distance, duration:s.duration, name:s.name, ref:s.ref, maneuver:{type:m.type, modifier:m.modifier, exit:m.exit, location:m.location}}; })}; })}]}); }
+function carGo(d){ var P = carP(); if (!P) return; try { P.navigate(d ? {la:d.la, lo:d.lo, n:String(d.n || ''), r:carRoute(NV), at:NV && NV.along || 0} : {stop:true}).then(function(r){ CARG = !!(r && r.guiding); }, function(){}); } catch(x){} }
+if (carP()){ try { carP().addListener('car', function(e){ var w = e && e.why; CARG = !!(e && e.guiding); if (CARG) navHush(); else if (!NV) return; else if (w === 'ended') navEnd(); else if (w === 'arrived') navArrive(true); else if (w === 'opened' && !NV.arrived) carGo(NV.d); }); /* ended in the car: over here too; arrived: the car has said it; opened: the car screen came up during a trip */ } catch(x){}
   document.addEventListener('visibilitychange', function(){ if (document.hidden) carState(); }); }
 /* ---------- My charge: Start turns the bar green, Stop turns it red; the driver's own entries drive it ---------- */
 var CHGK = 'evpark-charge', chgTick = null;
