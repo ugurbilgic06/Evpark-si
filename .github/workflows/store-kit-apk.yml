@@ -3,6 +3,7 @@ name: Store kit · test APK (branch)
 # Builds the Android release APK and bundle WITHOUT signing, with the feature flags, version code and name written in
 # store-kit/.apk-run, and puts them on the store-kit-build branch. Outside CI the APK is signed with the upload key
 # (apksigner), to install by hand. Nothing goes to Google Play, and there are no signing secrets in CI.
+# A copy of the bundle signed with a throwaway key (<name>-internal-sharing.aab) is for Play internal app sharing.
 # .apk-run: {"name", "versionCode", "versionName" (optional, else 1.0.0), "carNav" (1: Android Auto navigation, CAR_NAV=1), "flags"}.
 on:
   push:
@@ -47,6 +48,14 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/out/$APK_NAME-unsigned.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$APK_NAME-unsigned.aab"
           cp .apk-run "$RUNNER_TEMP/out/$APK_NAME.apk-run.json"
+          # Google Play internal app sharing takes a bundle signed with any key and re-signs it with its own test
+          # certificate, so one copy is signed here with a throwaway key made in this run and deleted at once
+          # (not the upload key): it can go to internal app sharing for in-car tests (Android Auto shows only apps from Play).
+          ( umask 077; P=$(openssl rand -hex 16)
+            keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/ias.p12" -storetype PKCS12 -storepass "$P" -alias ias -keyalg RSA -keysize 2048 -validity 60 -dname "CN=Evpark internal app sharing test" >/dev/null 2>&1
+            cp "$RUNNER_TEMP/out/$APK_NAME-unsigned.aab" "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab"
+            jarsigner -keystore "$RUNNER_TEMP/ias.p12" -storetype PKCS12 -storepass "$P" -sigalg SHA256withRSA -digestalg SHA-256 "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab" ias >/dev/null
+            rm -f "$RUNNER_TEMP/ias.p12"; jarsigner -verify "$RUNNER_TEMP/out/$APK_NAME-internal-sharing.aab" | tail -1 )
           cd "$RUNNER_TEMP/out" && git init -q && git checkout -q -b store-kit-build
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Unsigned Android APK and bundle $APK_NAME (version code $VERSION_CODE) from ${{ github.sha }}"
