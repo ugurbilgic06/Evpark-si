@@ -2959,9 +2959,10 @@ var siIdx = -1, siFrom = 20, siTo = 80, siIdle = 30;
 function netWords(x){ return String(x || '').toLowerCase().replace(/株式会社/g, '').replace(/\(.*?\)/g, ' ').replace(/[^\p{L}\p{N}+]+/gu, ' ').trim().split(' '); }
 function netIs(op, net){ var o = netWords(op), w = netWords(net), a = o.join(''), k = /^(.|charge|city)$/.test(w[0]) ? w.slice(0, 2).join('') : w[0];
   return !!a && !!k && o.indexOf('destination') < 0 && (o[0] === k || a.indexOf(w.join('')) === 0 || (k.length > 2 && a.indexOf(k) === 0)); }
-function netUrl(n){ var t = tarNow(), u = n && t && t.links && t.links[n[0]]; return u && /^https:\/\//.test(u) ? u : ''; }
-function netA(n, txt){ var u = netUrl(n); return u ? '<a class="netlnk" href="'+hesc(u)+'" target="_blank" rel="noopener">'+hesc(txt || Tf('Check the price on their site'))+' <span aria-hidden="true">↗</span></a>' : ''; }
-function netFor(op){ var t = tarNow(); return t && t.nets.filter(function(n){ return netIs(op, n[0]); })[0] || null; }
+function netUrl(n, t){ t = t || tarNow(); var u = n && t && t.links && t.links[n[0]]; return u && /^https:\/\//.test(u) ? u : ''; }
+function netA(n, txt, t){ var u = netUrl(n, t); return u ? '<a class="netlnk" href="'+hesc(u)+'" target="_blank" rel="noopener">'+hesc(txt || Tf('Check the price on their site'))+' <span aria-hidden="true">↗</span></a>' : ''; }
+/* A station has the prices of the country it stands in (stShown), also when that is not the country chosen in the page */
+function netFor(op){ var t = tarIn(stShown); return t && t.nets.filter(function(n){ return netIs(op, n[0]); })[0] || null; }
 function idleFee(r, m, dc){ if (!r) return null; if (r.app) return 'app';
   var pm = r.pm || (dc ? r.pmdc : r.pmac); if (pm) return m <= r.g ? 0 : (m - r.g) * pm;
   var t = r.t || (dc ? r.dc : r.ac) || [], f = 0; t.forEach(function(x){ if (m >= x[0]) f = x[1]; });
@@ -2973,7 +2974,7 @@ function chargeMin(kwh, from, to, peak, dc){ if (!peak) return 0; var lo = Math.
 function fmtMin(m){ return m < 60 ? Math.max(1, Math.round(m)) + ' ' + Tf('min') : Math.floor(m / 60) + ' ' + Tf('h') + ' ' + (Math.round(m % 60) ? Math.round(m % 60) + ' ' + Tf('min') : ''); }
 function siteOf(i){ var d = ST[stShown], c = d.s[i], out = [];
   d.s.forEach(function(x, j){ if (Math.abs(x[0] - c[0]) < .002 && Math.abs(x[1] - c[1]) < .003 && km(c, x) <= .15) out.push(j); }); return out; }
-function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids = siteOf(siIdx), c = d.s[siIdx], t = tarNow(), by = {}, cold = wx && wx.live ? wx.t : null;
+function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids = siteOf(siIdx), c = d.s[siIdx], t = tarIn(stShown), by = {}, cold = wx && wx.live ? wx.t : null;
   ids.forEach(function(j){ var x = d.s[j], op = d.ops[x[4]] || Tf('Charging station'), g = by[op] = by[op] || {op:op, dc:0, ac:0, dkw:0, akw:0, n:0};
     var dp = x[6] != null ? x[6] : (x[2] >= 50 ? x[3] : 0); g.n++; g.dc += dp; g.ac += Math.max(0, x[3] - dp);
     if (dp) g.dkw = Math.max(g.dkw, x[2]); if (x[3] - dp > 0) g.akw = Math.max(g.akw, x[7] || (x[2] < 50 ? x[2] : 22)); });
@@ -2982,7 +2983,7 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   $('si-sub').textContent = Tf('Operators: %s · charge points: %s', gs.length, gs.reduce(function(a, g){ return a + g.dc + g.ac; }, 0));
   var car = myCar, batt = car ? car[1] : 0, h = '<h4>'+hesc(Tf('What is here'))+'</h4><div class="si-ops">';
   gs.forEach(function(g){ var n = netFor(g.op);
-    h += '<div class="si-op"><b data-raw>'+hesc(g.op)+'</b><span class="pr" data-raw>'+(n ? [n[1] ? 'AC '+cfmt(n[1], t) : '', n[2] ? 'DC '+cfmt(n[2], t) : ''].filter(Boolean).join(' · ') + netA(n) : '<small>'+hesc(Tf('price not in our list'))+'</small>')+'</span>'+
+    h += '<div class="si-op"><b data-raw>'+hesc(g.op)+'</b><span class="pr" data-raw>'+(n ? [n[1] ? 'AC '+cfmt(n[1], t) : '', n[2] ? 'DC '+cfmt(n[2], t) : ''].filter(Boolean).join(' · ') + netA(n, '', t) : '<small>'+hesc(Tf('price not in our list'))+'</small>')+'</span>'+
       '<div class="si-chips">'+(g.dc ? '<span class="dc" data-raw>DC '+g.dc+' × '+g.dkw+' kW</span>' : '')+(g.ac ? '<span data-raw>AC '+g.ac+' × '+(g.akw || 22)+' kW</span>' : '')+'</div></div>'; });
   h += '</div>'; var pay = 0; ids.forEach(function(j){ pay |= d.s[j][8] || 0; });
   if (pay) h += '<p class="si-pay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span>'+hesc(pay & 1 ? Tf('Pay here with a bank card') : Tf('Pay here without an app (QR code or website)'))+'</span></p>';
@@ -3074,7 +3075,7 @@ function remIcs(){ var p = remPlan(), z = function(d){ return d.toISOString().re
   L.push('END:VCALENDAR'); var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], {type:'text/calendar'})); a.download = 'evpark-charge.ics'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   $('si-rem-msg').textContent = remSay(p); }
 function siSlow(cold){ return cold != null && cold < 5 ? .7 : cold != null && cold < 15 ? .85 : 1; }
-function siCalc(){ var car = myCar, t = tarNow(), gs = siGs, cold = wx && wx.live ? wx.t : null, slow = siSlow(cold);
+function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && wx.live ? wx.t : null, slow = siSlow(cold);
   if ($('si-from')){ $('si-from').previousElementSibling.lastChild.textContent = pct(siFrom); $('si-to').previousElementSibling.lastChild.textContent = pct(siTo); }
   if (car && $('si-rows')){ var batt = car[1], rows = '', kwh = batt * Math.max(0, siTo - siFrom) / 100;
     gs.forEach(function(g){ var n = netFor(g.op);
@@ -3789,7 +3790,8 @@ function sampleDeals(){ return LOCS.slice().sort(function(a,b){ return a.ac-b.ac
 $('deals').innerHTML = sampleDeals();
 var PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
 /* Real published network tariffs for the page's country (tariffs.json, checked weekly); sample figures only where there are none */
-function tarNow(){ var t = typeof TAR === "object" && TAR && TAR[ctry]; return t && t.nets && t.nets.length ? t : null; }
+function tarIn(c){ var t = typeof TAR === "object" && TAR && TAR[c]; return t && t.nets && t.nets.length ? t : null; }
+function tarNow(){ return tarIn(ctry); }
 function netMin(n){ return Math.min(n[1] || 1e9, n[2] || 1e9); }
 function drawBest(){ var t = tarNow();
   if (t){ var n = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); })[0], ac = n[1] && (!n[2] || n[1] <= n[2]);
