@@ -340,9 +340,11 @@ html.native #nav .nav-b{
   background:var(--surface);box-shadow:var(--float)
 }
 html.native #nav #nav-k{bottom:calc(100% + 74px)}
+/* Banners under the turn card: 12 px from the screen edge (the card is edge to edge in B), clear of the compass */
+html.native #nav .nav-hd>p{margin-inline-start:12px;max-width:calc(100% - 84px)}
 /* Compass under the turn card, at the right edge with camera and voice */
 html.native #nav .nav-cmp{
-  right:12px;top:calc(100% + 12px);width:52px;height:52px;border:0;border-radius:16px;
+  inset-inline-end:12px;top:calc(100% + 12px);width:52px;height:52px;border:0;border-radius:16px;
   background:var(--surface);box-shadow:var(--float)
 }
 html.native #nav .nav-cmp[aria-pressed="true"]{box-shadow:var(--float),inset 0 0 0 2.5px var(--accent)}
