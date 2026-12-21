@@ -19,7 +19,7 @@ android {
         // ARCore Geospatial key for the camera guide: GitHub secret ARCORE_API_KEY, never in the repository
         manifestPlaceholders = [arcoreKey: (System.getenv('ARCORE_API_KEY') ?: '')]
         versionCode ((System.getenv("VERSION_CODE") ?: "1") as Integer)
-        versionName "1.0.0"
+        versionName (System.getenv("VERSION_NAME") ?: "1.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
