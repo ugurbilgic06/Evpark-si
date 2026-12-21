@@ -1,14 +1,17 @@
-name: Store kit · test APK bundle (branch)
+name: Store kit · test APK (branch)
 # Runs only on the claude/project-thread-nch5km branch, never on main, and only when store-kit/.apk-run changes.
-# Builds the Android release bundle WITHOUT signing, with the feature flags, version code and name written in
-# store-kit/.apk-run, and puts it on the store-kit-build branch. Outside CI it becomes one universal APK signed with
-# the upload key (bundletool), to install by hand. Nothing goes to Google Play, and there are no signing secrets in CI.
+# Builds the Android release APK and bundle WITHOUT signing, with the feature flags, version code and name written in
+# store-kit/.apk-run, and puts them on the store-kit-build branch. Outside CI the APK is signed with the upload key
+# (apksigner), to install by hand. Nothing goes to Google Play, and there are no signing secrets in CI.
 on:
   push:
     branches: [claude/project-thread-nch5km]
     paths: ['store-kit/.apk-run', '.github/workflows/store-kit-apk.yml']
 permissions:
   contents: write
+concurrency:
+  group: store-kit-apk
+  cancel-in-progress: true
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -32,14 +35,16 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_ENV, "VERSION_CODE=" + ((r.versionCode | 0) || 1) + "\nAPK_NAME=" + r.name + "\n");'
           cat app-flags.json
       - run: npm run web && npx cap sync android
-      - name: Unsigned release bundle
+      - name: Unsigned release APK and bundle
         working-directory: store-kit/android
-        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease
-      - name: Put the bundle on the store-kit-build branch (unsigned; made into an APK outside CI)
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Put the APK and bundle on the store-kit-build branch (unsigned; signed outside CI)
         run: |
-          mkdir -p "$RUNNER_TEMP/out" && cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$APK_NAME-unsigned.aab"
+          mkdir -p "$RUNNER_TEMP/out"
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/out/$APK_NAME-unsigned.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$APK_NAME-unsigned.aab"
           cp .apk-run "$RUNNER_TEMP/out/$APK_NAME.apk-run.json"
           cd "$RUNNER_TEMP/out" && git init -q && git checkout -q -b store-kit-build
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "Unsigned Android bundle $APK_NAME (version code $VERSION_CODE) from ${{ github.sha }}"
+          git add -A && git commit -qm "Unsigned Android APK and bundle $APK_NAME (version code $VERSION_CODE) from ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-kit-build
