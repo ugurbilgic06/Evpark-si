@@ -74,3 +74,11 @@ Bu iki özellik bayrakla gelir (`store-kit/app-flags.json`: `nav`, `rep`). Bayra
 - **Ön plan hizmeti beyanı (Play, Android'de ilk yükleme ile şart):** App content → Foreground service permissions → FOREGROUND_SERVICE_LOCATION → kullanım: Navigation (kullanıcının başlattığı sesli, dönüş dönüş navigasyon); kısa video bağlantısı: navigasyonun başlatılması, bildirim, kilitli ekranda ses.
 - **Konum izni beyanı (kaydedildi, gönderilmedi):** gerekçeye uygulama içi navigasyon eklenir; arka plan konum izni istenmez, navigasyon sırasında ön plan hizmeti kullanılır.
 - **Android:** eklentinin zorunlu yaptığı GPS özelliği manifestte isteğe bağlıya çevrildi (cihaz kapsamı değişmez); `android.useLegacyBridge` açık (arka planda 5 dakika sonra konumun durmaması için, eklentinin önerisi).
+
+## Anlık bildirimler (bayrak `push`, 21.12.2026)
+Bayrak açık ilk sürüm mağazaya gönderilirken yapılır (gönderim ayrıca sorulur).
+- **Ne değişti:** Kullanıcı bir bildirimi açarsa (favori istasyonda arıza ya da sıra, don gecesi, yorumuna yanıt) uygulama Firebase Cloud Messaging'e kaydolur ve o konuya abone olur. Sunucumuza (evpark-push.vardan.systems) yalnız konu adı ve dil gider; cihaz listesi yok, 60 gün yenilenmeyen konu silinir. Son bildirim kapanınca uygulama Firebase kaydını da siler. Gizlilik sayfası: #push ve #push-tr (yayında).
+- **App Privacy:** Identifiers → Device ID (Firebase kurulum kimliği, APNs jetonu) ve Location → Coarse Location (don bildirimi için 0,1°'ye, yaklaşık 10 km'ye yuvarlanmış yer; sunucuda kimliksiz) → ikisi de App Functionality, Not linked to you, Not used for tracking.
+- **Data safety:** Cihaz veya diğer kimlikler → Toplanıyor, paylaşılmıyor (Google hizmet sağlayıcı olarak işler), isteğe bağlı, Uygulama işlevi. Konum → Yaklaşık konum zaten beyanlı; amaca bildirimler eklenir.
+- **Yapılandırma dosyaları depoda değildir.** Android: `google-services.json` GitHub Actions sırrı `EVPARK_GOOGLE_SERVICES_JSON`'dan gelir (store-kit-apk.yml, yalnız `push` açıkken). iPhone: `GoogleService-Info.plist` derleme Mac'lerinde `~/evpark-gizli/` içinde durur; `scripts/ios-firebase.sh` onu yalnız `push` açık yapıya koyar, dosya yoksa derleme durur.
+- **iPhone imzası:** `aps-environment` = production (App.entitlements, CarPlay.entitlements, CarPlayNav.entitlements); App ID'de Push Notifications açık olmalı (21.12.2026'da açıldı).

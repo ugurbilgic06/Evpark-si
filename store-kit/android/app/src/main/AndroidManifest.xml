@@ -35,6 +35,14 @@
             </intent-filter>
         </service>
 
+        <!-- Alerts (the push flag, store-kit/push): Firebase Cloud Messaging topics. Nothing registers with Firebase until the person turns
+             the first alert on; the app then registers itself under a Firebase installation ID. The page creates the channel "alerts". -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="alerts" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_icon" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/evp_alert" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -7,6 +7,8 @@ name: Store kit · test APK (branch)
 # .apk-run: {"name", "versionCode", "versionName" (optional, else 1.0.0), "carNav" (1: Android Auto navigation, CAR_NAV=1), "flags",
 #   "testApp" (1: also <name>-test-unsigned.aab for Evpark Test, si.evpark.app.test, a separate Play app for tests in real cars;
 #   it is signed with the upload key outside CI)}.
+# With "push" among the flags (alerts), Firebase's settings for both apps come from the repository secret
+# EVPARK_GOOGLE_SERVICES_JSON (the google-services.json of the Firebase project); they are not in the repository.
 on:
   push:
     branches: [claude/project-thread-nch5km]
@@ -41,6 +43,16 @@ jobs:
               (r.versionName ? "VERSION_NAME=" + r.versionName + "\n" : "") + (r.carNav ? "CAR_NAV=1\n" : "") + (r.testApp ? "APP_TEST=1\n" : ""));'
           cat app-flags.json
       - run: npm run web && npx cap sync android
+      - name: Firebase settings for alerts (only a build with the push flag)
+        env: { GOOGLE_SERVICES: '${{ secrets.EVPARK_GOOGLE_SERVICES_JSON }}' }
+        run: |
+          node -e '
+            const fs = require("fs"), stop = (m) => { console.log("::error::" + m); process.exit(1); };
+            if (!JSON.parse(fs.readFileSync("app-flags.json", "utf8")).push) { console.log("Alerts are off in this build: no Firebase settings."); process.exit(0); }
+            const j = process.env.GOOGLE_SERVICES; if (!j) stop("Alerts are on (push), but the repository secret EVPARK_GOOGLE_SERVICES_JSON is missing");
+            const ids = JSON.parse(j).client.map((c) => c.client_info.android_client_info.package_name);
+            for (const id of ["si.evpark.app", "si.evpark.app.test"]) if (!ids.includes(id)) stop("EVPARK_GOOGLE_SERVICES_JSON has no app " + id);
+            fs.writeFileSync("android/app/google-services.json", j); console.log("Alerts are on: Firebase settings added.");'
       - name: Unsigned release APK and bundle
         working-directory: store-kit/android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease bundleRelease
@@ -65,6 +77,14 @@ jobs:
         run: |
           ./gradlew --no-daemon bundleRelease
           cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$APK_NAME-test-unsigned.aab"
+      - name: Firebase settings are in the built files, each app with its own
+        run: |
+          [ -f android/app/google-services.json ] || { echo "Alerts are off in this build."; exit 0; }
+          app() { node -p 'JSON.parse(require("fs").readFileSync("android/app/google-services.json", "utf8")).client.find((c) => c.client_info.android_client_info.package_name === process.argv[1]).client_info.mobilesdk_app_id' "$1"; }
+          has() { unzip -p "$RUNNER_TEMP/out/$1" "$2" | grep -aqF "$(app "$3")" && echo "$1: Firebase settings of $3" || { echo "::error::$1 has no Firebase settings of $3"; exit 1; }; }
+          has "$APK_NAME-unsigned.apk" resources.arsc si.evpark.app
+          has "$APK_NAME-unsigned.aab" base/resources.pb si.evpark.app
+          if [ "$APP_TEST" = 1 ]; then has "$APK_NAME-test-unsigned.aab" base/resources.pb si.evpark.app.test; fi
       - name: Push the files to the store-kit-build branch
         run: |
           cd "$RUNNER_TEMP/out" && git init -q && git checkout -q -b store-kit-build

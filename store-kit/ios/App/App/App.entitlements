@@ -2,10 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Sign in with Apple, for commenting in the Community tab. CarPlay.entitlements carries the same key for CarPlay builds. -->
+	<!-- Sign in with Apple, for commenting in the Community tab. CarPlay.entitlements and CarPlayNav.entitlements carry the same keys for CarPlay builds. -->
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Alerts through Apple's push service (the push flag, store-kit/push). TestFlight and App Store builds use "production"; the signing
+	     step takes this file as it is, so the value is written out here and not a build setting. -->
+	<key>aps-environment</key>
+	<string>production</string>
 </dict>
 </plist>

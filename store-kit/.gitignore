@@ -12,3 +12,7 @@ ios/DerivedData/
 *.p8
 *.p12
 *.mobileprovision
+
+# Firebase settings for alerts: kept outside the repository (Android: a GitHub secret; iPhone: on the build Macs)
+android/app/google-services.json
+GoogleService-Info.plist

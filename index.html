@@ -3193,9 +3193,9 @@ favDraw();
    station (a driver reported it out of order or a queue), cold_lat_lon for frost nights at a place rounded to 0.1°, and
    cm_ + comment id for replies to one's own comment. The list stays on this phone (evpark-push) and is renewed once a day
    while the app is used; the server forgets a topic nobody renewed for 60 days. ---------- */
-var PUSHU = 'https://evpark-push.vardan.systems/sub', PUSHK = 'evpark-push', PUSHW = [];
+var PUSHU = 'https://evpark-push.vardan.systems/sub', PUSHK = 'evpark-push', PUSHW = [], PUSHQ = Promise.resolve();
 function pushP(){ return PUSHON && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging || null; }
-function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:''}; }
+function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:'', r:0}; }
 function pushSave(s){ try { localStorage.setItem(PUSHK, JSON.stringify(s)); } catch(e){} pushRow(); }
 function pushDay(){ return Math.floor(Date.now() / 864e5); }
 function pushLang(){ return LANGS.indexOf(lang) > -1 ? lang : 'en'; }
@@ -3203,18 +3203,34 @@ function pushAndroid(){ return !!(window.Capacitor && Capacitor.getPlatform && C
 function pushHex(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b).slice(0, 8), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
 /* A plugin call, but not forever: on Android a topic call waits while there is no network */
 function pushT(p, ms){ return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, ms || 15000); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); no(e); }); }); }
+/* Turning alerts on and off goes one at a time, so that leaving Firebase after the last alert cannot overtake a new one */
+function pushSeq(f){ return PUSHQ = PUSHQ.then(f, f); }
 /* Tells the push server which topics have a follower in which language, 20 to a request */
 function pushSub(s){ var b = Object.keys(s.t), out = [];
   for (var i = 0; i < b.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:b.slice(i, i + 20).map(function(x){ return [x, s.l]; })})}).then(function(r){ if (!r.ok) throw 0; }));
   return Promise.all(out).then(function(){ var n = pushS(); n.d = pushDay(); pushSave(n); }); }
 /* FCM auto-init is off, so the app registers itself: when an alert is turned on, and at each start while it has alerts.
    FCM's ID for this phone never leaves the phone; a short hash of it is kept to notice a new one and subscribe again. */
-function pushListen(){ var P = pushP(); if (!P || pushListen.on) return; pushListen.on = 1;
-  P.addListener('registered', function(ev){ var w = PUSHW; PUSHW = []; w.forEach(function(f){ f(ev && ev.fid || ''); }); });
-  P.addListener('notificationActionPerformed', function(ev){ pushOpen(ev && ev.notification && ev.notification.data || {}); }); }
+function pushListen(){ var P = pushP(), LN = fmcLN(); if (!P || pushListen.on) return; pushListen.on = 1;
+  P.addListener('registered', function(ev){ var w = PUSHW; PUSHW = []; pushId(ev && ev.installationId).then(function(){ w.forEach(function(f){ f(); }); }); });
+  P.addListener('notificationActionPerformed', function(ev){ pushOpen(ev && ev.notification && ev.notification.data || {}); });
+  /* Android shows no alert while Evpark is open, so the app shows it itself; an iPhone shows it either way */
+  if (!LN || !pushAndroid()) return;
+  P.addListener('notificationReceived', function(ev){ var n = ev && ev.notification || {}; if (!n.title) return;
+    LN.schedule({notifications:[{id:pushNid(n.tag), title:n.title, body:n.body || '', channelId:'alerts', extra:n.data || {}}]}).catch(function(){}); });
+  LN.addListener('localNotificationActionPerformed', function(ev){ pushOpen(ev && ev.notification && ev.notification.extra || {}); }); }
+/* A number for the phone's own notification: one for each station, place or comment, so a newer alert replaces the older one */
+function pushNid(tag){ var h = 0, s = String(tag || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1e6; return 1000 + h; }
+function pushId(id){ if (!id) return Promise.resolve();
+  return pushHex('fid|' + id).then(function(h){ var s = pushS(), was = s.f; if (h === was) return; s.f = h; pushSave(s); if (was && Object.keys(s.t).length) return pushAll(s.l); }).catch(function(){}); }
+/* The ID comes with an event, around the time the call answers; without one within 3 seconds after the answer the phone still counts as registered */
 function pushReg(){ var P = pushP(); pushListen();
-  return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, 20000); PUSHW.push(function(f){ clearTimeout(t); ok(f); }); P.register().catch(function(){ clearTimeout(t); no('net'); }); })
-    .then(function(fid){ return pushHex('fid|' + fid).then(function(h){ var s = pushS(), was = s.f; if (h === was) return; s.f = h; pushSave(s); if (was && Object.keys(s.t).length) return pushAll(s.l); }); }); }
+  return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, 20000), f = function(){ clearTimeout(t); ok(); };
+    PUSHW.push(f); P.register().then(function(){ setTimeout(f, 3000); }, function(){ clearTimeout(t); no('net'); }); })
+    .then(function(){ var s = pushS(); if (!s.r){ s.r = 1; pushSave(s); } }); }
+/* With the last alert the phone leaves Firebase Cloud Messaging too; without a connection it tries again at the next start */
+function pushGone(){ var P = pushP(), s = pushS(); if (!P || !s.r || Object.keys(s.t).length) return;
+  return pushT(P.unregister()).then(function(){ var n = pushS(); n.r = 0; n.f = ''; pushSave(n); }, function(){}); }
 /* Subscribes every alert in the app's language (after a language change or a new FCM ID) */
 function pushAll(old){ var P = pushP(), l = pushLang(), b = Object.keys(pushS().t);
   return Promise.all(b.map(function(x){ return (old && old !== l ? pushT(P.unsubscribeFromTopic({topic:x + '_' + old})).catch(function(){}) : Promise.resolve())
@@ -3228,11 +3244,11 @@ function pushReady(){ var P = pushP(); if (!P) return Promise.resolve('off');
     .then(function(p){ return p.receive === 'granted' || p.receive === 'denied' ? p : P.requestPermissions(); })
     .then(function(p){ if (p.receive !== 'granted') return 'denied'; pushChan(); return pushReg().then(function(){ return true; }); })
     .catch(function(e){ return e === 'off' ? 'off' : 'net'; }); }
-function pushOn(base, e){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang();
+function pushOn(base, e){ return pushSeq(function(){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang();
   return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var s = pushS(), old = s.l; s.t[base] = e; if (!old) s.l = l; pushSave(s);
-    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true; }, function(){ return 'net'; }); }); }
-function pushOff(base){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return Promise.resolve(); delete s.t[base]; pushSave(s);
-  return P ? pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}) : Promise.resolve(); }
+    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true; }, function(){ return 'net'; }); }); }); }
+function pushOff(base){ var off = pushSeq(function(){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return; delete s.t[base]; pushSave(s);
+  if (P) return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}); }); pushSeq(pushGone); return off; }
 function pushWhy(r){ return Tf(r === 'denied' ? 'Notifications are off for Evpark. Turn them on in your phone settings.' : r === 'off' ? 'Alerts do not work on this phone.' : 'Could not turn the alert on. Check your connection and try again.'); }
 /* A favourite station: an alert when a driver reports it out of order or a queue. It goes when the favourite goes. */
 function pushStBase(l, k){ var t = pushS().t, r = null; Object.keys(t).forEach(function(b){ var e = t[b]; if (e.k === 'st' && e.c === l && e.p === k) r = b; }); return r; }
@@ -3289,11 +3305,12 @@ function pushOpen(d){ if (!d || !d.t) return;
     if (p.length === 3 && p[1] !== '' && p[2] !== '' && isFinite(p[1]) && isFinite(p[2]) && pushWxBase() !== d.b){ city = CITIES.filter(function(c){ return e && c.n === e.n; })[0] || {n:e && e.n || city.n, la:+p[1], lo:+p[2]}; loadWx(); }
     if (location.hash !== '#home') location.hash = '#home'; else window.scrollTo(0, 0); } }
 /* At start: listen for taps; with alerts on, register, follow a language change and renew the list once a day */
-function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P || !Object.keys(s.t).length) return;
+function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P) return; if (!Object.keys(s.t).length){ pushSeq(pushGone); return; }
   P.checkPermissions().then(function(p){ if (p.receive !== 'granted') return; pushChan();
     return pushReg().then(function(){ var n = pushS(); if (n.l && n.l !== pushLang()) return pushAll(n.l); if (n.d !== pushDay()) return pushSub(n); }); }).catch(function(){}); }
 /* A language change by the person; the one at start waits for pushInit, which first checks the permission */
-function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !Object.keys(s.t).length || s.l === pushLang()) return; pushChan(); pushAll(s.l); }
+function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !Object.keys(s.t).length || s.l === pushLang()) return; pushChan();
+  pushSeq(function(){ var n = pushS(); if (n.l !== pushLang()) return pushAll(n.l); }); }
 if (PUSHON){
   pushListen();
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (Object.keys(s.t).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });

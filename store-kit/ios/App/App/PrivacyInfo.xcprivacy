@@ -48,6 +48,20 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
+		<!-- Frost alerts, if turned on: the place they are for, rounded to 0.1° (about 10 km), kept without any ID until nobody
+		     follows it for 60 days. Firebase Cloud Messaging declares its data in its own SDK manifest. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 	</array>
 	<!-- CarPlay.swift reads the age of the station files it keeps in the app's own cache folder. -->
 	<key>NSPrivacyAccessedAPITypes</key>
