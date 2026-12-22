@@ -4,7 +4,7 @@ EVERY PUBLIC CHARGER, FROM OFFICIAL DATA
 Stations are refreshed every day from each country's official open data where it exists (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, the Netherlands NDW), and from OpenStreetMap elsewhere. Tap "near me" to sort them by distance.
 
 GO WITH EVPARK
-Turn-by-turn navigation inside the app, with voice guidance, the time and distance left, and a warning before each speed camera. If there is another good way, choose it before you start. Navigation covers Türkiye and the Netherlands; elsewhere Evpark opens the route in your maps app.
+Turn-by-turn navigation inside the app, with voice guidance and the time and distance left; in Türkiye and the Netherlands also a warning before each speed camera. If there is another good way, choose it before you start. Navigation covers Germany, France, the Netherlands and Türkiye; elsewhere Evpark opens the route in your maps app.
 
 CHARGERS ON ANDROID AUTO
 The nearest chargers and fast chargers on your car's screen, with the network's list price where we have it. In France and the Netherlands, also the chargers that are free right now. Directions open in your navigation app.

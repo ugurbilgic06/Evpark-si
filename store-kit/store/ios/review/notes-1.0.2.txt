@@ -9,7 +9,7 @@ Guideline 1.2: before others see a comment, a word list and an AI model on Cloud
 5. Alerts, off until the user turns one on (My car > Alerts, a favourite station's sheet, or after a comment): a fault or queue reported at a favourite charger, a freezing night, a reply to the user's comment. The notification permission is asked for only then. No marketing. They go through Firebase Cloud Messaging by topic: our server keeps the topic, not the device, and the app unregisters when the last alert is turned off.
 
 UNCHANGED SINCE 1.0.1
-Navigation covers Türkiye and the Netherlands; elsewhere the app offers Apple Maps. To try it, set the location to Amsterdam Sloterdijk (52.38979, 4.83798), open Route, enter "Utrecht Centraal" and tap "Go with Evpark". Background modes "location" and "audio" are used only while a navigation the user started is running, with "While Using" permission, never "Always".
+Navigation covers Germany, France, the Netherlands and Türkiye; elsewhere the app offers Apple Maps. To try it, set the location to Amsterdam Sloterdijk (52.38979, 4.83798), open Route, enter "Utrecht Centraal" and tap "Go with Evpark". Background modes "location" and "audio" are used only while a navigation the user started is running, with "While Using" permission, never "Always".
 Evpark Plus (auto-renewable: yearly with a 1-week free trial, monthly) appears in My car > Evpark Plus, when adding a fourth favourite, when tapping "Alert me" in a station's sheet and on a trip that needs a charging stop. Maps, stations, prices, routes and navigation stay free.
 
 DATA

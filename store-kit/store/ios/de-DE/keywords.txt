@@ -1,1 +1,1 @@
-Ladestation,Elektroauto,laden,Schnelllader,Ladeplan,Reichweite,Route,Karte,Strom,tanken,kWh,Tarif
+Ladestation,Elektroauto,laden,Schnelllader,Navi,Reichweite,Route,Karte,Strom,tanken,kWh,Tarif,Akku

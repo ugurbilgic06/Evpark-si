@@ -22,7 +22,7 @@ const DEVICES = [['ios', 'iphone-6.9', 440, 956, 3, true], ['ios', 'iphone-6.3',
   .filter(([store, dev]) => (!process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === store) && (!RUN.devices || RUN.devices.includes(dev)));
 // [store language, country setting, car, where the user stands, the speed cameras there, battery at the start, a long trip (route),
 // a drive (navigation; null where Evpark's own navigation does not reach), the clock in the shots (UTC), operators whose fast chargers make a good station sheet,
-// browser language, time zone]. English stands in Amsterdam: Evpark's own navigation covers the Netherlands and
+// browser language, time zone]. English stands in Amsterdam: Evpark's own navigation covers Germany, France, the Netherlands and
 // Türkiye, and "Stations near me" switches the map to the Dutch stations while the app stays in English (Amsterdam Zuidoost, by
 // Fastned Tafelbergweg: most chargers in the Dutch open data are named by a code, and the nearest ones in the centre are slow).
 const LANGS = [
@@ -31,9 +31,9 @@ const LANGS = [
   ['en', 'en', 'Tesla|Model Y Long Range RWD|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 30,
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'en-GB', 'Europe/Amsterdam'],
   ['de', 'de', 'Volkswagen|ID.4 PRO|2025', { latitude: 52.5008, longitude: 13.3757 }, 'de', 60,
-    { q: 'Hamburg', n: 'Hamburg', la: 53.5511, lo: 9.9937 }, null, '09:20', ['Aral Pulse', 'EnBW mobility+', 'Allego', 'IONITY'], 'de-DE', 'Europe/Berlin'],
+    { q: 'Hamburg', n: 'Hamburg', la: 53.5511, lo: 9.9937 }, { q: 'Flughafen BER', n: 'Flughafen BER', la: 52.3651, lo: 13.5019 }, '09:20', ['Aral Pulse', 'EnBW mobility+', 'Allego', 'IONITY'], 'de-DE', 'Europe/Berlin'],
   ['fr', 'fr', 'Renault|Scenic E-Tech 87 kWh|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
-    { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, null, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
+    { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, { q: 'Aéroport de Lyon', n: 'Aéroport de Lyon', la: 45.7211, lo: 5.0811 }, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
   ['nl', 'nl', 'Volvo|EX30 Single Motor Extended Range|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam']]
   .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));

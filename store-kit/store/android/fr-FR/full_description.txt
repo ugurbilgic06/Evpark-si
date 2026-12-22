@@ -13,7 +13,7 @@ DES PRIX AVEC LEUR SOURCE
 Les tarifs AC et DC publiés sont vérifiés chaque jour, chacun avec un lien vers la page du réseau.
 
 ITINÉRAIRE, MÉTÉO ET FAVORIS
-Préparez votre trajet et voyez les bornes rapides sur la route. Sur les longs trajets, l'autonomie tient compte du froid, de la chaleur, du vent et de la pluie. L'itinéraire s'ouvre dans votre application de cartes ; aux Pays-Bas et en Turquie, Evpark vous guide lui-même, à la voix. Trois favoris sont gratuits. Si vous l'activez, Evpark vous prévient quand une borne favorite tombe en panne ou qu'une file d'attente se forme, et avant une nuit de gel.
+Préparez votre trajet et voyez les bornes rapides sur la route. Sur les longs trajets, l'autonomie tient compte du froid, de la chaleur, du vent et de la pluie. En France, en Allemagne, aux Pays-Bas et en Turquie, Evpark vous guide lui-même, à la voix ; ailleurs, l'itinéraire s'ouvre dans votre application de cartes. Trois favoris sont gratuits. Si vous l'activez, Evpark vous prévient quand une borne favorite tombe en panne ou qu'une file d'attente se forme, et avant une nuit de gel.
 
 LES BORNES SUR ANDROID AUTO
 Les bornes les plus proches, les bornes rapides et celles qui sont libres sur l'écran de votre voiture, avec le tarif du réseau quand nous le connaissons. L'itinéraire s'ouvre dans votre application de navigation.

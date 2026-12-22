@@ -15,19 +15,23 @@
     ["03-route", "Range that knows the weather"],
     ["05-tools", "Today’s prices per kWh"],
     ["06-city-guide", "Explore the city while you charge"],
-    ["02-navigation", "Navigates in Türkiye and the Netherlands"]
+    ["02-navigation", "Voice navigation in four countries"]
   ],
   "de": [
     ["01-map", "Alle Ladesäulen auf einer Karte"],
+    ["02-navigation", "Navigation mit Sprachansagen"],
     ["04-station", "Anbieter, Leistung und Preis"],
     ["07-plan", "Evpark Plus plant Ihre Ladestopps"],
+    ["03-route", "Reichweite, die das Wetter kennt"],
     ["05-tools", "Die kWh-Preise von heute"],
     ["06-city-guide", "Stadtführer für die Ladepause"]
   ],
   "fr": [
     ["01-map", "Toutes les bornes sur une seule carte"],
+    ["02-navigation", "Navigation avec guidage vocal"],
     ["04-station", "Réseau, puissance et prix"],
     ["07-plan", "Evpark Plus planifie vos recharges"],
+    ["03-route", "L’autonomie, météo comprise"],
     ["05-tools", "Les prix du kWh aujourd’hui"],
     ["06-city-guide", "Découvrez la ville pendant la recharge"]
   ],

@@ -1,5 +1,6 @@
 • Community: reageer op het EV-nieuws van de dag en praat erover met andere rijders. Het nieuws staat nu hier in plaats van op de kaart.
 • CarPlay: de dichtstbijzijnde laadpunten, snelladers en je favorieten op het scherm van je auto.
+• Navigatie: Evpark wijst je nu ook in Duitsland en Frankrijk zelf de weg, met gesproken aanwijzingen.
 • Weer onderweg: op langere ritten tellen kou, hitte, wind en regen nu mee in je actieradius en laadplan.
 • Laadplan (Evpark Plus): kiest nu de stops waarmee je het snelst aankomt, ook over de grens, en toont de aanbieder, het vermogen en, als de prijs bekend is, de geschatte kosten.
 • Laadtijden volgen nu gemeten laadcurves en kloppen beter.
