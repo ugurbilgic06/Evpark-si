@@ -29,8 +29,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      # Gradle's downloads are kept between runs: Maven Central turns GitHub's machines away (429) when many of them ask at once
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: 'store-kit/android/**/*.gradle' }
       - run: npm ci
       - name: Flags, version code and name from .apk-run
         run: |
