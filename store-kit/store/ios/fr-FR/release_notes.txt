@@ -1,6 +1,7 @@
 • Communauté : réagissez à l'actualité de la voiture électrique et parlez-en avec d'autres conducteurs. L'actualité a quitté la carte pour s'installer ici.
 • CarPlay : les bornes les plus proches, les bornes rapides et vos favoris sur l'écran de votre voiture.
 • Météo sur la route : sur les longs trajets, le froid, la chaleur, le vent et la pluie entrent désormais dans le calcul de l'autonomie et du plan de recharge.
+• Plan de recharge (Evpark Plus) : il choisit désormais les arrêts qui vous font arriver le plus tôt et indique le réseau, la puissance et, si le prix est connu, le coût probable.
 • Alertes, seulement si vous les activez : panne ou file d'attente à une borne favorite, nuit de gel, réponse à votre commentaire.
 • Jusqu'à deux itinéraires alternatifs sur la carte.
 • Carte bancaire : voyez où elle est acceptée, d'après les données officielles.
