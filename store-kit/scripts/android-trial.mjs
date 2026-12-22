@@ -123,4 +123,5 @@ try { await trial(); } catch (e) { is('the trial ran to its end', false, String(
 const crash = quiet(() => adb('logcat', '-d', '-b', 'crash')), all = quiet(() => adb('logcat', '-d', '-v', 'brief'));
 is('no crash', !crash.includes(APP), crash.includes(APP) ? crash : ''); is('no "not responding"', !all.includes('ANR in ' + APP));
 is('no missing class or plugin', !/ClassNotFoundException|NoClassDefFoundError|NoSuchMethodError|PluginLoadException/.test(all.split('\n').filter(l => /Capacitor|AndroidRuntime/.test(l)).join('\n')));
-const bad = [...new Set(errors)].filter(e => !/fromNative/.test(e)); is('no page errors', !bad.length, bad.slice(0, 4)); // fromNative: Capacitor answers a page that is just being left log(`${passed} ok, ${failed} not ok`); process.exit(0);
+const bad = [...new Set(errors)].filter(e => !/fromNative/.test(e)); is('no page errors', !bad.length, bad.slice(0, 4)); // fromNative: Capacitor answers a page that is just being left
+log(`${passed} ok, ${failed} not ok`); process.exit(0);
