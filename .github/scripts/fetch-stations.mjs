@@ -438,8 +438,8 @@ const ocpiKw = x => { const k = (+x.max_electric_power || 0) / 1000, A = +x.max_
 // What a charge costs at this socket, with VAT: [highest price per kWh of the week, lowest, start fee, fee per minute, from which minute, 1 = also while it charges],
 // without the zeros at the end. A price without a VAT rate is written with the VAT in it (Fastned, Tesla). Less than 10 cents or more than 1.50 a kWh is a slip.
 const EUR = (v, n) => +v.toFixed(n);
-function ocpiPrice(t, day) {
-  if (!t || (t.currency && t.currency !== 'EUR') || /PROFILE|REGULAR_|RESERV/.test(t.type || '')) return null; const E = []; let s = 0, time = null, park = null;
+function ocpiPrice(t, day, cur = 'EUR') {
+  if (!t || (t.currency && t.currency !== cur) || /PROFILE|REGULAR_|RESERV/.test(t.type || '')) return null; const E = []; let s = 0, time = null, park = null;
   for (const e of t.elements || []) { const r = e.restrictions || {}; if (r.reservation || (r.start_date && r.start_date > day) || (r.end_date && (r.end_date === r.start_date ? r.end_date < day : r.end_date <= day))) continue;
     for (const c of e.price_components || []) { const v = (+c.price || 0) * (1 + (+c.vat || 0) / 100); if (!(v > 0)) continue;
       if (c.type === 'ENERGY') { if (v >= .1 && v <= 1.5) E.push(v); } else if (c.type === 'FLAT') { if (v < 25) s = Math.max(s, v); }
@@ -533,7 +533,40 @@ async function es() {
   return { src: 'MITECO, OpenStreetMap', url: 'https://nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos', lic: 'ODbL, © OpenStreetMap contributors; MITECO data CC BY 4.0', pay: 1, ...d };
 }
 
-const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
+// ---------- United Kingdom: the operators' own open data where it needs no key, OpenStreetMap for everybody else ----------
+// The Public Charge Point Regulations 2023 make every operator publish its points and prices (OCPI). There is no national collection since the registry
+// closed in November 2024, and most ask for a form or a contract first (bp pulse, Shell and ubitricity, InstaVolt, Gridserve, Osprey, Ionity).
+// These three do not: 608 fast hubs of MFG, of which OpenStreetMap knew 53, and 7,700 lamp posts and car parks of char.gy and Clenergy.
+const UKOPEN = [['MFG EV Power', 'https://opendata.motorfuelgroup.net/', /\bmfg\b|^motor fuel group/i], ['char.gy', 'https://char.gy/open-ocpi/', /^char\.?gy/i],
+  ['Clenergy EV', 'https://api.clenergy.online/development/pcpr/', /^clenergy/i]];
+async function ocpiAll(url) { const out = [];
+  for (let n = 0; n < 300; n++) { const r = await get(url + '?limit=1000&offset=' + out.length, { timeout: 90000 }), j = await r.json(), a = Array.isArray(j) ? j : j.data || []; out.push(...a);
+    if (!a.length || out.length >= (+r.headers.get('x-total-count') || 0)) break; }
+  return out; }
+async function en() {
+  const m = await osm('en'), day = new Date().toISOString().slice(0, 10), rows = [], own = [];
+  for (const [op, base, is] of UKOPEN) try { const tar = new Map(), mine = [];
+    for (const t of await ocpiAll(base + 'tariffs')) { const p = ocpiPrice(t, day, 'GBP'); if (p) tar.set(t.id, JSON.stringify(p)); }
+    for (const l of await ocpiAll(base + 'locations')) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || '')), la = num(c.latitude), lo = num(c.longitude);
+      if (l.publish === false || !ev.some(e => e.status !== 'INOPERATIVE') || !(la > 49.8 && la < 60.9 && lo > -8.7 && lo < 1.8)) continue; // all inoperative: not open yet
+      const pr = [[], []], con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(ocpiKw)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50;
+        for (const x of cs) for (const id of x.tariff_ids || []) if (tar.has(id)) pr[/DC/.test(x.power_type || '') || (dc && cs.length < 2) ? 1 : 0].push(tar.get(id)); return { w, dc }; });
+      const at = inTown(low(tidy(l.address)), low(tidy(l.city)));
+      // "CP060 - Lower Car Park - Loxley House"; a lamp post is named "Opposite 25 Grovelands Road": the street stands for all of them in it
+      mine.push({ id: op + l.id, la, lo, kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op, n: op === 'char.gy' ? '' : tidy(l.name).replace(/^[A-Z]{1,4}\d{2,}\s*-\s*(?=\p{L})/u, ''), at,
+        dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: 0, ap: often(pr[0]), dq: often(pr[1]) }); }
+    console.log('  ' + op, 'prices', tar.size, 'locations', mine.length); if (mine.length < 100) throw new Error('only ' + mine.length + ' locations'); rows.push(...mine); own.push(is); }
+  catch (e) { console.log('  ' + op + ' as in OpenStreetMap today:', String(e.message || e)); }
+  if (!own.length) return m;
+  // An operator whose own data is here needs no second row from the map, nor does a place on the map without an operator right beside one of theirs
+  const d = pack(named(rows), 'en'), cell = new Set(d.s.flatMap(r => [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => (Math.round(r[0] * 2000) + i) + ',' + (Math.round(r[1] * 1200) + j))))); let more = 0;
+  for (const r of m.s) { const op = m.ops[r[4]]; if (own.some(x => x.test(op || '')) || (!op && cell.has(Math.round(r[0] * 2000) + ',' + Math.round(r[1] * 1200)))) continue;
+    let i = d.ops.indexOf(op); if (i < 0) i = d.ops.push(op) - 1; d.s.push([...r.slice(0, 4), i, ...r.slice(5)]); more++; }
+  console.log('  en operators', d.s.length - more, 'and OpenStreetMap', more, 'of', m.s.length); d.s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { ...m, src: 'OpenStreetMap, MFG EV Power, char.gy, Clenergy EV', lic: 'ODbL, © OpenStreetMap contributors; operators\' open data (Public Charge Point Regulations 2023)', ...d };
+}
+
+const SRC = { tr, de, fr, nl, es, en, us: nrel, ca: nrel };
 // Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
 // "Ford Truck Center" sells cars
 const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|ładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|^[\p{L}\d&-]+ trucks?$|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/iu;
