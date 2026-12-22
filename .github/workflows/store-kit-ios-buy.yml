@@ -1,0 +1,47 @@
+name: Store kit · iPhone purchase trial (branch)
+# Branch only. Buys Evpark Plus in the app itself in the iPhone simulator, from Xcode's test store: no money, no Apple account, no record in
+# RevenueCat's project (store-kit/ios-buy/run.sh). Starts when store-kit/.ios-buy-run changes: {"ref": the commit whose app is tried ("" is this
+# one), "flags": app-flags.json of the trial (push stays 0: it needs Firebase's settings), "ios": the simulator, "tests": names from Buy.swift or ""}.
+# Results and pictures: trial/ios-buy/ on store-kit-build (the next APK build replaces that branch).
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['store-kit/.ios-buy-run']
+permissions:
+  contents: write
+concurrency:
+  group: store-kit-ios-buy
+  cancel-in-progress: true
+jobs:
+  buy:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kit }
+      - id: r
+        run: node -e 'const r=JSON.parse(require("fs").readFileSync("kit/store-kit/.ios-buy-run","utf8"));console.log("ref="+(r.ref||process.env.GITHUB_SHA)+"\nios="+r.ios+"\ntests="+(r.tests||"")+"\nxcode="+r.ios.split(".")[0])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { path: app, ref: '${{ steps.r.outputs.ref }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Xcode and the app's flags
+        run: |
+          ls -d /Applications/Xcode_*.app; xcrun simctl list runtimes | grep iOS || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_${{ steps.r.outputs.xcode }}*.app | sort -V | tail -1)"
+          node -e 'const fs=require("fs"),r=JSON.parse(fs.readFileSync("kit/store-kit/.ios-buy-run","utf8"));if(r.flags)fs.writeFileSync("app/store-kit/app-flags.json",JSON.stringify(r.flags))'
+      - name: Buy
+        run: bash kit/store-kit/ios-buy/run.sh "$RUNNER_TEMP/out" '${{ steps.r.outputs.ios }}' app/store-kit ${{ steps.r.outputs.tests }}
+      - name: Results into the branch
+        if: always()
+        env:
+          URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"; echo "app ${{ steps.r.outputs.ref }}, run ${{ github.run_number }}" > "$RUNNER_TEMP/out/source.txt"
+          for n in 1 2 3; do
+            cd "$RUNNER_TEMP" && rm -rf save && git clone -q --depth 1 --branch store-kit-build "$URL" save && cd save || continue
+            git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            rm -rf trial/ios-buy && mkdir -p trial && cp -r "$RUNNER_TEMP/out" trial/ios-buy && git add -A trial
+            git commit -qm "iPhone purchase trial (run ${{ github.run_number }})" && git push -q origin HEAD:store-kit-build && break
+            sleep $((n * 3))
+          done
