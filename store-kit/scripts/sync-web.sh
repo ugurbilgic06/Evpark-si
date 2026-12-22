@@ -11,6 +11,7 @@ done
 for d in vendor fonts img stations news places guide data video cams; do
   [ -d "$ROOT/$d" ] && cp -r "$ROOT/$d" www/
 done
+rm -rf www/guide/t # city guide texts in other languages, 2.4 MB: the app reads them from evpark.si
 # Feature flags for this build, from app-flags.json: new features ship off and a build turns them on there
 # (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind;
 # design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026;

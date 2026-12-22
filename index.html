@@ -142,8 +142,8 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .he-note{font-size:.8rem;color:var(--muted);margin-top:8px}
 .mk-grid{display:grid;gap:12px;margin-top:20px}@media (min-width:760px){.mk-grid{grid-template-columns:1fr 1fr 1fr}}
 .mk-plan{border:1.5px solid var(--line);border-radius:18px;padding:18px;background:var(--surface);display:grid;gap:8px;align-content:start}.mk-plan.top{border-color:#F5B800;box-shadow:0 0 0 3px color-mix(in srgb,#F5B800 25%,transparent)}.mk-plan .pr{font:800 1.8rem/1 var(--display)}.mk-plan small{color:var(--muted)}
-.mk-in{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}.mk-t{width:100%;border-collapse:collapse;margin-top:18px;font-size:.92rem}.mk-t th,.mk-t td{text-align:start;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}.mk-t th{font:600 .74rem/1.2 var(--body);color:var(--muted)}.mk-t td.c{text-align:center;white-space:nowrap}
-@media (max-width:560px){.mk-t{font-size:.84rem;table-layout:fixed}.mk-t th:nth-child(n+2){width:27%}.mk-t td.c{white-space:normal;overflow-wrap:anywhere;hyphens:auto}.mk-t th,.mk-t td{padding-inline:4px}}.mk-on{color:#16A34A;font-weight:700}.mk-soon{color:#B45309;font-weight:600;font-size:.8rem}
+.mk-in{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}.mk-ok{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:.94rem}.mk-ok li{position:relative;padding-inline-start:26px}.mk-ok li::before{content:"✓";position:absolute;inset-inline-start:0;color:#16A34A;font-weight:700}.mk-ok .soon::before{content:"○";color:var(--muted)}.mk-ok small{color:var(--muted)}.mk-free{margin-top:12px}@media (min-width:760px){.mk-free{grid-template-columns:1fr 1fr;column-gap:28px}}
+
 .hx-list{display:grid;gap:8px;margin-top:10px}.hx-r{display:grid;grid-template-columns:1fr fit-content(42%);gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.hx-r.fit{border-color:#16A34A;box-shadow:inset 3px 0 0 #16A34A}
 .hx-r > div,.hx-alt span{min-width:0;overflow-wrap:anywhere}.hx-tags i{max-width:100%;overflow-wrap:anywhere}.hx-r b{display:block;font-weight:650;line-height:1.3}.hx-r small{display:block;color:var(--muted);margin-top:3px;font-size:.8rem;line-height:1.35}.hx-p{text-align:end;white-space:nowrap}.hx-p b{font:800 1.05rem/1.1 var(--display)}.hx-p a{font-size:.8rem;font-weight:600;color:inherit;white-space:normal}
 .hx-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.hx-tags i{font-style:normal;font-size:.72rem;font-weight:600;padding:3px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}.hx-tags i.ok{border-color:#16A34A;color:#15803D}
@@ -663,7 +663,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <div class="chips g-cats" id="g-cats" role="group" aria-label="Categories"><button class="chip" aria-pressed="true" data-c="sights">Sights</button><button class="chip" aria-pressed="false" data-c="food">Food</button><button class="chip" aria-pressed="false" data-c="cafe">Café</button><button class="chip" aria-pressed="false" data-c="museum">Museums</button><button class="chip" aria-pressed="false" data-c="history">History</button><button class="chip" aria-pressed="false" data-c="park">Green spaces</button><button class="chip" aria-pressed="false" data-c="shop">Shopping</button><button class="chip" aria-pressed="false" data-c="ev">Chargers</button></div>
       <div class="sights" id="sights"></div>
       <div class="g-list" id="g-list" hidden></div>
-      <div class="g-cam" data-tool="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><div><b>Point your phone at it</b><span>Standing in front of one of these places? Open the camera guide and its story appears on your screen.</span></div><button class="btn" id="cam-open" type="button">Camera guide</button><button class="btn" id="air-open" type="button" hidden>See from the air</button><p class="st-air" id="air-note" hidden>Free trial: a 3D map tour around this spot. The photorealistic version and building recognition come with SI Live. <a href="#market">Market</a></p><p class="st-air" id="g-cam-msg" hidden data-raw></p></div>
+      <div class="g-cam" data-tool="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><div><b>Point your phone at it</b><span>Standing in front of one of these places? Open the camera guide and its story appears on your screen.</span></div><button class="btn" id="cam-open" type="button">Camera guide</button><button class="btn" id="air-open" type="button" hidden>See from the air</button><p class="st-air" id="air-note" hidden>A 3D map tour around this spot.</p><p class="st-air" id="g-cam-msg" hidden data-raw></p></div>
       <p class="code g-src">Places: OpenStreetMap. Stories and pictures: Wikipedia. Updated every week.</p>
     </div>
     <p class="lead" id="g-none">The city guide fills in as soon as this country's guide data is ready.</p>
@@ -747,7 +747,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>What is evpark.si?</summary><p>A free guide for electric car drivers: every public charger on one map, what a charge costs on each network, how far your car goes in today's weather, and where you parked. No account is needed.</p></details>
       <details><summary>How do I choose my country?</summary><p>Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick.</p></details>
       <details><summary>Which languages and currencies does evpark.si use?</summary><p>Thirteen languages. Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars everywhere else, converted with the European Central Bank's daily rate.</p></details>
-      <details><summary>Is it free? Do I need an account?</summary><p>Finding chargers, prices, routes and the city guides are free and need no account. Only the personal reports and SI Live are paid. There are no ads and no tracking.</p></details>
+      <details><summary>Is it free? Do I need an account?</summary><p>Finding chargers, prices, routes and the city guides are free and need no account. Only the personal reports and Evpark Plus are paid. There are no ads and no tracking.</p></details>
       <details><summary>How do I put evpark.si on my phone?</summary><p>On Discover, tap Install the app. On iPhone, tap Share and then Add to Home Screen. It opens like an app, with no store and no account.</p></details>
       <details><summary>Where does the information come from?</summary><p>Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from MET Norway and sunshine from NASA POWER. Every page names its source and when it was updated.</p></details>
       <details><summary>What does Super Intelligence · live data mean?</summary><p>evpark.si works with a super intelligence that keeps it current on its own: it refreshes the stations and checks the prices every day, and updates charger and car park availability every 15 minutes where a country publishes it. The strip at the top shows how fresh each part is.</p></details>
@@ -756,8 +756,8 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>How do I plan a route?</summary><p>At the top of Find charger, keep your location as the start or type a place, type where you are going and tap Draw the route. You see the distance, the driving time and the battery you arrive with in your car. Then tap Start navigation.</p></details>
       <details><summary>What happens when I tap the map?</summary><p>Google Maps opens: a station gives directions to it, the drawn route opens the same route, and any other spot opens that place.</p></details>
       <details><summary>Which navigation app opens?</summary><p>Google Maps, or Waze in the United Arab Emirates so you hear camera warnings. You can switch between Google Maps, Waze and Apple Maps next to Start navigation.</p></details>
-      <details><summary>Do I see speed cameras while I navigate?</summary><p>Our map shows them. Google Maps does not show them in every country; where it does not, we open Waze, which warns you. With SI Live, the evpark.si app will also warn you by voice while you drive with Google Maps, even with the phone locked, where the law allows it.</p></details>
-      <details><summary>Do I need an account for my favourite places?</summary><p>No. Tap ☆ next to a station or a route and it is saved on this phone. Keeping favourites on all your devices will come with SI Live.</p></details>
+      <details><summary>Do I see speed cameras while I navigate?</summary><p>Our map shows them. Google Maps does not show them in every country; where it does not, we open Waze, which warns you. In Türkiye and the Netherlands the Evpark app can navigate by itself and warns you by voice before each camera.</p></details>
+      <details><summary>Do I need an account for my favourite places?</summary><p>No. Tap ☆ next to a station or a route and it is saved on this phone.</p></details>
       <details><summary>Where do I find my favourites?</summary><p>Tap ☆ next to a station or a route to save it. The star button at the top of Find charger opens your list; tap a place to draw the route to it.</p></details>
       <details><summary>How does Find my car work?</summary><p>When you park, go to Where did I park? on Find charger, tap Save where I parked and add the level or bay if you like. The spot stays on your phone only. Tap Walk back to my car for walking directions.</p></details>
       <details><summary>Why do I see live availability only in some places?</summary><p>We show free and busy chargers and free car park spaces only where a country or city publishes them as open data. More places appear as they open their data.</p></details>
@@ -772,10 +772,10 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details><summary>What is the camera guide?</summary><p>On City guide, tap Camera guide and point your phone down the street. Sights, chargers and car parks in that direction appear on the picture. It works from your location and compass, not by recognising the building.</p></details>
       <details><summary>What is on Discover?</summary><p>EV news with a link to each source, the cheapest charge right now, today's range weather and the app.</p></details>
       <details><summary>Can I see the temperature in Fahrenheit?</summary><p>Yes. Tap the temperature at the top of the page to switch between °C and °F.</p></details>
-      <h3 class="faq-g web-only">Reports, Market and SI Live</h3>
+      <h3 class="faq-g web-only">Reports, Market and Evpark Plus</h3>
       <details class="web-only"><summary>What are the Wallbox and solar reports?</summary><p>Personal reports we prepare for your car and home. Wallbox: the right charger, cable and fuse for your car and fuse box, with models and prices. Solar: how many panels fit, the inverter, a year of yield, the cost and the payback. Investment shows a sample of each; prices are on Market.</p></details>
       <details class="web-only"><summary>How do I order and pay for a report?</summary><p>Tap Get the report. We reply on WhatsApp, ask what we need and confirm the exact price in writing; you pay only then. We never ask for card numbers or passwords in messages.</p></details>
-      <details class="web-only"><summary>What are Market and SI Live?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. SI Live is a subscription that adds alerts, spoken speed camera warnings and favourites on all your devices; it opens with the app.</p></details>
+      <details class="web-only"><summary>What are Market and Evpark Plus?</summary><p>Market lists every tool, lets you hide the ones you do not use and sells the reports. Evpark Plus is the app's subscription: a charging plan for every trip, alerts when the charge is done and before idle fees start, and unlimited favourites.</p></details>
       <h3 class="faq-g">Privacy and safety</h3>
       <details><summary>Is my location stored?</summary><p>No. Your location is used on your phone to find what is near you.<span> For the weather and the solar estimate, a rounded position goes to our weather server, which keeps nothing that identifies you.</span></p></details>
       <details><summary>What does evpark.si do with my personal data?</summary><p>The site and app collect none. If you write to us, we use your details only to answer you and delete them when they are no longer needed. Your rights under KVKK and GDPR are explained in our privacy policy and legal notice.</p></details>
@@ -879,36 +879,26 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
   <div class="wrap">
     <span class="code">Market · tools and plans</span>
     <h2>Everything evpark.si can do for you</h2>
-    <p class="lead web-only">Most tools are free and need no account. SI Live adds alerts and extras for drivers who want more. There is no charging commission and no advertising.</p>
+    <p class="lead web-only">The tools on this site are free and need no account. Evpark Plus is an optional subscription in the app. There is no charging commission and no advertising.</p>
     <div class="mk-grid web-only">
-      <div class="mk-plan top"><span class="code">SI Live · monthly</span><span class="pr" data-raw data-fix="19.90">€19,90</span><small>per month</small><p>Alerts and extras, cancel any time.</p><a class="btn primary" id="mk-m" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
-      <div class="mk-plan"><span class="code">SI Live · yearly</span><span class="pr" data-raw data-fix="159.20">€159,20</span><small>per year, paid once a year</small><p>The same as monthly, for a third less.</p><a class="btn" id="mk-y" target="_blank" rel="noopener" href="https://wa.me/905054831860">Ask for early access</a></div>
+      <div class="mk-plan"><span class="code" data-raw>Evpark Plus</span><ul class="mk-ok"><li>A charging plan for every trip: where to stop and for how long</li><li>Alerts when the charge is done and before idle fees start</li><li>Unlimited favourites</li></ul></div>
+      <div class="mk-plan top"><span class="code">Yearly</span><span class="pr" data-raw data-plus="1">€29,99</span><small>per year, first 7 days free</small><a class="btn primary" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
+      <div class="mk-plan"><span class="code">Monthly</span><span class="pr" data-raw data-plus="0">€2,99</span><small>per month</small><a class="btn" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
     </div>
+    <p class="note web-only" style="margin-top:12px">The App Store price in your country. You pay through the App Store. The Google Play version is on its way.</p>
+    <div class="card web-only" style="margin-top:18px"><span class="code">Free plan</span><ul class="mk-ok mk-free">
+      <li>Every public charger on one map, 18 countries</li>
+      <li>Charging prices checked every day, no commission</li>
+      <li>Idle fees and what staying plugged in costs</li>
+      <li>Live charger availability and car park spaces, where published</li>
+      <li>Find my car, parking time and photo</li>
+      <li>Favourite places and the green, yellow, red charge tracker</li>
+      <li>Motorway speed and range planner, range weather</li>
+      <li>Camera guide: point the phone at a place to read about it</li>
+      <li>In the app: voice navigation with speed camera warnings (Türkiye and the Netherlands)</li>
+      <li class="soon"><span>CarPlay and Android Auto</span> <small>Coming soon</small></li>
+    </ul></div>
     <div class="card" style="margin-top:18px"><span class="code">Your tools</span><h3 style="margin-top:6px">Show only what you use</h3><p class="note">Free tools stay simple: switch off what you do not need and the pages stay clean. Kept on this phone.</p><div id="tg-list"></div></div>
-    <p class="note web-only" style="margin-top:12px">SI Live opens with the evpark.si app in the App Store and Google Play. Payment will go through the store you use.</p>
-    <table class="mk-t web-only">
-      <thead><tr><th>Tool</th><th>Free</th><th>SI Live</th></tr></thead>
-      <tbody>
-        <tr><td>Every public charger on one map, 18 countries</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Charging prices checked every day, no commission</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Idle fees and what staying plugged in costs</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Live charger availability and car park spaces, where published</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Find my car, parking time and photo</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Favourite places and the green, yellow, red charge tracker</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Motorway speed and range planner, range weather</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Camera guide: point the phone at a place to read about it</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>CarPlay and Android Auto</td><td class="c mk-on">✓</td><td class="c mk-on">✓</td></tr>
-        <tr><td>Alert when a charger or car park you watch frees up</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Alert when a network changes its price</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Idle fee and parking alerts with the phone locked</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Speed camera voice alerts while you drive with Google Maps or Waze, even with the phone locked, where the law allows them</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Favourites and cars on all your devices</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Discount on a personal home charging and solar report</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>See a place from the air: a drone-style 3D tour of the sights</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Point the camera at a building and the guide recognises it</td><td class="c mk-soon">Free trial</td><td class="c mk-soon">Coming with SI Live</td></tr>
-        <tr><td>Nearby restaurants by traveller rating</td><td class="c">–</td><td class="c mk-soon">Coming with SI Live</td></tr>
-      </tbody>
-    </table>
     <div class="mk-grid web-only">
       <div class="mk-plan mk-svc" id="mk-pv"><span class="code">Solar (PV) · personal report</span><h3>Charge your car from your own roof</h3><ul class="mk-in"><li>Your roof: how many panels fit, the inverter size and a year of yield from real sunshine data</li><li>The parts list with local prices, and how much of your driving the sun covers</li></ul><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
       <div class="mk-plan mk-svc" id="mk-wb"><span class="code">Wallbox · personal report</span><h3>The right home charger for your car and home</h3><ul class="mk-in"><li>How much your car needs each day and how long it takes to charge at home</li><li>The home charger your car and fuse box can take, compared with shop prices</li><li>What the electrician needs to check before installing it</li></ul><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" id="mk-r" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
@@ -1939,12 +1929,16 @@ if (TINT){ topTint(); var tintMq = window.matchMedia('(prefers-color-scheme: dar
 var M = window.Motion;
 function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ e.textContent = dmon(conv(+e.dataset.eur)); });
   document.querySelectorAll('[data-fix]').forEach(function(e){ e.textContent = fixS(+e.dataset.fix); });
+  document.querySelectorAll('[data-plus]').forEach(function(e){ e.textContent = (PLUSP[ctry] || PLUSP.eu)[+e.dataset.plus]; });
   document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), t = Math.round(fixP(+w[1])) + (fixC() === '€' ? ' EUR' : isTL() ? ' TL' : ' USD');
     e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + w[0] + ' raporu (' + t + ')'); }); }
 function eur(v){ return isTL() || CINT[dSym()] ? dmon(conv(v)) : cur(fx(conv(v), 2)); }
 /* ---------- Languages: English source text is the key, numbers are kept as they are ---------- */
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar','ko','zh','ja'], lang = 'en';
 /* Country of the data (stations, places, prices, weather): the language, or an English-speaking country picked in the same menu */
+/* Evpark Plus, a month and a year: what the App Store of each country asks (read on its pages on 21 Dec 2026). It has to change here too when a price changes in App Store Connect. */
+var PLUSP = {eu:['€2,99','€29,99'], en:['£2.99','£24.99'], us:['$2.99','$24.99'], ca:['CA$3.99','CA$34.99'], au:['A$4.99','A$39.99'], sg:['S$3.98','S$34.98'], tr:['₺199,99','₺1.499,99'],
+  pl:['14,99 zł','99,99 zł'], ru:['249 ₽','2 290 ₽'], ar:['AED 12.99','AED 99.99'], ko:['₩4,400','₩44,000'], zh:['NT$90','NT$790'], ja:['¥500','¥4,000']};
 var CTRYS = {us:'en', ca:'en', au:'en', sg:'en'}, ctry = 'en';
 /* The country's own language (en for us, ca, au, sg). The words can be another one, picked on the welcome: lang. */
 function mLang(){ return CTRYS[ctry] || ctry; }
@@ -2189,7 +2183,7 @@ function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); });
 function drawReal(){
   var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && (!active.card || stPayNear(s.la, s.lo) & 1) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(s){
-    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || RP.n)+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
+    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || i18(cyE(RP.n)))+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
       '<div class="lm-ic">'+['food','cafe','wc','kids','stay','shop'].filter(function(k){ return s.kinds.indexOf(k) > -1; }).map(function(k){ return '<span>'+NK[k]+'</span>'; }).join('')+'<span class="lm-more-l">'+(s.near.length ? Tf('%s places nearby', s.near.length) : '')+'</span></div><div class="lm-more">'+
       '<div class="meta">'+(s.so.length ? '<span data-raw>'+s.so.map(function(x){ return hesc(x[0])+' ×'+x[1]; }).join(' · ')+'</span>' : '')+(s.dc ? '<span>DC fast</span>' : '')+(s.h24 ? '<span>Open 24 h</span>' : '')+(s.fee === 1 ? '<span>Paid</span>' : s.fee === 0 ? '<span>No fee</span>' : '')+(s.a && s.op ? '<span data-raw>'+hesc(s.a)+'</span>' : '')+'</div>'+
       (s.near.length ? '<ul class="rnear">'+s.near.map(function(v){ return '<li><span>'+NK[v.k]+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' min</small></li>'; }).join('')+'</ul>' : '')+
@@ -2203,7 +2197,7 @@ function locMode(){ var real = !!RP, d = realPlaces[plL()], f = $('loc-filters')
   $('map-cap').textContent = 'Real charging points on a live 3D map';
   $('loc-src').hidden = true; f.hidden = true; if (real){ active.free = false; f.setAttribute('aria-pressed', 'false'); }
   var box = $('loc-cities'); box.hidden = !real;
-  box.innerHTML = real ? d.cities.map(function(c, i){ return c.sites.length ? '<button class="chip" aria-pressed="'+(c === RP)+'" data-i="'+i+'" data-raw>'+hesc(c.n)+'</button>' : ''; }).join('') : '';
+  box.innerHTML = real ? d.cities.map(function(c, i){ return c.sites.length ? '<button class="chip" aria-pressed="'+(c === RP)+'" data-i="'+i+'" data-raw>'+hesc(i18(cyE(c.n)))+'</button>' : ''; }).join('') : '';
   drawLocs(); drawGuide(); }
 function loadPlaces(){ var l = plL(), use = function(){ var d = realPlaces[l], ok = d && d.cities.filter(function(c){ return c.sites.length; }) || [];
     if (NEARME) ok = ok.slice().sort(function(a, b){ return km(NEARME, [a.la, a.lo]) - km(NEARME, [b.la, b.lo]); });
@@ -2213,7 +2207,7 @@ function loadPlaces(){ var l = plL(), use = function(){ var d = realPlaces[l], o
     realPlaces[l] = j && j.cities && j.cities.length ? j : null; if (l === plL()) use(); }).catch(function(){ realPlaces[l] = null; if (l === plL()) use(); }); }
 /* After 'Stations near me' or the map's locate button: the city list, the city guide and the weather follow where the driver is. */
 function farNote(){ var n = $('loc-far'), d = RP && NEARME ? km(NEARME, [RP.la, RP.lo]) : 0;
-  n.hidden = !(d > 80); if (d > 80) n.textContent = uT(Tf('Nearest city we cover: %s, %s km from you.', RP.n, Math.round(dv(d)))); }
+  n.hidden = !(d > 80); if (d > 80) n.textContent = uT(Tf('Nearest city we cover: %s, %s km from you.', i18(cyE(RP.n)), Math.round(dv(d)))); }
 function followMe(me, l){ NEARME = me; PL = l === ctry ? '' : l; loadPlaces(); loadGuide();
   var w = WXC[l]; if (w){ CITIES = w; city = w.slice().sort(function(a, b){ return km(me, [a.la, a.lo]) - km(me, [b.la, b.lo]); })[0];
     if (km(me, [city.la, city.lo]) > 80) city = {n:Tf('Your location'), la:+me[0].toFixed(2), lo:+me[1].toFixed(2)};
@@ -2873,7 +2867,7 @@ var GCAT = 'sights', GCATS = {};
 chips($('g-cats'), function(b){ GCAT = b.dataset.c; [].forEach.call($('g-cats').children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); gcDraw(); });
 function gcLoad(l, fn){ if (GCATS[l] !== undefined) return fn(GCATS[l]);
   dfetch('guide/cats-'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GCATS[l] = j && j.cities ? j : null; fn(GCATS[l]); }).catch(function(){ GCATS[l] = null; fn(null); }); }
-function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = $('g-h').textContent, c0 = g && g.cities.filter(function(x){ return x.n === name; })[0];
+function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = GCITY, c0 = g && g.cities.filter(function(x){ return x.n === name; })[0];
   $('sights').hidden = GCAT !== 'sights'; box.hidden = GCAT === 'sights'; if (GCAT === 'sights' || !c0) return; var cat = GCAT;
   var from = NEARME && km(NEARME, [c0.la, c0.lo]) < 25 ? NEARME : null;
   var draw = function(rows, src){ if (cat !== GCAT) return; box.innerHTML = rows.length ? rows.map(function(r){ var k = km(from || [c0.la, c0.lo], [r.la, r.lo]);
@@ -3310,7 +3304,7 @@ function pushFavSync(){ var s = pushS(), a = favs();
    forecast once a day, around 17:00 there. The switch sits in My car, Alerts: the app does not show the weather card. */
 function pushWxBase(){ return 'cold_' + (+city.la).toFixed(1) + '_' + (+city.lo).toFixed(1); }
 function pushWx(){ var b = $('push-wx'); if (!b) return; var on = !!pushS().t[pushWxBase()];
-  b.setAttribute('aria-pressed', on); b.textContent = (on ? '🔔 ' : '🔕 ') + Tf(on ? 'Frost alerts on for %s' : 'Warn me about frost nights in %s', i18(city.n)); }
+  b.setAttribute('aria-pressed', on); b.textContent = (on ? '🔔 ' : '🔕 ') + Tf(on ? 'Frost alerts on for %s' : 'Warn me about frost nights in %s', i18(cyE(city.n))); }
 function pushWxTap(){ var btn = this, base = pushWxBase(), m = $('push-m'), on = !!pushS().t[base]; btn.disabled = true; m.textContent = '';
   (on ? pushOff(base).then(function(){ return true; }) : pushOn(base, {k:'cold', n:city.n})).then(function(r){ btn.disabled = false; m.textContent = r === true ? '' : pushWhy(r); pushDraw(); }); }
 /* Replies to one's own comment: asked once, after a comment; the answer is kept and can be changed under Alerts */
@@ -3325,7 +3319,7 @@ function pushCmAsk(id, x, msg, ask){ var s = pushS(), base = 'cm_' + id, e = {k:
 function pushRow(){ var el = $('mc-push-s'); if (el){ var n = Object.keys(pushS().t).length; el.textContent = n ? String(n) : ''; } }
 function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = Object.keys(t);
   $('push-empty').hidden = !!b.length;
-  box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(e.n || '')) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
+  box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(cyE(e.n || ''))) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
     return '<div class="fav-r"><div><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
   var c = $('push-cm'); c.hidden = !COMMON; c.setAttribute('aria-pressed', s.cm === 1); c.textContent = (s.cm === 1 ? '🔔 ' : '🔕 ') + Tf('Replies to my comments'); pushWx(); }
 function pushDlg(){ var d = $('push-dlg');
@@ -3548,7 +3542,7 @@ function camWiki(p){ var m = /^([a-z-]{2,10}):(.+)$/.exec(p.wp || ''); if (!m) r
   WIKI[key] = null; fetch('https://'+m[1]+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(m[2].replace(/ /g, '_'))).then(function(r){ if (!r.ok) throw 0; return r.json(); })
     .then(function(j){ WIKI[key] = j.extract ? {x:j.extract.length > 420 ? j.extract.slice(0, j.extract.lastIndexOf('. ', 420) + 1 || 420) : j.extract, img:j.thumbnail && j.thumbnail.source, u:j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page} : null; show(WIKI[key]); }).catch(function(){}); }
 function camPlaces(){ var out = [], me = CAM.me, g = GUIDE[plL()], d = ST[stShown]; if (!me) return out; osmNear(me);
-  if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
+  if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(o){ var x = gtx(plL(), o), k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
   if (d) d.s.forEach(function(x, i){ if (Math.abs(x[0]-me[0]) > .012 || Math.abs(x[1]-me[1]) > .018) return; var k = km(me, x); if (k <= 1) out.push({t:'s', i:i, n:x[5] || d.ops[x[4]] || Tf('Charging station'), kw:x[2], la:x[0], lo:x[1], k:k}); });
   var j = PK[stShown]; if (j) j.p.forEach(function(x){ var k = km(me, x); if (k <= 1) out.push({t:'p', n:x[4] || Tf('Car park'), free:x[2], tot:x[3], la:x[0], lo:x[1], k:k}); });
   OSMP.list.forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= .35 && !out.some(function(o){ return o.t === 'g' && o.n === x.n; })) out.push({t:'o', n:x.n, kind:x.kind, wp:x.wp, src:x.src, la:x.la, lo:x.lo, k:k}); });
@@ -3568,7 +3562,7 @@ function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), 
   // the thing pointed at: the nearest one close to the middle of the picture; a guide sight counts as if it were about a third as far
   var best = vis.filter(function(v){ return Math.abs(v[1]) < (v[0].t === 'g' ? 20 : 12); }).sort(function(a, b){ return a[0].k * (a[0].t === 'g' ? .3 : 1) - b[0].k * (b[0].t === 'g' ? .3 : 1); })[0], key = best ? best[0].n : '';
   if (key === CAM.last) return; CAM.last = key; card.hidden = !best; if (!best) return; var p = best[0];
-  card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">Wikipedia</a></p>' : '')
+  card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">'+wpName(p.w)+'</a></p>' : '')
     : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · '+(p.src === 'w' ? 'Wikipedia' : 'OpenStreetMap')+'</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
     : p.t === 's' ? '<h3>⚡ '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+(p.kw ? ' · '+p.kw+' kW' : '')+'</small><p><a href="#" id="cam-st">'+hesc(Tf('Open this station'))+'</a></p>'
     : '<h3>P '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.tot ? Tf('%s of %s spaces free', nf(p.free), nf(p.tot)) : Tf('%s spaces free', nf(p.free)))+'</p>';
@@ -3708,30 +3702,37 @@ function hxDraw(){ var wb = $('wb'), pv = $('pv'); if (!HXD){ wb.hidden = pv.hid
   $('pv-sum').textContent = Tf('For %s kWp (%s panels) from the estimate above: cheapest parts together about %s, without installation.', fx(kwp, 1), pan, hxMoney(total, d.cur)); }
 var PVN = {panel:'Panels', inverter:'Inverter', mount:'Roof mounting', cable:'Solar cable', mc4:'MC4 connectors', protection:'DC protection'};
 $('wb-f').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; WBF = b.dataset.f; [].forEach.call(this.children, function(x){ x.setAttribute('aria-pressed', x === b); }); hxDraw(); });
-/* ---------- Your tools: each driver shows only what they use; instant alerts stay on and start with SI Live ---------- */
+/* ---------- Your tools: each driver shows only what they use ---------- */
 var TOOLS = [['camera','Camera guide'],['findcar','Find my car'],['speed','Motorway speed'],['topics','News topics']];
 var TOFF = {}; try { TOFF = JSON.parse(localStorage.getItem('evpark-tools-off') || '{}') || {}; } catch(e){}
-var ALERT = true; try { ALERT = localStorage.getItem('evpark-alerts') !== 'off'; } catch(e){}
 function toolsApply(){ [].forEach.call(document.querySelectorAll('[data-tool]'), function(el){ el.classList.toggle('tool-off', !!TOFF[el.dataset.tool]); }); }
-function toolsDraw(){ $('tg-list').innerHTML = TOOLS.map(function(t){ return '<label class="tg"><span>'+hesc(Tf(t[1]))+'</span><input type="checkbox" data-t="'+t[0]+'"'+(TOFF[t[0]] ? '' : ' checked')+'></label>'; }).join('') +
-  '<label class="tg web-only"><span>'+hesc(Tf('Instant alerts'))+'<small>'+hesc(Tf('On. They start working when SI Live opens.'))+'</small></span><input type="checkbox" id="tg-alert"'+(ALERT ? ' checked' : '')+'></label>'; }
-$('tg-list').addEventListener('change', function(e){ var c = e.target; if (c.id === 'tg-alert'){ ALERT = c.checked; try { localStorage.setItem('evpark-alerts', ALERT ? 'on' : 'off'); } catch(x){} return; }
+function toolsDraw(){ $('tg-list').innerHTML = TOOLS.map(function(t){ return '<label class="tg"><span>'+hesc(Tf(t[1]))+'</span><input type="checkbox" data-t="'+t[0]+'"'+(TOFF[t[0]] ? '' : ' checked')+'></label>'; }).join(''); }
+$('tg-list').addEventListener('change', function(e){ var c = e.target;
   if (c.checked) delete TOFF[c.dataset.t]; else TOFF[c.dataset.t] = 1; try { localStorage.setItem('evpark-tools-off', JSON.stringify(TOFF)); } catch(x){} toolsApply(); });
 toolsDraw(); toolsApply(); hxLoad();
 /* ---------- Super Intelligence live data strip: what is fresh for this country right now ---------- */
 function ago(t){ var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? Tf('%s min ago', m) : m < 2880 ? Tf('%s h ago', Math.round(m / 60)) : Tf('%s days ago', Math.round(m / 1440)); }
 /* ---------- City guide (guide/<lang>.json, refreshed weekly) ---------- */
-var GUIDE = {}, GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
-function drawGuide(){ var g = GUIDE[plL()], box = $('cguide');
+var GUIDE = {}, GCITY = '', GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
+/* A sight's name and story in the reader's language, when the country speaks another one: guide/t/<country>-<language>.json, by the last part
+   of the sight's own article address. Until it is here, and for what it does not have, the country's own text stands. */
+var GT = {};
+function gtKey(l){ return (CTRYS[l] || l) === lang ? '' : l+'-'+lang; }
+function gtx(l, x){ var t = GT[gtKey(l)], r = t && t[(x.w || '').split('/wiki/')[1]]; return r ? Object.assign({}, x, {n:r[0], x:r[1] || x.x, w:r[2] || x.w}) : x; }
+function gtLoad(l){ var k = gtKey(l); if (!k || GT[k] !== undefined) return; GT[k] = null;
+  dfetch('guide/t/'+k+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GT[k] = j.s || {}; if (l === plL() && k === gtKey(l)) drawGuide(); }).catch(function(){ GT[k] = undefined; }); }
+/* The link to the article says which language it is in when that is not the reader's */
+function wpName(u){ var m = /^https:\/\/([a-z-]+)\./.exec(u || ''); return 'Wikipedia' + (m && m[1] !== lang ? ' ('+m[1].toUpperCase()+')' : ''); }
+function drawGuide(){ var l0 = plL(), g = GUIDE[l0], box = $('cguide'); gtLoad(l0);
   if (!g){ box.hidden = true; $('g-none').hidden = false; return; }
   var at = NEARME || (city && city.la ? [city.la, city.lo] : null), name = RP ? RP.n : '', has = g.cities.filter(function(x){ return x.sights.length; });
   var c = (at && has.filter(function(x){ return x.la != null; }).sort(function(a, b){ return km(at, [a.la, a.lo]) - km(at, [b.la, b.lo]); })[0]) || has.filter(function(x){ return x.n === name; })[0] || has[0];
   if (!c){ box.hidden = true; $('g-none').hidden = false; return; } box.hidden = false; $('g-none').hidden = true;
-  $('g-h').textContent = c.n;
-  $('sights').innerHTML = c.sights.map(function(x){
-    var gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n+' '+c.n);
+  GCITY = c.n; $('g-h').textContent = i18(cyE(c.n));
+  $('sights').innerHTML = c.sights.map(function(o){ var x = gtx(l0, o),
+    gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.n+' '+c.n);
     return '<article class="sight"><figure>'+(x.img ? '<a target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" href="'+gm+'"><img src="'+hesc(safeU(x.img))+'" alt="'+hesc(x.n)+'" loading="lazy" referrerpolicy="no-referrer"></a>' : '')+'</figure><div class="sb"><span class="kd">'+hesc(Tf(GK[x.k] || 'Sight'))+'</span><h4 data-raw>'+hesc(x.n)+'</h4><p data-raw>'+hesc(x.x)+'</p>'+
-      '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">Wikipedia</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); var l0 = plL(); gcLoad(l0, function(j){ if (l0 !== plL()) return; var cc = j && j.cities.filter(function(x){ return x.n === c.n; })[0], has = function(k){ return /^(sights|ev)$/.test(k) || !!(cc && cc.c[k] && cc.c[k].length); }; [].forEach.call($('g-cats').children, function(b){ b.hidden = !has(b.dataset.c); }); if (!has(GCAT)) GCAT = 'sights', [].forEach.call($('g-cats').children, function(b){ b.setAttribute('aria-pressed', b.dataset.c === 'sights' ? 'true' : 'false'); }); gcDraw(); }); }
+      '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">'+wpName(x.w)+'</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); gcLoad(l0, function(j){ if (l0 !== plL()) return; var cc = j && j.cities.filter(function(x){ return x.n === c.n; })[0], has = function(k){ return /^(sights|ev)$/.test(k) || !!(cc && cc.c[k] && cc.c[k].length); }; [].forEach.call($('g-cats').children, function(b){ b.hidden = !has(b.dataset.c); }); if (!has(GCAT)) GCAT = 'sights', [].forEach.call($('g-cats').children, function(b){ b.setAttribute('aria-pressed', b.dataset.c === 'sights' ? 'true' : 'false'); }); gcDraw(); }); }
 function loadGuide(){ var l = plL(); if (GUIDE[l] !== undefined) return drawGuide();
   dfetch('guide/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GUIDE[l] = j && j.cities ? j : null; if (l === plL()) drawGuide(); }).catch(function(){ GUIDE[l] = null; if (l === plL()) drawGuide(); }); }
 $('locs').addEventListener('click', function(e){ var a = e.target.closest('.loc.mini'); if (!a || e.target.closest('a')) return;
@@ -3931,6 +3932,9 @@ var WXC = {en:CITIES,
  ja:[{n:'東京',la:35.68,lo:139.69,t:8,c:0},{n:'大阪',la:34.69,lo:135.5,t:9,c:3},{n:'名古屋',la:35.18,lo:136.91,t:7,c:0},{n:'福岡',la:33.59,lo:130.4,t:10,c:3}],
  ar:[{n:'دبي',la:25.2,lo:55.27,t:24,c:0},{n:'أبو ظبي',la:24.45,lo:54.38,t:24,c:0},{n:'الشارقة',la:25.35,lo:55.39,t:23,c:0},{n:'العين',la:24.21,lo:55.74,t:22,c:0}]};
 var city = CITIES[0], wx = null;
+/* Cities whose own name is written in another script: English name for the translations, so that nobody has to read a script they do not know */
+var CYE = {'東京':'Tokyo','大阪':'Osaka','名古屋':'Nagoya','福岡':'Fukuoka','서울':'Seoul','부산':'Busan','인천':'Incheon','대구':'Daegu','臺北':'Taipei','臺中':'Taichung','高雄':'Kaohsiung','臺南':'Tainan','Москва':'Moscow','Санкт-Петербург':'Saint Petersburg','Казань':'Kazan','Сочи':'Sochi','دبي':'Dubai','أبو ظبي':'Abu Dhabi','الشارقة':'Sharjah','العين':'Al Ain'};
+function cyE(n){ return CYE[n] || n; }
 function kind(c){ return c === 0 ? 'sun' : c <= 3 ? 'cloud' : c >= 71 && c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : 'cloud'; }
 var WORD = {sun:'Clear', cloud:'Cloudy', rain:'Rain', snow:'Snow'};
 function icon(k){
@@ -3948,8 +3952,8 @@ function deg(t){ return Math.round(degU() === 'F' ? t*9/5+32 : t); }
 $('hdr-t').addEventListener('click', function(){ try { localStorage.setItem('evpark-deg', degU() === 'F' ? 'C' : 'F'); } catch (e) {} drawWx(); });
 function drawWx(){
   var f = wx.live ? factor(wx.t) : 1, rated = +$('wx-rated').value, k = kind(wx.code);
-  $('wx-src').textContent = Tf(wx.live ? '%s · live from MET Norway' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(city.n));
-  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(city.n))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
+  $('wx-src').textContent = Tf(wx.live ? '%s · live from MET Norway' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(cyE(city.n)));
+  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(cyE(city.n)))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
   var d0 = new Date(); $('wx-days').innerHTML = wx.days.map(function(d,i){ var day = new Date(d0.getTime()+i*864e5); return '<div>'+(i?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()]:'Today')+icon(kind(d.code)).replace('class="ic"','')+'<b>'+deg(d.hi)+'°</b><span>'+deg(d.lo)+'°</span></div>'; }).join('');
   if (typeof carDraw === 'function' && myCar) carDraw();
   $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
@@ -3964,7 +3968,7 @@ function loadWx(){
       wx = {live:true, t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
     .catch(function(){ if (c !== city) return; wx.fail = true; drawWx(); setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
-function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+c.n+'</button>'; }).join(''); }
+function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+cyE(c.n)+'</button>'; }).join(''); }
 function cityKeep(l){ try { localStorage.setItem('evpark-city', JSON.stringify({c:l, n:city.n, la:city.la, lo:city.lo})); } catch (e) {} }
 function cityLast(){ try { var k = JSON.parse(localStorage.getItem('evpark-city') || 'null'); if (!k || k.c !== ctry) return null; return CITIES.filter(function(x){ return x.n === k.n; })[0] || {n:k.n, la:+k.la, lo:+k.lo}; } catch (e) { return null; } }
 function wxLang(){ var list = WXC[ctry] || WXC.en; if (list === CITIES) return; CITIES = list; city = (!NEARME && cityLast()) || CITIES[0]; drawCities(); loadWx(); }
