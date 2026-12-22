@@ -307,13 +307,13 @@ html.native #rt-use,html.native #rt .rt-plus{
 }
 
 /* Navigation: large glanceable maneuver, edge-mounted dashboard */
-html.native.nav-on #nav{position:fixed;inset:0}
+html.native.nav-on #nav{position:fixed;top:0;right:0;bottom:0;left:0}
 html.native.nav-on #nav .mapbox{
-  position:absolute;inset:0;width:100%;height:100vh;height:100dvh;
+  position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100vh;height:100dvh;
   max-height:none;margin:0;border:0;border-radius:0;box-shadow:none
 }
 html.native #nav .nav-hd{
-  inset-block-start:0;inset-inline:0;background:transparent;
+  top:0;left:0;right:0;background:transparent;
   padding:0;border:0;box-shadow:none
 }
 html.native #nav .nav-top{
@@ -332,7 +332,7 @@ html.native #nav-d{
 html.native #nav-i{font:700 23px/1.25 var(--body);color:#FFF}
 html.native #nav-r{font:500 16px/1.35 var(--body);color:var(--subroad)}
 html.native #nav .nav-bot{
-  inset-inline:0;inset-block-end:0;border-radius:28px 28px 0 0;
+  left:0;right:0;bottom:0;border-radius:28px 28px 0 0;
   padding:16px 12px calc(16px + var(--b));gap:8px;
   background:var(--surface);color:var(--ink);box-shadow:var(--float);
   align-items:center
@@ -446,7 +446,7 @@ html.native #plus .plus-s{
 html.native #plus .plus-h{width:44px;height:4px;background:var(--line)}
 html.native #plus-x{
   width:44px;height:44px;background:var(--panel);color:var(--ink);
-  border:0;border-radius:50%;inset-block-start:12px;inset-inline-end:12px
+  border:0;border-radius:50%;top:12px;inset-inline-end:12px
 }
 html.native #plus-t{
   font:800 32px/1.1 var(--display);margin-block:20px 8px;

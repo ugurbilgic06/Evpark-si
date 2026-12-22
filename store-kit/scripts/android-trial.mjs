@@ -47,6 +47,8 @@ async function connect() {
     await wait(500); }
   throw new Error('the WebView cannot be reached'); }
 const seen = sel => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!(e && e.getClientRects().length); })()`);
+const size = sel => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r && [r.width, r.height, innerWidth, innerHeight].map(Math.round); })()`);
+const full = async sel => { const z = await size(sel); return !!z && z[0] >= z[2] * .95 && z[1] >= z[3] * .9; };
 const click = sel => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.click(); return true; })()`);
 const text = sel => js(`(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`);
 const go = async h => { await js(`location.hash = ${JSON.stringify(h)}; scrollTo(0, 0)`); await wait(1200); };
@@ -69,7 +71,7 @@ async function trial() {
   const load = () => +quiet(() => sh('cat', '/proc/loadavg'), '9').split(' ')[0]; const l0 = load(); await until(() => load() < 3, 75); log(`      load ${l0} after the boot, ${load()} at the first launch`);
   // 1. first launch without a network
   start(); await connect();
-  is('first launch without a network shows the welcome', await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30)); await wait(1500); shot('welcome');
+  is('first launch without a network shows the welcome', await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30)); await wait(1500); shot('welcome'); is('the welcome fills the screen', await full('#onb'), await size('#onb'));
   for (let i = 0; i < 5 && /Application Not Responding/.test(quiet(() => sh('dumpsys', 'window', 'windows'))); i++) { log('      the emulator shows "not responding" over the app'); quiet(() => sh('am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS')); await wait(4000); }
   const bars = quiet(() => sh('dumpsys', 'window')), high = +(bars.match(/type=(?:ITYPE_STATUS_BAR|statusBars)[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] || 0), H = +(sh('wm', 'size').match(/x(\d+)\s*$/)?.[1] || 0);
   bar = high; const page = await js('({ h: innerHeight * devicePixelRatio, top: document.getElementById("onb").getBoundingClientRect().top, d: devicePixelRatio })');
@@ -104,8 +106,8 @@ async function trial() {
   await tap('#rt-go'); await until(() => seen('#nav'), 30); const url = [...replies.keys()].filter(u => u.startsWith('https://route.vardan.systems/route')).at(-1); let co = null;
   if (url) { const r = await send('Network.getResponseBody', { requestId: replies.get(url) }).catch(() => null); const g = r && JSON.parse(r.base64Encoded ? Buffer.from(r.body, 'base64').toString() : r.body).routes?.[0]?.geometry; co = typeof g === 'string' ? decode(g) : g?.coordinates; }
   if (!is('the navigation starts', co && await seen('#nav'), url)) return; let d = 0; const drive = async (n, v = 14) => { for (let i = 0; i < n; i++) { at(along(co, d += v)); await wait(850); } };
-  await drive(14); shot('navigation'); const r1 = await text('#nav-rem'), note = () => quiet(() => sh('dumpsys', 'notification')).split('NotificationRecord').some(x => x.includes('pkg=' + APP));
-  is('a notice while it runs', await until(note, 10)); is('the location service runs in the foreground', /isForeground=true/.test(quiet(() => sh('dumpsys', 'activity', 'services', APP))), (quiet(() => sh('dumpsys', 'activity', 'services', APP)).match(/foregroundServiceType=\S+|types=\S+/) || [''])[0]);
+  await drive(14); shot('navigation'); const r1 = await text('#nav-rem'), note = () => new RegExp('NotificationRecord\\([^\\n]*pkg=' + APP.replaceAll('.', '\\.') + '\\b').test(quiet(() => sh('dumpsys', 'notification'))); // not the archive of gone notices that Android 11 prints below them
+  is('the navigation fills the screen', await full('#nav'), await size('#nav')); is('a notice while it runs', await until(note, 10)); is('the location service runs in the foreground', /isForeground=true/.test(quiet(() => sh('dumpsys', 'activity', 'services', APP))), (quiet(() => sh('dumpsys', 'activity', 'services', APP)).match(/foregroundServiceType=\S+|types=\S+/) || [''])[0]);
   sh('cmd', 'statusbar', 'expand-notifications'); await drive(3); shot('notice'); sh('cmd', 'statusbar', 'collapse'); await drive(3);
   await back(); is('back leaves the app and the navigation goes on', front() !== APP && !await js('document.getElementById("nav").hidden'), front()); await drive(3); start(); await drive(3); is('the app shows the navigation again', front() === APP && await seen('#nav'));
   if (film) { quiet(() => sh('pkill', '-INT', 'screenrecord')); await wait(4000); quiet(() => adb('pull', '/sdcard/navigation.mp4', OUT + '/navigation.mp4')); sh('settings', 'put', 'system', 'show_touches', '0'); }
