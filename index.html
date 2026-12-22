@@ -2112,6 +2112,15 @@ function tabFit(){ var n = NATIVE && document.querySelector('nav.tabs'), d = n &
 function moveInd(){ tabFit(); var a = document.querySelector('.tabs a.on'), ind = document.querySelector('.tabs .ind'); if (!a){ ind.style.opacity = 0; return; }
   ind.style.opacity = 1; ind.style.setProperty('--c', getComputedStyle(a).getPropertyValue('--c')); ind.style.left = a.offsetLeft + 'px'; ind.style.width = a.offsetWidth + 'px'; }
 window.addEventListener('hashchange', route); window.addEventListener('resize', moveInd);
+/* Android's back key and gesture: MainActivity.java asks the page. It closes the sheet on top, goes back a step in the welcome, then to
+   the map. 1: done here; 0: nothing left to go back from, so the app goes to the background, where a running navigation goes on. */
+var backOnb = null;
+if (NATIVE) window.evpBack = function(){ var e = document.elementFromPoint(innerWidth / 2, innerHeight / 2), d = e && e.closest('dialog[open]') || [].slice.call(document.querySelectorAll('dialog[open]')).pop(), r;
+  if (d){ if (d.dispatchEvent(new Event('cancel', {cancelable:true}))) d.close(); return 1; }
+  if (NV) return 0;
+  r = backOnb ? backOnb() : -1; if (r >= 0) return r;
+  if (location.hash && location.hash !== '#locations'){ location.hash = '#locations'; return 1; }
+  return 0; };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
 
 /* ---------- Sample sites, used by several pages ---------- */
@@ -4789,6 +4798,10 @@ if (NATIVE) (function(){
       function(e){ b.disabled = false; box.textContent = Tf(e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to see the stations near you.'); if (nearScroll) nearShow(); }, {enableHighAccuracy:false, timeout:10000, maximumAge:120000});
     meTrack(); });
   function open(){ Y = scrollY; ov.hidden = false; document.documentElement.classList.add('onb-open'); topTint(); show(0); kbFit(); }
+  /* The back key in the welcome: from the years to the models, from a make to all makes, from a step to the one before. On the first
+     step it closes the welcome when that was opened from My car; on the first launch the app goes to the background. */
+  backOnb = function(){ if (ov.hidden) return -1; var b = step === 1 && ov.querySelector('.onb-back'), k = ''; if (b) b.click(); else if (step) show(step - 1);
+    else { try { k = localStorage.getItem(KEY) || ''; } catch(e){} if (!k) return 0; done(); } return 1; };
   /* With the keyboard up for the car search, the welcome fits the part of the screen above it, so Later stays in reach:
      iOS keeps a fixed layer full height and the keyboard covered the bottom button. */
   function kbFit(){ var v = window.visualViewport; if (!v) return; var kb = !ov.hidden && innerHeight - v.height > 80;

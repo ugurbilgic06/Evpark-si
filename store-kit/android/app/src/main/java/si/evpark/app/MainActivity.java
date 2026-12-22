@@ -2,7 +2,9 @@ package si.evpark.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 
@@ -21,5 +23,18 @@ public class MainActivity extends BridgeActivity {
         if (savedInstanceState != null && Intent.ACTION_VIEW.equals(getIntent().getAction())) setIntent(new Intent(Intent.ACTION_MAIN));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // The back key and gesture: the page closes what lies on top or goes back to its map (evpBack in index.html). With nothing left
+        // to close the app goes to the background, where a running navigation goes on. A page without evpBack (privacy, terms) goes back
+        // to the one before it.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView page = getBridge().getWebView();
+                page.evaluateJavascript("window.evpBack ? evpBack() : 2", done -> {
+                    if ("2".equals(done) && page.canGoBack()) page.goBack();
+                    else if (!"1".equals(done)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 }
