@@ -1,10 +1,10 @@
-Evpark begleitet dich beim Laden deines E-Autos: Ladesäule finden, Kosten für dein Auto sehen, losfahren.
+Evpark begleitet Sie beim Laden Ihres E-Autos: Ladesäule finden, Kosten für Ihr Auto sehen, losfahren.
 
 ALLE ÖFFENTLICHEN LADESTATIONEN, AUS AMTLICHEN DATEN
-Die Stationen kommen täglich frisch aus dem Ladesäulenregister der Bundesnetzagentur, in Frankreich und den Niederlanden aus den dortigen amtlichen Daten und anderswo aus OpenStreetMap. „Stationen in meiner Nähe“ zeigt dir die nächsten zuerst.
+Die Stationen kommen täglich frisch aus dem Ladesäulenregister der Bundesnetzagentur, in Frankreich und den Niederlanden aus den dortigen amtlichen Daten und anderswo aus OpenStreetMap. „Stationen in meiner Nähe“ zeigt Ihnen die nächsten zuerst.
 
-LADEZEIT UND KOSTEN FÜR DEIN AUTO
-Wähle dein Modell und das Baujahr. Tippe auf eine Station und du siehst, welche Anbieter es dort gibt, wie lange dein Auto lädt und was das Laden jeweils kostet. Kälte wird mitgerechnet. Du siehst auch, wo du laut Register mit der Bankkarte zahlen kannst.
+LADEZEIT UND KOSTEN FÜR IHR AUTO
+Wählen Sie Ihr Modell und das Baujahr. Tippen Sie auf eine Station und Sie sehen, welche Anbieter es dort gibt, wie lange Ihr Auto lädt und was das Laden jeweils kostet. Kälte wird mitgerechnet. Sie sehen auch, wo Sie laut Register mit der Bankkarte zahlen können.
 
 PREISE MIT QUELLE
 Die veröffentlichten AC- und DC-Preise werden täglich geprüft, jeder mit Link zur Preisseite des Anbieters.
@@ -13,20 +13,20 @@ WIE LÄUFT ES GERADE AN DER SÄULE?
 Andere Fahrer melden mit einem Tipp: funktioniert, außer Betrieb, Warteschlange oder anderer Preis. In Frankreich und den Niederlanden zeigt die Karte auch, welche Säulen gerade frei sind.
 
 ROUTE, WETTER UND FAVORITEN
-Plane deine Strecke und sieh die Schnelllader unterwegs. Auf längeren Fahrten rechnet die Reichweite Kälte, Hitze, Wind und Regen mit ein. Die Route öffnet sich in deiner Karten-App; in den Niederlanden und der Türkei führt dich Evpark selbst, mit Ansagen. Drei Favoriten sind kostenlos. Wenn du es einschaltest, meldet sich Evpark, sobald deine Lieblingssäule ausfällt oder sich eine Schlange bildet, und vor einer Frostnacht.
+Planen Sie Ihre Strecke und sehen Sie die Schnelllader unterwegs. Auf längeren Fahrten rechnet die Reichweite Kälte, Hitze, Wind und Regen mit ein. Die Route öffnet sich in Ihrer Karten-App; in den Niederlanden und der Türkei führt Sie Evpark selbst, mit Ansagen. Drei Favoriten sind kostenlos. Wenn Sie es einschalten, meldet sich Evpark, sobald Ihre Lieblingssäule ausfällt oder sich eine Schlange bildet, und vor einer Frostnacht.
 
 LADESÄULEN IN CARPLAY
-Die nächsten Stationen, die Schnelllader und deine Favoriten auf dem Display im Auto, mit dem Listenpreis des Anbieters, wo wir ihn kennen. Der Weg dorthin öffnet sich in Apple Karten.
+Die nächsten Stationen, die Schnelllader und Ihre Favoriten auf dem Display im Auto, mit dem Listenpreis des Anbieters, wo wir ihn kennen. Der Weg dorthin öffnet sich in Apple Karten.
 
 COMMUNITY
-Die E-Auto-News des Tages, mit Reaktionen und Kommentaren anderer Fahrer. Lesen und reagieren geht ohne Konto. Zum Kommentieren meldest du dich mit Apple an und wählst einen Spitznamen. Kommentare werden geprüft, bevor andere sie sehen; du kannst jeden Kommentar melden und seinen Verfasser blockieren.
+Die E-Auto-News des Tages, mit Reaktionen und Kommentaren anderer Fahrer. Lesen und reagieren geht ohne Konto. Zum Kommentieren melden Sie sich mit Apple an und wählen einen Spitznamen. Kommentare werden geprüft, bevor andere sie sehen; Sie können jeden Kommentar melden und seinen Verfasser blockieren.
 
-WÄHREND DU WARTEST
+WÄHREND SIE WARTEN
 Cafés, Restaurants und Sehenswürdigkeiten rund um die Station.
 
 EVPARK PLUS (OPTIONAL)
-Ein Ladeplan für jede Fahrt (wo du hältst und wie lange), Hinweise, wenn das Laden fertig ist, bevor Blockiergebühren beginnen und bevor du losmusst, und unbegrenzt viele Favoriten. Monatlich oder jährlich; das Jahresabo beginnt mit einer kostenlosen Probewoche. Die Zahlung wird bei der Kaufbestätigung über deinen Apple Account abgerechnet. Das Abo verlängert sich automatisch, wenn du es nicht mindestens 24 Stunden vor Ende des Zeitraums kündigst. Verwalten und kündigen kannst du es in den Einstellungen deines Apple Accounts.
+Ein Ladeplan für jede Fahrt (wo Sie halten und wie lange), Hinweise, wenn das Laden fertig ist, bevor Blockiergebühren beginnen und bevor Sie losmüssen, und unbegrenzt viele Favoriten. Monatlich oder jährlich; das Jahresabo beginnt mit einer kostenlosen Probewoche. Die Zahlung wird bei der Kaufbestätigung über Ihren Apple Account abgerechnet. Das Abo verlängert sich automatisch, wenn Sie es nicht mindestens 24 Stunden vor Ende des Zeitraums kündigen. Verwalten und kündigen können Sie es in den Einstellungen Ihres Apple Accounts.
 Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Datenschutz: https://evpark.si/privacy.html
 
-14 Sprachen, 18 Länder. Keine Werbung, kein Tracking, und ein Konto brauchst du nur zum Kommentieren. Dein Standort bleibt auf deinem iPhone, außer eine Funktion braucht ihn für ihre Antwort: Die Navigation schickt Standort und Ziel an unseren Routenserver, das Wetter gerundete Positionen an unseren Wetterserver; beide speichern sie nicht. Der Kamera-Guide schickt ihn an den Dienst, der antwortet.
+14 Sprachen, 18 Länder. Keine Werbung, kein Tracking, und ein Konto brauchen Sie nur zum Kommentieren. Ihr Standort bleibt auf Ihrem iPhone, außer eine Funktion braucht ihn für ihre Antwort: Die Navigation schickt Standort und Ziel an unseren Routenserver, das Wetter gerundete Positionen an unseren Wetterserver; beide speichern sie nicht. Der Kamera-Guide schickt ihn an den Dienst, der antwortet.

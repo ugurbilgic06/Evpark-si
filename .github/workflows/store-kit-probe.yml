@@ -1,18 +1,28 @@
-# Branch only: looks at an official open data source before the daily job uses it (nothing is written to the repository).
-name: Open data probe
+# Branch only: tries a change in fetch-stations.mjs on the real official files, compares and keeps the result on this branch.
+name: Station names trial
 on:
   push:
     branches: [claude/project-thread-nch5km]
     paths: ['store-kit/.probe-run']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  look:
+  try:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: store-kit/probe }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: node store-kit/probe/names.mjs
+      - name: Fetch
+        run: |
+          mkdir -p /tmp/old && cp stations/*.json /tmp/old/
+          L=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')"); echo "LANGS=$L" >> "$GITHUB_ENV"
+          for l in $L; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $L; do cut -c1-600 /tmp/$l.log; done
+      - name: Compare
+        run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
+      - name: Keep
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stations && { git diff --cached --quiet || git commit -qm "Station names trial ($LANGS) [skip ci]"; }
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; done

@@ -1,9 +1,9 @@
-• Community: Reagiere auf die E-Auto-News des Tages und sprich mit anderen Fahrern darüber. Die News sind von der Karte hierher umgezogen.
-• CarPlay: die nächsten Ladestationen, die Schnelllader und deine Favoriten auf dem Display im Auto.
+• Community: Reagieren Sie auf die E-Auto-News des Tages und tauschen Sie sich mit anderen Fahrern aus. Die News sind von der Karte hierher umgezogen.
+• CarPlay: die nächsten Ladestationen, die Schnelllader und Ihre Favoriten auf dem Display im Auto.
 • Wetter auf der Strecke: Bei längeren Fahrten zählen Kälte, Hitze, Wind und Regen jetzt bei Reichweite und Ladeplan mit.
-• Benachrichtigungen, nur wenn du sie einschaltest: Störung oder Warteschlange an einer Lieblingssäule, eine Frostnacht, eine Antwort auf deinen Kommentar.
+• Benachrichtigungen, nur wenn Sie sie einschalten: Störung oder Warteschlange an einer Ihrer Lieblingssäulen, eine Frostnacht, eine Antwort auf Ihren Kommentar.
 • Bis zu zwei Alternativrouten auf der Karte.
-• Kartenzahlung: Du siehst, wo du laut amtlichen Daten mit der Bankkarte zahlen kannst.
-• Rechtzeitig los: Trage die Höchstparkdauer oder die Schließzeit des Parkhauses in deinen Ladealarm ein.
+• Kartenzahlung: Sie sehen, wo Sie laut amtlichen Daten mit der Bankkarte zahlen können.
+• Rechtzeitig los: Tragen Sie die Höchstparkdauer oder die Schließzeit des Parkhauses in Ihren Ladealarm ein.
 • Sprache gleich auf dem ersten Bildschirm wählbar, Preise in der Währung des Landes.
 • Behoben: Manche Stationen zeigten den Preis eines anderen Anbieters. Große Schrift passt jetzt aufs Display.
