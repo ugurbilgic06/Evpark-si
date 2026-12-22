@@ -43,5 +43,20 @@
     ["03-route", "Actieradius, weer meegerekend"],
     ["05-tools", "De kWh-prijzen van vandaag"],
     ["06-city-guide", "Ontdek de stad terwijl je laadt"]
+  ],
+  "es": [
+    ["01-map", "Puntos de recarga públicos en un mapa"],
+    ["04-station", "Red, potencia y precio"],
+    ["07-plan", "Evpark Plus planifica tus paradas"],
+    ["03-route", "Autonomía con frío, viento y lluvia"],
+    ["05-tools", "Los precios del kWh de hoy"],
+    ["06-city-guide", "Descubre la ciudad mientras cargas"]
+  ],
+  "pt": [
+    ["01-map", "Postos públicos num só mapa"],
+    ["04-station", "Rede, potência e tempo de carga"],
+    ["07-plan", "Evpark Plus planeia as suas paragens"],
+    ["03-route", "Autonomia com frio, vento e chuva"],
+    ["06-city-guide", "Descubra a cidade enquanto carrega"]
   ]
 }

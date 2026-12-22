@@ -144,6 +144,7 @@ final class AskToBuy: Trial {
         try await picture("5-waiting")
         for t in store.allTransactions() { try store.approveAskToBuyTransaction(identifier: t.identifier) }
         check(try await sees(web, "s.active === 'Active'", 90), "Plus starts by itself after the parent's yes")
+        check(try await sees(web, "!s.sheet", 10), "the open card says welcome and closes (since version 1.0.3)")
         say(await state(web))
     }
 }
@@ -169,7 +170,9 @@ final class Refused: Trial {
         _ = await js(web, "__press('#plus-go')")
         check(try await sees(web, "s.message && !s.waits && s.sheet", 90), "a refused payment says so and leaves the button usable")
         say(await state(web))
-        store.failTransactionsEnabled = false
+        // Turning the failure off is not enough: the test store goes on refusing until its settings are the file's own again
+        store.failTransactionsEnabled = false; store.resetToDefaultState(); store.disableDialogs = true
+        try await rest(5)
         _ = await js(web, "__press('#plus-go')")
         check(try await sees(web, "s.active === 'Active'", 120), "the second try buys")
         say(await state(web))

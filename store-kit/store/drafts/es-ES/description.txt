@@ -1,10 +1,10 @@
 Evpark te acompaña al cargar tu coche eléctrico: encuentra un cargador, mira cuánto cuesta para tu coche y ponte en marcha.
 
-TODOS LOS PUNTOS DE RECARGA PÚBLICOS, CON DATOS OFICIALES
-Las estaciones se actualizan cada día con los datos abiertos del Ministerio para la Transición Ecológica, con los datos oficiales de Alemania, Francia y los Países Bajos, y con OpenStreetMap en otros países. «Estaciones cerca de mí» te enseña primero las más próximas.
+PUNTOS DE RECARGA PÚBLICOS, ACTUALIZADOS CADA DÍA
+En España, los datos abiertos del Ministerio para la Transición Ecológica, completados con OpenStreetMap. En Alemania, Francia, los Países Bajos y Turquía, los datos oficiales de cada país. «Estaciones cerca de mí» te enseña primero las más próximas.
 
 TIEMPO Y COSTE PARA TU COCHE
-Elige tu modelo y su año. Toca una estación y verás qué redes hay, cuánto tarda tu coche y cuánto cuesta en cada una. El frío también cuenta.
+Elige tu modelo y su año. Toca una estación y verás qué redes hay, cuánto tarda tu coche y cuánto cuesta en las redes cuyo precio conocemos. El frío también cuenta. Cuando los datos oficiales lo dicen, ves también si puedes pagar con tarjeta bancaria.
 
 PRECIOS CON SU FUENTE
 Los precios AC y DC publicados se revisan cada día, cada uno con un enlace a la página de la red.
@@ -12,8 +12,8 @@ Los precios AC y DC publicados se revisan cada día, cada uno con un enlace a la
 ¿CÓMO ESTÁ AHORA ESTE CARGADOR?
 Los conductores avisan con un toque: funciona, fuera de servicio, hay cola u otro precio. En Francia y los Países Bajos el mapa muestra también qué cargadores están libres ahora.
 
-RUTA, TIEMPO Y FAVORITOS
-Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. La ruta se abre en tu aplicación de mapas; en los Países Bajos y Turquía te guía el propio Evpark, con voz. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
+RUTA, METEOROLOGÍA Y FAVORITOS
+Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. En Alemania, Francia, los Países Bajos y Turquía te guía el propio Evpark, con voz; en los demás países, la ruta se abre en tu aplicación de mapas. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
 
 CARGADORES EN CARPLAY
 Los más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche, con el precio de la red cuando lo conocemos. El camino se abre en Mapas de Apple.
@@ -29,4 +29,4 @@ Un plan de carga para cada viaje (dónde parar y cuánto tiempo), avisos cuando 
 Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacidad: https://evpark.si/privacy.html
 
-14 idiomas y 18 países. Sin publicidad ni seguimiento, y solo necesitas una cuenta si quieres comentar. Tu ubicación se queda en tu iPhone, salvo cuando una función la necesita para responderte: la navegación envía tu posición y tu destino a nuestro servidor de rutas y el tiempo envía posiciones redondeadas a nuestro servidor meteorológico, y ninguno las guarda; la guía con cámara la envía al servicio que responde.
+14 idiomas y 18 países. Sin publicidad ni seguimiento, y solo necesitas una cuenta si quieres comentar. Tu ubicación se queda en tu iPhone, salvo cuando una función la necesita para responderte: la navegación envía tu posición y tu destino a nuestro servidor de rutas y la meteorología envía posiciones redondeadas a nuestro servidor, y ninguno las guarda; la guía con cámara la envía al servicio que responde.

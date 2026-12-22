@@ -3470,6 +3470,8 @@ function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capac
 /* Limits apply only while Plus can actually be bought */
 function plusGate(){ return PLUS.ready && !PLUS.on; }
 function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); carState(); }
+/* A parent said yes while the Plus card was still open: it says welcome and closes, as after a purchase */
+function plusHear(ci){ var was = PLUS.on, dl = $('plus'); plusSet(ci); if (!was && PLUS.on && !PLUS.busy && dl && dl.open) plusDone(Tf('Welcome to Evpark Plus.')); }
 function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
   a.forEach(function(p){ if (p.packageType === 'ANNUAL') y = y || p; else if (p.packageType === 'MONTHLY') m = m || p; }); return [y, m].filter(Boolean); }
 function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve(); PLUS.at = Date.now();
@@ -3479,7 +3481,7 @@ function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) ret
 /* A first start without a network (a garage) leaves the plans unloaded and Plus out of sight: the store is asked again when the phone is back online, and on a later return */
 function plusAgain(e){ if (PLUS.cfg && !PLUS.ready && !PLUS.busy && Date.now() - (PLUS.at || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusLoad(); }
 function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android']; if (!P || !k) return;
-  P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusSet)).catch(function(){}); return P.getCustomerInfo(); })
+  P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusHear)).catch(function(){}); return P.getCustomerInfo(); })
     .then(function(r){ plusSet(r && r.customerInfo); }, function(){}).then(plusLoad); }
 /* A free trial is offered only to people the store says can still have one */
 function plusTrial(pr){ var t = pr && pr.introPrice, e = PLUS.elig[pr && pr.identifier]; if (!t || t.price !== 0 || (plusIos() && !(e && e.status === 2))) return 0;

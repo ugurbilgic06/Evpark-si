@@ -1,8 +1,12 @@
 • Comunidad: reacciona a las noticias del coche eléctrico y coméntalas con otros conductores. Las noticias se han mudado aquí desde el mapa.
 • CarPlay: los cargadores más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche.
-• El tiempo en la ruta: en los viajes largos, el frío, el calor, el viento y la lluvia ya cuentan en la autonomía y en el plan de carga.
+• Navegación en Alemania y Francia: allí también te guía ya el propio Evpark, con voz.
+• La meteorología en la ruta: en los viajes largos, el frío, el calor, el viento y la lluvia ya cuentan en la autonomía y en el plan de carga.
+• Plan de carga (Evpark Plus): ahora elige las paradas con las que llegas antes, también al cruzar una frontera, y muestra la red, la potencia y, si conocemos el precio, el coste aproximado.
+• Los tiempos de carga siguen ahora curvas de carga medidas y se acercan más a la realidad.
 • Avisos, solo si los activas: avería o cola en un cargador favorito, una noche de helada, una respuesta a tu comentario.
-• Hasta dos caminos más en la tarjeta de la ruta.
+• Hasta dos caminos más en la tarjeta de la ruta, y el mapa se acerca antes de cada giro.
+• Pago con tarjeta: mira dónde funciona una tarjeta bancaria, cuando los datos oficiales lo indican.
 • Sal a tiempo: añade a tu aviso el límite de tiempo de la señal o la hora de cierre del aparcamiento.
 • Elige el idioma en la primera pantalla. Los precios aparecen en la moneda del país.
 • Corregido: algunas estaciones mostraban el precio de otra red. El texto grande ya cabe en la pantalla.

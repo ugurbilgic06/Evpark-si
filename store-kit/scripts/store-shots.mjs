@@ -35,7 +35,11 @@ const LANGS = [
   ['fr', 'fr', 'Renault|Scenic E-Tech 87 kWh|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
     { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, { q: 'Aéroport de Lyon', n: 'Aéroport de Lyon', la: 45.7211, lo: 5.0811 }, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
   ['nl', 'nl', 'Volvo|EX30 Single Motor Extended Range|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
-    { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam']]
+    { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam'],
+  ['es', 'es', 'Cupra|Born 58 kWh|2025', { latitude: 40.4065, longitude: -3.6895 }, 'es', 80,
+    { q: 'Valencia', n: 'València', la: 39.4699, lo: -0.3763 }, null, '09:20', ['Repsol', 'Iberdrola', 'Zunder', 'IONITY'], 'es-ES', 'Europe/Madrid'],
+  ['pt', 'pt', 'Renault|5 E-Tech 52 kWh|2025', { latitude: 38.7680, longitude: -9.0990 }, 'pt', 80,
+    { q: 'Porto', n: 'Porto', la: 41.1579, lo: -8.6291 }, null, '10:20', ['Powerdot', 'Galp electric', 'Iberdrola'], 'pt-PT', 'Europe/Lisbon']]
   .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));
 // Store purchases as the app sees them once the plans load (no subscription): the Plus parts show as Plus, the way a new user sees them
 const PURCHASES = () => { const pkg = (t, id, p) => ({ packageType: t, product: { identifier: id, priceString: p, price: parseFloat(p.slice(1)), currencyCode: 'USD', title: 'Evpark Plus', introPrice: null } });

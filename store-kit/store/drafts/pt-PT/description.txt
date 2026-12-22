@@ -1,7 +1,7 @@
 A Evpark acompanha-o no carregamento do seu carro elétrico: encontre um posto, veja quanto tempo demora com o seu carro e siga viagem.
 
 OS POSTOS PÚBLICOS, ATUALIZADOS TODOS OS DIAS
-Os postos vêm todos os dias dos dados oficiais onde existem (Alemanha, França, Países Baixos, Turquia) e do OpenStreetMap nos outros países, incluindo Portugal. «Postos perto de mim» mostra primeiro os mais próximos.
+Os postos vêm todos os dias dos dados oficiais onde existem (Alemanha, França, Espanha, Países Baixos, Turquia) e do OpenStreetMap nos outros países, incluindo Portugal. «Postos perto de mim» mostra primeiro os mais próximos.
 
 TEMPO E CUSTO PARA O SEU CARRO
 Escolha o modelo e o ano. Toque num posto e veja que redes existem e quanto tempo o seu carro demora. Indique o preço afixado no posto e fica a saber quanto vai pagar. O frio também conta.
@@ -10,7 +10,7 @@ COMO ESTÁ ESTE POSTO AGORA?
 Os condutores avisam com um toque: funciona, fora de serviço, há fila ou outro preço. Em França e nos Países Baixos o mapa mostra também que postos estão livres agora.
 
 ROTA, METEOROLOGIA E FAVORITOS
-Planeie a viagem e veja os carregadores rápidos pelo caminho. Nas viagens mais longas, a autonomia tem em conta o frio, o calor, o vento e a chuva. O mapa mostra também os radares fixos. A rota abre na sua aplicação de mapas; nos Países Baixos e na Turquia é a própria Evpark que o guia, por voz. Três favoritos são gratuitos. Se o ativar, a Evpark avisa-o quando um posto favorito avaria ou tem fila, e antes de uma noite de geada.
+Planeie a viagem e veja os carregadores rápidos pelo caminho. Nas viagens mais longas, a autonomia tem em conta o frio, o calor, o vento e a chuva. O mapa mostra também os radares fixos. Na Alemanha, em França, nos Países Baixos e na Turquia é a própria Evpark que o guia, por voz; nos outros países, a rota abre na sua aplicação de mapas. Três favoritos são gratuitos. Se o ativar, a Evpark avisa-o quando um posto favorito avaria ou tem fila, e antes de uma noite de geada.
 
 POSTOS NO CARPLAY
 Os mais próximos, os de carregamento rápido e os seus favoritos no ecrã do carro. As indicações abrem no Mapas da Apple.
