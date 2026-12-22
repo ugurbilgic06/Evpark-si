@@ -4,7 +4,7 @@ TÜM İSTASYONLAR, RESMÎ VERİYLE
 Türkiye'deki halka açık şarj istasyonları her gün EPDK'nın açık verisinden güncellenir. Haritada istasyonları görün, "yakınımda" ile size en yakınları sıralayın.
 
 EVPARK İLE YOLA ÇIK
-Uygulamanın içinde sesli, adım adım navigasyon: kalan süre ve mesafe; Türkiye ve Hollanda'da her hız kamerasından önce uyarı. Başka iyi bir yol varsa çıkmadan önce onu seçebilirsiniz. Navigasyon Türkiye, Almanya, Fransa ve Hollanda'da çalışır; başka ülkelerde rota harita uygulamanızda açılır.
+Uygulamanın içinde sesli, adım adım navigasyon: kalan süre ve mesafe; Türkiye, Hollanda, Birleşik Krallık, İtalya, İspanya, Portekiz ve Polonya'da her hız kamerasından önce uyarı. Başka iyi bir yol varsa çıkmadan önce onu seçebilirsiniz. Navigasyon Türkiye'de ve 13 Avrupa ülkesinde çalışır (Almanya, Fransa, Hollanda, Belçika, Lüksemburg, Birleşik Krallık, İtalya, İspanya, Portekiz, Avusturya, İsviçre, Polonya, Danimarka); başka ülkelerde rota harita uygulamanızda açılır.
 
 ŞARJ İSTASYONLARI ANDROID AUTO'DA
 En yakın istasyonlar ve hızlı şarjlar aracınızın ekranında; bildiğimiz ağlarda liste fiyatıyla. Fransa ve Hollanda'da şu an boş olanlar da. Yol tarifi navigasyon uygulamanızda açılır.

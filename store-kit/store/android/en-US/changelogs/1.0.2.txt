@@ -1,5 +1,5 @@
 • Community: react to the day's EV news and comment on it.
-• Navigation with voice in Germany, France, the Netherlands and Türkiye.
+• Navigation with voice in 14 countries.
 • Charging plan (Evpark Plus): the stops that get you there soonest.
 • Charging times from measured curves, for more than 600 cars.
 • Weather on the way counts in your range.

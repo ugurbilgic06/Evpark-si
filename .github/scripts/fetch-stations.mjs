@@ -3,6 +3,7 @@
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
 // nl: DOT-NL, NDW national access point (official, open under AFIR)
+// en: the open data of MFG EV Power, char.gy and Clenergy EV (OCPI, Public Charge Point Regulations 2023), OpenStreetMap for the others
 // us, ca: Alternative Fuels Data Center API at developer.nlr.gov (U.S. DOE; covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
 //         OpenStreetMap when it does not answer.
 // others: OpenStreetMap (ODbL), the whole country.
@@ -562,7 +563,7 @@ function ukPlaces(all) {
 }
 // Clenergy names every device ("Neath MSCP - 7", "UoL Cavendish Road 2", "Block B (socket 1)", "(BAY 4) - Cooper's Square Car Park - VPP001177"): codes, and
 // a number after a dash or in brackets, go; a plain number at the end goes where a neighbour with the same postcode has the same name.
-const PART = '(?:charger|socket|unit|bay|post|connector|charge ?point)', NO = '(?:\\d{1,2}|one|two|three|four|five|six)';
+const PART = '(?:(?:ev )?charger|socket|unit|bay|post|connector|charge ?point)', NO = '(?:\\d{1,2}|one|two|three|four|five|six)';
 const CUTS = [/^\(\d+ ?kW\)\s*/i, new RegExp('^\\(' + PART + '\\s*\\w{1,3}\\)\\s*-?\\s*', 'i'), /^[A-Z]{1,4}\d{3,}\s*-?\s*(?=\p{L})/u, /[\s-]+[A-Z]{2,5}\d{4,}$/, /\s+\d{5,}$/, new RegExp('\\s*\\(' + PART + '\\s*\\w{1,3}\\)$', 'i'), new RegExp('\\s*-\\s*(?:' + PART + '\\s*)?' + NO + '$', 'i'), new RegExp('\\s+' + PART + '\\s+#?' + NO + '$', 'i')];
 function ukNames(rows) { const keep = (n, m) => /\p{L}{3}/u.test(m) ? m : n, cut = n => CUTS.reduce((a, re) => keep(a, a.replace(re, '')), n), bare = n => keep(n, n.replace(new RegExp('\\s+#?' + NO + '$', 'i'), '')), k = r => bare(r.n).toLowerCase() + '|' + (r.z || r.at), seen = new Map();
   for (const r of rows) { r.n = cut(r.n); seen.set(k(r), (seen.get(k(r)) || 0) + 1); }
@@ -592,7 +593,7 @@ async function en() {
   for (const r of m.s) { const op = m.ops[r[4]]; if (own.some(x => x[1].test(op || '')) || (!op && cell.has(Math.round(r[0] * 2000) + ',' + Math.round(r[1] * 1200)))) continue;
     let i = d.ops.indexOf(op); if (i < 0) i = d.ops.push(op) - 1; d.s.push([...r.slice(0, 4), i, ...r.slice(5)]); more++; }
   console.log('  en operators', d.s.length - more, 'and OpenStreetMap', more, 'of', m.s.length); d.s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return { ...m, src: 'OpenStreetMap, ' + own.map(x => x[0]).join(', '), lic: 'ODbL, © OpenStreetMap contributors; operators\' open data (Public Charge Point Regulations 2023)', ...d };
+  return { ...m, src: own.map(x => x[0]).join(', ') + ', OpenStreetMap', lic: 'ODbL, © OpenStreetMap contributors; operators\' open data (Public Charge Point Regulations 2023)', ...d };
 }
 
 const SRC = { tr, de, fr, nl, es, en, us: nrel, ca: nrel };

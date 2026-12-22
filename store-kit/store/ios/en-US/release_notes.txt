@@ -1,7 +1,7 @@
 • Community: react to the day's EV news and talk about it with other drivers. The news has moved here from the Map page.
 • CarPlay: the nearest chargers, fast chargers and your favourites on your car's screen.
 • Live navigation card: your next turn and arrival time on the Lock Screen, in the Dynamic Island and, with iOS 26, on your car's CarPlay screen.
-• Navigation in Germany and France: Evpark now guides you there by voice too, without another map app.
+• Navigation in 14 countries: Evpark now guides you by voice in Germany, France, the UK, Italy, Spain, Portugal, Austria, Switzerland, Belgium, Luxembourg, Poland and Denmark too, without another map app.
 • Weather on the way: on longer trips the cold, heat, wind and rain now count in your range and in the charging plan.
 • Charging plan (Evpark Plus): it now picks the stops that get you there soonest, across borders too, and shows the network, the power and, where the price is known, the likely cost.
 • Charging times now follow measured charging curves, so they are closer to reality.

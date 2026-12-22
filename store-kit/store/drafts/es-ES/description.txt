@@ -13,7 +13,7 @@ Los precios AC y DC publicados se revisan cada día, cada uno con un enlace a la
 Los conductores avisan con un toque: funciona, fuera de servicio, hay cola u otro precio. En Francia y los Países Bajos el mapa muestra también qué cargadores están libres ahora.
 
 RUTA, METEOROLOGÍA Y FAVORITOS
-Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. En Alemania, Francia, los Países Bajos y Turquía te guía el propio Evpark, con voz; en los demás países, la ruta se abre en tu aplicación de mapas. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
+Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. En España, Portugal, Francia, Italia, Alemania, Austria, Suiza, los Países Bajos, Bélgica, Luxemburgo, el Reino Unido, Dinamarca, Polonia y Turquía te guía el propio Evpark, con voz; en los demás países, la ruta se abre en tu aplicación de mapas. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
 
 CARGADORES EN CARPLAY
 Los más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche, con el precio de la red cuando lo conocemos. El camino se abre en Mapas de Apple.

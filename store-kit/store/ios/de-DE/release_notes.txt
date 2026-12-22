@@ -1,7 +1,7 @@
 • Community: Reagieren Sie auf die E-Auto-News des Tages und tauschen Sie sich mit anderen Fahrern aus. Die News sind von der Karte hierher umgezogen.
 • CarPlay: die nächsten Ladestationen, die Schnelllader und Ihre Favoriten auf dem Display im Auto.
 • Navigation als Live-Aktivität: nächste Abbiegung und Ankunftszeit auf dem Sperrbildschirm, in der Dynamic Island und ab iOS 26 auf dem CarPlay-Display im Auto.
-• Navigation mit Ansagen: Evpark führt Sie jetzt auch in Deutschland und Frankreich selbst ans Ziel.
+• Navigation mit Ansagen: Evpark führt Sie jetzt in 14 Ländern selbst ans Ziel, auch in Deutschland, Österreich, der Schweiz und Frankreich.
 • Wetter auf der Strecke: Bei längeren Fahrten zählen Kälte, Hitze, Wind und Regen jetzt bei Reichweite und Ladeplan mit.
 • Ladeplan (Evpark Plus): wählt jetzt die Stopps, mit denen Sie am schnellsten ankommen, auch über Grenzen hinweg, und zeigt Anbieter, Leistung und, wenn der Preis bekannt ist, die ungefähren Kosten.
 • Ladezeiten richten sich jetzt nach gemessenen Ladekurven und sind realistischer.
