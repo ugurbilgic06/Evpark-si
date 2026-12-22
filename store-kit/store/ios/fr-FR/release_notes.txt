@@ -1,8 +1,8 @@
 • Communauté : réagissez à l'actualité de la voiture électrique et parlez-en avec d'autres conducteurs. L'actualité a quitté la carte pour s'installer ici.
 • CarPlay : les bornes les plus proches, les bornes rapides et vos favoris sur l'écran de votre voiture.
-• Météo sur la route : sur les longs trajets, le froid, la chaleur, le vent et la pluie comptent maintenant dans l'autonomie et le plan de recharge.
+• Météo sur la route : sur les longs trajets, le froid, la chaleur, le vent et la pluie entrent désormais dans le calcul de l'autonomie et du plan de recharge.
 • Alertes, seulement si vous les activez : panne ou file d'attente à une borne favorite, nuit de gel, réponse à votre commentaire.
-• Jusqu'à deux autres chemins sur la carte de l'itinéraire.
+• Jusqu'à deux itinéraires alternatifs sur la carte.
 • Carte bancaire : voyez où elle est acceptée, d'après les données officielles.
 • Partir à temps : ajoutez à votre alerte la durée maximale indiquée sur le panneau ou l'heure de fermeture du parking.
 • Choix de la langue dès le premier écran, prix dans la monnaie du pays.

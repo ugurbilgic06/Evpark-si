@@ -4,7 +4,7 @@ ALLE ÖFFENTLICHEN LADESTATIONEN, AUS AMTLICHEN DATEN
 Die Stationen kommen täglich frisch aus dem Ladesäulenregister der Bundesnetzagentur, in Frankreich und den Niederlanden aus den dortigen amtlichen Daten und anderswo aus OpenStreetMap. „Stationen in meiner Nähe“ zeigt dir die nächsten zuerst.
 
 LADEZEIT UND KOSTEN FÜR DEIN AUTO
-Wähle dein Modell und das Baujahr. Tippe auf eine Station und du siehst, welche Anbieter es dort gibt, wie lange dein Auto lädt und was es bei jedem kostet. Kälte wird mitgerechnet. Du siehst auch, wo du laut Register mit der Bankkarte zahlen kannst.
+Wähle dein Modell und das Baujahr. Tippe auf eine Station und du siehst, welche Anbieter es dort gibt, wie lange dein Auto lädt und was das Laden jeweils kostet. Kälte wird mitgerechnet. Du siehst auch, wo du laut Register mit der Bankkarte zahlen kannst.
 
 PREISE MIT QUELLE
 Die veröffentlichten AC- und DC-Preise werden täglich geprüft, jeder mit Link zur Preisseite des Anbieters.
@@ -15,7 +15,7 @@ Andere Fahrer melden mit einem Tipp: funktioniert, außer Betrieb, Warteschlange
 ROUTE, WETTER UND FAVORITEN
 Plane deine Strecke und sieh die Schnelllader unterwegs. Auf längeren Fahrten rechnet die Reichweite Kälte, Hitze, Wind und Regen mit ein. Die Route öffnet sich in deiner Karten-App; in den Niederlanden und der Türkei führt dich Evpark selbst, mit Ansagen. Drei Favoriten sind kostenlos. Wenn du es einschaltest, meldet sich Evpark, sobald deine Lieblingssäule ausfällt oder sich eine Schlange bildet, und vor einer Frostnacht.
 
-LADESÄULEN AUF CARPLAY
+LADESÄULEN IN CARPLAY
 Die nächsten Stationen, die Schnelllader und deine Favoriten auf dem Display im Auto, mit dem Listenpreis des Anbieters, wo wir ihn kennen. Der Weg dorthin öffnet sich in Apple Karten.
 
 COMMUNITY

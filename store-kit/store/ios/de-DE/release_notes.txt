@@ -2,8 +2,8 @@
 • CarPlay: die nächsten Ladestationen, die Schnelllader und deine Favoriten auf dem Display im Auto.
 • Wetter auf der Strecke: Bei längeren Fahrten zählen Kälte, Hitze, Wind und Regen jetzt bei Reichweite und Ladeplan mit.
 • Benachrichtigungen, nur wenn du sie einschaltest: Störung oder Warteschlange an einer Lieblingssäule, eine Frostnacht, eine Antwort auf deinen Kommentar.
-• Bis zu zwei weitere Wege auf der Routenkarte.
+• Bis zu zwei Alternativrouten auf der Karte.
 • Kartenzahlung: Du siehst, wo du laut amtlichen Daten mit der Bankkarte zahlen kannst.
 • Rechtzeitig los: Trage die Höchstparkdauer oder die Schließzeit des Parkhauses in deinen Ladealarm ein.
 • Sprache gleich auf dem ersten Bildschirm wählbar, Preise in der Währung des Landes.
-• Behoben: Manche Stationen zeigten den Preis eines anderen Anbieters. Große Schrift passt jetzt.
+• Behoben: Manche Stationen zeigten den Preis eines anderen Anbieters. Große Schrift passt jetzt aufs Display.

@@ -18,22 +18,22 @@
   "de": [
     ["01-map", "Alle Ladesäulen auf einer Karte"],
     ["04-station", "Anbieter, Leistung und Preis"],
-    ["03-route", "Reichweite, die das Wetter kennt"],
+    ["03-route", "Reichweite inklusive Wetter"],
     ["05-tools", "Die kWh-Preise von heute"],
     ["06-city-guide", "Die Stadt entdecken, während du lädst"]
   ],
   "fr": [
-    ["01-map", "Voyez les bornes libres en ce moment"],
+    ["01-map", "Toutes les bornes sur une seule carte"],
     ["04-station", "Réseau, puissance et prix"],
     ["03-route", "L’autonomie, météo comprise"],
     ["05-tools", "Les prix du kWh aujourd’hui"],
-    ["06-city-guide", "La ville à découvrir pendant la recharge"]
+    ["06-city-guide", "Découvrez la ville pendant la recharge"]
   ],
   "nl": [
     ["01-map", "Zie welke laadpalen nu vrij zijn"],
-    ["02-navigation", "Navigatie die flitspalen aankondigt"],
+    ["02-navigation", "Navigatie met flitspaalmeldingen"],
     ["04-station", "Aanbieder, vermogen en prijs"],
-    ["03-route", "Actieradius die het weer meerekent"],
+    ["03-route", "Actieradius, weer meegerekend"],
     ["05-tools", "De kWh-prijzen van vandaag"],
     ["06-city-guide", "Ontdek de stad terwijl je laadt"]
   ]

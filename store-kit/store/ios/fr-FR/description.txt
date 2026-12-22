@@ -1,4 +1,4 @@
-Evpark vous aide à recharger votre voiture électrique : trouvez une borne, voyez ce qu'elle coûte pour votre voiture, puis partez.
+Evpark vous aide à recharger votre voiture électrique : trouvez une borne, voyez ce que coûte la recharge de votre voiture, puis partez.
 
 TOUTES LES BORNES PUBLIQUES, D'APRÈS LES DONNÉES OFFICIELLES
 Les bornes sont mises à jour chaque jour à partir de la base nationale des IRVE (data.gouv.fr), des données officielles en Allemagne et aux Pays-Bas, et d'OpenStreetMap ailleurs. « Bornes près de moi » affiche d'abord les plus proches.
@@ -6,8 +6,8 @@ Les bornes sont mises à jour chaque jour à partir de la base nationale des IRV
 LIBRE EN CE MOMENT ?
 En France et aux Pays-Bas, la carte montre les bornes libres en ce moment. Les conducteurs signalent aussi, d'une touche, une panne, une file d'attente ou un prix différent.
 
-LE TEMPS ET LE PRIX POUR VOTRE VOITURE
-Choisissez votre modèle et son année. Touchez une borne pour voir les réseaux présents, le temps de charge de votre voiture et ce qu'elle coûte sur chacun. Le froid est pris en compte. Quand les données officielles l'indiquent, vous voyez aussi si la carte bancaire est acceptée.
+LA DURÉE ET LE COÛT POUR VOTRE VOITURE
+Choisissez votre modèle et son année. Touchez une borne pour voir les réseaux présents, la durée de recharge de votre voiture et son coût sur chaque réseau. Le froid est pris en compte. Quand les données officielles l'indiquent, vous voyez aussi si la carte bancaire est acceptée.
 
 DES PRIX AVEC LEUR SOURCE
 Les tarifs AC et DC publiés sont vérifiés chaque jour, chacun avec un lien vers la page du réseau.
