@@ -70,10 +70,27 @@ struct CarLive { var f = 0, b = 0, o = 0, df = 0, dn = 0, n = 0 }
 
 final class CarData {
     static let shared = CarData()
-    static let centers: [String: (Double, Double)] = [
-        "tr": (39, 35), "en": (54, -2.5), "de": (51, 10), "es": (40, -3.7), "fr": (46.6, 2.4), "it": (42.8, 12.5),
-        "pt": (39.6, -8), "nl": (52.2, 5.3), "pl": (52, 19.4), "ru": (56, 38), "ar": (24.3, 54.4),
-        "us": (39.5, -98.5), "ca": (50, -96), "au": (-27, 140), "sg": (1.35, 103.82), "ko": (36.5, 127.8), "zh": (23.7, 121), "ja": (36.2, 138.3)]
+    /// Which country a place is in: that of the nearest of these points (latitude, longitude). The same line stands in index.html (CC)
+    /// and in CarData.java; store-kit/probe/countries.mjs checks all three.
+    private static let points = "tr 36.8 32.5 37.3 39.3 41.1 26.7|en 51.9 0.9 59.3 -4.4 52.3 -3.4 60.3 -3.5|de 48.1 12.6 49.4 10.7 51.2 13.2 51.1 7 52.3 8 53.2 13.1 55.6 9.5 52.4 13.2 49.9 7.1 52.5 7.8 52.2 13.3 48.2 8.6 54.1 7.1 49.5 14.1|es 28.9 -17.9 41.6 0.5 37.6 -6.3 43.6 -7.8 41.9 -1.3 42.8 -3 40.4 -6.4 41 2.5|fr 42 8.8 46.8 -0.9 48.5 6.8 43.9 0 47.8 6.2 42.9 6 49.9 2 46 -2.2 43.8 2.3 48.7 -0.5 44.4 -1.9 49.7 5.4 45.1 5 -21.1 55.5 16.2 -61.5 14.6 -61|it 37.8 13.5 45 8.9 37.7 16.5 41 9.9 46.3 11.9 43.9 10.8 40.9 8.5|pt 32.2 -18.3 40.6 -7.5 37.5 -24.9 39.7 -26.7 37.7 -8.5 38.7 -8.8 36 -24.7|nl 51.2 5.2 53.3 4.5 54.2 4.4 52.7 6.4 53.3 5.7 53.4 5.7 51.3 5.3 53.8 5.7 52.6 6.1|pl 52.2 16.2 52.8 15.6 49.9 15.4 51.3 16.8 53.4 15.7 52 24|ru 47.5 136.4 57 25.7 50.5 113.4 48.3 40.4|ar 24.3 54.4|us 35.4 -104.5 46.4 -123.1 43 -72.1 35.9 -114.4 27.6 -98.6 39.4 -95.6 43.3 -123.4 46.8 -95.9 29.5 -81.2 44.2 -85.6 35.2 -106.1 42.1 -95.2 38.3 -109.1 40.7 -77.2 44.5 -118.1 32.3 -116.2 61.2 -149.9 21.3 -157.9 57.5 -134.5|ca 45.4 -81.1 52.4 -125.3 48.1 -51.9 48.4 -126.3 51.5 -123.4 47.1 -72.2 50.9 -95.2 47.3 -77.5 52.7 -130.8 52.5 -127.9 44.9 -61.1 55.9 -107.3 53.5 -118.6 60.7 -135 62.5 -114.4|au -33.87 151.21 -37.81 144.96 -27.47 153.03 -31.95 115.86 -34.93 138.6 -35.28 149.13 -42.88 147.33 -12.46 130.84 -23.7 133.88 -19.26 146.82|sg 1.35 103.82|ko 37.57 126.98 35.18 129.08 35.87 128.6 35.16 126.85 36.35 127.38 33.5 126.53 37.75 128.9|zh 25.03 121.56 24.15 120.67 22.63 120.3 22.99 120.21 23.98 121.6|ja 35.68 139.69 34.69 135.5 35.18 136.91 43.06 141.35 33.59 130.4 38.27 140.87 34.39 132.46 26.21 127.68 36.56 136.66"
+    static let centers: [String: [(Double, Double)]] = {
+        var out: [String: [(Double, Double)]] = [:]
+        for part in CarData.points.split(separator: "|") {
+            let a = part.split(separator: " ")
+            var l: [(Double, Double)] = []
+            for i in stride(from: 1, to: a.count - 1, by: 2) {
+                if let la = Double(a[i]), let lo = Double(a[i + 1]) { l.append((la, lo)) }
+            }
+            out[String(a[0])] = l
+        }
+        return out
+    }()
+    /// How far a country is: the distance to its nearest point.
+    private static func far(_ l: String, _ lat: Double, _ lon: Double) -> Double {
+        var d = Double.infinity
+        for p in centers[l] ?? [] { d = min(d, km(lat, lon, p.0, p.1)) }
+        return d
+    }
     static let liveCountries: Set<String> = ["fr", "nl"]
 
     private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int }
@@ -136,12 +153,13 @@ final class CarData {
         return s
     }
 
-    /// Country file for this spot: of the two nearest country centres, the one with a station closest to it.
+    /// Country file for this spot: of the two nearest countries, the one with a station closest to it.
     /// fast: only stations with a DC charger of 50 kW or more.
     func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false) -> (String, [CarSite]) {
-        let cands = CarData.centers.sorted {
-            CarData.km(lat, lon, $0.value.0, $0.value.1) < CarData.km(lat, lon, $1.value.0, $1.value.1)
-        }.prefix(2).map { $0.key }
+        var byDist: [(String, Double)] = []
+        for l in CarData.centers.keys { byDist.append((l, CarData.far(l, lat, lon))) }
+        byDist.sort { $0.1 < $1.1 }
+        let cands = byDist.prefix(2).map { $0.0 }
         var best = ("", [St](), Double.infinity)
         for l in cands {
             let s = load(l)
