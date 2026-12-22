@@ -2,7 +2,7 @@
 // app adds), with live map tiles, routes and weather and a located user who drives part of the way.
 // Needs internet for the map, the routes and the weather. Run: npm run web && npx playwright install chromium && node scripts/store-shots.mjs
 // (the store-kit-branch workflow writes the flags into app-flags.json before npm run web).
-// Output: store/screenshots/<store>/<device>/<lang>/NN-name.png and store/screenshots/android/feature-graphic-<lang>.png
+// Output: store/screenshots/<store>/<device>/<lang>/NN-name.png
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir, rm } from 'node:fs/promises';
@@ -111,9 +111,9 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'reduce', isMobile: phone, hasTouch: true, geolocation: geo, permissions: ['geolocation'], locale, timezoneId });
   // The page's clock reads late morning (UTC time of the entry above, today), so the arrival time in the navigation reads like a day drive
   const t = new Date(), off = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), ...utc.split(':').map(Number)) - t.getTime();
-  await ctx.addInitScript(([c, car, P, off]) => { localStorage.setItem('evpark-lang', c); localStorage.setItem('evpark-car', car); localStorage.setItem('evpark-onb', '1'); localStorage.setItem('evpark-nav-voice', '0');
+  await ctx.addInitScript(([c, car, P, off, os]) => { localStorage.setItem('evpark-lang', c); localStorage.setItem('evpark-car', car); localStorage.setItem('evpark-onb', '1'); localStorage.setItem('evpark-nav-voice', '0');
     const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
-    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Purchases', Plugins: { Purchases: (0, eval)('(' + P + ')')() } }; document.documentElement?.classList.add('native'); }, [ctry, car, PURCHASES.toString(), off]);
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => os, isPluginAvailable: n => n === 'Purchases', Plugins: { Purchases: (0, eval)('(' + P + ')')() } }; document.documentElement?.classList.add('native'); }, [ctry, car, PURCHASES.toString(), off, store]);
   // Place search answers from here (the same places every run), and no usage counts from screenshot runs
   await ctx.route('https://photon.komoot.io/**', r => { const q = new URL(r.request().url()).searchParams.get('q') || '', t = [trip, drive].find(x => x && x.q === q) || trip;
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lo, t.la] }, properties: { name: t.n } }] }) }); });
@@ -129,13 +129,5 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   for (const [name, step] of SHOTS(ctx, geo, camc, pct, trip, drive, ops)) { if ((!drive && name === '02-navigation') || (only && !only.includes(name))) continue;
     await step(p); await blur(p); await p.waitForTimeout(800); await p.screenshot(RUN.jpeg ? { path: join(dir, name + '.jpg'), type: 'jpeg', quality: 92 } : { path: join(dir, name + '.png') }); console.log(' ', store, dev, lang, name); }
   await ctx.close(); console.log('done', store, dev, lang);
-}
-// Google Play feature graphic, 1024 x 500, one per listing language
-if (!process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === 'android') for (const [lang, line] of [['en', 'Every charger. Your car\u2019s time and cost.'], ['tr', 'Tüm şarj noktaları. Aracınıza göre süre ve tutar.']]) {
-  const fg = await browser.newPage({ viewport: { width: 1024, height: 500 } });
-  await fg.setContent(`<body style="margin:0;width:1024px;height:500px;background:#0B0D10;display:flex;align-items:center;gap:44px;padding:0 70px;box-sizing:border-box;font-family:system-ui,sans-serif;color:#fff">
-<svg width="170" height="170" viewBox="0 0 512 512" style="flex:none"><rect width="512" height="512" rx="110" fill="#F5B800"/><path d="M293 65 268 230h102L218 447l25-166H141z" fill="#0B0D10"/></svg>
-<div><div style="font-size:64px;font-weight:800;letter-spacing:-1px">evpark.si</div><div style="font-size:30px;line-height:1.25;color:#F5B800;margin-top:10px">${line}</div></div></body>`);
-  await mkdir(join(OUT, 'android'), { recursive: true }); await fg.screenshot({ path: join(OUT, 'android', `feature-graphic-${lang}.png`) }); await fg.close();
 }
 await browser.close(); server.close();
