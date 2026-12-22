@@ -59,7 +59,7 @@ def call(method, path, body=None, **query):
             try: t = ' | '.join(' '.join(str(x.get(k, '')) for k in ('code', 'title', 'detail')) for x in json.loads(t)['errors'])
             except Exception: t = t[:300]
             raise Refused(f'{method} {url.split("?")[0].replace(BASE, "")}: {e.code} {t}')
-        except (urllib.error.URLError, TimeoutError) as e:
+        except OSError as e:  # no connection, or no answer in time
             if n < 4 and method == 'GET': time.sleep(4 * (n + 1)); continue
             raise Refused(f'{method} {url.split("?")[0].replace(BASE, "")}: {e}')
 
@@ -176,7 +176,7 @@ def upload(library, p):
     for o in i['attributes']['uploadOperations']:
         for n in range(4):
             try: urllib.request.urlopen(urllib.request.Request(o['url'], method=o['method'], data=p['data'][o['offset']:o['offset'] + o['length']], headers={h['name']: h['value'] for h in o['requestHeaders']}), timeout=120).read(); break
-            except (urllib.error.URLError, TimeoutError):
+            except OSError:
                 if n == 3: raise Refused('upload of ' + p['name'])
                 time.sleep(4 * (n + 1))
     change('appAssetLibraryImages', i['id'], {'uploaded': True})
