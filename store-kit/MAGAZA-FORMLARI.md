@@ -84,12 +84,14 @@ Bayrak açık ilk sürüm mağazaya gönderilirken yapılır (gönderim ayrıca 
 - **Yapılandırma dosyaları depoda değildir.** Android: `google-services.json` GitHub Actions sırrı `EVPARK_GOOGLE_SERVICES_JSON`'dan gelir (store-kit-apk.yml, yalnız `push` açıkken). iPhone: `GoogleService-Info.plist` derleme Mac'lerinde `~/evpark-gizli/` içinde durur; `scripts/ios-firebase.sh` onu yalnız `push` açık yapıya koyar, dosya yoksa derleme durur.
 - **iPhone imzası:** `aps-environment` = production (App.entitlements, CarPlay.entitlements, CarPlayNav.entitlements); App ID'de Push Notifications açık olmalı (21.12.2026'da açıldı).
 
-## 1.0.2 App Store gönderimi (hazırlık, 22.12.2026; gönderim ayrıca sorulur)
+## 1.0.2 App Store gönderimi (22.12.2026)
+Gönderildi: 22.12.2026 19.36 UTC, 1.0.2 (13), kaynak 809679a, yedi dil (en-US, tr, de-DE, fr-FR, nl-NL, es-ES, pt-PT). Onaydan sonra kendiliğinden, herkese birden yayınlanır. Gizlilik etiketi aynı gün 19.35'te aşağıdaki tabloyla yayımlandı.
+
 Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; metinler buna göre). bq açılırsa aşağıdaki "bq açıksa" satırı da geçerlidir.
 
-**Metinler (EN ve TR):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir. push kapalı gönderilirse bildirim cümleleri (sürüm notu, açıklama, inceleme notu 5. madde) çıkarılır.
+**Metinler (yedi dil):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir. push kapalı gönderilirse bildirim cümleleri (sürüm notu, açıklama, inceleme notu 5. madde) çıkarılır.
 
-**App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim anında değiştirilir, önceden değil: Apple cevapların mağazadaki sürümü yansıtmasını istiyor).** İzleme yok. Akış: Data Types > Edit > Next > User ID ve Device ID işaretlenir > Continue > türlerin soruları > Publish; ara kayıt yok. Kaynak: developer.apple.com/app-store/app-privacy-details
+**App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim anında değiştirilir, önceden değil: Apple cevapların mağazadaki sürümü yansıtmasını istiyor).** İzleme yok. Akış: Data Types > Edit > Next > User ID ve Device ID işaretlenir > Continue; sonra her türün kendi Set Up ya da Edit penceresi: amaçlar > kişiye bağlı mı > izleme > Publish. Her Publish o türü hemen yayımlar; ara kayıt yok. Kaynak: developer.apple.com/app-store/app-privacy-details
 
 | Tür | Ne | Amaç | Kişiye bağlı |
 |---|---|---|---|
