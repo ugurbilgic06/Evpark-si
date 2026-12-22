@@ -32,9 +32,9 @@ const LANGS = [
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'en-GB', 'Europe/Amsterdam'],
   ['de', 'de', 'Volkswagen|ID.4 PRO|2025', { latitude: 52.5008, longitude: 13.3757 }, 'de', 60,
     { q: 'Hamburg', n: 'Hamburg', la: 53.5511, lo: 9.9937 }, null, '09:20', ['Aral Pulse', 'EnBW mobility+', 'Allego', 'IONITY'], 'de-DE', 'Europe/Berlin'],
-  ['fr', 'fr', 'Renault|Scenic E-Tech|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
+  ['fr', 'fr', 'Renault|Scenic E-Tech 87 kWh|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
     { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, null, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
-  ['nl', 'nl', 'Volvo|EX30|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
+  ['nl', 'nl', 'Volvo|EX30 Single Motor Extended Range|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam']]
   .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));
 // Store purchases as the app sees them once the plans load (no subscription): the Plus parts show as Plus, the way a new user sees them
@@ -120,8 +120,8 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   await ctx.route('https://evpark-count.vardan.systems/**', r => r.fulfill({ status: 204, body: '' }));
   // The page's clock is moved (above), so the time in the live status files moves along; the numbers stay the real ones
   await ctx.route('https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/**', async r => { try { const a = await r.fetch(), j = await a.json(); if (j.d) j.d = new Date(Date.parse(j.d) + off).toISOString(); await r.fulfill({ response: a, json: j }); } catch { await r.abort().catch(() => {}); } });
-  // "local" in .shots-run: data folders the site does not have yet come from this branch instead of evpark.si
-  if (RUN.local) await ctx.route(u => u.hostname === 'evpark.si' && RUN.local.some(d => u.pathname.startsWith('/' + d + '/')), r => r.fulfill({ path: join(ROOT, new URL(r.request().url()).pathname), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
+  // "local" in .shots-run: data (a folder or a file) the site does not have yet comes from this branch instead of evpark.si
+  if (RUN.local) await ctx.route(u => u.hostname === 'evpark.si' && RUN.local.some(d => u.pathname === '/' + d || u.pathname.startsWith('/' + d + '/')), r => r.fulfill({ path: join(ROOT, new URL(r.request().url()).pathname), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('  page error', String(e.stack || e).slice(0, 300)));
   await p.goto('http://localhost:8790/index.html'); await p.waitForTimeout(4000);
   // "only" in .shots-run ({"tr": ["07-plan"]}) takes just those screens of a language and keeps its other files

@@ -310,7 +310,9 @@ final class CarData {
     }
 
     private static String fmt(double v, String cur, boolean suffix) {
-        String n = v >= 100 ? String.valueOf(Math.round(v)) : String.format(Locale.ROOT, "%.2f", v);
-        return suffix ? n + " " + cur : cur + n;
+        // Like fx() and sym() on the phone: "0,54 €" in German, "€ 0,54" in Dutch, "€0.54" in English
+        String l = CarText.lang(), n = v >= 100 ? String.valueOf(Math.round(v)) : String.format(Locale.ROOT, "%.2f", v);
+        if (l.matches("tr|de|es|fr|it|pt|nl|pl|ru")) n = n.replace('.', ',');
+        return suffix || l.matches("de|es|fr|it|pt|pl|ru") ? n + "\u00a0" + cur : cur + ("nl".equals(l) ? "\u00a0" : "") + n;
     }
 }

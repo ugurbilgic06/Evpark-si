@@ -19,7 +19,7 @@ function statement(start) {
   const at = lines.flatMap((l, i) => l.startsWith(start) ? [i] : []); if (at.length !== 1) die(at.length + ' lines start with: ' + start);
   for (let n = 1, s = ''; n < 12; n++) { s = lines.slice(at[0], at[0] + n).join('\n'); try { new vm.Script(s); if (/[;}]\s*$/.test(s)) return s; } catch { /* goes on in the next line */ } }
   die('no end of: ' + start); }
-const helpers = ['var $ = ', 'var LANGS = ', 'var CTRYS = ', 'function mLang(', 'var FX = ', 'function dSym(', 'function Tf(', 'function hesc(', 'function fx(', 'function nf(', 'function fmtMin(', 'function clockAt(', 'function pct(',
+const helpers = ['var $ = ', 'var LANGS = ', 'var CTRYS = ', 'function mLang(', 'var FX = ', 'function dSym(', 'function sym(', 'function Tf(', 'function hesc(', 'function fx(', 'function nf(', 'function fmtMin(', 'function clockAt(', 'function pct(', 'function cln(',
   'function cmGet(', 'function cmPut(', 'function cmFocus('].map(statement).join('\n');
 const language = between(app, "var saved = null, ui = null;", '\n/* ---------- App: a welcome').replace(/\/\*[\s\S]*?\*\//g, '').trim();
 const strip = s => s.replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*\n/gm, '');   // comments that stand on their own lines
