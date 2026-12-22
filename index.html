@@ -1602,9 +1602,9 @@ var M = window.Motion;
 function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ e.textContent = dmon(conv(+e.dataset.eur)); });
   document.querySelectorAll('[data-fix]').forEach(function(e){ e.textContent = fixS(+e.dataset.fix); });
   document.querySelectorAll('[data-plus]').forEach(function(e){ e.textContent = (PLUSP[ctry] || PLUSP.eu)[+e.dataset.plus]; });
-  document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), t = Math.round(fixP(+w[1])) + (dSym() === '€' ? ' EUR' : isTL() ? ' TL' : ' USD');
+  document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), t = Math.round(fixP(+w[1])) + (fixC() === '€' ? ' EUR' : isTL() ? ' TL' : ' USD');
     e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + w[0] + ' raporu (' + t + ')'); }); }
-function eur(v){ return isTL() ? dmon(conv(v)) : cur(fx(conv(v), 2)); }
+function eur(v){ return isTL() || CINT[dSym()] ? dmon(conv(v)) : cur(fx(conv(v), 2)); }
 /* ---------- Languages: English source text is the key, numbers are kept as they are ---------- */
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar','ko','zh','ja'], lang = 'en';
 /* Country of the data (stations, places, prices, weather): the language, or an English-speaking country picked in the same menu */
@@ -1615,23 +1615,29 @@ var CTRYS = {us:'en', ca:'en', au:'en', sg:'en'}, ctry = 'en';
 function i18(s){ if (lang === 'en') return s; var vals = [], k = s.replace(/\d+(?:[.,:]\d+)*/g, function(m){ vals.push(m); return '#'; }), e = I18N[k], o = e && e[LANGS.indexOf(lang)-1], i = 0;
   return o ? o.replace(/#/g, function(){ return vals[i++]; }) : s; }
 var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98,'₩':1425.84,'CA$':1.553,'A$':1.6486,'S$':1.45,'NT$':34.7,'₽':91,'د.إ':3.9865}, USD = FX['$'], EZ = {de:1,es:1,fr:1,it:1,pt:1,nl:1},
-  CUR = {en:['$',USD,0], tr:['₺',FX['₺'],0], pl:['$',USD,0], ru:['$',USD,0], ar:['$',USD,0], ko:['$',USD,0], zh:['$',USD,0], ja:['$',USD,0]};
-/* Display currency: euros where the euro is the money, dollars everywhere else. conv() turns an amount in any currency into it. */
-function dSym(){ return EZ[lang] ? '€' : lang === 'tr' ? '₺' : '$'; }
+  CCUR = {en:'£', us:'$', ca:'CA$', au:'A$', sg:'S$', tr:'₺', pl:'zł', ar:'د.إ', ko:'₩', zh:'NT$', ja:'¥'}, CSUF = {'zł':1, 'د.إ':1, '₽':1}, CINT = {'¥':1, '₩':1};
+/* Display currency: the money of the country the data is for (the language's country, or the English-speaking country picked in the
+   same menu), euros where the euro is the money, dollars where there is none of our data. conv() turns an amount in any currency into it.
+   sym() puts the symbol where the language of the words writes it: "0,54 €" in German, "€ 0,54" in Dutch, "€0.54" in English;
+   złoty, dirham and rouble stand behind in every language. Yen and won have no cents. */
+function dSym(){ return EZ[ctry] ? '€' : CCUR[ctry] || '$'; }
+function sym(t, s){ return CSUF[s] || /^(de|es|fr|it|pt|pl|ru)$/.test(lang) ? t + '\u00a0' + s : (lang === 'nl' ? s + '\u00a0' : s) + t; }
+function cur(t){ return sym(t, dSym()); }
 function isTL(){ return dSym() === '₺'; }
 function conv(v, from){ var a = FX[from || '€'], b = FX[dSym()]; return a && b ? v / a * b : v; }
-function dmon(v){ var t = isTL() ? nf(Math.floor(v)) : v >= 100 ? nf(Math.round(v)) : fx(v, 2); return cur(t); }
-/* The euro sign stands where the language writes it: "0,54 €" in German, "€ 0,54" in Dutch */
-function cur(t){ return !EZ[lang] ? dSym() + t : lang === 'nl' ? '€\u00a0' + t : t + '\u00a0€'; }
-/* A fixed price set in dollars and euros (the same number); in Turkey it is the dollar price in lira, rounded down */
+function dmon(v){ var t = isTL() ? nf(Math.floor(v)) : CINT[dSym()] || v >= 100 ? nf(Math.round(v)) : fx(v, 2); return cur(t); }
+/* A fixed price set in dollars and euros (the same number); in Turkey it is the dollar price in lira, rounded down. It stays in
+   dollars in the other countries. */
+function fixC(){ var s = dSym(); return s === '€' || s === '₺' ? s : '$'; }
 function fixP(v){ if (isTL()) return Math.floor(v / FX['$'] * FX['₺']); return v; }
-function fixS(v){ var x = fixP(v); return cur(x % 1 ? fx(x, 2) : nf(x)); }
-function usd(s){ if (dSym() === '$' || s.indexOf('$') < 0) return s; var c = CUR[lang] || ['€',1,0];
-  return s.replace(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)/g, function(m, a){ var v = parseFloat(a.replace(/[.,]/g, '')) / USD * c[1], step = c[0] === '₺' ? 1 : v < 10000 ? 5 : v < 100000 ? 50 : 1000,
-    out = String(Math.round(v / step) * step).replace(/\B(?=(\d{3})+$)/g, ','); return c[2] ? out + ' ' + c[0] : c[0] + out; }); }
-function money(s){ s = usd(s); var c = CUR[lang]; if (!c || s.indexOf('€') < 0) return s;
-  return s.replace(/€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?€/g, function(m, a, b){ var raw = a || b, sep = raw.indexOf(',') > -1 ? ',' : '.', v = parseFloat(raw.replace(',', '.')) * c[1],
-    out = c[0] === '₺' ? nf(Math.floor(v)) : /[.,]/.test(raw) ? v.toFixed(2).replace('.', sep) : v >= 1000 ? nf(Math.round(v)) : String(Math.round(v)); return c[2] ? out + ' ' + c[0] : c[0] + out; }); }
+function fixS(v){ var x = fixP(v); return sym(x % 1 ? fx(x, 2) : nf(x), fixC()); }
+function usd(s){ var c = dSym(); if (c === '$' || s.indexOf('$') < 0) return s;
+  /* Only a bare $: CA$, A$, S$ and NT$ amounts are already in the display money */
+  return s.replace(/(^|[^A-Za-z])\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)/g, function(m, pre, a){ var v = parseFloat(a.replace(/[.,]/g, '')) / USD * FX[c], step = c === '₺' ? 1 : v < 10000 ? 5 : v < 100000 ? 50 : 1000;
+    return pre + cur(String(Math.round(v / step) * step).replace(/\B(?=(\d{3})+$)/g, ',')); }); }
+function money(s){ s = usd(s); var c = dSym(); if (c === '€' || s.indexOf('€') < 0) return s;
+  return s.replace(/€\s?(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?€/g, function(m, a, b){ var raw = a || b, sep = raw.indexOf(',') > -1 ? ',' : '.', v = parseFloat(raw.replace(',', '.')) * FX[c],
+    out = c === '₺' ? nf(Math.floor(v)) : CINT[c] ? nf(Math.round(v)) : /[.,]/.test(raw) ? v.toFixed(2).replace('.', sep) : v >= 1000 ? nf(Math.round(v)) : String(Math.round(v)); return cur(out); }); }
 function Tf(t){ var a = arguments, i = 1, e = I18N[t], o = (lang !== 'en' && e && e[LANGS.indexOf(lang)-1]) || t; return o.replace(/%s/g, function(){ return a[i++]; }); }
 function applyLang(){
   var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, list = [];
@@ -2013,7 +2019,7 @@ document.addEventListener('click', function(e){ var b = e.target.closest && e.ta
   favToggle(c, b.dataset.n, b.dataset.op); var on = favHas(c, b.dataset.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }, true);
 /* ---------- Investment: sample simulations for the paid Wallbox and solar reports (real shop prices where we have them) ---------- */
 var SIMY = {tr:1450, de:950, en:900, us:1350}, SIMD = null;
-function simCur(d, v){ return d ? dSym() + nf(Math.round(conv(v, d.cur))) : ''; }
+function simCur(d, v){ return d ? cur(nf(Math.round(conv(v, d.cur)))) : ''; }
 function simUse(){ return myCar ? myCar[1] / myCar[2] * 1.15 : .18; }
 function simDraw(){ $('sw-why').textContent = Tf($('sw-why').dataset.k, fixS(169)); $('sp-why').textContent = Tf($('sp-why').dataset.k, fixS(189)); var d = SIMD && SIMD.countries[ctry], km_ = +$('sw-km').value, need = km_ * simUse();
   $('sw-kmv').textContent = mi() ? Math.round(km_ * MIK) + ' mi' : km_ + ' km';
@@ -2266,11 +2272,11 @@ if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') w
 /* ---------- For sale: four businesses on the same brand, simulated with sample figures ---------- */
 function simOut(id, v){ var o = $(id); if (o) o.textContent = v; }
 function sim1(){ var bays = +$('s1').value, ch = Math.max(2, Math.round(bays*.1)), kwh = ch*3*20*30, b = '';
-  simOut('s1o', bays); simOut('s1c', ch); simOut('s1k', nf(kwh)); simOut('s1m', '€'+Math.round(kwh*.05)); }
+  simOut('s1o', bays); simOut('s1c', ch); simOut('s1k', nf(kwh)); simOut('s1m', money('€'+Math.round(kwh*.05))); }
 function sim2(){ var n = +$('s2').value, kw = Math.min(11, 44/n), h = 40/kw, b = '';
-  simOut('s2o', n); simOut('s2p', nf(kw < 10 ? +kw.toFixed(1) : Math.round(kw))+' kW'); simOut('s2h', nf(+h.toFixed(1))); simOut('s2m', '€'+Math.round(40*.3)); }
+  simOut('s2o', n); simOut('s2p', nf(kw < 10 ? +kw.toFixed(1) : Math.round(kw))+' kW'); simOut('s2h', nf(+h.toFixed(1))); simOut('s2m', money('€'+Math.round(40*.3))); }
 function sim3(){ var v = +$('s3').value, d = +$('s3d').value, k = Math.round(v*d*.22);
-  simOut('s3o', v); simOut('s3do', d); simOut('s3k', nf(k)); simOut('s3c', Math.ceil(k/88)); simOut('s3m', '€'+Math.round(k*22*.18)); }
+  simOut('s3o', v); simOut('s3do', d); simOut('s3k', nf(k)); simOut('s3c', Math.ceil(k/88)); simOut('s3m', money('€'+Math.round(k*22*.18))); }
 ['s1','s2','s3','s3d'].forEach(function(id){ $(id).addEventListener('input', id === 's1' ? sim1 : id === 's2' ? sim2 : sim3); });
 $('s4').addEventListener('click', function(){ var on = this.getAttribute('aria-pressed') !== 'true', l = $('s4l'), c = l.querySelector('[data-v="c"]');
   this.setAttribute('aria-pressed', on); this.textContent = on ? 'Remove the badge' : 'Add the badge to Café on the square';
@@ -2416,7 +2422,7 @@ function chgWire(gs, t, c){ var op = $('si-chg-op'), pr = $('si-chg-pr');
   if (op){ op.addEventListener('change', fill); fill(); }
   var go = $('si-chg-go'); if (go) go.addEventListener('click', function(){ var o = op.value.split('|'), g = gs[+o[0]] || {}, dc = o[1] === 'dc', n = netFor(g.op || ''), r = n && n[3];
     var kw = dc ? Math.min(g.dkw || 50, (myCar && myCar[4]) || g.dkw || 50) * .75 : Math.min(g.akw || 22, 11) * .95;
-    chgPut({t0:Date.now(), op:(g.op || Tf('Charging station')) + (dc ? ' · DC' : ' · AC'), kw:kw, from:+$('si-chg-from').value || 0, to:siTo, bat:myCar ? myCar[1] : 0, price:+pr.value || 0, cur:dSym(), suf:0, g:r && !r.app && typeof r.g === 'number' ? r.g : null, la:c[0], lo:c[1]}); siteDraw(); });
+    chgPut({t0:Date.now(), op:(g.op || Tf('Charging station')) + (dc ? ' · DC' : ' · AC'), kw:kw, from:+$('si-chg-from').value || 0, to:siTo, bat:myCar ? myCar[1] : 0, price:+pr.value || 0, cur:dSym(), suf:CSUF[dSym()] ? 1 : 0, g:r && !r.app && typeof r.g === 'number' ? r.g : null, la:c[0], lo:c[1]}); siteDraw(); });
   var st = $('si-chg-stop'); if (st) st.addEventListener('click', function(){ var s = chgGet(); if (s){ s.t1 = Date.now(); chgPut(s); } siteDraw(); });
   var cl = $('si-chg-clr'); if (cl) cl.addEventListener('click', function(){ chgPut(null); siteDraw(); }); }
 chgBar();
@@ -2713,9 +2719,11 @@ $('place').addEventListener('click', function(e){ if (e.target === this && this.
 
 /* ---------- Pricing: price hunter, idle clock, calculator ---------- */
 var best = cheapest();
-$('deals').innerHTML = LOCS.slice().sort(function(a,b){ return a.ac-b.ac; }).map(function(l,i){
-  return '<div class="deal'+(i?'':' best')+'"><span>'+l.n+'<br><small style="color:var(--muted)">'+(l.off < l.ac ? eur(l.off)+' after 22:00' : 'Same price all day')+'</small></span><b>'+eur(l.ac)+'</b></div>'; }).join('');
-var SAMPLE_DEALS = $('deals').innerHTML, PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
+/* Sample deals where a country has no checked tariffs, drawn in the money of the moment */
+function sampleDeals(){ return LOCS.slice().sort(function(a,b){ return a.ac-b.ac; }).map(function(l,i){
+  return '<div class="deal'+(i?'':' best')+'"><span>'+l.n+'<br><small style="color:var(--muted)">'+(l.off < l.ac ? eur(l.off)+' after 22:00' : 'Same price all day')+'</small></span><b>'+eur(l.ac)+'</b></div>'; }).join(''); }
+$('deals').innerHTML = sampleDeals();
+var PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
 /* Real published network tariffs for the page's country (tariffs.json, checked weekly); sample figures only where there are none */
 function tarIn(c){ var t = typeof TAR === "object" && TAR && TAR[c]; return t && t.nets && t.nets.length ? t : null; }
 function tarNow(){ return tarIn(ctry); }
@@ -2795,7 +2803,7 @@ function drawPricing(){ var t = tarNow(), r = $('alert-price');
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), st = hi < 3 ? .01 : .1;
     if (r.dataset.l !== ctry){ r.min = (lo * .8).toFixed(2); r.max = (hi * 1.05).toFixed(2); r.step = st; r.value = ((lo + hi) / 2).toFixed(2); r.dataset.l = ctry; }
     $('c-net').innerHTML = nets.map(function(n, i){ return '<option value="'+i+'">'+hesc(n[0])+'</option>'; }).join('');
-  } else { $('deals').innerHTML = SAMPLE_DEALS; if (r.dataset.l){ r.min = .25; r.max = .45; r.step = .01; r.value = .32; r.dataset.l = ''; } }
+  } else { $('deals').innerHTML = sampleDeals(); if (r.dataset.l){ r.min = .25; r.max = .45; r.step = .01; r.value = .32; r.dataset.l = ''; } }
   drawBest(); alertMsg(); calc(); drawIdles(); billNets(); billCheck(); feat(); }
 function alertMsg(){ var v = +$('alert-price').value, t = tarNow();
   if (t){ $('alert-val').textContent = cfmt(v, t); var hits = t.nets.filter(function(n){ return netMin(n) <= v; });
@@ -2829,7 +2837,7 @@ function calc(){
     $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
     $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : (used !== (dc ? 'DC' : 'AC') ? Tf('%s publishes no price for this charger type, so its other price is used.', n[0]) : Tf('Published tariff of %s. Parking is charged by the car park.', n[0])); return; }
   $('c-total').textContent = eur(energy+park); $('c-energy').textContent = kwh.toFixed(1)+' kWh × '+eur(rate)+' = '+eur(energy);
-  $('c-park').textContent = mem ? 'Free for members' : stay+' h × €1.50 = '+eur(park);
+  $('c-park').textContent = mem ? 'Free for members' : stay+' h × '+eur(1.5)+' = '+eur(park);
   $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
   $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : (!dc && hrs > stay ? 'At 11 kW this needs longer than your stay. Use DC or leave with less.' : 'Estimate at full charger power. Cars slow down above 80%.');
 }
@@ -3020,7 +3028,7 @@ try {
 
 /* ---------- Your myCar: factory figures (OpenEV Data), trip check, charging cost ---------- */
 var CARS = null, myCar = null, CARDATE = '', TAR = {}, TARDAY = 0;
-function cfmt(v, tar){ if (tar) v = conv(v, tar.cur); var t = isTL() && v >= 20 ? nf(Math.floor(v)) : v >= 100 ? String(Math.round(v)) : fx(v, 2); return cur(t); }
+function cfmt(v, tar){ if (tar) v = conv(v, tar.cur); var t = isTL() && v >= 20 ? nf(Math.floor(v)) : CINT[dSym()] ? nf(Math.round(v)) : v >= 100 ? String(Math.round(v)) : fx(v, 2); return cur(t); }
 function pct(n){ return lang === 'tr' ? '%'+n : n+'%'; }
 /* Motorway energy per metre at a speed, relative: rolling resistance + air drag + a small constant load (heating, electronics) */
 function spd(kmh){ var v = kmh / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * v * v; return (f * v / .88 + 600) / v; }
@@ -3047,7 +3055,7 @@ function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he 
     $('car-costs').innerHTML = '<div class="ln2"><span>Charging cost</span><span data-raw>'+cfmt(kwh*pr)+'</span></div><div class="ln2"><span>Cost per 100 '+dU()+'</span><span data-raw>'+cfmt(per100*u100*pr)+'</span></div>';
     $('car-note').textContent = 'Enter the price shown at your charger.'; }
 }
-function carPrice(){ var c = CUR[lang] || ['€',1,0]; $('car-price').value = (.39*c[1]).toFixed(2); }
+function carPrice(){ var s = dSym(); $('car-price').value = (.39 * (FX[s] || 1)).toFixed(CINT[s] ? 0 : 2); }
 function carYears(want){ var m = CARS[$('car-make').value], e = m && (m[1][$('car-model').value] || m[1][0]), ys = e && e[6] ? Object.keys(e[6]).sort().reverse() : [];
   $('car-year').innerHTML = ys.map(function(y){ return '<option value="'+y+'"'+(y === want ? ' selected' : '')+'>'+y+'</option>'; }).join(''); $('car-year').disabled = ys.length < 2; }
 function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m[1][$('car-model').value] || m[1][0], y = $('car-year').value;
@@ -3067,7 +3075,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
   ['car-start','car-trip','car-from','car-to','car-price','car-speed'].forEach(function(id){ $(id).addEventListener('input', carDraw); });
   carPick();
 }).catch(function(){});
-dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; for (var l in CUR) CUR[l][1] = CUR[l][0] === '₺' ? FX['₺'] : USD; if (dSym() !== '€') setLang($('lang').value); }).catch(function(){});
+dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; if (dSym() !== '€') setLang($('lang').value); }).catch(function(){});
 dfetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); }).catch(function(){});
 function geo(q){ return find(q).then(function(p){ return {latitude:p.la, longitude:p.lo, name:p.n}; }); }
 $('car-open').addEventListener('click', function(){ var c = $('car-card'), open = c.hidden; c.hidden = !open; this.setAttribute('aria-expanded', open);
@@ -3080,7 +3088,7 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
 
 function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
   try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
-  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
+  PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); earn(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
