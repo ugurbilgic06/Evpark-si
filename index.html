@@ -2772,25 +2772,27 @@ function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), n && n[2] ? 'DC '+cfmt(n[2], tar) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : ''); }); }
 /* Charging plan: the stops that get you there soonest, each reached with at least 10% left. A stop costs its charging time (the charger's
    power, the car's DC peak, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop, and a
-   little more where only one to three points can be taken. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and
-   the weather: on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop),
-   otherwise today's temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
+   little more where only one to three points can be taken or the battery is still over 40% (nobody wants a stop after ten minutes on the
+   road). You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather: on the
+   way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
+   temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
 function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return null;
   var R = myCar[2] * (d.sf || 1), st = +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
     tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
   if (!(R > 0) || st - E >= 10) return null;
-  /* The chargers to choose from: all of a quiet 5 km, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken) */
-  var bin = {}, N = [], S, best = null, min = function(q, a, to){ return chargeMin(myCar[1], a, to, q.p, true); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / 5), q = {o:o, t:t, p:Math.min(x[2], myCar[4] || x[2]) * siSlow(t), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
+  /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
+     A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
+  var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return chargeMin(myCar[1], a, to, q.p, true); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
+  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, p:Math.min(x[2], myCar[4] || x[2]) * siSlow(t), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
   /* s: minutes so far (c), charge on arrival (a), and the stop before it with what it charged to. A state that is later and emptier than another is dropped. */
-  var put = function(j, s){ if (s.a < 10 || S[j].some(function(o){ return o.c <= s.c && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
+  var put = function(j, s){ if (s.a < 10 || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
     run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
-      N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full) return;
-        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
+      N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full || best && s.c >= best.c) return;
+        var go = function(to){ return s.c + q.w + Math.max(0, s.a - 40) * .3 + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
         if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
         for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = 10 + e; if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
