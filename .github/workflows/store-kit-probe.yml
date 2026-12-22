@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 24 }
       - name: Fetch
         run: |
-          mkdir -p /tmp/old && cp stations/*.json /tmp/old/
+          mkdir -p /tmp/old && git fetch -q --depth 1 origin main && for l in de nl fr es; do git show FETCH_HEAD:stations/$l.json > /tmp/old/$l.json; done
           L=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')"); echo "LANGS=$L" >> "$GITHUB_ENV"
           for l in $L; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $L; do cut -c1-600 /tmp/$l.log; done
       - name: Compare

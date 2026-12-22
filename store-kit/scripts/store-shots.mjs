@@ -115,6 +115,8 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   await ctx.route('https://evpark-count.vardan.systems/**', r => r.fulfill({ status: 204, body: '' }));
   // The page's clock is moved (above), so the time in the live status files moves along; the numbers stay the real ones
   await ctx.route('https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/**', async r => { try { const a = await r.fetch(), j = await a.json(); if (j.d) j.d = new Date(Date.parse(j.d) + off).toISOString(); await r.fulfill({ response: a, json: j }); } catch { await r.abort().catch(() => {}); } });
+  // "local" in .shots-run: data folders the site does not have yet come from this branch instead of evpark.si
+  if (RUN.local) await ctx.route(u => u.hostname === 'evpark.si' && RUN.local.some(d => u.pathname.startsWith('/' + d + '/')), r => r.fulfill({ path: join(ROOT, new URL(r.request().url()).pathname), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('  page error', String(e.stack || e).slice(0, 300)));
   await p.goto('http://localhost:8790/index.html'); await p.waitForTimeout(4000);
   const dir = join(OUT, store, dev, lang); await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });

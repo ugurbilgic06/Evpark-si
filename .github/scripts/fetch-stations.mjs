@@ -54,17 +54,27 @@ const num = v => parseFloat(String(v || '').replace(',', '.'));
 const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
 
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
-const tidy = s => String(s || '').replace(/\s+/g, ' ').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-// "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg": the words before the company form
-const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|eG|eK|AöR|e\.\s?[GKV]\.|Aktiengesellschaft|B\.?V\.?|N\.?V\.?)(?=$|[\s,.&+/-]).*$/;
+const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
+const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
 const firm = s => { s = tidy(s); const t = s.replace(FORM, ''); return t.length > 2 ? t : s; };
-// A code ("Ecotap 744", "LFR3606EVCP02", "Freshmile France/GMKXTSAABQ", "FR*Y55/2001961010") or only the operator again
-const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}|[A-Z]{2}\*|[^/]+\/[\w*-]{8,}$|[A-Z]{1,5}[-_ ]?\d{3,}[A-Z0-9]*$)/i;
-const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || !/\p{L}{3}/u.test(words(n).filter(w => !o.has(w)).join(' ')); };
+// A code ("Ecotap 744", "LFR3606EVCP02", "Freshmile France/GMKXTSAABQ", "OST23P0005_0122_1", "LP 3 DAE-NL-2000010"), only the operator again, or only the word for a charger
+const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-|[A-Z]{2}\*|[^/]+\/[\w*-]{8,}$)/i;
+const PLAIN = /^(?:laad\p{L}+|oplaad\p{L}+|lader|locatie|location|station|ladestation|charger|charging|borne|bornes|recharge|parking|parkeerplaats)$/u;
+const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || !(tidy(n).match(/[\p{L}\p{N}]+/gu) || []).some(w => /^\p{L}{3,}$/u.test(w) && (w.length > 3 || /\p{Ll}/u.test(w)) && !o.has(w.toLowerCase()) && !PLAIN.test(w.toLowerCase())); };
 const up = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
-// "2 Mallorcastraat" -> "Mallorcastraat 2" (Dutch order), a house number 0 means none, the town is not said twice
-const place = (street, no, town) => { const st = tidy(tidy(street).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1') + (/^0*$/.test(tidy(no)) ? '' : ' ' + tidy(no))), t = tidy(town);
-  return up(!st || st.toLowerCase() === t.toLowerCase() ? t : t && !words(st).join(' ').includes(words(t).join(' ')) ? st + ', ' + up(t) : st); };
+// Mostly capitals ("RELAIS LAGARDE CLERMONT-FERRAND") -> normal case
+const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}/gu, (w, i) => i && /^(DE|DU|DES|LA|LE|LES|L|D|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
+// The street with the town behind it, once
+const inTown = (st, t) => up(!st || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
+// "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none
+const place = (street, no, town) => { const st = low(tidy(street)).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no);
+  return inTown(st + (st && /[1-9a-z]/i.test(h) && !(' ' + st).endsWith(' ' + h) ? ' ' + h : ''), low(tidy(town))); };
+// The better name of a row: its own (n), or its address (at) where the own one is a code, only a part of the address ("Norbartlaan", "Den Haag"),
+// or shared by several addresses ("Gemeente Rotterdam - Openbare grond")
+const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ') + ' ';
+  for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!r.at) continue; if (code || all(r.at).includes(all(r.n))) r.n = r.at; else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
+  for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = r.at; return rows; };
 
 // Merge rows that share a place and operator into one station.
 function pack(rows) {
@@ -74,7 +84,7 @@ function pack(rows) {
     const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0 }); }
   const ops = [], oi = new Map(), s = [];
   for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
-    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 48), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
+    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 44), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
 }
@@ -118,14 +128,19 @@ async function de() {
   const rows = [];
   for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
     const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
-    // The display name is a brand, mostly the operator's own: it goes before the street only where it says something new ("famila", "Regioladen+").
-    const op = firm(r[cOp]), b = cN > -1 ? firm(r[cN]) : '', at = cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? r[cOrt] : '') : '', own = !b || words(op).join('').includes(words(b)[0] || '');
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(op, 40), n: !at ? b : own ? at : b + ', ' + at, dp: fast ? p : 0, ak: fast ? 0 : k, pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+    // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
+    // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
+    const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(op, 40), n: (cStr > -1 && place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? r[cOrt] : '')) || op, dp: fast ? p : 0, ak: fast ? 0 : k, pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
   if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(rows) };
 }
 
 // ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
+// Commune code -> name (Paris, Lyon and Marseille count their districts); without it a few addresses stay without a town
+async function communes() { const m = new Map();
+  try { for (const c of await (await get('https://geo.api.gouv.fr/communes?fields=nom,code&type=commune-actuelle,arrondissement-municipal')).json()) m.set(c.code, c.nom.replace(/ \d+e?r? Arrondissement$/i, '')); } catch (e) { console.log('  communes', String(e.message || e)); }
+  console.log('  communes', m.size); return m; }
 async function fr() {
   let res = [];
   for (const id of ['685965d0ab901919e14a4a1b', '5448d3e0c751df01f85d0572']) {
@@ -142,18 +157,21 @@ async function fr() {
   // paiement_cb: bank card at the charger; paiement_acte: pay per session without a subscription (QR code, website or card).
   const yes = v => /^(true|1|oui|vrai)$/i.test(String(v || '').trim());
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
-  // "74 Corniche Sainte Rosalie 06000 Nice" and "Rue Louis Renault, Balma 31130 France" -> the street and the town
-  const low = s => s.replace(/\p{Lu}{2,}/gu, (w, i) => i && /^(DE|DU|DES|LA|LE|LES|L|D|ET|EN|AU|AUX|SUR|SOUS|LÈS)$/.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase());
-  const at = a => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, ''), m = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/), k = m || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/), t = k ? tidy(k[1]).replace(/,$/, '') + ', ' + tidy(k[2]) : s.replace(/[,\s]*\d{5}$/, '').replace(/[,\s]+$/, '');
-    return up(/\p{Ll}/u.test(t.replace(/,[^,]*$/, '')) ? t.replace(/,[^,]*$/, low) : low(t)); };
+  // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
+  const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map();
+  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+    return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]) : towns.get(tidy(code)) || '')); };
+  // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's
+  const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
   const rows = [];
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    const en = tidy(unmoji(r[cEn])), op = en && !/^FR\*/i.test(en) ? en : tidy(unmoji(r[cOp])).split(' | ')[0] || en, n = tidy(unmoji(r[cN])).replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', ');
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n: isCode(n, op) && cAd > -1 && r[cAd] ? at(r[cAd]) : /\p{Ll}/u.test(n) ? n : up(low(n)), dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
+    const en = tidy(unmoji(r[cEn])), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = !en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en;
+    let n = tidy(unmoji(r[cN])).replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
-  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(rows) };
+  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows)) };
 }
 
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
@@ -222,12 +240,13 @@ async function nl() {
     const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => { const k = (x.max_electric_power || 0) / 1000; return k > 2000 ? k / 1000 : k; })), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
     // OCPI capabilities: only some operators report card terminals, so a missing one does not mean "no card".
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
-    // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere": without the code and the postcode
-    const op = firm((l.operator && l.operator.name) || l.party_id), n = tidy(l.name).replace(/^(?:NL,|TNLP\d+ -)\s*/, '').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
-    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n: isCode(n, op) ? place(l.address, '', l.city) || n : up(n),
+    // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
+    const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
+      n = dutch(l.name).replace(/^(?:NLD?(?=[,\s])[,\s]*|[A-Z]{2,5}-?\d{3,}\s*(?:-\s*)?)(?=[\p{L}'])/u, '').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
+    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
-  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(rows) };
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows)) };
 }
 
 // ---------- United States and Canada: NREL Alternative Fuels Data Center (public domain, U.S. DOE) ----------

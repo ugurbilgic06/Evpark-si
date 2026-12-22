@@ -22,5 +22,6 @@ for (const l of langs) {
   const f = new Map(), o = new Map(); for (const x of b.s) { f.set(x[5], (f.get(x[5]) || 0) + 1); o.set(x[4], (o.get(x[4]) || 0) + 1); }
   console.log('-- most used names', [...f].sort((p, q) => q[1] - p[1]).slice(0, 14).map(x => x[0] + ' ' + x[1]).join(' | '));
   console.log('-- biggest operators', [...o].sort((p, q) => q[1] - p[1]).slice(0, 22).map(x => b.ops[x[0]] + ' ' + x[1]).join(' | '));
+  console.log('-- no town', b.s.filter(x => !/,| - /.test(x[5] || '')).length, pick(b.s.filter(x => !/,| - /.test(x[5] || '')), 16).map(x => x[5] + ' / ' + b.ops[x[4]]).join(' | '));
   console.log('-- capitals', pick(b.s.filter(x => x[5] && !/\p{Ll}/u.test(x[5])), 10).map(x => x[5]).join(' | ')); console.log('-- long', pick(b.s.filter(x => (x[5] || '').length > 40), 8).map(x => x[5]).join(' | '));
 }
