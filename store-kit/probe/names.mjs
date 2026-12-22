@@ -1,34 +1,36 @@
-// Branch only: which address and site name fields the official station files of Germany, the Netherlands and France carry, and how full they are.
-import { gunzipSync } from 'node:zlib';
-const UA = 'evpark-stations/1.0 (https://evpark.si; info@vardan.systems)';
-const get = async u => { const r = await fetch(u, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(180000) }); if (!r.ok) throw new Error(r.status + ' ' + u); return r; };
-function csv(s, sep, max = 1e9) { const rows = []; let row = [], f = '', q = false;
-  for (let i = 0; i < s.length && rows.length < max; i++) { const c = s[i];
-    if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; continue; }
-    if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
-  return rows; }
-const some = (a, n) => a.filter((_, i) => i % Math.max(1, Math.floor(a.length / n)) === 0).slice(0, n);
-const full = (rows, H) => H.map((h, i) => h + ' ' + Math.round(rows.filter(r => String(r[i] || '').trim()).length / rows.length * 100) + '%').join(' | ');
-async function de() {
-  const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
-  const href = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(h => /ladesaeulenregister/i.test(h) && /\.csv/i.test(h));
-  const b = new Uint8Array(await (await get(new URL(href, 'https://www.bundesnetzagentur.de/').href)).arrayBuffer());
-  let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); }
-  const all = csv(t, ';'), h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))), H = all[h].map(c => c.trim()), rows = all.slice(h + 1).filter(r => r.length >= H.length - 2);
-  console.log('DE', rows.length, full(rows, H.slice(0, 24)));
-  const col = re => H.findIndex(c => re.test(c)), pick = [/^Betreiber/i, /Anzeigename/i, /^Stra/i, /^Hausnummer/i, /^Adresszusatz/i, /^Ort$/i, /Standortbezeichnung/i].map(col); console.log('cols', pick.join(','));
-  for (const r of some(rows, 40)) console.log('  ', pick.map(i => i < 0 ? '-' : r[i]).join(' | ')); }
-async function nl() {
-  let b = Buffer.from(await (await get('https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz')).arrayBuffer()); if (b[0] === 0x1f) b = gunzipSync(b);
-  const j = JSON.parse(b.toString('utf8')), a = Array.isArray(j) ? j : j.data, k = ['name', 'address', 'postal_code', 'city', 'operator', 'suboperator', 'owner', 'directions', 'parking_type'];
-  console.log('NL', a.length, k.map(x => x + ' ' + Math.round(a.filter(l => l[x]).length / a.length * 100) + '%').join(' | '));
-  const code = a.filter(l => l.name && !/[^\W\d_]{3}/.test(l.name.replace(new RegExp((l.operator?.name || '-').split(/\W+/)[0] || '-', 'i'), '')));
-  for (const l of [...some(a, 22), null, ...some(code, 14)]) console.log('  ', l ? [l.operator?.name, l.name, l.address, l.city].join(' | ') : '-- code names ' + code.length); }
-async function fr() {
-  const j = await (await get('https://www.data.gouv.fr/api/1/datasets/685965d0ab901919e14a4a1b/')).json();
-  const res = j.resources.filter(r => /csv/i.test(r.format || r.url) && /irve-statique/.test(r.schema?.name || '')).sort((x, y) => (y.filesize || 0) - (x.filesize || 0))[0];
-  const all = csv(new TextDecoder().decode(await (await get(res.url)).arrayBuffer()), ','), H = all[0].map(c => c.trim()), rows = all.slice(1), c = n => H.indexOf(n);
-  console.log('FR', rows.length, full(rows, H.slice(0, 20)));
-  const p = ['nom_operateur', 'nom_enseigne', 'nom_station', 'adresse_station', 'consolidated_commune'].map(c); const code = rows.filter(r => /[*/]|[0-9a-f]{12}|\d{5}/.test(r[p[2]] || ''));
-  for (const r of [...some(rows, 22), null, ...some(code, 14)]) console.log('  ', r ? p.map(i => i < 0 ? '-' : r[i]).join(' | ') : '-- code names ' + code.length); }
-for (const f of [de, nl, fr]) try { await f(); } catch (e) { console.log('::warning::' + f.name + ' ' + (e.message || e)); }
+// Branch only: how fetch-stations.mjs writes the names of stations. node store-kit/probe/names.mjs
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+const src = readFileSync('.github/scripts/fetch-stations.mjs', 'utf8').replace(/^import .*$/gm, '').replace(/\nmain\(\);\s*$/, '\n').replace(/await import\('node:zlib'\)/, 'ZLIB');
+let ok = 0, bad = 0; const is = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FAIL', n, JSON.stringify(a), 'expected', JSON.stringify(b)); } };
+const zlib = await import('node:zlib'), say = console.log;
+const load = answer => new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', 'ZLIB', 'console', src + '\nreturn { fr, nl, low, tidy, esAt, esName, named, osmRow, place };')(() => {}, () => '', () => {}, () => false, {}, { env: {}, argv: [] }, async u => { const b = Buffer.from(answer(String(u))); return { ok: true, status: 200, headers: new Map(), text: async () => b.toString('utf8'), json: async () => JSON.parse(b.toString('utf8')), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, zlib, { ...console, log() {} });
+const M = load(() => '');
+is('roman', M.low('GESTIÓN DE CONCESIONES II'), 'Gestión de Concesiones II'); is('code word', M.low('SF2I BERLINCAN ET III'), 'SF2I Berlincan et III'); is('12bis', M.low('12BIS RUE DE LA PAIX'), '12Bis Rue de la Paix');
+is('date', M.place('Bühlstraße', '45333', 'Weil am Rhein'), 'Bühlstraße, Weil am Rhein'); is('number', M.place('Ludwigstr.', '6', 'Köln'), 'Ludwigstr. 6, Köln');
+is('cut 1', M.esAt('Ctra. del Rincón, 35010 Las Palmas De', 'Palmas de Gran Canaria, Las', 'Palmas, Las'), 'Ctra. del Rincón, Las Palmas de Gran Canaria');
+is('cut 2', M.esAt('C/ Nuño de Cañas, 1, 11402 Jerez de la', 'Jerez de la Frontera', 'Cádiz'), 'C/ Nuño de Cañas 1, Jerez de la Frontera');
+is('cut 3', M.esAt('La Roca Village, 08430 Santa Agnès de', 'Roca del Vallès, La', 'Barcelona'), 'La Roca Village, La Roca del Vallès');
+is('not cut', M.esAt('C. Jerónimo Sta. Fe, 41, 30800 Lorca, Murcia', 'Lorca', 'Murcia'), 'C/ Jerónimo Sta. Fe 41, Lorca');
+const osm = (tags, lang = 'pt') => M.osmRow({ type: 'node', id: 1, lat: 1, lon: 1, tags }, lang).n;
+is('pt code', osm({ name: 'GMR-00009', brand: 'Galp electric' }), 'Galp electric GMR-00009'); is('pt ???', osm({ name: 'OLH-?????', brand: 'Galp electric' }), ''); is('only the operator', osm({ name: 'Enel X', operator: 'Enel X', 'addr:street': 'Via Roma', 'addr:housenumber': '3', 'addr:city': 'Torino' }, 'it'), 'Via Roma 3, Torino');
+is('only the operator, fast', osm({ name: 'Enel X', operator: 'Enel X', 'addr:street': 'Via Roma', 'socket:type2_combo': '2', 'socket:type2_combo:output': '100 kW' }, 'it'), 'Enel X, Via Roma'); is('no street', osm({ name: 'Enel X', operator: 'Enel X' }, 'it'), 'Enel X'); is('own name', osm({ name: 'Ipercoop', operator: 'Enel X', 'addr:street': 'Via Roma' }, 'it'), 'Ipercoop');
+// France: a file of 5,000 filler rows and these
+const H = ['nom_operateur', 'nom_enseigne', 'id_station_itinerance', 'nom_station', 'adresse_station', 'code_insee_commune', 'coordonneesXY', 'puissance_nominale', 'paiement_cb', 'paiement_acte'], q = v => '"' + String(v).replace(/"/g, '""') + '"';
+const R = [
+  ['QOVOLTIS', 'QOVOLTIS', 'A1', '132 Rue Bossuet 69006 Lyon', '132 Rue Bossuet 69006 Lyon 69006 Lyon', '69386', '[4.85,45.76]', 22], ['YES55', 'YES55', 'A2', '276 Vazzio C27, Ajaccio, France, Ajaccio 20090', '276 Vazzio C27, Ajaccio, France, Ajaccio 20090', '2A004', '[8.74,41.92]', 22],
+  ['ELECTRIC 55 CHARGING', 'ELECTRIC 55 CHARGING', 'A3', "11360-A02 Place de l'Eglise - Cascastel-des-Corbieres", 'Place', '11071', '[2.77,42.98]', 22], ['50five', "50five-S FR Agen, Av. Du Général De Gaulle 12", 'A4', '50five-S FR Agen, Av. Du Général De Gaulle 12', 'Av. du Général de Gaulle 12 47000 Agen', '47001', '[0.62,44.2]', 0],
+  ['Modulo Energies', 'Modulo Energies', 'A5', 'Modulo Energies MODULO - SENONCHES - Rue de la Ferté Vidame', 'Rue de la Ferté Vidame', '28373', '[1.03,48.56]', 22], ['Chargelec 36', 'Chargelec 36', 'A6', 'DEOLS - Place Lafayette', 'Place Lafayette', '36063', '[1.7,46.83]', 22],
+  ['Virta', 'Hôtel Le Madrigal Hôtel Le Madrigal', 'A7', 'Hôtel Le Madrigal Hôtel Le Madrigal', 'x', '2B050', '[8.75,42.56]', 22], ['Bump', 'Bump', 'A8', 'Bump - Leroy Merlin - Villeneuve-lès-Béziers -', 'x', '34336', '[3.28,43.32]', 60], ['YES55', 'SCH_TEST', 'A9', 'SCH_TEST', '28 Rue des Mourettes 26000 Valence', '26362', '[4.9,44.93]', 22],
+  ...[0, 1, 2, 3, 4, 5].map(i => ['YESSS ' + i, 'YESSS ELECTRIQUE ' + 'ABCDEF'[i], 'M' + i, 'FR*Y55/19580111219950' + i, '28 Rue des Mourettes 26000 Valence', '26362', '[' + (1 + i) + ',' + (44 + i / 2) + ']', 22]), ['Freshmile', 'Freshmile', 'B1', 'Place Marceau, 08000', 'Place Marceau 08000 Charleville-Mézières', '08105', '[4.72,49.77]', 22]];
+const fill = Array.from({ length: 5001 }, (_, i) => ['Filler', 'Filler', 'F' + i, 'Parking numéro ' + i, 'Rue ' + i + ' 75001 Paris', '75101', '[' + (2 + (i % 100) / 50) + ',' + (47 + Math.floor(i / 100) / 50) + ']', 22]);
+const F = load(u => /geo\.api/.test(u) ? JSON.stringify([['36063', 'Déols'], ['28373', 'Senonches'], ['47001', 'Agen'], ['08105', 'Charleville-Mézières']].map(([code, nom]) => ({ code, nom }))) : /api\/1\/datasets/.test(u) ? JSON.stringify({ resources: [{ format: 'csv', url: 'https://x/irve.csv', title: 't', filesize: 1, schema: { name: 'etalab/schema-irve-statique' } }] }) : [H, ...R, ...fill].map(r => H.map((_, i) => q(r[i] ?? '')).join(',')).join('\n'));
+const f = await F.fr(), fn = la => { const r = f.s.find(x => Math.abs(x[0] - la) < 1e-4); return r ? [r[5], f.ops[r[4]]] : null; };
+is('fr twice', fn(45.76), ['132 Rue Bossuet, Lyon', 'QOVOLTIS']); is('fr France', fn(41.92), ['276 Vazzio C27, Ajaccio', 'YES55']); is('fr code', fn(42.98), ["Place de l'Eglise - Cascastel-des-Corbieres", 'ELECTRIC 55 CHARGING']); is('fr 50five', fn(44.2), ['Av. du Général de Gaulle 12, Agen', '50five']);
+is('fr modulo', fn(48.56), ['MODULO - Senonches - Rue de la Ferté Vidame', 'Modulo Energies']); is('fr town', fn(46.83), ['Déols - Place Lafayette', 'Chargelec 36']); is('fr twice whole', fn(42.56)[0], 'Hôtel Le Madrigal'); is('fr end', fn(43.32)[0], 'Bump - Leroy Merlin - Villeneuve-lès-Béziers'); is('fr test', fn(44.93), null); is('fr office', fn(46), ['', 'YESSS 4']); is('fr postcode', fn(49.77)[0], 'Place Marceau, Charleville-Mézières');
+// Netherlands
+const N = [['TNLP034861- Oranje Nassaulaan 35, Leerdam', 'Oranje Nassaulaan 35', 'Leerdam'], ['TNLP055055 - 1e Kiefhoekstraat 34, Rotterdam', '1e Kiefhoekstraat 34', 'Rotterdam'], ['UTPITEN069 - Meester Tripkade 33, Utrecht', 'Meester Tripkade 33', 'Utrecht'], ['LDL-0176 Meerpaal 308', 'Meerpaal 308', 'Oosterhout'], ['NL, Willibrorduslaan 29, 2171 VB, Sassenheim', 'Willibrorduslaan 29', 'Sassenheim'], ['Schepenbergweg 29, 1105 AS, , Amsterdam', 'Schepenbergweg 29', 'Amsterdam'], ['Fastned Tafelbergweg', 'Tafelbergweg 1', 'Amsterdam']];
+const loc = (n, a, c, i, la) => ({ id: 'L' + i, party_id: 'P', name: n, address: a, city: c, coordinates: { latitude: String(la), longitude: '5.1' }, operator: { name: 'Total' }, evses: [{ status: 'AVAILABLE', connectors: [{ max_electric_power: 11000, power_type: 'AC_3_PHASE' }] }] });
+const D = load(() => gzipSync(JSON.stringify([...N.map((x, i) => loc(...x, i, 51 + i / 10)), ...Array.from({ length: 5001 }, (_, i) => loc('Straat ' + i, 'Straat ' + i, 'Dorp', 'f' + i, 52 + i / 5000))]))), n = await D.nl();
+const nn = i => n.s.find(x => Math.abs(x[0] - 51 - i / 10) < 1e-4)[5]; is('nl', N.map((_, i) => nn(i)), ['Oranje Nassaulaan 35, Leerdam', '1e Kiefhoekstraat 34, Rotterdam', 'Meester Tripkade 33, Utrecht', 'Meerpaal 308, Oosterhout', 'Willibrorduslaan 29, Sassenheim', 'Schepenbergweg 29, Amsterdam', 'Fastned Tafelbergweg']);
+console.log(ok + ' passed, ' + bad + ' failed');

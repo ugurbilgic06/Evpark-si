@@ -66,17 +66,20 @@ const PLAIN = /^(?:laad\p{L}+|oplaad\p{L}+|lader|locatie|location|station|ladest
 const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || (o.has(words(n)[0]) && firm(n) !== tidy(n)) || !(tidy(n).match(/[\p{L}\p{N}]+/gu) || []).some(w => /^\p{L}{3,}$/u.test(w) && (w.length > 3 || /\p{Ll}/u.test(w)) && !o.has(w.toLowerCase()) && !PLAIN.test(w.toLowerCase())); };
 const up = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
 // Mostly capitals ("RELAIS LAGARDE CLERMONT-FERRAND") -> normal case
-const ABBR = /^(?:ZA|ZI|ZAC|ZAE|RD|RN|TGV|SNCF|CNPE|PMR|DC|AC|SS|EDF|BMW|CHU|HLM|CCI|KFC|SDEY|NS|BV|OV)$/, SMALL = /^(?:DE|DU|DES|LA|LE|LES|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/;
-const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
+const ABBR = /^(?:[IVX]{2,}|ZA|ZI|ZAC|ZAE|RD|RN|TGV|SNCF|CNPE|PMR|DC|AC|SS|EDF|BMW|CHU|HLM|CCI|KFC|SDEY|NS|BV|OV)$/, SMALL = /^(?:DE|DU|DES|LA|LE|LES|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/;
+const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}(?![\p{Lu}\d])/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
 // The street with the town behind it, once
 const inTown = (st, t) => up(!/[\p{L}\p{N}]/u.test(st) || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
-// "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none
-const place = (street, no, town) => { const st = low(tidy(street).replace(/[,;\s]+$/, '')).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no);
+// "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none, and 45333 is a date that a spreadsheet made of "2-10"
+const place = (street, no, town) => { const st = low(tidy(street).replace(/[,;\s]+$/, '')).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no).replace(/^\d{5}$/, '');
   return inTown(st + (st && /[1-9a-z]/i.test(h) && !(' ' + st).endsWith(' ' + h) ? ' ' + h : ''), low(tidy(town))); };
 // The better name of a row: its own (n), or its address (at) where the own one is a code, only a part of the address ("Norbartlaan", "Den Haag"),
 // or shared by several addresses ("Gemeente Rotterdam - Openbare grond"). The address of a fast charger has a short operator name in
 // front, because the list and the plan of a route show the name alone: "EnBW mobility+, Butzweilerstraße 49, Köln".
-const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ') + ' ', addr = r => (r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op + ', ' : '') + r.at;
+// An address given for places far apart is the company's office, not the station's.
+const named = rows => { const m = new Map(), wide = new Map(), all = s => ' ' + words(s).join(' ') + ' ', addr = r => (r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op + ', ' : '') + r.at;
+  for (const r of rows) if (r.at) (wide.get(r.at) || wide.set(r.at, new Set()).get(r.at)).add(Math.round(r.la * 10) + ',' + Math.round(r.lo * 10));
+  for (const r of rows) if (r.at && r.at.includes(',') && wide.get(r.at).size > 4) r.at = '';
   for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!/\p{L}{3}/u.test(r.at || '')) { r.at = ''; if (code) r.n = ''; continue; }
     if (code || all(r.at).includes(all(r.n))) r.n = addr(r); else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
   for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = addr(r); return rows; };
@@ -89,7 +92,7 @@ function calm(list, lang) {
   const loud = list.filter(v => shout(v.n)), seen = new Map(), at = w => seen.get(w) || 0, W = /\p{L}[\p{L}'’]*/gu; if (loud.length < 20) return;
   const quiet = new Set(loud); for (const v of list) if (!quiet.has(v)) for (const w of v.n.match(W) || []) seen.set(w, at(w) + 1);
   const cap = w => w[0].toLocaleUpperCase(loc) + w.slice(1);
-  for (const v of loud) v.n = v.n.replace(/[\p{L}\p{N}'’]+/gu, (w, i) => { if (/\d/.test(w) || w.length < 2) return w;
+  for (const v of loud) v.n = v.n.replace(/[\p{L}\p{N}'’]+/gu, (w, i) => { if (/\d|^[IVX]{2,}$/.test(w) || w.length < 2) return w;
     const a = w[0] + w.slice(1).toLocaleLowerCase(loc), b = w[0] + w.slice(1).replace(/I/g, 'i').toLocaleLowerCase(loc), forms = [a, b].map(x => at(x) + at(x.toLocaleLowerCase(loc))), best = forms[1] > forms[0] ? 1 : 0;
     if (at(w) > forms[best] || (!forms[best] && !/[AEIİOÖUÜY]/.test(w))) return w;
     return i && /^(?:VE|İLE|OF|THE|AND|AT)$/.test(w) ? w.toLocaleLowerCase(loc) : cap([a, b][best]); }); }
@@ -118,7 +121,8 @@ function pack(rows, lang) {
   const say = new Map(); for (const v of by.values()) { const k = v.op.toLowerCase(), m = say.get(k) || say.set(k, new Map()).get(k); m.set(v.op, (m.get(v.op) || 0) + 1); }
   for (const v of by.values()) { const m = say.get(v.op.toLowerCase()); if (m.size > 1) v.op = [...m].sort((a, b) => b[1] - a[1])[0][0]; }
   // "Heerlen, Netherlands": the list is one country's
-  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '');
+  // and "Bump - Leroy Merlin -", "Hôtel Le Madrigal Hôtel Le Madrigal"
+  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,;|–-]+(?=\p{L})|[\s,;|–-]+$/gu, '').replace(/^(.{6,}?)[\s,-]+\1$/u, '$1');
   calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
   for (const v of oneSite([...by.values()])) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
@@ -203,17 +207,21 @@ async function fr() {
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
   // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
   const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map();
-  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
-    return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]) : towns.get(tidy(code)) || '')); };
+  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/,\s*France(?=,)/gi, '').replace(/[,\s]*France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+    return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]).replace(/[,\s]+\d{5}\b.*$/, '') : towns.get(tidy(code)) || '')); },
+    key = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's
   const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
   // Some write the latitude first: a hundred chargers of Guadeloupe lay in the Southern Ocean
   const low0 = new Map(), inFr = (a, o) => (a > 41 && a < 51.6 && o > -5.6 && o < 9.9) || [[14, 18.6, -63.5, -60.5], [2, 6, -55, -51], [-21.6, -20.7, 55, 56], [-13.2, -12.5, 44.9, 45.4], [-23, -19, 163, 169], [-28, -7, -155, -134], [46.5, 47.3, -56.6, -56]].some(b => a > b[0] && a < b[1] && o > b[2] && o < b[3]);
   const rows = [];
-  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2]) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
+  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2] || /(?:^|[_\s-])TEST(?:[_\s-]|$)/.test(r[cEn] + ' ' + r[cN])) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
     let k = num(r[cKw]); if (k > 1000) k /= 1000; if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
-    const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
-    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}\s-\s*(?=[\p{L}\d])|\d{5}\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
+    const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en).replace(/^50five\b.*$/i, '50five');
+    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}\s-\s*(?=[\p{L}\d])|\d{5}(?:-[A-Z]\d{2})?\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}(?:\s+\p{L}|$)/u.test(n)) n = at(n, r[cTown]);
+    if (/^50five-/i.test(n)) n = ''; // "50five-S FR Agen, Av. Du General De Gaulle": the address says the same
+    if (n.toLowerCase().startsWith((op + ' ' + op.split(' ')[0] + ' ').toLowerCase())) n = n.slice(op.length + 1); // "Modulo Energies MODULO - SENONCHES"
+    const tn = towns.get(tidy(r[cTown])); if (tn && n.includes(' - ')) n = n.split(' - ').map(x => x === x.toUpperCase() && key(x) === key(tn) ? tn : x).join(' - '); // "DEOLS - Place Lafayette" -> "Déols - Place Lafayette"
     if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
     rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
@@ -238,6 +246,11 @@ const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
 // The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
 const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
 const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
+// "GMR-00009" says more with the operator in front, "OLH-?????" nothing; where the name is only the operator's, the street says more
+function osmName(t, op, w) {
+  const n = /\?{3}/.test(t.name || '') ? '' : t.name || '', st = t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : '';
+  if (n && words(n).join(' ') !== words(op).join(' ')) return op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(n) ? op + ' ' + n : n;
+  return st ? (n && w >= 50 && op.length < 21 ? op + ', ' : '') + st : n; }
 function osmRow(e, lang) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
   if (/^(private|no|customers)$/.test(t.access || '')) return null;
@@ -257,7 +270,7 @@ function osmRow(e, lang) {
   if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
   const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
-    n: (op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(t.name || '') ? op + ' ' + t.name : t.name) || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp: Math.min(dp, p), ak };
+    n: osmName(t, op, Math.max(dk, ak)), dp: Math.min(dp, p), ak };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
@@ -305,7 +318,7 @@ async function nl() {
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
     // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
-      n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,5}-?\d{3,}\s+(?:-\s+)?(?=[\p{L}'])/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
+      n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,8}-?\d{3,}(?:\s*-\s*(?=[\p{L}'\d])|\s+(?=[\p{L}']))/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
@@ -347,7 +360,7 @@ const esTown = (t, prov) => { const k = tidy(t).split('/'); return tidy(k.length
 // "C. Jerónimo Sta. Fe, 41, 30800 Lorca, Murcia" -> "C. Jerónimo Sta. Fe 41, Lorca"; "Cr N-Ii , P.K. 21" -> "Ctra. N-II, P.K. 21"; no house number is written "0", "S/N" or "null"
 const ESSMALL = /(?<=\s)(?:De|Del|Dels|Des|Do|Da|Dos|Das|Y|(?<=\sDe\s)(?:La|Las|Los|El|Les|Els)(?!\s(?:Palmas|Rioja|Habana|Mancha|Laguna|Línea|Coruña)))(?=\s)/gi;
 const esAt = (a, town, prov) => { const is = (x, y) => words(x).join(' ') === words(y).join(' '); let t = esTown(town, prov), s = tidy(a).replace(/^[\s.,\-–]+(?=\p{L})/u, '').replace(/(?<=\p{L})-\.-(?=,)|\s*\|(?=\s*(?:,|$))/gu, '').replace(/^(?:[0-9A-Z]{4}\+[0-9A-Z]{2,3}|\d{5})[\s,]+/i, '').replace(/\([^)]*\)?|"/g, ' ').replace(/\bN[º°]\s?(?=\d)|,\s*s\/n(?=,)/gi, '');
-  const z = s.match(/^(.*?\p{L}.*?)[,\s]+\d{5}(?:[,\s]+(\p{L}[^,]*))?(?:,.*)?$/u); if (z) { s = z[1]; if (z[2] && z[2].length > 3 && !is(z[2], prov)) t = esTown(z[2], ''); }
+  const z = s.match(/^(.*?\p{L}.*?)[,\s]+\d{5}(?:[,\s]+(\p{L}[^,]*))?(?:,.*)?$/u); if (z) { s = z[1]; if (z[2] && z[2].length > 3 && !is(z[2], prov) && !(words(t).join(' ') + ' ').startsWith(words(z[2]).join(' ') + ' ') && !/\s(?:de|del|la|las|los|el)$/i.test(z[2])) t = esTown(z[2], ''); } // Endesa cuts it: "35010 Las Palmas De"
   for (let o; o !== s;) { o = s; s = tidy(s).replace(/[,.|\s-]+(?:s[/.\s]{0,2}n[º°.]?|n\/a|null|0)?$|,\s*(?:España|Spain)$/i, ''); // then the province and the town at the end
     for (const x of [prov, town, t, ...tidy(town).split('/')]) { const h = s.slice(0, -x.length); if (x && h.length > 3 && is(s.slice(-x.length), x) && /[\s,]$/.test(h) && !/\b(?:de|del|a|la|el)\s$/i.test(h)) s = h; } }
   s = low(s).replace(/^(?:Cl|C)\b[./]?\s*(?=\p{L})/u, 'C/ ').replace(/^(?:Cr|Ctra|Carr)\b\.?\s*/, 'Ctra. ').replace(ESSMALL, w => w.toLowerCase()).replace(/\b(?:\p{L}{1,2}-(?:\d+\p{L}?|[ivx]+)|[IVX][ivx]+)\b/gu, w => w.toUpperCase()).replace(/^((?:Nacional |Ctra\. )?(?:\p{L}{1,3}-)?\d+\p{L}?)\s*,\s*(?=\d+(?:$|,))/u, '$1 km ')
