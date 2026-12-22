@@ -429,7 +429,21 @@ const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
 const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
 const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
 
+// The ground around the stations, as rectangles that do not overlap: the workflow cuts these out of the country file to find the streets
+// and sites next to a station (node fetch-stations.mjs --spots stations.geojsonseq spots.geojson). A cell is 111 m high and 80 to 160 m wide.
+const CELL = [.001, .0015];
+function spots(from, to) {
+  const rows = new Map();
+  for (const r of fromFile(from, 'x')) { const i = Math.floor(r.la / CELL[0]), j = Math.floor(r.lo / CELL[1]);
+    for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) (rows.get(i + a) || rows.set(i + a, new Set()).get(i + a)).add(j + b); }
+  const box = [];
+  for (const [i, set] of rows) { const l = [...set].sort((x, y) => x - y); let a = l[0];
+    l.forEach((j, k) => { if (l[k + 1] === j + 1) return; const [s, n] = [i, i + 1].map(v => +(v * CELL[0]).toFixed(4)), [w, e] = [a, j + 1].map(v => +(v * CELL[1]).toFixed(4)); box.push([[[w, s], [e, s], [e, n], [w, n], [w, s]]]); a = l[k + 1]; }); }
+  writeFileSync(to, JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: box } })); console.log('  spots', box.length);
+}
+
 async function main() {
+  if (process.argv[2] === '--spots') return spots(process.argv[3], process.argv[4]);
   mkdirSync('stations', { recursive: true });
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);
   for (const lang of langs.length ? langs : ['tr', 'de', 'fr', ...Object.keys(OSM)]) {

@@ -1,5 +1,6 @@
 # Branch only: tries a change in fetch-stations.mjs on the real source files, compares and keeps the result on this branch.
 # store-kit/.probe-run: {"langs": ["de", "pt", "routes"], "tags": 1, "n": 1} - "tags" only prints how the source writes power, nothing is kept.
+# "raw": 1 only saves the pieces that osm-cut.sh makes (osm/<lang>/ on store-kit-build), to work on the names without the country file.
 name: Station names trial
 on:
   push:
@@ -13,15 +14,16 @@ jobs:
     outputs:
       langs: ${{ steps.a.outputs.langs }}
       tags: ${{ steps.a.outputs.tags }}
+      raw: ${{ steps.a.outputs.raw }}
     steps:
       - uses: actions/checkout@v4
       - id: a
         run: |
-          node -e "const j = JSON.parse(require('fs').readFileSync('store-kit/.probe-run')); console.log('langs=' + JSON.stringify(j.langs)); console.log('tags=' + (j.tags ? 1 : 0))" >> "$GITHUB_OUTPUT"
+          node -e "const j = JSON.parse(require('fs').readFileSync('store-kit/.probe-run')); console.log('langs=' + JSON.stringify(j.langs)); console.log('tags=' + (j.tags ? 1 : 0)); console.log('raw=' + (j.raw ? 1 : 0))" >> "$GITHUB_OUTPUT"
   try:
     needs: which
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -29,6 +31,7 @@ jobs:
     env:
       L: ${{ matrix.lang }}
       TAGS: ${{ needs.which.outputs.tags }}
+      RAW: ${{ needs.which.outputs.raw }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,26 +44,47 @@ jobs:
         run: |
           case $L in en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;; pl) f=europe/poland ;; ru) f=russia ;;
             au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;;
-            be) f=europe/belgium ;; lu) f=europe/luxembourg ;; at) f=europe/austria ;; ch) f=europe/switzerland ;; dk) f=europe/denmark ;; esac
+            be) f=europe/belgium ;; lu) f=europe/luxembourg ;; at) f=europe/austria ;; ch) f=europe/switzerland ;; dk) f=europe/denmark ;; ar) f=asia/gcc-states ;; sg) f=asia/malaysia-singapore-brunei ;; esac
           (sudo apt-get install -y -qq osmium-tool >/dev/null) & A=$!
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/a.pbf https://download.geofabrik.de/$f-latest.osm.pbf & P=$!
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/${f//-/_}-latest.osm.pbf & Q=$!
           wait -n $P $Q && { kill -0 $P 2>/dev/null && { kill $P; mv /tmp/b.pbf /tmp/c.osm.pbf; echo mirror; } || { kill $Q; mv /tmp/a.pbf /tmp/c.osm.pbf; echo geofabrik; }; } || { wait $P && mv /tmp/a.pbf /tmp/c.osm.pbf || { wait $Q; mv /tmp/b.pbf /tmp/c.osm.pbf; }; }; wait $A; ls -la /tmp/*.pbf
-          osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
-          osmium export /tmp/f.osm.pbf -f geojsonseq --add-unique-id=type_id --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
-          wc -l /tmp/st.geojsonseq; rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"; echo "MAP=1" >> "$GITHUB_ENV"
+          bash .github/scripts/osm-cut.sh $L /tmp/c.osm.pbf /tmp
+          rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"; echo "MAP=1" >> "$GITHUB_ENV"
+      - name: The cut pieces, to work on the names without the country file
+        if: ${{ env.RAW == '1' }}
+        run: mkdir -p /tmp/raw/$L && gzip -9 -c /tmp/st.geojsonseq > /tmp/raw/$L/st.gz && node store-kit/probe/osm-thin.mjs /tmp/near.geojsonseq /tmp/places.geojsonseq /tmp/raw/$L
+      - if: ${{ env.RAW == '1' }}
+        uses: actions/upload-artifact@v4
+        with: { name: 'raw-${{ matrix.lang }}', path: /tmp/raw, retention-days: 2 }
       - name: How the source writes power
         if: ${{ env.TAGS == '1' || matrix.lang == 'de' }}
         run: if [ "$L" = de ]; then node store-kit/probe/de-head.mjs | cut -c1-1500; elif [ -n "$MAP" ]; then node store-kit/probe/osm-head.mjs; fi
       - name: Fetch and compare
-        if: ${{ env.TAGS != '1' && matrix.lang != 'routes' }}
+        if: ${{ env.TAGS != '1' && env.RAW != '1' && matrix.lang != 'routes' }}
         run: |
           mkdir -p /tmp/old && git fetch -q --depth 1 origin main && { git show FETCH_HEAD:stations/$L.json > /tmp/old/$L.json 2>/dev/null || rm -f /tmp/old/$L.json; }
           node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $L 2>&1 | cut -c1-600
           if [ -f /tmp/old/$L.json ]; then node store-kit/probe/compare.mjs /tmp/old stations $L; else node -e "const j = JSON.parse(require('fs').readFileSync('stations/$L.json')); console.log('$L new', j.s.length, 'stations, from 50 kW', j.s.filter(x => x[2] >= 50).length, 'without a name', j.s.filter(x => !x[5]).length); j.s.filter(x => x[2] >= 100).slice(0, 25).forEach(x => console.log(JSON.stringify(x), j.ops[x[4]] || ''));"; fi
       - name: Keep
-        if: ${{ env.TAGS != '1' }}
+        if: ${{ env.TAGS != '1' && env.RAW != '1' }}
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add stations store-kit/probe && { git diff --cached --quiet || git commit -qm "Station trial ($L) [skip ci]"; }
           for i in 1 2 3 4 5 6; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((RANDOM % 6 + 2)); done
+  raw:
+    needs: [which, try]
+    if: ${{ !cancelled() && needs.which.outputs.raw == '1' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: store-kit-build }
+      - uses: actions/download-artifact@v4
+        with: { path: '${{ runner.temp }}/raw', merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for n in 1 2 3; do
+            git fetch -q origin store-kit-build && git reset -q --hard FETCH_HEAD; mkdir -p osm; cp -r "$RUNNER_TEMP"/raw/* osm/
+            git add -A osm && git commit -qm "Map pieces around the stations (run ${{ github.run_number }})" && git push -q origin HEAD:store-kit-build && break; sleep 5
+          done
+          du -sh osm/*
