@@ -1,1 +1,1 @@
-elektrikli araç,navigasyon,hız kamerası,hızlı şarj,istasyon,harita,rota,işgaliye,EPDK,DC,AC,fiş
+elektrikli,araç,araba,otomobil,navigasyon,hız kamerası,radar,hızlı,harita,rota,ücret,noktası,EPDK

@@ -1,1 +1,1 @@
-charger,electric car,navigation,speed camera,fast charge,map,route,idle fee,station,DC,AC,plug,kWh
+charger,electric,car,vehicle,fast,point,map,route,trip,planner,navigation,speed camera,cost,kWh,plug
