@@ -47,7 +47,7 @@
   "es": [
     ["01-map", "Puntos de recarga públicos en un mapa"],
     ["04-station", "Red, potencia y precio"],
-    ["07-plan", "Evpark Plus planifica tus paradas"],
+    ["07-plan", "Evpark Plus planea tus paradas"],
     ["03-route", "Autonomía con frío, viento y lluvia"],
     ["05-tools", "Los precios del kWh de hoy"],
     ["06-city-guide", "Descubre la ciudad mientras cargas"]
