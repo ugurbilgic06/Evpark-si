@@ -512,7 +512,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     </div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div><button type="button" class="chip cam-rep" id="cam-rep" hidden>Report a speed camera here</button><span class="cam-rep-msg" id="cam-rep-msg" role="status"></span>
-    <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off">The live 3D map loads on the published site.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
+    <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off" hidden>The map needs an internet connection.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
     <div class="st-key" id="st-key" hidden><span><i class="k-dc"></i>Fast DC, 50 kW and above</span><span><i class="k-ac"></i>AC and slower</span><span><i class="k-cl">#</i>Group of stations: tap to zoom in</span><span data-feat="live" hidden><i class="k-lf"></i>Free now</span><span data-feat="live" hidden><i class="k-lb"></i>All in use</span><span data-feat="live" hidden><i class="k-lo"></i>Out of order</span></div>
     <div class="st-bar"><button class="btn primary" id="st-near" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Stations near me</button><p class="st-meta" id="st-meta"></p></div>
     <div id="st-list" class="st-list" hidden></div>
@@ -3819,25 +3819,30 @@ if ('IntersectionObserver' in window) new IntersectionObserver(function(e){ film
 document.addEventListener('visibilitychange', filmSync); window.addEventListener('pagehide', function(){ $('film').muted = true; });
 window.addEventListener('hashchange', function(){ setTimeout(filmSync, 0); });
 drawLocs();
-/* ---------- Live 3D map (MapLibre + OpenFreeMap). Needs the network: on the published site only ---------- */
-var mapStarted = false;
+/* ---------- Live 3D map (MapLibre + OpenFreeMap). Needs the network: opened in a garage or with a weak signal, the map says so and
+   comes by itself as soon as there is a connection. ---------- */
+var mapStarted = false, MAPSTYLE = 'https://tiles.openfreemap.org/styles/liberty';
+function mapOff(){ $('map-off').hidden = false; }
 function startMap(){ if (mapStarted) return; mapStarted = true;
   var box = document.querySelector('.mapbox'), css = document.createElement('link'), sc = document.createElement('script');
   css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.appendChild(css);
-  sc.src = 'vendor/maplibre-gl.js';
+  sc.src = 'vendor/maplibre-gl.js'; sc.onerror = function(){ mapStarted = false; mapOff(); };
   sc.onload = function(){ try {
-    var map = new maplibregl.Map({container:'map3d', style:'https://tiles.openfreemap.org/styles/liberty', center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
+    var map = new maplibregl.Map({container:'map3d', style:MAPSTYLE, center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right'); map.touchZoomRotate.disableRotation();
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:false, maximumAge:120000, timeout:8000}, fitBoundsOptions:{maxZoom:14, duration:400}, trackUserLocation:false, showAccuracyCircle:false, showUserLocation:false}); map.addControl(gc, 'top-right');
     gc.on('geolocate', function(p){ meHand = 0; nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
+    var retry = 0, again = function(){ clearTimeout(retry); retry = 0; if (!map.getStyle()) map.setStyle(MAPSTYLE, {diff:false}); };
+    map.on('error', function(){ if (retry || map.getStyle()) return; mapOff(); retry = setTimeout(again, 5000); });
+    window.addEventListener('online', function(){ if (retry) again(); });
     map.on('load', function(){ box.classList.add('live');
       try { var ls = map.getStyle().layers, has3d = ls.some(function(l){ return l.type === 'fill-extrusion'; }), src = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type === 'vector'; })[0];
         if (!has3d && src) map.addLayer({id:'ev-buildings', type:'fill-extrusion', source:src, 'source-layer':'building', minzoom:13, paint:{'fill-extrusion-color':'#cfd4da', 'fill-extrusion-height':['coalesce',['get','render_height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0], 'fill-extrusion-opacity':.85}}); } catch (e) {}
       MAP = map; setMarkers(); stLayer(); if (NATIVE){ ['movestart', 'click'].forEach(function(t){ map.on(t, function(e){ if (e.originalEvent) meHand = 1; }); }); var go = map.flyTo; map.flyTo = function(){ meHand = 1; return go.apply(map, arguments); }; if (NEARME) meDot(NEARME, false); } });
   } catch (e) {} };
   document.head.appendChild(sc); }
-function mapMaybe(){ if ((location.hash || '') === '#locations' && navigator.onLine !== false) startMap(); }
-window.addEventListener('hashchange', mapMaybe); mapMaybe();
+function mapMaybe(){ if ((location.hash || '') !== '#locations' || mapStarted) return; if (navigator.onLine === false) mapOff(); else startMap(); }
+window.addEventListener('hashchange', mapMaybe); window.addEventListener('online', mapMaybe); mapMaybe();
 var SHOT = {food:['#FB923C','<path d="M7 3v8a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17 3c-2 2-2.5 5-2.5 8H17zM17 11v10"/>'], kids:['#EC4899','<circle cx="12" cy="12" r="8.500"/><path d="M9 10h.01M15 10h.01M8.500 14a4 4 0 0 0 7 0"/>'], stay:['#8B5CF6','<path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 15h18M7 9V6h10v3M3 18v2M21 18v2"/>'], spot:['#38BDF8','<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>']};
 function kindOf(n){ return /supermarket/i.test(n) ? 'spot' : /child|kid|play|shopping/i.test(n) ? 'kids' : /caf|bak|food|restaurant|market/i.test(n) ? 'food' : /hotel|inn|rooms|house|suite|lodge|stay/i.test(n) ? 'stay' : 'spot'; }
 function pics(n){ return PH[n] || [kindOf(n)+'1']; }

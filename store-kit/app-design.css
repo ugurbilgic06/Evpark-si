@@ -88,7 +88,7 @@ html.native .brand{font-weight:800;letter-spacing:-.035em}
 html.native .brand svg{width:28px;height:28px}
 html.native #lang{
   min-height:44px;background-color:var(--panel);color:var(--ink);
-  border:0;border-radius:16px;font-size:16px
+  border:0;border-radius:16px;font-size:16px;max-width:102px /* "EN · US" was cut with the phone's large text */
 }
 html.native nav.tabs{
   background:var(--surface);padding:6px 12px calc(8px + var(--b));
@@ -123,7 +123,7 @@ html.native #locations>section:first-child{
 html.native #locations .wrap:has(>.mapbox){
   padding-inline:var(--g);box-sizing:border-box
 }
-html.native #loc-code,html.native #locations .mapbox.live #map-cap{
+html.native #loc-code,html.native #locations #map-cap{
   position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
   clip-path:inset(50%);pointer-events:none
 }
