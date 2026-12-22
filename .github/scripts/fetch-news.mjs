@@ -79,6 +79,10 @@ async function main() {
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), country: ED[lang][1], items }));
     console.log('wrote', lang, items.length);
   }
-  if (!okLangs) { console.error('no language could be fetched'); process.exit(1); }
+  if (okLangs) return;
+  // Now and then Google answers nobody for an hour: the headlines of the hour before stay. Half a day without any is a fault.
+  const at = Math.max(0, ...Object.keys(ED).map(l => { try { return Date.parse(JSON.parse(readFileSync('news/' + l + '.json', 'utf8')).updated) || 0; } catch { return 0; } }));
+  console.log('::warning::No headlines could be fetched. The page keeps those of ' + new Date(at).toISOString());
+  if (Date.now() - at > 12 * 3600e3) process.exit(1);
 }
 if (process.argv[1] && process.argv[1].endsWith('fetch-news.mjs')) main();
