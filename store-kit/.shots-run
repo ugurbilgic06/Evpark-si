@@ -1,1 +1,1 @@
-{"flags":{"rep":1,"nav":1,"design":1,"comm":1,"car":1,"rwx":1},"langs":["de","fr","nl"],"devices":["iphone-6.9","ipad-13"],"jpeg":1,"for":"1.0.2 store page in German, French and Dutch (screens for store-frames.mjs)"}
+{"flags":{"rep":1,"nav":1,"design":1,"comm":1,"car":1,"rwx":1},"langs":["de","fr","nl","tr","en"],"only":{"tr":["07-plan"],"en":["07-plan"]},"devices":["iphone-6.9","ipad-13"],"jpeg":1,"local":["stations"],"for":"1.0.2 store page: German, French and Dutch screens with the new station names, and the charging plan (Evpark Plus) in five languages"}

@@ -30,8 +30,8 @@ const LANGS = [
     { q: 'Ankara', n: 'Ankara', la: 39.9208, lo: 32.8541 }, { q: 'Sabiha Gökçen Havalimanı', n: 'Sabiha Gökçen Havalimanı', la: 40.9061, lo: 29.3092 }, '07:20', ['ZES', 'Trugo', 'Eşarj'], 'tr-TR', 'Europe/Istanbul'],
   ['en', 'en', 'Tesla|Model Y Long Range RWD|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 30,
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'en-GB', 'Europe/Amsterdam'],
-  ['de', 'de', 'Volkswagen|ID.4 PRO|2025', { latitude: 53.58575, longitude: 10.09986 }, 'de', 60,
-    { q: 'Berlin', n: 'Berlin', la: 52.52, lo: 13.405 }, null, '09:20', ['EnBW', 'Shell', 'Vattenfall', 'EWE Go', 'Allego', 'Tesla'], 'de-DE', 'Europe/Berlin'],
+  ['de', 'de', 'Volkswagen|ID.4 PRO|2025', { latitude: 52.5008, longitude: 13.3757 }, 'de', 60,
+    { q: 'Hamburg', n: 'Hamburg', la: 53.5511, lo: 9.9937 }, null, '09:20', ['Aral Pulse', 'EnBW mobility+', 'Allego', 'IONITY'], 'de-DE', 'Europe/Berlin'],
   ['fr', 'fr', 'Renault|Scenic E-Tech|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
     { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, null, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
   ['nl', 'nl', 'Volvo|EX30|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
@@ -39,7 +39,7 @@ const LANGS = [
   .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));
 // Store purchases as the app sees them once the plans load (no subscription): the Plus parts show as Plus, the way a new user sees them
 const PURCHASES = () => { const pkg = (t, id, p) => ({ packageType: t, product: { identifier: id, priceString: p, price: parseFloat(p.slice(1)), currencyCode: 'USD', title: 'Evpark Plus', introPrice: null } });
-  return { configure: () => Promise.resolve(), addCustomerInfoUpdateListener: () => Promise.resolve('l'), getCustomerInfo: () => Promise.resolve({ customerInfo: { entitlements: { active: {} } } }),
+  return { configure: () => Promise.resolve(), addCustomerInfoUpdateListener: f => { window.shotPlus = on => f({ entitlements: { active: on ? { plus: { productIdentifier: 'evpark_plus_yearly', willRenew: true } } : {} } }); return Promise.resolve('l'); }, getCustomerInfo: () => Promise.resolve({ customerInfo: { entitlements: { active: {} } } }),
     getOfferings: () => Promise.resolve({ current: { availablePackages: [pkg('ANNUAL', 'evpark_plus_yearly', '$24.99'), pkg('MONTHLY', 'evpark_plus_monthly', '$2.99')] } }),
     checkTrialOrIntroductoryPriceEligibility: () => Promise.resolve({}) }; };
 
@@ -84,7 +84,12 @@ const SHOTS = (ctx, me, camc, pct, trip, drive, ops) => [
   ['03-route', async p => { await p.keyboard.press('Escape'); await plan(p, trip, pct);
     await p.waitForFunction(() => (document.getElementById('rt-al')?.textContent || '').length > 20, null, { timeout: 30000 }).catch(() => console.log('  no chargers on the way'));
     await p.waitForTimeout(6000); }],
-  ['02-navigation', async p => { await plan(p, drive, 80); await p.waitForTimeout(1500);
+  // The charging plan of the same trip as a Plus user sees it: where to stop, for how long, what is left on arrival (the headline over it names Evpark Plus)
+  ['07-plan', async p => { await p.evaluate(() => window.shotPlus && window.shotPlus(true)); await plan(p, trip, pct);
+    await p.waitForFunction(() => document.querySelector('#rt-al .rt-plan li.end'), null, { timeout: 30000 }).catch(() => console.log('  no charging plan'));
+    await p.waitForTimeout(6000); await p.evaluate(() => { const el = document.querySelector('#rt-al .rt-plan'), h = document.querySelector('header')?.getBoundingClientRect().bottom || 56; if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - h - 14)); });
+    console.log('  plan', await p.evaluate(() => (document.querySelector('#rt-al .rt-plan')?.innerText || '').replace(/\s+/g, ' ').slice(0, 260))); await p.waitForTimeout(1500); }],
+  ['02-navigation', async p => { await p.evaluate(() => window.shotPlus && window.shotPlus(false)); await plan(p, drive, 80); await p.waitForTimeout(1500);
     const resp = p.waitForResponse(r => r.url().startsWith('https://route.vardan.systems/route'), { timeout: 30000 }).catch(() => null);
     await p.click('#rt-go'); const r = await resp; let rt = null; try { const j = r && await r.json(); rt = j && j.routes && j.routes[0] && line(j.routes[0].geometry); } catch {}
     if (!rt) { console.log('  no navigation route'); await p.waitForTimeout(5000); return; }
@@ -119,8 +124,9 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   if (RUN.local) await ctx.route(u => u.hostname === 'evpark.si' && RUN.local.some(d => u.pathname.startsWith('/' + d + '/')), r => r.fulfill({ path: join(ROOT, new URL(r.request().url()).pathname), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } }));
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('  page error', String(e.stack || e).slice(0, 300)));
   await p.goto('http://localhost:8790/index.html'); await p.waitForTimeout(4000);
-  const dir = join(OUT, store, dev, lang); await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
-  for (const [name, step] of SHOTS(ctx, geo, camc, pct, trip, drive, ops)) { if (!drive && name === '02-navigation') continue;
+  // "only" in .shots-run ({"tr": ["07-plan"]}) takes just those screens of a language and keeps its other files
+  const only = RUN.only && RUN.only[lang], dir = join(OUT, store, dev, lang); if (!only) await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
+  for (const [name, step] of SHOTS(ctx, geo, camc, pct, trip, drive, ops)) { if ((!drive && name === '02-navigation') || (only && !only.includes(name))) continue;
     await step(p); await blur(p); await p.waitForTimeout(800); await p.screenshot(RUN.jpeg ? { path: join(dir, name + '.jpg'), type: 'jpeg', quality: 92 } : { path: join(dir, name + '.png') }); console.log(' ', store, dev, lang, name); }
   await ctx.close(); console.log('done', store, dev, lang);
 }
