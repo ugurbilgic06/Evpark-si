@@ -18,6 +18,15 @@
 	<true/>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<!-- The live card of a trip (EvparkLivePlugin.swift, EvparkLive/) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<!-- The map apps the car screen's card can hand the route to besides Apple Maps, if the phone has them (CarPlay.swift) -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+		<string>waze</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

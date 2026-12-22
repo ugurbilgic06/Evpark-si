@@ -29,6 +29,7 @@ enum CarState {
         if let v = o["cam"] as? Bool { d.set(v, forKey: "evp.car.cam") }
         if let v = o["navu"] as? String, v.hasPrefix("https://") { d.set(v, forKey: "evp.car.navu") }
         if let v = o["navk"] as? String, v == "valhalla" || v == "osrm" { d.set(v, forKey: "evp.car.navk") }
+        if let v = o["nav"] as? String, v.count == 1 { d.set(v, forKey: "evp.car.nav") }
         if let v = o["favs"] as? [[String: Any]] {
             let favs: [[String: Any]] = v.prefix(12).compactMap { f in
                 guard let la = (f["la"] as? NSNumber)?.doubleValue, let lo = (f["lo"] as? NSNumber)?.doubleValue else { return nil }

@@ -385,6 +385,8 @@ final class CarData {
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPPointOfInterestTemplateDelegate, CLLocationManagerDelegate {
     private var interface: CPInterfaceController?
     private var scene: CPTemplateApplicationScene?
+    /// The map app the card offers beside Apple Maps
+    private var maps: (name: String, link: String)?
     private var poi: CPPointOfInterestTemplate?
     private var grid: CPGridTemplate?
     private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites: the list on the screen
@@ -410,6 +412,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         scene = templateApplicationScene
+        maps = Self.otherMaps()
         CarDiary.add("connected, iOS \(UIDevice.current.systemVersion), Evpark \(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "?"), location \(location.authorizationStatus.rawValue)")
         let g = CPGridTemplate(title: "Evpark", gridButtons: tools())
         grid = g
@@ -790,11 +793,36 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         mapItem.name = i.title
         let p = CPPointOfInterest(location: mapItem, title: i.title, subtitle: i.subtitle, summary: i.summary,
                                   detailTitle: i.title, detailSubtitle: i.detailSubtitle, detailSummary: i.detail, pinImage: nil)
-        let lat = i.lat, lon = i.lon
+        let to = "\(i.lat),\(i.lon)"
         p.primaryButton = CPTextButton(title: CarText.t("Directions"), textStyle: .confirm) { [weak self] _ in
-            guard let u = URL(string: "maps://?daddr=\(lat),\(lon)&dirflg=d") else { return }
-            self?.scene?.open(u, options: nil, completionHandler: nil)
+            self?.lead("maps://?daddr=\(to)&dirflg=d", orElse: mapItem)
+        }
+        if let app = maps {
+            p.secondaryButton = CPTextButton(title: app.name, textStyle: .normal) { [weak self] _ in self?.lead(app.link.replacingOccurrences(of: "@", with: to)) }
         }
         return p
+    }
+
+    /// The driver's own map app beside Apple Maps: the one chosen on the phone, else Google Maps, else Waze. Only one the phone has
+    /// (LSApplicationQueriesSchemes in Info.plist); looked up when the car connects
+    private static func otherMaps() -> (name: String, link: String)? {
+        let apps = [("g", "Google Maps", "comgooglemaps://?daddr=@&directionsmode=driving"), ("w", "Waze", "waze://?ll=@&navigate=yes")]
+        let there = apps.filter { a in URL(string: String(a.2.prefix { $0 != "?" })).map { UIApplication.shared.canOpenURL($0) } ?? false }
+        let app = there.first { $0.0 == CarState.defaults.string(forKey: "evp.car.nav") } ?? there.first
+        return app.map { ($0.1, $0.2) }
+    }
+
+    /// Hands the way over to a map app on the car's screen. When iOS will not open it, Apple Maps gets the place itself
+    private func lead(_ link: String, orElse item: MKMapItem? = nil) {
+        guard let s = scene, let u = URL(string: link) else { return }
+        s.open(u, options: nil) { ok in
+            CarDiary.add("directions " + (u.scheme ?? ""), ok, nil)
+            guard !ok, let i = item else { return }
+            DispatchQueue.main.async {
+                i.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving], from: s) {
+                    CarDiary.add("directions, the place itself", $0, nil)
+                }
+            }
+        }
     }
 }

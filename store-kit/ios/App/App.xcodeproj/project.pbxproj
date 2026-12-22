@@ -23,7 +23,37 @@
 		B326A3CBDECB865AF71908A9 /* CarNav.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */; };
 		64A48E0BE395E70C5E537135 /* EvparkCarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */; };
 		C3E65DA314B4D07CE1F78A80 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = AD3A1DE8D04FD3141E5C9F41 /* MapLibre */; };
+		7E0A11C0D5B24A6F9C3E0002 /* TripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0001 /* TripAttributes.swift */; };
+		7E0A11C0D5B24A6F9C3E0003 /* TripAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0001 /* TripAttributes.swift */; };
+		7E0A11C0D5B24A6F9C3E0005 /* EvparkLivePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0004 /* EvparkLivePlugin.swift */; };
+		7E0A11C0D5B24A6F9C3E0007 /* EvparkLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0006 /* EvparkLive.swift */; };
+		7E0A11C0D5B24A6F9C3E000A /* EvparkLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0009 /* EvparkLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7E0A11C0D5B24A6F9C3E0017 /* quiet.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7E0A11C0D5B24A6F9C3E0016 /* quiet.wav */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7E0A11C0D5B24A6F9C3E0011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7E0A11C0D5B24A6F9C3E000C;
+			remoteInfo = EvparkLive;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7E0A11C0D5B24A6F9C3E0010 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7E0A11C0D5B24A6F9C3E000A /* EvparkLive.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -57,6 +87,12 @@
 		5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarNav.swift; sourceTree = "<group>"; };
 		8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvparkCarPlugin.swift; sourceTree = "<group>"; };
 		237EE7C006C8F2CE467EE45B /* CarPlayNav.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CarPlayNav.entitlements; sourceTree = "<group>"; };
+		7E0A11C0D5B24A6F9C3E0001 /* TripAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripAttributes.swift; sourceTree = "<group>"; };
+		7E0A11C0D5B24A6F9C3E0004 /* EvparkLivePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvparkLivePlugin.swift; sourceTree = "<group>"; };
+		7E0A11C0D5B24A6F9C3E0006 /* EvparkLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvparkLive.swift; sourceTree = "<group>"; };
+		7E0A11C0D5B24A6F9C3E0008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7E0A11C0D5B24A6F9C3E0009 /* EvparkLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EvparkLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E0A11C0D5B24A6F9C3E0016 /* quiet.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = quiet.wav; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,6 +105,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E0A11C0D5B24A6F9C3E000E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -76,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				7E0A11C0D5B24A6F9C3E000B /* EvparkLive */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -84,6 +128,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				7E0A11C0D5B24A6F9C3E0009 /* EvparkLive.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -99,6 +144,9 @@
 				9575E84A30C4A1CE004C1ED7 /* CarPlay.swift */,
 				5EAFF0D3255A7CA9DCC79096 /* CarNav.swift */,
 				8E52159914E5CF501D87C8A4 /* EvparkCarPlugin.swift */,
+				7E0A11C0D5B24A6F9C3E0004 /* EvparkLivePlugin.swift */,
+				7E0A11C0D5B24A6F9C3E0001 /* TripAttributes.swift */,
+				7E0A11C0D5B24A6F9C3E0016 /* quiet.wav */,
 				2743316AE42E3680C64C2268 /* App.entitlements */,
 				9575E84C30C4A1D2004C1ED7 /* CarPlay.entitlements */,
 				237EE7C006C8F2CE467EE45B /* CarPlayNav.entitlements */,
@@ -113,6 +161,15 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		7E0A11C0D5B24A6F9C3E000B /* EvparkLive */ = {
+			isa = PBXGroup;
+			children = (
+				7E0A11C0D5B24A6F9C3E0006 /* EvparkLive.swift */,
+				7E0A11C0D5B24A6F9C3E0008 /* Info.plist */,
+			);
+			path = EvparkLive;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -123,11 +180,13 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				7E0A11C0D5B24A6F9C3E0010 /* Embed Foundation Extensions */,
 				7C1F0B6A94D24E0F8A3B52E1 /* Firebase settings for alerts */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7E0A11C0D5B24A6F9C3E0012 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -137,6 +196,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7E0A11C0D5B24A6F9C3E000C /* EvparkLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E0A11C0D5B24A6F9C3E0013 /* Build configuration list for PBXNativeTarget "EvparkLive" */;
+			buildPhases = (
+				7E0A11C0D5B24A6F9C3E000D /* Sources */,
+				7E0A11C0D5B24A6F9C3E000E /* Frameworks */,
+				7E0A11C0D5B24A6F9C3E000F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EvparkLive;
+			productName = EvparkLive;
+			productReference = 7E0A11C0D5B24A6F9C3E0009 /* EvparkLive.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -150,6 +226,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					7E0A11C0D5B24A6F9C3E000C = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -185,6 +265,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				7E0A11C0D5B24A6F9C3E000C /* EvparkLive */,
 			);
 		};
 /* End PBXProject section */
@@ -201,6 +282,14 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				9575E84E30C4A1D4004C1ED7 /* PrivacyInfo.xcprivacy in Resources */,
+				7E0A11C0D5B24A6F9C3E0017 /* quiet.wav in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E0A11C0D5B24A6F9C3E000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -240,10 +329,29 @@
 				9575E84B30C4A1D0004C1ED7 /* CarPlay.swift in Sources */,
 				B326A3CBDECB865AF71908A9 /* CarNav.swift in Sources */,
 				64A48E0BE395E70C5E537135 /* EvparkCarPlugin.swift in Sources */,
+				7E0A11C0D5B24A6F9C3E0005 /* EvparkLivePlugin.swift in Sources */,
+				7E0A11C0D5B24A6F9C3E0002 /* TripAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E0A11C0D5B24A6F9C3E000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E0A11C0D5B24A6F9C3E0007 /* EvparkLive.swift in Sources */,
+				7E0A11C0D5B24A6F9C3E0003 /* TripAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7E0A11C0D5B24A6F9C3E0012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7E0A11C0D5B24A6F9C3E000C /* EvparkLive */;
+			targetProxy = 7E0A11C0D5B24A6F9C3E0011 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -400,6 +508,11 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					ActivityKit,
+				);
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = si.evpark.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -424,8 +537,59 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					ActivityKit,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = si.evpark.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7E0A11C0D5B24A6F9C3E0014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				INFOPLIST_FILE = EvparkLive/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = si.evpark.app.live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7E0A11C0D5B24A6F9C3E0015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				INFOPLIST_FILE = EvparkLive/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = si.evpark.app.live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -449,6 +613,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E0A11C0D5B24A6F9C3E0013 /* Build configuration list for PBXNativeTarget "EvparkLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E0A11C0D5B24A6F9C3E0014 /* Debug */,
+				7E0A11C0D5B24A6F9C3E0015 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

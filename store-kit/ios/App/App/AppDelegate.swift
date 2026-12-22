@@ -21,6 +21,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 
+    /// Closed from the app switcher during a trip: its live card would stay on the Lock Screen and in the car (EvparkLivePlugin.swift)
+    func applicationWillTerminate(_ application: UIApplication) {
+        guard #available(iOS 18.0, *) else { return }
+        let done = DispatchSemaphore(value: 0)
+        LiveTrip.clear { done.signal() }
+        _ = done.wait(timeout: .now() + 2)
+    }
+
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,

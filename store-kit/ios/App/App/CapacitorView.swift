@@ -29,6 +29,8 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         // The page and the car screen (CarPlay navigation builds); see EvparkCarPlugin.swift
         bridge?.registerPluginInstance(EvparkCarPlugin())
+        // The trip the phone guides, as a live card on the Lock Screen and in the car; see EvparkLivePlugin.swift
+        bridge?.registerPluginInstance(EvparkLivePlugin())
         // Alerts: Apple's push token waits on the phone until one is on; see AlertsToken in AppDelegate.swift
         bridge?.registerPluginInstance(EvparkAlertsPlugin())
         // Links to a shared chargers' page (evpark.si/s/#CODE) that were tapped in another app; see AppDelegate.swift

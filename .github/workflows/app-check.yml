@@ -33,7 +33,19 @@ jobs:
       - run: npm run web && npx cap sync ios
       - name: Build for the simulator (CarPlay code included)
         working-directory: store-kit/ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" build CODE_SIGNING_ALLOWED=NO
+      - name: The live card's extension is in the app, and the app starts on iOS 16.0, which has no ActivityKit yet
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          for k in CFBundleIdentifier CFBundleVersion MinimumOSVersion CFBundlePackageType; do
+            printf '%s %s | app %s\n' "$k" "$(/usr/libexec/PlistBuddy -c "Print :$k" "$app/PlugIns/EvparkLive.appex/Info.plist")" "$(/usr/libexec/PlistBuddy -c "Print :$k" "$app/Info.plist")"
+          done
+          ls "$app/quiet.wav"
+          for f in "$app/App" "$app/App.debug.dylib"; do
+            [ -f "$f" ] || continue
+            otool -l "$f" | awk '/cmd LC_LOAD/{c=$2} /name .*ActivityKit/{print c, $2}' | sort -u | tee "$RUNNER_TEMP/link"
+            ! grep -q '^LC_LOAD_DYLIB' "$RUNNER_TEMP/link"
+          done
   android:
     if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
