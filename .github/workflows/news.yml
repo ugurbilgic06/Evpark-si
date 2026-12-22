@@ -15,7 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node .github/scripts/news-pools.mjs
-      - run: node .github/scripts/fetch-news.mjs
       - run: |
           git config user.name "evpark-news"
           git config user.email "evpark-news@users.noreply.github.com"

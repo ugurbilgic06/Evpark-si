@@ -1,2 +1,3 @@
 import { found, Q } from './fetch-news.mjs';
-for (const l of Object.keys(Q)) { const f = await found(l); f.forEach((rows, i) => { for (let k = 0; k < rows.length; k += 20) console.log('POOL ' + l + ' ' + i + ' ' + JSON.stringify(rows.slice(k, k + 20).map(r => [r.t, r.s, r.u.slice(-60), r.d]))); }); }
+const T = ['Elektroauto Batterie Hersteller', 'Elektroauto Akku', 'Batteriezellen Elektroauto', 'Elektroauto Batterie Technologie', 'Batteriefabrik'];
+Q.de = T; (await found('de')).forEach((r, i) => console.log('TRY', T[i], r.length, JSON.stringify(r.slice(0, 7).map(x => x.d.slice(5, 10) + ' ' + x.t))));
