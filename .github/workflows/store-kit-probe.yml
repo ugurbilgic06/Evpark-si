@@ -27,6 +27,9 @@ jobs:
         run: |
           mkdir -p /tmp/old && git fetch -q --depth 1 origin main && for l in de nl fr es; do git show FETCH_HEAD:stations/$l.json > /tmp/old/$l.json; done
           for l in $LANGS; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $LANGS; do cut -c1-600 /tmp/$l.log; done
+      - name: German register, columns
+        if: ${{ contains(env.LANGS, 'de') }}
+        run: node store-kit/probe/de-head.mjs | cut -c1-1500
       - name: Compare
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
       - name: Keep
