@@ -2441,7 +2441,7 @@ function navParse(j, ri){ var r = j && j.routes && j.routes[ri || 0], co = r ? n
     while (p < co.length - 1 && cum[p] < e - 400) p++;
     for (var k = p; k < co.length && cum[k] <= e + 400; k++){ var d = m.location ? nvM(co[k], m.location) : Math.abs(cum[k] - e); if (d < bd){ bd = d; bi = k; } }
     var a = bi < 0 ? Math.min(e, tot) : cum[bi]; if (st.length && a < st[st.length - 1].at) a = st[st.length - 1].at; S += s.distance || 0;
-    st.push({at:a, type:m.type || 'turn', mod:m.modifier || '', exit:m.exit || 0, name:s.name || '', ref:s.ref || '', dur:s.duration || 0}); }); });
+    st.push({at:a, type:m.type || 'turn', mod:m.modifier || '', exit:m.exit || 0, name:s.name || '', ref:s.ref || '', dur:s.duration || 0, lh:s.driving_side === 'left'}); }); });
   if (!st.length || st[st.length - 1].type !== 'arrive') st.push({at:tot, type:'arrive', mod:'', exit:0, name:'', ref:'', dur:0});
   return {co:co, cum:cum, st:st, dist:tot, j:CARON ? r : null}; }
 /* alts: also up to that many other ways (the route card offers them); the answer is then a list, the fastest first */
@@ -2482,7 +2482,7 @@ function navTxt(s){ var t = s.type, m = s.mod, L = /left/.test(m), R = /right/.t
   return Tf('Go straight on'); }
 function navIcon(s){ var t = s.type, m = s.mod, w = function(d){ return '<svg viewBox="0 0 24 24">' + d + '</svg>'; };
   if (t === 'arrive') return w('<path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/>');
-  if (m === 'uturn') return w('<path d="M16 21V9a4 4 0 0 0-8 0v5"/><path d="M4.8 11L8 14.5l3.2-3.5"/>');
+  if (m === 'uturn') return w((s.lh ? '<g transform="matrix(-1 0 0 1 24 0)">' : '<g>') + '<path d="M16 21V9a4 4 0 0 0-8 0v5"/><path d="M4.8 11L8 14.5l3.2-3.5"/></g>'); /* the other way round where traffic keeps left */
   var a = {'sharp left':-135, left:-90, 'slight left':-45, 'slight right':45, right:90, 'sharp right':135}[m] || 0, r = a * Math.PI / 180;
   if (t === 'roundabout' || t === 'rotary' || t === 'exit roundabout' || t === 'exit rotary'){ var sx = 12 + 4.5 * Math.sin(r), sy = 12 - 4.5 * Math.cos(r), tx = 12 + 10 * Math.sin(r), ty = 12 - 10 * Math.cos(r),
       hh = function(d){ var q = r + Math.PI + d; return (tx + 4 * Math.sin(q)).toFixed(1) + ' ' + (ty - 4 * Math.cos(q)).toFixed(1); };
