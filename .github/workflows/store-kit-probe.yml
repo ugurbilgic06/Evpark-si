@@ -40,7 +40,8 @@ jobs:
         if: ${{ !contains(fromJSON('["tr","de","fr","nl","us","ca","routes"]'), matrix.lang) }}
         run: |
           case $L in en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;; pl) f=europe/poland ;; ru) f=russia ;;
-            au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;; esac
+            au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;;
+            be) f=europe/belgium ;; lu) f=europe/luxembourg ;; at) f=europe/austria ;; ch) f=europe/switzerland ;; dk) f=europe/denmark ;; esac
           (sudo apt-get install -y -qq osmium-tool >/dev/null) & A=$!
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/a.pbf https://download.geofabrik.de/$f-latest.osm.pbf & P=$!
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/${f//-/_}-latest.osm.pbf & Q=$!
@@ -54,9 +55,9 @@ jobs:
       - name: Fetch and compare
         if: ${{ env.TAGS != '1' && matrix.lang != 'routes' }}
         run: |
-          mkdir -p /tmp/old && git fetch -q --depth 1 origin main && git show FETCH_HEAD:stations/$L.json > /tmp/old/$L.json
+          mkdir -p /tmp/old && git fetch -q --depth 1 origin main && { git show FETCH_HEAD:stations/$L.json > /tmp/old/$L.json 2>/dev/null || rm -f /tmp/old/$L.json; }
           node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $L 2>&1 | cut -c1-600
-          node store-kit/probe/compare.mjs /tmp/old stations $L
+          if [ -f /tmp/old/$L.json ]; then node store-kit/probe/compare.mjs /tmp/old stations $L; else node -e "const j = JSON.parse(require('fs').readFileSync('stations/$L.json')); console.log('$L new', j.s.length, 'stations, from 50 kW', j.s.filter(x => x[2] >= 50).length, 'without a name', j.s.filter(x => !x[5]).length); j.s.filter(x => x[2] >= 100).slice(0, 25).forEach(x => console.log(JSON.stringify(x), j.ops[x[4]] || ''));"; fi
       - name: Keep
         if: ${{ env.TAGS != '1' }}
         run: |
