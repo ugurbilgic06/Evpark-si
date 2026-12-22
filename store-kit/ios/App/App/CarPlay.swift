@@ -37,6 +37,8 @@ enum CarText {
         "Fast DC free: %d of %d": ["Hızlı DC boş: %d / %d", "DC-Schnelllader frei: %d von %d", "DC rápidos libres: %d de %d", "DC rapides libres : %d sur %d", "DC veloci liberi: %d su %d", "DC rápidos livres: %d de %d", "Snelladers vrij: %d van %d", "Szybkie DC wolne: %d z %d", "Быстрые DC свободно: %d из %d", "شواحن DC السريعة المتاحة: %d من %d", "DC 급속 빈자리: %d / %d", "直流快充空位：%d / %d", "DC急速の空き：%d / %d"],
         "Live status, %d min ago": ["Canlı durum, %d dk önce", "Live-Status, vor %d Min.", "Estado en directo, hace %d min", "État en direct, il y a %d min", "Stato in tempo reale, %d min fa", "Estado em direto, há %d min", "Live status, %d min geleden", "Stan na żywo, %d min temu", "Статус онлайн, %d мин назад", "الحالة المباشرة، قبل %d دقيقة", "실시간 상태, %d분 전", "即時狀態，%d 分鐘前", "リアルタイム状況、%d分前"],
         "No stations here. Move the map.": ["Burada istasyon yok. Haritayı kaydırın.", "Hier keine Ladestationen. Karte verschieben.", "No hay estaciones aquí. Mueve el mapa.", "Aucune borne ici. Déplacez la carte.", "Nessuna stazione qui. Sposta la mappa.", "Sem estações aqui. Mova o mapa.", "Hier geen laadpalen. Verschuif de kaart.", "Brak stacji w tym miejscu. Przesuń mapę.", "Здесь нет станций. Сдвиньте карту.", "لا توجد محطات هنا. حرّك الخريطة.", "여기에는 충전소가 없습니다. 지도를 옮겨 주세요.", "這裡沒有充電站，請移動地圖。", "ここに充電スポットはありません。地図を動かしてください。"],
+        "No matching stations nearby.": ["Yakında uygun istasyon yok.", "Keine passende Ladestation in der Nähe.", "No hay estaciones adecuadas cerca.", "Aucune borne adaptée à proximité.", "Nessuna stazione adatta nelle vicinanze.", "Nenhuma estação adequada por perto.", "Geen passende laadpaal in de buurt.", "Brak odpowiedniej stacji w pobliżu.", "Поблизости нет подходящих станций.", "لا توجد محطات مناسبة بالقرب منك.", "근처에 맞는 충전소가 없습니다.", "附近沒有合適的充電站。", "近くに該当する充電スポットがありません。"],
+        "Looking for stations…": ["İstasyonlar aranıyor…", "Ladestationen werden gesucht…", "Buscando estaciones…", "Recherche de bornes…", "Ricerca delle stazioni…", "A procurar estações…", "Laadpalen zoeken…", "Szukanie stacji…", "Ищем станции…", "جارٍ البحث عن محطات…", "충전소를 찾는 중…", "正在尋找充電站…", "充電スポットを探しています…"],
         "Location is off. Open Evpark on your phone and allow location.": ["Konum kapalı. Telefonda Evpark'ı açıp konuma izin verin.", "Standort ist aus. Öffnen Sie Evpark auf dem Handy und erlauben Sie den Standort.", "La ubicación está desactivada. Abre Evpark en el móvil y permite la ubicación.", "La localisation est désactivée. Ouvrez Evpark sur votre téléphone et autorisez-la.", "La posizione è disattivata. Apri Evpark sul telefono e consenti la posizione.", "A localização está desligada. Abra o Evpark no telemóvel e permita a localização.", "Locatie staat uit. Open Evpark op je telefoon en sta locatie toe.", "Lokalizacja jest wyłączona. Otwórz Evpark w telefonie i zezwól na lokalizację.", "Геолокация выключена. Откройте Evpark на телефоне и разрешите доступ.", "الموقع متوقف. افتح Evpark على هاتفك واسمح بالوصول إلى الموقع.", "위치가 꺼져 있습니다. 휴대폰에서 Evpark를 열고 위치를 허용하세요.", "定位已關閉。請在手機開啟 Evpark 並允許定位。", "位置情報がオフです。スマートフォンで Evpark を開き、位置情報を許可してください。"],
         "%d charge points": ["%d şarj noktası", "%d Ladepunkte", "%d puntos de carga", "%d points de charge", "%d punti di ricarica", "%d pontos de carregamento", "%d laadpunten", "%d punktów ładowania", "Точек зарядки: %d", "%d نقاط شحن", "충전기 %d기", "%d 個充電樁", "充電口 %d 口"],
         "Charging station": ["Şarj istasyonu", "Ladestation", "Estación de carga", "Borne de recharge", "Stazione di ricarica", "Posto de carregamento", "Laadstation", "Stacja ładowania", "Зарядная станция", "محطة شحن", "충전소", "充電站", "充電スポット"],
@@ -106,17 +108,27 @@ final class CarData {
         return sqrt(x * x + y * y) * 6371
     }
 
-    private func fetch(_ url: String) -> Data? {
-        guard let u = URL(string: url) else { return nil }
-        let req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        var out: Data?
-        let sem = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: req) { d, r, _ in
-            if let h = r as? HTTPURLResponse, h.statusCode == 200 { out = d }
-            sem.signal()
+    /// Posted on the main thread: a newer file than the one in use has come from evpark.si, or the live status
+    static let fresh = Notification.Name("evpark.cardata.fresh")
+    private var asked: [String: Date] = [:]
+    /// A weak network has to end somewhere: 15 seconds without an answer, a minute for a whole file
+    private let web: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 15
+        c.timeoutIntervalForResource = 60
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
+
+    /// Asks for a file, at most once a minute; done runs on the data queue, with nil when nothing came.
+    private func ask(_ key: String, _ url: String, _ done: @escaping (Data?) -> Void) {
+        if let t = asked[key], Date().timeIntervalSince(t) < 60 { return }
+        asked[key] = Date()
+        guard let u = URL(string: url) else { return }
+        web.dataTask(with: u) { [queue] d, r, _ in
+            let got = (r as? HTTPURLResponse)?.statusCode == 200 ? d : nil
+            queue.async { done(got) }
         }.resume()
-        sem.wait()
-        return out
     }
 
     private func cacheURL(_ path: String) -> URL {
@@ -124,20 +136,40 @@ final class CarData {
             .appendingPathComponent("car-" + path.replacingOccurrences(of: "/", with: "-"))
     }
 
-    /// Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app.
-    func data(_ path: String, maxAge: TimeInterval) -> Data? {
+    /// A newer copy from evpark.si when the one kept on the phone is older than maxAge. Nobody waits for it: fresh says when it is there.
+    private func renew(_ path: String, _ maxAge: TimeInterval) {
         let c = cacheURL(path)
-        if let m = try? c.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-           Date().timeIntervalSince(m) < maxAge, let d = try? Data(contentsOf: c) { return d }
-        if let d = fetch("https://evpark.si/" + path) { try? d.write(to: c); return d }
-        if let d = try? Data(contentsOf: c) { return d }
-        return try? Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("public/" + path))
+        if let at = (try? FileManager.default.attributesOfItem(atPath: c.path))?[.modificationDate] as? Date,
+           Date().timeIntervalSince(at) < maxAge { return }
+        ask(path, "https://evpark.si/" + path) { [self] got in
+            guard let d = got else { return }
+            let same = (try? Data(contentsOf: c)) == d
+            // A network's sign-in page is not our file
+            guard same || (try? JSONSerialization.jsonObject(with: d)) is [String: Any] else { return }
+            try? d.write(to: c, options: .atomic)
+            if same { return }
+            if path == "tariffs.json" { tariffs = nil }
+            if path.hasPrefix("stations/") { stations[String(path.dropFirst(9).dropLast(5))] = nil }
+            if path.hasPrefix("cams/") { camFiles[String(path.dropFirst(5).dropLast(5))] = nil }
+            DispatchQueue.main.async { NotificationCenter.default.post(name: CarData.fresh, object: nil) }
+        }
+    }
+
+    /// What the phone has at once: the last copy from evpark.si, else the copy inside the app. The driver must never look at an empty
+    /// map because the car is in a tunnel or on a weak network.
+    func data(_ path: String, maxAge: TimeInterval) -> Data? {
+        renew(path, maxAge)
+        return (try? Data(contentsOf: cacheURL(path))) ?? (try? Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("public/" + path)))
     }
 
     private static func num(_ a: Any) -> Double? { (a as? NSNumber)?.doubleValue }
 
     private func load(_ l: String) -> [St] {
-        if let s = stations[l] { return s }
+        if let s = stations[l] { renew("stations/\(l).json", 86400); return s }
+        return autoreleasepool { read(l) }
+    }
+
+    private func read(_ l: String) -> [St] {
         guard let d = data("stations/\(l).json", maxAge: 86400),
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               let rows = j["s"] as? [[Any]] else { return [] }
@@ -154,8 +186,8 @@ final class CarData {
     }
 
     /// Country file for this spot: of the two nearest countries, the one with a station closest to it.
-    /// fast: only stations with a DC charger of 50 kW or more.
-    func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false) -> (String, [CarSite]) {
+    /// fast: only stations with a DC charger of 50 kW or more. within: how far to look, in kilometres.
+    func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false, within: Double = 50) -> (String, [CarSite]) {
         var byDist: [(String, Double)] = []
         for l in CarData.centers.keys { byDist.append((l, CarData.far(l, lat, lon))) }
         byDist.sort { $0.1 < $1.1 }
@@ -165,8 +197,9 @@ final class CarData {
             let s = load(l)
             let m = s.reduce(Double.infinity) { min($0, CarData.km(lat, lon, $1.lat, $1.lon)) }
             if m < best.2 { best = (l, s, m) }
+            if m < 0.5 { break }  // right beside one: the neighbour country's file cannot have a nearer one worth reading it for
         }
-        let near = best.1.filter { !fast || ($0.dc > 0 && $0.kw >= 50) }.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < 50 }.sorted { $0.1 < $1.1 }
+        let near = best.1.filter { !fast || ($0.dc > 0 && $0.kw >= 50) }.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < within }.sorted { $0.1 < $1.1 }
         var out: [CarSite] = []
         for (s, dist) in near {
             if let i = out.firstIndex(where: { CarData.km($0.lat, $0.lon, s.lat, s.lon) <= 0.15 }) {
@@ -189,7 +222,7 @@ final class CarData {
 
     /// Speed cameras of a country from OpenStreetMap (cams/<country>.json, the file the app's camera layer uses): lat, lon, limit.
     func cams(_ l: String) -> [(Double, Double, String)] {
-        if let c = camFiles[l] { return c }
+        if let c = camFiles[l] { renew("cams/\(l).json", 86400); return c }
         guard let d = data("cams/\(l).json", maxAge: 86400),
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let rows = j["c"] as? [[Any]] else { return [] }
         let c: [(Double, Double, String)] = rows.compactMap { r in
@@ -201,21 +234,32 @@ final class CarData {
         return c
     }
 
+    private var noLive: Set<String> = []
+    /// The live file of this country has come, or it was asked for in vain
+    func liveKnown(_ l: String) -> Bool { live[l] != nil || noLive.contains(l) }
+
+    private func askLive(_ l: String) {
+        if let f = live[l], Date().timeIntervalSince(f.fetched) < 240 { return }
+        ask("live/" + l, "https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/\(l).json") { [self] got in
+            noLive.insert(l)
+            if let d = got, let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+               let ds = j["d"] as? String, let at = CarData.date(ds), let p = j["p"] as? [[Any]] {
+                var g: [String: [[Double]]] = [:]
+                for row in p {
+                    let v = row.compactMap { CarData.num($0) }
+                    guard v.count >= 8 else { continue }
+                    g["\(Int(floor(v[0] * 100))):\(Int(floor(v[1] * 100)))", default: []].append(v)
+                }
+                live[l] = LiveFile(at: at, fetched: Date(), src: j["src"] as? String ?? "", grid: g)
+            }
+            DispatchQueue.main.async { NotificationCenter.default.post(name: CarData.fresh, object: nil) }
+        }
+    }
+
     // Live free/busy: only where the country publishes it; ignored when older than 3 hours.
     func liveAt(_ l: String, _ lat: Double, _ lon: Double) -> (CarLive, Date, String)? {
         guard CarData.liveCountries.contains(l) else { return nil }
-        if live[l] == nil || Date().timeIntervalSince(live[l]!.fetched) > 240,
-           let d = fetch("https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/\(l).json"),
-           let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
-           let ds = j["d"] as? String, let at = CarData.date(ds), let p = j["p"] as? [[Any]] {
-            var g: [String: [[Double]]] = [:]
-            for row in p {
-                let v = row.compactMap { CarData.num($0) }
-                guard v.count >= 8 else { continue }
-                g["\(Int(floor(v[0] * 100))):\(Int(floor(v[1] * 100)))", default: []].append(v)
-            }
-            live[l] = LiveFile(at: at, fetched: Date(), src: j["src"] as? String ?? "", grid: g)
-        }
+        askLive(l)
         guard let f = live[l], Date().timeIntervalSince(f.at) < 3 * 3600 else { return nil }
         var o = CarLive()
         let a = Int(floor(lat * 100)), b = Int(floor(lon * 100))
@@ -255,8 +299,7 @@ final class CarData {
     /// "AC ₺10,99 · DC ₺12,99 /kWh", then without the unit. When several operators share the place, whose price it is always stands
     /// with it: "ZES: AC ₺10,99 · DC ₺12,99", then closer together, then the fast price alone. Empty when we have no price.
     func price(_ l: String, _ s: CarSite) -> [String] {
-        if tariffs == nil || Date().timeIntervalSince(tariffsAt) > 6 * 3600,
-           let d = data("tariffs.json", maxAge: 6 * 3600),
+        if tariffs == nil || Date().timeIntervalSince(tariffsAt) > 6 * 3600, let d = data("tariffs.json", maxAge: 6 * 3600),
            let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
             tariffs = j; tariffsAt = Date()
         }
@@ -291,21 +334,30 @@ final class CarData {
 
 // MARK: - CarPlay scene
 
+/// What can go wrong between the app and the car is answered here, never left to CarPlay: a call that fails without a closure
+/// throws (Apple: "If you don't provide a closure, CarPlay throws an exception when an error occurs"), and the app is gone.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPPointOfInterestTemplateDelegate, CLLocationManagerDelegate {
     private var interface: CPInterfaceController?
     private var scene: CPTemplateApplicationScene?
     private var poi: CPPointOfInterestTemplate?
     private var grid: CPGridTemplate?
-    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites
+    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites: the list on the screen
+    private var want: Int?    // the tool the driver tapped, until its list is on the screen
     private var live = false  // this country publishes live status
     private var gridIs = ""   // what the grid shows now, to redraw it only when that changes
     private var here: CLLocationCoordinate2D?
     private let location = CLLocationManager()
-    private var lastCenter: CLLocationCoordinate2D?
-    private var startCenter: CLLocationCoordinate2D?  // where the car's map opened by itself, before the first position
+    private var middle: CLLocationCoordinate2D?  // the list on the screen is the one around this place
+    private var shown: [Info] = []
+    private var listAt = Date.distantPast
+    private var moved = false                    // the driver moved the map: the list stays where they are looking
+    private var base: MKCoordinateRegion?        // how the map stands by itself
+    private var calm = Date.distantPast          // until then the map moves by itself: a new list, a chosen place
     private var pending: DispatchWorkItem?
-    private var alerted = false  // the note about the location was shown
-    private var noteUp = false   // and still stands
+    private var soon: DispatchWorkItem?
+    private var home: MKCoordinateRegion?        // the map around the whole list, where it comes back to when a card closes
+    private var note: String?                    // the text standing over the screen now
+    private var rising = false                   // that text is still on its way in
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
@@ -313,21 +365,39 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let g = CPGridTemplate(title: "Evpark", gridButtons: tools())
         grid = g
         gridIs = gridNow
-        interfaceController.setRootTemplate(g, animated: false, completion: nil)
+        root(g, 3)
         NotificationCenter.default.addObserver(self, selector: #selector(phoneChanged), name: UserDefaults.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(again), name: CarData.fresh, object: nil)
         location.delegate = self
         location.desiredAccuracy = kCLLocationAccuracyHundredMeters
         location.distanceFilter = 300
         location.requestWhenInUseAuthorization()
         location.startUpdatingLocation()
+        // The phone often knows where it is already: the list is ready before the first tap
+        if let l = location.location, -l.timestamp.timeIntervalSinceNow < 600 { came(l.coordinate) }
+    }
+
+    /// The home grid; a car that is not ready yet gets it a little later.
+    private func root(_ g: CPGridTemplate, _ tries: Int) {
+        interface?.setRootTemplate(g, animated: false) { [weak self] ok, _ in
+            guard !ok, tries > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self?.root(g, tries - 1) }
+        }
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
-        NotificationCenter.default.removeObserver(self, name: UserDefaults.didChangeNotification, object: nil)
+        NotificationCenter.default.removeObserver(self)
         location.stopUpdatingLocation()
+        pending?.cancel()
+        soon?.cancel()
         interface = nil
         poi = nil
         grid = nil
+        want = nil
+        note = nil
+        rising = false
+        here = nil
+        live = false
         gridIs = ""
     }
 
@@ -375,129 +445,231 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                                on: UIColor(red: 0.961, green: 0.722, blue: 0, alpha: 1))
     }
 
+    // MARK: From a tap to the list
+
+    /// A tool opens with its list, never with an empty map: until there is something to show, a note says what it waits for.
     private func open(_ m: Int) {
-        guard let ic = interface else { return }
-        mode = m
-        lastCenter = nil
-        startCenter = nil
-        let t = CPPointOfInterestTemplate(title: CarText.t(Self.labels[m]), pointsOfInterest: [], selectedIndex: NSNotFound)
-        t.pointOfInterestDelegate = self
-        poi = t
-        ic.pushTemplate(t, animated: true) { [weak self] _, _ in
-            guard let s = self, s.here == nil, m != 3 else { return }
-            s.alerted = false
-            s.locationNote()
+        want = m
+        fill()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let s = self, s.want == m, s.note == nil else { return }
+            s.waitNote()
         }
-        if m == 3 { favourites() } else if let c = here { reload(c) }
     }
 
+    private var allowed: Bool { location.authorizationStatus == .authorizedWhenInUse || location.authorizationStatus == .authorizedAlways }
+
+    private func waitNote() {
+        guard let m = want else { return }
+        if m == 3 || here != nil { say("Looking for stations…", "Cancel") }
+        // Off, or never asked: the question itself shows only on the phone
+        else if !allowed { say("Location is off. Open Evpark on your phone and allow location.", "OK") }
+        else { say("Waiting for GPS…", "Cancel") }
+    }
+
+    private func fill() {
+        guard let m = want, m == 3 || here != nil else { return }
+        let c = here
+        find(m, c, within: 300) { [weak self] infos, waits in
+            guard let s = self, s.want == m else { return }
+            if infos.isEmpty && waits { return }  // the live status is on its way: fresh comes back here
+            s.want = nil
+            s.hide {
+                guard s.want == nil else { return }
+                if infos.isEmpty { s.say("No matching stations nearby.", "OK") } else { s.show(infos, m, c) }
+            }
+        }
+    }
+
+    private func show(_ infos: [Info], _ m: Int, _ c: CLLocationCoordinate2D?, _ tries: Int = 2) {
+        guard let ic = interface else { return }
+        let t = CPPointOfInterestTemplate(title: CarText.t(Self.labels[m]), pointsOfInterest: infos.map { item($0) }, selectedIndex: NSNotFound)
+        t.pointOfInterestDelegate = self
+        poi = t
+        mode = m
+        set(infos, c)
+        moved = false
+        ic.pushTemplate(t, animated: true) { [weak self] ok, _ in
+            guard !ok, let s = self, s.poi === t else { return }
+            s.poi = nil
+            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { if s.want == nil && s.poi == nil { s.show(infos, m, c, tries - 1) } } }
+        }
+    }
+
+    private func set(_ infos: [Info], _ c: CLLocationCoordinate2D?) {
+        shown = infos
+        middle = c
+        listAt = Date()
+        base = nil
+        home = nil
+        calm = Date().addingTimeInterval(2.5)
+    }
+
+    /// The list is on the screen (the driver may have gone back to the grid)
+    private var up: Bool {
+        guard let t = poi, let ic = interface else { return false }
+        return ic.templates.contains { $0 === t }
+    }
+    /// Nobody is reading a station's card just now
+    private var idle: Bool { poi?.selectedIndex == NSNotFound }
+
+    /// The list on the screen once more, around c. Nothing found: a word when the driver asked for it, and the list stays.
+    private func reload(_ c: CLLocationCoordinate2D?, asked: Bool) {
+        let m = mode
+        guard up, let t = poi else { return }
+        find(m, c, within: 50) { [weak self] infos, waits in
+            guard let s = self, s.poi === t, s.up, asked || s.idle else { return }
+            if infos.isEmpty { if asked && !waits { s.say("No stations here. Move the map.", "OK") }; return }
+            if infos == s.shown { s.middle = c; return }
+            s.set(infos, c)
+            t.setPointsOfInterest(infos.map { s.item($0) }, selectedIndex: NSNotFound)
+        }
+    }
+
+    /// Newer files or the live status have come from the network
+    @objc private func again() {
+        if want != nil { fill(); return }
+        soon?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            guard let s = self, s.idle else { return }
+            s.reload(s.middle, asked: false)
+        }
+        soon = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
+    }
+
+    /// The places for a tool, on the data queue; waits: nothing yet, but the live status is still on its way.
+    private func find(_ m: Int, _ c: CLLocationCoordinate2D?, within: Double, _ done: @escaping ([Info], Bool) -> Void) {
+        let data = CarData.shared, at = here, favs = CarState.favs
+        data.queue.async { [weak self] in
+            var infos: [Info] = [], waits = false
+            if m == 3 {
+                // The driver's favourites from the phone, nearest first, with what the station files say about each
+                var found: [(String, CarSite)] = []
+                for f in favs {
+                    let (country, near) = data.sites(near: f.lat, f.lon, max: 1)
+                    var s = near.first.flatMap { $0.dist <= 0.15 ? $0 : nil }
+                        ?? CarSite(lat: f.lat, lon: f.lon, dist: 0, name: "", ops: f.op.isEmpty ? [] : [f.op], pts: 0, dc: 0, kw: 0)
+                    s.lat = f.lat
+                    s.lon = f.lon
+                    if !f.name.isEmpty { s.name = f.name }
+                    s.dist = at.map { CarData.km($0.latitude, $0.longitude, f.lat, f.lon) } ?? -1
+                    found.append((country, s))
+                }
+                infos = found.sorted { $0.1.dist < $1.1.dist }.prefix(12).compactMap { self?.info($0.1, $0.0) }
+            } else if let c = c {
+                var (country, sites) = data.sites(near: c.latitude, c.longitude, max: m == 2 ? 40 : 12, fast: m == 1, within: within)
+                if m == 2 {
+                    sites = Array(sites.filter { (data.liveAt(country, $0.lat, $0.lon)?.0.f ?? 0) > 0 }.prefix(12))
+                    waits = !data.liveKnown(country)
+                }
+                // How far from the car, not from the middle of the map
+                for i in sites.indices { sites[i].dist = at.map { CarData.km($0.latitude, $0.longitude, sites[i].lat, sites[i].lon) } ?? -1 }
+                if at != nil { sites.sort { $0.dist < $1.dist } }
+                infos = sites.compactMap { self?.info($0, country) }
+            }
+            DispatchQueue.main.async { done(infos, waits) }
+        }
+    }
+
+    // MARK: Notes
+
+    private func say(_ text: String, _ button: String) {
+        guard let ic = interface, note == nil, ic.presentedTemplate == nil else { return }
+        note = text
+        rising = true
+        let a = CPAlertTemplate(titleVariants: [CarText.t(text)], actions: [CPAlertAction(title: CarText.t(button), style: button == "OK" ? .default : .cancel) { [weak self] _ in
+            guard let s = self else { return }
+            s.want = nil
+            s.note = text  // whatever we thought: it is on the screen, so it has to go
+            s.hide {}
+        }])
+        ic.presentTemplate(a, animated: true) { [weak self] ok, _ in
+            self?.rising = false
+            if !ok { self?.note = nil }
+        }
+    }
+
+    /// Takes the note away, then goes on. One that is still on its way in, or that would not go, gets a little more time.
+    private func hide(_ tries: Int = 8, _ then: @escaping () -> Void) {
+        guard note != nil, let ic = interface else { then(); return }
+        let later = { [weak self] in DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.hide(tries - 1, then) } }
+        if rising && tries > 0 { later(); return }
+        ic.dismissTemplate(animated: true) { [weak self] ok, _ in
+            if !ok && tries > 0 && ic.presentedTemplate != nil { later(); return }
+            self?.note = nil
+            then()
+        }
+    }
+
+    // MARK: Where the car is
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        switch manager.authorizationStatus {
-        case .authorizedWhenInUse, .authorizedAlways:
-            alerted = false
+        if allowed {
             manager.startUpdatingLocation()
-            if noteUp { interface?.dismissTemplate(animated: true, completion: nil); noteUp = false }
-        default:
+            if want != nil && here == nil { hide { [weak self] in self?.waitNote() } }  // allowed on the phone just now
+        } else {
             here = nil  // taken back on the way: the last position no longer says where the car is
-            locationNote()
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let c = locations.last?.coordinate else { return }
+        if let c = locations.last?.coordinate { came(c) }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}  // no position yet: the next one comes by itself
+
+    private func came(_ c: CLLocationCoordinate2D) {
         let first = here == nil
         here = c
         if first {
-            pending?.cancel()
+            // Reads the country's files now, so that a tap finds them ready
             let data = CarData.shared
             data.queue.async { [weak self] in
-                let live = CarData.liveCountries.contains(data.country(near: c.latitude, c.longitude))
+                let l = data.country(near: c.latitude, c.longitude), live = CarData.liveCountries.contains(l)
+                if live { _ = data.liveAt(l, c.latitude, c.longitude) }
                 DispatchQueue.main.async { if live, let s = self { s.live = true; s.gridSync() } }
             }
-            if poi != nil { if mode == 3 { favourites() } else { reload(c) } }
         }
+        if want != nil { fill() }
+        // The list goes along with the car, a few kilometres at a time, unless the driver looks somewhere else or reads a card
+        else if mode != 3, !moved, idle, Date().timeIntervalSince(listAt) > 60, let a = middle,
+                CarData.km(a.latitude, a.longitude, c.latitude, c.longitude) > 3 { reload(c, asked: false) }
     }
 
     // The driver moved the map: show the places around the new centre. Favourites stay as they are.
     func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
         if mode == 3 { return }
         pending?.cancel()
-        // Before the first position the map opens somewhere in the country: nothing is near there until the driver moves it.
-        // The list's panel and the note shift it a little by themselves, so a move counts from a fifth of what the map shows.
-        if here == nil {
-            guard let s = startCenter else { startCenter = region.center; return }
-            if CarData.km(s.latitude, s.longitude, region.center.latitude, region.center.longitude) < max(1, region.span.latitudeDelta * 111 / 5) { return }
+        // The map also moves by itself: to a new list, to a chosen place, a little for the list's panel. The driver's move comes later and
+        // goes at least a fifth of what the map shows. Over a whole country nothing is near its middle.
+        guard Date() > calm, let b = base else {
+            base = region
+            if idle { home = region }
+            return
         }
-        let w = DispatchWorkItem { [weak self] in self?.reload(region.center) }
+        func far(_ r: MKCoordinateRegion) -> Bool {
+            CarData.km(r.center.latitude, r.center.longitude, region.center.latitude, region.center.longitude) > max(1, region.span.latitudeDelta * 111 / 5)
+        }
+        if let h = home, !far(h) { base = region; return }
+        guard far(b), region.span.latitudeDelta < 3 else { return }
+        let w = DispatchWorkItem { [weak self] in
+            guard let s = self else { return }
+            s.moved = s.here.map { CarData.km($0.latitude, $0.longitude, region.center.latitude, region.center.longitude) > 3 } ?? true
+            s.base = region
+            s.reload(region.center, asked: true)
+        }
         pending = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: w)
     }
 
-    /// Without the location allowed on the phone (off, or never asked: the question shows only there) nothing here knows where the car is
-    private func locationNote() {
-        let ok = location.authorizationStatus == .authorizedWhenInUse || location.authorizationStatus == .authorizedAlways
-        guard !ok, !alerted, let ic = interface, ic.presentedTemplate == nil else { return }
-        alerted = true
-        noteUp = true
-        let a = CPAlertTemplate(titleVariants: [CarText.t("Location is off. Open Evpark on your phone and allow location.")],
-                                actions: [CPAlertAction(title: CarText.t("OK"), style: .default) { [weak self] _ in
-                                    self?.noteUp = false
-                                    ic.dismissTemplate(animated: true, completion: nil)
-                                }])
-        ic.presentTemplate(a, animated: true, completion: nil)
+    func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didSelectPointOfInterest pointOfInterest: CPPointOfInterest) {
+        pending?.cancel()
+        base = nil
+        calm = Date().addingTimeInterval(1.5)
     }
 
-    private func reload(_ c: CLLocationCoordinate2D) {
-        if let l = lastCenter, CarData.km(l.latitude, l.longitude, c.latitude, c.longitude) < 0.5 { return }
-        lastCenter = c
-        let data = CarData.shared, m = mode, at = here
-        data.queue.async { [weak self] in
-            var (country, sites) = data.sites(near: c.latitude, c.longitude, max: m == 2 ? 40 : 12, fast: m == 1)
-            if m == 2 { sites = Array(sites.filter { (data.liveAt(country, $0.lat, $0.lon)?.0.f ?? 0) > 0 }.prefix(12)) }
-            // How far from the car, not from the middle of the map
-            for i in sites.indices { sites[i].dist = at.map { CarData.km($0.latitude, $0.longitude, sites[i].lat, sites[i].lon) } ?? -1 }
-            if at != nil { sites.sort { $0.dist < $1.dist } }
-            let infos = sites.compactMap { self?.info($0, country) }
-            DispatchQueue.main.async {
-                guard let self = self, let t = self.poi, m == self.mode else { return }
-                let items = infos.map { self.item($0) }
-                t.setPointsOfInterest(items, selectedIndex: NSNotFound)
-                if items.isEmpty { self.emptyNote() }
-            }
-        }
-    }
-
-    // The driver's favourites from the phone, nearest first, with what the station files say about each
-    private func favourites() {
-        let data = CarData.shared, favs = CarState.favs, at = here
-        data.queue.async { [weak self] in
-            var found: [(String, CarSite)] = []
-            for f in favs {
-                let (country, near) = data.sites(near: f.lat, f.lon, max: 1)
-                var s = near.first.flatMap { $0.dist <= 0.15 ? $0 : nil }
-                    ?? CarSite(lat: f.lat, lon: f.lon, dist: 0, name: "", ops: f.op.isEmpty ? [] : [f.op], pts: 0, dc: 0, kw: 0)
-                s.lat = f.lat
-                s.lon = f.lon
-                if !f.name.isEmpty { s.name = f.name }
-                s.dist = at.map { CarData.km($0.latitude, $0.longitude, f.lat, f.lon) } ?? -1
-                found.append((country, s))
-            }
-            let infos = found.sorted { $0.1.dist < $1.1.dist }.compactMap { self?.info($0.1, $0.0) }
-            DispatchQueue.main.async {
-                guard let self = self, let t = self.poi, self.mode == 3 else { return }
-                t.setPointsOfInterest(infos.map { self.item($0) }, selectedIndex: NSNotFound)
-            }
-        }
-    }
-
-    private func emptyNote() {
-        guard let ic = interface, ic.presentedTemplate == nil else { return }
-        let a = CPAlertTemplate(titleVariants: [CarText.t("No stations here. Move the map.")],
-                                actions: [CPAlertAction(title: CarText.t("OK"), style: .default) { _ in ic.dismissTemplate(animated: true, completion: nil) }])
-        ic.presentTemplate(a, animated: true, completion: nil)
-    }
-
-    private struct Info { let lat: Double, lon: Double, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
+    private struct Info: Equatable { let lat: Double, lon: Double, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
 
     /// The first of these texts that one line of the card holds, else the last. On the standard car screen (640 x 360 points) the line
     /// is 188 points wide with letters of 12 points (iOS 27.3), and what is longer ends in "…".

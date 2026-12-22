@@ -816,7 +816,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         mapT.guidanceBackgroundColor = UIColor(red: 0.07, green: 0.086, blue: 0.106, alpha: 1)
         mapT.tripEstimateStyle = .dark
         setButtons()
-        interfaceController.setRootTemplate(mapT, animated: false, completion: nil)
+        root(3)
         loc.delegate = self
         loc.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         loc.activityType = .automotiveNavigation
@@ -826,6 +826,14 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         loc.requestWhenInUseAuthorization()
         loc.startUpdatingLocation()
         CarLink.shared.nav = self
+    }
+
+    /// The map as the first screen; a car that is not ready yet gets it a little later (CarPlay throws when a call fails unanswered).
+    private func root(_ tries: Int) {
+        ic?.setRootTemplate(mapT, animated: false) { [weak self] ok, _ in
+            guard !ok, tries > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self?.root(tries - 1) }
+        }
     }
 
     func disconnect() {
@@ -927,7 +935,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
                 add(fast.map { self.site($0) }, CarText.t("Fast charger"))
                 add(near.filter { s in !fast.contains { $0.lat == s.lat && $0.lon == s.lon } }.map { self.site($0) }, CarText.t("Nearest charger"))
                 if sections.isEmpty { self.alert(CarText.t("No stations here. Move the map.")); return }
-                ic.pushTemplate(CPListTemplate(title: CarText.t("Chargers"), sections: sections), animated: true, completion: nil)
+                ic.pushTemplate(CPListTemplate(title: CarText.t("Chargers"), sections: sections), animated: true) { _, _ in }
             }
         }
     }
@@ -943,7 +951,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
     private func row(_ title: String, _ detail: String, _ c: CLLocationCoordinate2D, _ symbol: String) -> CPListItem {
         let item = CPListItem(text: title, detailText: detail, image: UIImage(systemName: symbol))
         item.handler = { [weak self] _, done in
-            self?.ic?.popToRootTemplate(animated: true, completion: nil)
+            self?.ic?.popToRootTemplate(animated: true) { _, _ in }
             self?.go(to: c, name: title, start: false, fromPhone: false)
             done()
         }
@@ -1252,9 +1260,9 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
 
     private func alert(_ text: String, extra: CPAlertAction? = nil) {
         guard let ic = ic, ic.presentedTemplate == nil else { return }
-        var actions = [CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) }]
+        var actions = [CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in ic.dismissTemplate(animated: true) { _, _ in } }]
         if let e = extra { actions.insert(e, at: 0) }
-        ic.presentTemplate(CPAlertTemplate(titleVariants: [text], actions: actions), animated: true, completion: nil)
+        ic.presentTemplate(CPAlertTemplate(titleVariants: [text], actions: actions), animated: true) { _, _ in }
     }
 
     /// No route from our server (its map does not cover this trip yet): the driver's map app can take it
@@ -1262,7 +1270,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CLLocationManagerDelegate {
         guard e == .noRoute else { alert(CarText.t("Could not get a route. Check your connection and try again.")); return }
         let open = CPAlertAction(title: CarText.t("Open in %s", "Apple Maps"), style: .default) { [weak self] _ in
             guard let self = self else { return }
-            self.ic?.dismissTemplate(animated: true, completion: nil)
+            self.ic?.dismissTemplate(animated: true) { _, _ in }
             self.end()
             if let u = URL(string: "maps://?daddr=\(dest.latitude),\(dest.longitude)&dirflg=d") { self.scene?.open(u, options: nil, completionHandler: nil) }
         }
