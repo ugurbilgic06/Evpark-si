@@ -375,17 +375,21 @@ const mere = (n, op) => { if (!n || /\?{3}/.test(n) || CODE.test(n) || /^(?:[A-Z
 // A station's own name where it says a place; one that several share gets the address behind it ("Tesco Extra, Bath Road, Slough"). Otherwise the
 // address, with the operator in front of a fast one, as in the registers above. A list row holds 56 characters.
 const fits = l => { const t = l.filter(Boolean).reduce((a, b) => inTown(a, b), ''); return t.length <= 56 ? t : ''; }, half = x => x.split(' - ')[0]; // "Kalterer Straße - Via Caldaro"
-const inRow = (front, st, part, town) => { const f = l => { const t = fits(l); return !front || !t ? t : (front + ', ' + t).length <= 56 ? front + ', ' + t : ''; }; return f([st, part, town]) || f([st, town]) || f([half(st), half(town)]) || fits([st, town]) || fits([half(st), half(town)]) || tidy([st, town].filter(Boolean).join(', ')); };
+// The second language of a street only where there is room for it: "Rue de la Montagne - Bergstraat, Bruxelles - Brussel" fills five lines of a phone's list
+const inRow = (front, st, part, town) => { if ((st + town).length > 30) { st = half(st); town = half(town); } const f = l => { const t = fits(l); return !front || !t ? t : (front + ', ' + t).length <= 56 ? front + ', ' + t : ''; }; return f([st, part, town]) || f([st, town]) || fits([st, town]) || tidy([st, town].filter(Boolean).join(', ')); };
 function placed(rows, lang) {
   if (!around(rows, lang)) return rows;
   const ops = new Map(), key = r => words(r.own).join(' '), shared = new Map(), said = new Map(); for (const r of rows) if (r.op) said.set(r.op, (said.get(r.op) || 0) + 1);
   for (const [o] of [...said].sort((a, b) => a[1] - b[1])) ops.set(words(o).join(' '), o); // the more frequent spelling: "mer" is Mer
   for (const r of rows) { r.op = r.op ? ops.get(words(r.op).join(' ')) || r.op : ops.get(key(r)) || ''; // "GreenWay" as the name and no operator
     const site = r.site && !mere(r.site.n, '') ? r.site.n : '', st = site || (r.ad.st ? place(r.ad.st, r.ad.no, '') : r.road ? r.road.n : ''), town = tidy(r.ad.town) || r.town;
-    r.w = [st, site ? '' : r.part, town]; r.at = inRow('', ...r.w); r.mere = mere(r.own, r.op); if (!r.mere) (shared.get(key(r)) || shared.set(key(r), new Set()).get(key(r))).add(r.at); }
-  const all = s => ' ' + words(s).join(' ') + ' ';
-  for (const r of rows) if (r.mere) { if (r.at) r.n = inRow(r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op : '', ...r.w); }
-    else r.n = shared.get(key(r)).size > 2 ? inRow(r.own, ...r.w) : r.own;
+    r.w = [st || r.part, st && !site ? r.part : '', town, site]; r.at = inRow('', r.w[0], '', town); r.mere = mere(r.own, r.op); if (!r.mere) (shared.get(key(r)) || shared.set(key(r), new Set()).get(key(r))).add(r.at); }
+  const all = s => ' ' + words(s).join(' ') + ' ', name = (r, part) => { const n = full(r, part); return n.length > 56 && r.w[3] ? r.w[0] : n; }, full = (r, part) => { const [st, , town] = r.w; // a long service area without the town
+    if (!r.mere) return shared.get(key(r)).size > 2 ? inRow(r.own, st, part, town) : r.own;
+    return r.at ? inRow(r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op : '', st, part, town) : r.n; };
+  // The suburb only where one city has the same street twice: "Church Road, Barnes, London"
+  const twin = new Map(); for (const r of rows) { r.n = name(r, ''); if (r.w[1]) (twin.get(r.n) || twin.set(r.n, []).get(r.n)).push(r); }
+  for (const v of twin.values()) { const span = k => Math.max(...v.map(r => r[k])) - Math.min(...v.map(r => r[k])); if (v.length > 1 && Math.hypot(span('la') * 111.2, span('lo') * 111.2 * v[0].cos) > 1.2) for (const r of v) r.n = name(r, r.w[1]); }
   return rows;
 }
 async function osm(lang) {
@@ -491,7 +495,7 @@ async function es() {
 const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
 // Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
 // "Ford Truck Center" sells cars
-const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|^[\p{L}\d&-]+ trucks?$|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/iu;
+const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|ładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|^[\p{L}\d&-]+ trucks?$|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/iu;
 const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
 
 // The ground around the stations, as rectangles that do not overlap: the workflow cuts these out of the country file to find the streets
