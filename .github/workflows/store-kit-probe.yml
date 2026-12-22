@@ -1,0 +1,25 @@
+# Branch only: looks at an official open data source before the daily job uses it (nothing is written to the repository).
+name: Open data probe
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['store-kit/.probe-run', '.github/workflows/store-kit-probe.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Spain, DGT national access point (DATEX II)
+        run: |
+          u=https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml
+          curl -sSL --retry 2 --max-time 600 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h.txt -o /tmp/es.xml "$u" || true
+          head -20 /tmp/h.txt; ls -la /tmp/es.xml; file /tmp/es.xml
+          echo "== start"; head -c 9000 /tmp/es.xml; echo
+          echo "== tags"; grep -oE '<[A-Za-z0-9]+:?[A-Za-z0-9]+' /tmp/es.xml | sort | uniq -c | sort -rn | head -90
+      - name: Spain, register export (CSV)
+        if: always()
+        run: |
+          curl -sSL --retry 2 --max-time 600 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h2.txt -o /tmp/es.csv "https://energia.serviciosmin.gob.es/Ripree/ExportarInstalaciones/Export" || true
+          head -20 /tmp/h2.txt; ls -la /tmp/es.csv; file /tmp/es.csv; head -c 4000 /tmp/es.csv; echo; wc -l /tmp/es.csv
