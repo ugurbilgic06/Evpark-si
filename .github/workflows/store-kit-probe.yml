@@ -9,17 +9,24 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 7
     steps:
       - name: Spain, DGT national access point (DATEX II)
         run: |
           u=https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml
-          curl -sSL --retry 2 --max-time 600 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h.txt -o /tmp/es.xml "$u" || true
+          curl -sSL --retry 2 --max-time 240 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h.txt -o /tmp/es.xml "$u" || true
           head -20 /tmp/h.txt; ls -la /tmp/es.xml; file /tmp/es.xml
           echo "== start"; head -c 9000 /tmp/es.xml; echo
+          echo "== one site in the middle"; python3 - <<'PY'
+          s = open('/tmp/es.xml', encoding='utf-8', errors='replace').read(); import re
+          sites = [m.start() for m in re.finditer(r'<[a-z0-9]*:?energyInfrastructureSite\b', s)]
+          print('sites', len(sites))
+          if sites:
+            a = sites[len(sites) // 2]; print(s[a:a + 9000])
+          PY
           echo "== tags"; grep -oE '<[A-Za-z0-9]+:?[A-Za-z0-9]+' /tmp/es.xml | sort | uniq -c | sort -rn | head -90
       - name: Spain, register export (CSV)
         if: always()
         run: |
-          curl -sSL --retry 2 --max-time 600 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h2.txt -o /tmp/es.csv "https://energia.serviciosmin.gob.es/Ripree/ExportarInstalaciones/Export" || true
+          curl -sSL --max-time 60 -A "evpark-stations/1.0 (https://evpark.si)" -D /tmp/h2.txt -o /tmp/es.csv "https://energia.serviciosmin.gob.es/Ripree/ExportarInstalaciones/Export" || true
           head -20 /tmp/h2.txt; ls -la /tmp/es.csv; file /tmp/es.csv; head -c 4000 /tmp/es.csv; echo; wc -l /tmp/es.csv
