@@ -54,7 +54,7 @@ const num = v => parseFloat(String(v || '').replace(',', '.'));
 const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
 
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
-const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ \|(?=,)| (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
 const FORM = /,?\s+(?:g?GmbH|GMBH|gmbh|mbH|SASU?|SARL|EURL|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
 const firm = s => { s = tidy(s).replace(/(\p{L})- (?=\p{Lu})/gu, '$1-'); const t = s.replace(FORM, '').replace(/(..)\s+(?:Deutschland|Germany|France|Nederland|Netherlands|Benelux)$/i, '$1'); return t.length > 2 ? t : s; };
@@ -290,15 +290,15 @@ const esOp = o => { const b = ESBRAND.find(x => x[0].test(o)); if (b) return b[1
 const esTown = (t, prov) => { const k = tidy(t).split('/'); return tidy(k.length > 1 && !/navarra/i.test(prov) ? k[1] : k[0]).replace(/^(.+), (\p{L}{1,3}'?)$/u, (x, n, a) => up(a) + (a.endsWith("'") ? '' : ' ') + n); };
 // "C. Jerónimo Sta. Fe, 41, 30800 Lorca, Murcia" -> "C. Jerónimo Sta. Fe 41, Lorca"; "Cr N-Ii , P.K. 21" -> "Ctra. N-II, P.K. 21"; no house number is written "0", "S/N" or "null"
 const ESSMALL = /(?<=\s)(?:De|Del|Dels|Des|Do|Da|Dos|Das|Y|(?<=\sDe\s)(?:La|Las|Los|El|Les|Els)(?!\s(?:Palmas|Rioja|Habana|Mancha|Laguna|Línea|Coruña)))(?=\s)/gi;
-const esAt = (a, town, prov) => { const is = (x, y) => words(x).join(' ') === words(y).join(' '); let t = esTown(town, prov), s = tidy(a).replace(/^(?:[0-9A-Z]{4}\+[0-9A-Z]{2,3}|\d{5})[\s,]+/i, '').replace(/\([^)]*\)?|"/g, ' ').replace(/\bN[º°]\s?(?=\d)|,\s*s\/n(?=,)/gi, '');
+const esAt = (a, town, prov) => { const is = (x, y) => words(x).join(' ') === words(y).join(' '); let t = esTown(town, prov), s = tidy(a).replace(/^[\s.,\-–]+(?=\p{L})/u, '').replace(/(?<=\p{L})-\.-(?=,)|\s*\|(?=\s*(?:,|$))/gu, '').replace(/^(?:[0-9A-Z]{4}\+[0-9A-Z]{2,3}|\d{5})[\s,]+/i, '').replace(/\([^)]*\)?|"/g, ' ').replace(/\bN[º°]\s?(?=\d)|,\s*s\/n(?=,)/gi, '');
   const z = s.match(/^(.*?\p{L}.*?)[,\s]+\d{5}(?:[,\s]+(\p{L}[^,]*))?(?:,.*)?$/u); if (z) { s = z[1]; if (z[2] && z[2].length > 3 && !is(z[2], prov)) t = esTown(z[2], ''); }
-  for (let o; o !== s;) { o = s; s = tidy(s).replace(/[,.\s-]+(?:s[/.\s]{0,2}n[º°.]?|n\/a|null|0)?$|,\s*(?:España|Spain)$/i, ''); // then the province and the town at the end
+  for (let o; o !== s;) { o = s; s = tidy(s).replace(/[,.|\s-]+(?:s[/.\s]{0,2}n[º°.]?|n\/a|null|0)?$|,\s*(?:España|Spain)$/i, ''); // then the province and the town at the end
     for (const x of [prov, town, t, ...tidy(town).split('/')]) { const h = s.slice(0, -x.length); if (x && h.length > 3 && is(s.slice(-x.length), x) && /[\s,]$/.test(h) && !/\b(?:de|del|a|la|el)\s$/i.test(h)) s = h; } }
   s = low(s).replace(/^(?:Cl|C)\b[./]?\s*(?=\p{L})/u, 'C/ ').replace(/^(?:Cr|Ctra|Carr)\b\.?\s*/, 'Ctra. ').replace(ESSMALL, w => w.toLowerCase()).replace(/\b(?:\p{L}{1,2}-(?:\d+\p{L}?|[ivx]+)|[IVX][ivx]+)\b/gu, w => w.toUpperCase()).replace(/^((?:Nacional |Ctra\. )?(?:\p{L}{1,3}-)?\d+\p{L}?)\s*,\s*(?=\d+(?:$|,))/u, '$1 km ')
     .replace(/(?<=\p{L})\s*,\s*(?=\d+\s?\p{L}?(?:\s?[-/]\s?\d+)?(?:$|,))/u, ' ');
   return inTown(s, low(t).replace(ESSMALL, w => w.toLowerCase())); };
-// The register's own codes and prefixes: "NA-MurilloElCuende-001", "Repsol ES, CRED El Marin", "US_003_Arganda_del_Rey", "9078-Igualada", "Cunit - SELBA EdRSR 3 Biblioteca"
-const esName = n => tidy(n).replace(/^(?:E-)?\p{Lu}\p{L}{0,2}-.+-\d{2,3}$/u, '').replace(/^Repsol(?: ES)?, (?:CRED |DA |DC - )?/i, 'Repsol ').replace(/^ES BP /i, 'BP ').replace(/^(?:JV|SMAP|PR|US \d{3}|PUNTO DE RECARGA(?: DE)?) /i, '').replace(/^\d{4}\s?-\s?(?=\p{L})/u, '')
+// The register's own codes and prefixes: "VRS-00015/16", "NA-MurilloElCuende-001", "Repsol ES, CRED El Marin", "US_003_Arganda_del_Rey", "9078-Igualada", "Cunit - SELBA EdRSR 3 Biblioteca"
+const esName = n => tidy(n).replace(/^[A-Z]{2,4}-(?:\d{5}(?:\/\d+)?|\?+)$/, '').replace(/^(?:E-)?\p{Lu}\p{L}{0,2}-.+-\d{2,3}$/u, '').replace(/^Repsol(?: ES)?, (?:CRED |DA |DC - )?/i, 'Repsol ').replace(/^ES BP /i, 'BP ').replace(/^(?:JV|SMAP|PR|US \d{3}|PUNTO DE RECARGA(?: DE)?) /i, '').replace(/^\d{4}\s?-\s?(?=\p{L})/u, '')
   .replace(/[\s-]*(?:(?:SELBA|INGETEAM|CIRCUTOR) )?EdRSR \d+/i, '').replace(/[,\s]+Spain$/i, '').replace(/(?:\s-\s?\d|\s?-\s?0\d|[\s-]+0\d{1,2})$/, '').replace(ESSMALL, w => w.toLowerCase());
 // Endesa's names are codes, but its addresses begin with the place: "5 - Sercotel Plaza Feria - Av. De La Diag." -> "Sercotel Plaza Feria", "Av. De La Diag."
 const ESPLACE = /^(?:\d+ - )?(.*\p{L}{3}.*?)(?:\s+-\s+|,\s+)((?:c|cl|calle|carrer|av|avd|avda|avenida|avinguda|pl|pla?za|plaça|ctra|cr|carretera|pg|pº|paseo|passeig|rda|ronda|r[uú]a|cam[ií]|camino|urb|pol|pol[ií]gono|n|a|ap|km|\p{L}{1,3}-\d+)(?=[.,/\s-]).*)$/iu;

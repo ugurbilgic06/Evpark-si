@@ -1685,9 +1685,9 @@ html.native .rt-plan small.rt-cold{color:#1D4ED8}
 html.native[data-theme="dark"] .rt-plan small.rt-cold{color:#93C5FD}
 html.native .rt-al{margin-top:16px}
 html.native .rt-al > .code{margin-top:6px}
-html.native .rt-al a{align-items:baseline}
+html.native .rt-al > a{flex-direction:column;align-items:flex-start;gap:3px}
 html.native .rt-al a span{min-width:0;font-weight:600;overflow-wrap:anywhere}
-html.native .rt-al a small{flex:none}
+html.native .rt-al > a small{white-space:normal}
 html.native .rt-plan{margin-bottom:6px}
 html.native .rt-plan > .code{display:block;margin-bottom:4px}
 html.native .rt-plan ol{list-style:none;margin:0;padding:0}
@@ -1698,6 +1698,7 @@ html.native .rt-plan li:not(:last-child)::after{content:"";position:absolute;ins
 html.native .rt-plan a{display:block;padding:0;border:0;border-radius:0;color:inherit;text-decoration:none}
 html.native .rt-plan b{display:block;font-weight:700;overflow-wrap:anywhere}
 html.native .rt-plan small{display:block;margin-top:3px;white-space:normal;color:var(--muted);font-size:.86rem;line-height:1.35}
+html.native .rt-plan small.rt-op{color:inherit;font-weight:600}
 html.native .rt-plus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,#F5B800 14%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#F5B800 50%,transparent);cursor:pointer}
 html.native .rt-plus .code{grid-column:1}
 html.native .rt-plus b{grid-column:1;margin-top:2px;font-weight:700}
@@ -2766,33 +2767,52 @@ function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (
       var key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1; out.push([at, x]); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
     for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
-    rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d, dd) + (pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
-      return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''); }); }
-/* Charging plan: stop at the last fast charger you reach with 10% left and charge to what the rest of the trip needs
-   (plus a little, at most 80%), until the destination is in reach. Factory range, the route's highway speed, the car's DC peak,
-   and the weather: on the way when the card has it (each stretch its own energy, the charging speed from the temperature at
-   the stop), otherwise today's temperature for the whole trip. */
+    rtAlong.last = [co, d]; var tar = tarIn(l); $('rt-al').innerHTML = rtPlanHtml(out, d, dd, tar) + (pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = dd.ops[x[4]] || '', n = rtNet(tar, op);
+      return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
+        hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), n && n[2] ? 'DC '+cfmt(n[2], tar) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : ''); }); }
+/* Charging plan: the stops that get you there soonest, each reached with at least 10% left. A stop costs its charging time (the charger's
+   power, the car's DC peak, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop, and a
+   little more where only one to three points can be taken. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and
+   the weather: on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop),
+   otherwise today's temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
 function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return null;
   var R = myCar[2] * (d.sf || 1), st = +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
-    use = function(a, b){ var e = 0; seg.forEach(function(g){ var x = Math.max(a, g[0]), y = Math.min(b, g[1]); if (y > x) e += (y - x) * g[2]; }); return e / R * 100; },
-    reach = function(a, pc){ var e = pc / 100 * R; for (var i = 0; i < seg.length; i++){ var g = seg[i]; if (g[1] <= a) continue; var x = Math.max(a, g[0]), c = (g[1] - x) * g[2]; if (c >= e) return x + e / g[2]; e -= c; } return Infinity; },
-    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; };
-  if (!(R > 0) || st - use(0, k) >= 10) return null;
-  var pos = 0, soc = st, stops = [];
-  while (soc - use(pos, k) < 10){ var lim = reach(pos, soc - 10), c = null;
-    out.forEach(function(o){ if (o[0] > pos + 5 && o[0] <= lim && (!c || o[0] > c[0])) c = o; });
-    if (!c || stops.length > 5) return {stops:stops, fail:true};
-    var arr = soc - use(pos, c[0]), to = Math.min(80, Math.max(Math.ceil(arr + 10), Math.ceil((10 + use(c[0], k)) / 5) * 5 + 5)), t = tAt(c[0]);
-    stops.push({o:c, arr:arr, to:to, t:w ? t : null, min:chargeMin(myCar[1], arr, to, Math.min(c[1][2], myCar[4] || c[1][2]) * siSlow(t), true)}); pos = c[0]; soc = to; }
-  return {stops:stops, left:soc - use(pos, k)}; }
-function rtPlanHtml(out, d, dd){ var p = rtPlan(out, d); if (!p) return '';
+    use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
+    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
+  if (!(R > 0) || st - E >= 10) return null;
+  /* The chargers to choose from: all of a quiet 5 km, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken) */
+  var bin = {}, N = [], S, best = null, min = function(q, a, to){ return chargeMin(myCar[1], a, to, q.p, true); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
+  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / 5), q = {o:o, t:t, p:Math.min(x[2], myCar[4] || x[2]) * siSlow(t), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
+    q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
+  Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
+  N.sort(function(a, b){ return a.u - b.u; });
+  /* s: minutes so far (c), charge on arrival (a), and the stop before it with what it charged to. A state that is later and emptier than another is dropped. */
+  var put = function(j, s){ if (s.a < 10 || S[j].some(function(o){ return o.c <= s.c && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
+    run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
+      N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full) return;
+        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
+        if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
+        for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = 10 + e; if (n > 80) break; if (n <= s.a) continue;
+          var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
+  run(70); if (!best) run(78);
+  var stop = function(q, a, to){ return {o:q.o, arr:a, to:to, t:w ? q.t : null, min:min(q, a, to)}; }, stops = [];
+  if (best){ for (var b = best; b.s; b = b.s) stops.unshift(stop(N[b.i], b.s.a, b.to)); return {stops:stops, left:best.to - (E - N[best.i].u)}; }
+  /* No plan gets there: from one charger to the farthest next one */
+  for (var soc = st, at = 0, c;; ){ c = null; N.forEach(function(q){ if (q.u > at && soc - (q.u - at) >= 10) c = q; }); if (!c || stops.length > 5 || soc - (c.u - at) > 78) return {stops:stops, fail:true};
+    stops.push(stop(c, soc - (c.u - at), 80)); at = c.u; soc = 80; } }
+/* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
+function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
+function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
+function rtPlanHtml(out, d, dd, tar){ var p = rtPlan(out, d); if (!p) return '';
   if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>';
-  var nm = function(x){ return x[5] || dd.ops[x[4]] || Tf('Charging station'); };
-  return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1];
-      return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(nm(x))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+hesc(nm(x))+'</b><small data-raw>'+
-        hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)))+'</small>'+
-        (s.t != null && s.t < 5 ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
-    '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b></li></ol></div>'; }
+  var nm = function(x){ return x[5] || dd.ops[x[4]] || Tf('Charging station'); }, mins = 0, bill = 0, open = 0, cold = 0;
+  return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = dd.ops[x[4]] || '', n = rtNet(tar, op), pay = n && n[2] ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * n[2] : 0;
+      mins += s.min; bill += pay; if (!pay) open++;
+      return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(nm(x))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+hesc(nm(x))+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
+        hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈ '+cfmt(pay, tar) : ''))+'</small>'+
+        (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
+    '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
+      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(Tf('Charging')+': '+fmtMin(mins)+(open ? '' : ' · ≈ '+cfmt(bill, tar)))+'</small>' : '')+'</li></ol></div>'; }
 function rtClear(){ RT = null; $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
