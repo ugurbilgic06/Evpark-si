@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 STORE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'store')
 BASE, APP = os.environ.get('ASC_BASE', 'https://api.appstoreconnect.apple.com'), os.environ.get('ASC_APP', '6849529700')
-LANGS = {'en-US': 'en', 'tr': 'tr', 'de-DE': 'de', 'fr-FR': 'fr', 'nl-NL': 'nl'}  # language of the store page -> folder of its pictures
+LANGS = {'en-US': 'en', 'tr': 'tr', 'de-DE': 'de', 'fr-FR': 'fr', 'nl-NL': 'nl', 'es-ES': 'es', 'pt-PT': 'pt'}  # language of the store page -> folder of its pictures
 DEVICES = ['iphone-6.9', 'iphone-6.3', 'ipad-13']
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 INFO = {'name': ('name', 30), 'subtitle': ('subtitle', 30), 'privacyPolicyUrl': ('privacy_url', 255)}
