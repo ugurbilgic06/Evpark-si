@@ -125,16 +125,20 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
   // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
   const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
+  // One row is a device with up to six charge points; each point lists its plugs and their power ("DC CHAdeMO; AC Typ 2 Steckdose", "50; 43").
+  // What a car gets is the plug's power: a device of 44 kW with two points gives 22 kW. An AC socket gives 22 kW at most, an AC cable 43.
   const rows = [];
   for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
     const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
+    const pts = plugs.map(([t, w]) => { const kws = String((w > -1 && r[w]) || '').split(';'); return String((t > -1 && r[t]) || '').split(';').map((x, i) => ({ dc: /^\s*DC/i.test(x), w: Math.min(num(kws[i]) || 0, /^\s*DC/i.test(x) ? 1000 : /Steckdose/i.test(x) ? 22 : 43) })).filter(x => x.w); }).filter(l => l.length);
+    const top = dc => Math.max(0, ...pts.flat().filter(x => x.dc === dc).map(x => x.w)), one = pts.length ? { kw: Math.max(top(true), top(false)), dp: pts.filter(l => l.some(x => x.dc)).length, ak: top(false) } : fast ? { kw: k, dp: p, ak: 0 } : { kw: k / p, dp: 0, ak: k / p };
     // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
     // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? r[cOrt] : '') : '', dp: fast ? p : 0, ak: fast ? 0 : k, pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p, op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
   if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows)) };
 }
@@ -197,7 +201,7 @@ function osmRow(e) {
   let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false, dp = 0, ak = 0;
   for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue; const isD = SOCKDC.test(m[1]);
     if (m[2]) { top = Math.max(top, kw(t[k])); if (!isD) ak = Math.max(ak, kw(t[k])); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
-  if (dc && !top) top = 50; if (!dc && !ak) ak = top;
+  if (dc && !top) top = 50; if (!dc && !ak) { if (top >= 50) dp = parseInt(t.capacity, 10) || p || 1; else ak = top; } // no car takes 50 kW AC
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40),
     n: t.name || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp, ak };
 }
@@ -304,7 +308,7 @@ async function es() {
   const ent = s => s.replace(/&(?:amp|lt|gt|quot|apos|#(\d+));/g, (m, d) => d ? String.fromCodePoint(+d) : { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" }[m]), one = (b, re) => ent((b.match(re) || [])[1] || ''), rows = [];
   for (const b of x.split('<egi:energyInfrastructureSite ').slice(1)) { const line = l => one(b, new RegExp('>' + l + ': ?([^<]*)<')), nm = one(b.split('<egi:energyInfrastructureStation ')[0], /<fac:name>\s*<com:values>\s*<com:value [^>]*>([^<]*)</);
     if (/pr[oó]ximamente/i.test(nm)) continue; // not open yet
-    const pts = b.split('<egi:refillPoint ').slice(1).map(p => p.split('<egi:connector>').slice(1).map(c => ({ w: Math.min(num(one(c, /<egi:maxPowerAtSocket>([^<]*)</)) / 1000 || 0, 500), dc: /<egi:chargingMode>mode4DC|COMBO<|chademo</.test(c) }))); if (!pts.length) continue;
+    const pts = b.split('<egi:refillPoint ').slice(1).map(p => p.split('<egi:connector>').slice(1).map(c => ({ w: Math.min(num(one(c, /<egi:maxPowerAtSocket>([^<]*)</)) / 1000 || 0, 500), dc: /<egi:chargingMode>mode4DC|COMBO<|chademo</.test(c) })).map(c => ({ w: c.w, dc: c.dc || c.w >= 50 }))); if (!pts.length) continue;
     const max = f => Math.max(0, ...pts.flat().filter(f).map(c => c.w));
     rows.push({ la: num(one(b, /<loc:latitude>([^<]*)</)), lo: num(one(b, /<loc:longitude>([^<]*)</)), kw: max(() => 1), p: pts.length, op: clip(esOp(one(b, /<fac:operator[\s\S]*?<com:value [^>]*>([^<]*)</)), 40), ...esWhere(nm, line('Dirección'), line('Municipio'), line('Provincia')),
       dp: pts.filter(p => p.some(c => c.dc)).length, ak: max(c => !c.dc), pay: /Methods>(?:creditCard|debitCard|pinpad)</.test(b) ? 1 : 0 }); }
