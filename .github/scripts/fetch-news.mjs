@@ -1,13 +1,14 @@
 // Fetches EV headlines per language/country from Google News RSS and writes news/<lang>.json.
 // Only headline, source name, date and link are stored; every item opens the original article.
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { pickStories } from './stories.mjs';
 
 const ED = { en: ['en-GB', 'GB', 'GB:en'], tr: ['tr', 'TR', 'TR:tr'], de: ['de', 'DE', 'DE:de'], es: ['es', 'ES', 'ES:es'],
   fr: ['fr', 'FR', 'FR:fr'], it: ['it', 'IT', 'IT:it'], pt: ['pt-PT', 'PT', 'PT:pt-150'], nl: ['nl', 'NL', 'NL:nl'],
   pl: ['pl', 'PL', 'PL:pl'], ru: ['ru', 'RU', 'RU:ru'], ar: ['ar', 'AE', 'AE:ar'],
   ko: ['ko', 'KR', 'KR:ko'], zh: ['zh-TW', 'TW', 'TW:zh-Hant'], ja: ['ja', 'JP', 'JP:ja'] };
 const CATS = ['Charging', 'Battery', 'Energy', 'Future', 'Cars'];
-const Q = {
+export const Q = {
   en: ['EV charging car park', 'EV charging network', 'EV battery technology', 'new electric car'],
   tr: ['elektrikli araç otopark şarj', 'elektrikli araç şarj istasyonu', 'elektrikli araç batarya teknolojisi', 'yeni elektrikli otomobil'],
   de: ['Parkhaus Elektroauto laden', 'Ladestation Elektroauto Ladenetz', 'Elektroauto Batterie Technologie', 'neues Elektroauto'],
@@ -56,23 +57,25 @@ async function rss(q, ed) {
   return parse(await r.text());
 }
 
+// The headlines of each topic that may be shown, newest first. A topic that cannot be fetched is empty.
+export async function found(lang) {
+  const all = [];
+  for (let i = 0; i < CATS.length; i++) {
+    try { all.push((await rss(Q[lang][i], ED[lang])).filter(r => KEY[lang].test(r.t) && !SKIP.test(r.s)).sort((a, b) => b.d.localeCompare(a.d))); }
+    catch (e) { all.push([]); console.log('fail', lang, CATS[i], String(e.message || e)); }
+  }
+  return all;
+}
+
 async function main() {
   mkdirSync('news', { recursive: true });
   let okLangs = 0;
   for (const lang of Object.keys(ED)) {
-    const seen = new Set(), items = [];
-    for (let i = 0; i < CATS.length; i++) {
-      try {
-        const rows = (await rss(Q[lang][i], ED[lang])).sort((a, b) => b.d.localeCompare(a.d));
-        let n = 0;
-        for (const r of rows) { if (!KEY[lang].test(r.t) || SKIP.test(r.s)) continue; const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
-      } catch (e) { console.log('fail', lang, CATS[i], String(e.message || e)); }
-    }
-    const file = 'news/' + lang + '.json';
+    const file = 'news/' + lang + '.json', now = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).items : [];
+    const items = pickStories(await found(lang), new Set(now.map(i => i.u)), lang, Q[lang], PER_CAT).flatMap((rows, i) => rows.map(r => ({ c: CATS[i], ...r })));
     if (items.length < 5) { console.log('skip', lang, items.length, 'items; keeping previous file'); continue; }
     okLangs++;
-    const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-    if (prev && JSON.stringify(prev.items) === JSON.stringify(items)) { console.log('same', lang); continue; }
+    if (JSON.stringify(now) === JSON.stringify(items)) { console.log('same', lang); continue; }
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), country: ED[lang][1], items }));
     console.log('wrote', lang, items.length);
   }
