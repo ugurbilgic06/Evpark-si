@@ -81,4 +81,12 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- The background location plugin declares GPS as required; the app also works on devices without GPS, so it stays optional. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" tools:replace="android:required" />
+
+    <!-- "Where did I park?" > Add a photo: from Android 11 on an app sees the phone's camera app only when it names the call;
+         without this the field opened a file list instead of the camera. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 </manifest>

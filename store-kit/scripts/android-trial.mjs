@@ -69,15 +69,15 @@ async function trial() {
   is('the page stays clear of the clock', !high || H - page.h >= high - 2, { screen: H, page: Math.round(page.h), bar: high });
   await back(); is('back on the first step of the first launch leaves the app', front() !== APP, front()); start(); await wait(1500);
   is('and it comes back where it was', front() === APP && await seen('.onb-s[data-s="0"] .onb-b'));
+  const find = async w => { await js(`(() => { const q = document.getElementById("onb-q"); q.value = ${JSON.stringify(w)}; q.dispatchEvent(new Event("input", { bubbles: true })); })()`); await wait(700); return until(() => text('#onb-res .onb-row'), 10); };
+  await click('.onb-s[data-s="0"] .onb-b'); await wait(900); const kia = await find('kia ev3 81'); is('the car search finds a Kia in the list of the package', /Kia/.test(kia || ''), kia); shot('car');
+  await back(); is('back goes from the car to the first step', await seen('.onb-s[data-s="0"] .onb-b') && front() === APP, front());
   plane(false); at(HOME); await until(() => js('fetch("https://evpark.si/cars.json", { cache: "no-store" }).then(r => r.ok).catch(() => 0)'), 60);
   if (!is('the counters are blocked in this trial', await js('fetch("https://evpark-count.vardan.systems/", { mode: "no-cors" }).then(r => r.status === 204 ? 1 : 0, () => 1)') === 1)) return;
   await send('Page.reload'); await wait(5000); at(HOME);
   // 2. welcome: car, year, location, the nearest stations
   await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30); await click('.onb-s[data-s="0"] .onb-b'); await wait(900);
-  await js('(() => { const q = document.getElementById("onb-q"); q.value = "kia ev3 81"; q.dispatchEvent(new Event("input", { bubbles: true })); })()'); await wait(700); shot('car');
-  is('the car search finds a Kia', /Kia/.test(await until(() => text('#onb-res .onb-row'), 10) || ''), await text('#onb-res .onb-row'));
-  await back(); is('back goes from the car to the first step', await seen('.onb-s[data-s="0"] .onb-b') && front() === APP, front()); await click('.onb-s[data-s="0"] .onb-b'); await wait(700);
-  await js('(() => { const q = document.getElementById("onb-q"); q.value = "model y"; q.dispatchEvent(new Event("input", { bubbles: true })); })()'); await wait(700); await click('#onb-res .onb-row'); await wait(700); if (await seen('.onb-yr')) { await click('.onb-yr'); await wait(700); }
+  await find('model y'); await click('#onb-res .onb-row'); await wait(700); if (await seen('.onb-yr')) { await click('.onb-yr'); await wait(700); }
   is('the location step', await seen('#onb-loc')); shot('location'); at(HOME); await click('#onb-loc');
   const rows = await until(async () => { at(HOME); await wait(1200); return (await js('document.querySelectorAll("#st-list .st-row").length')) >= 5 && 1; }, 60); is('the nearest stations', rows, await text('#st-list'));
   await wait(6000); shot('map'); is('the map is drawn', await js('!!document.querySelector(".mapbox.live canvas")'));
@@ -111,7 +111,8 @@ async function trial() {
   // 6. leaving the app while Android asks for the camera, and coming back from its icon
   await go('#locations'); await click('#fmc-ph'); const asked = await until(() => /permission|packageinstaller/.test(front()), 10); shot('camera-question');
   if (is('"Add a photo" asks for the camera', asked, front())) { const pid = sh('pidof', APP).trim(); key(3); await wait(1500); quiet(() => sh('monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')); await wait(4000);
-    is('coming back from the icon without an answer, the app is still running', quiet(() => sh('pidof', APP).trim()) === pid && front() === APP, [pid, quiet(() => sh('pidof', APP).trim()), front()]); shot('camera-question-after'); if (front() !== APP) { key(4); await wait(1000); start(); await wait(2000); } }
+    is('coming back from the icon without an answer, the app is still running', quiet(() => sh('pidof', APP).trim()) === pid && front() === APP, [pid, quiet(() => sh('pidof', APP).trim()), front()]); shot('camera-question-after'); if (front() !== APP) { key(4); await wait(1000); start(); await wait(2000); }
+    quiet(() => sh('pm', 'grant', APP, 'android.permission.CAMERA')); await click('#fmc-ph'); is('with the permission it opens the camera', await until(() => /camera/i.test(front()), 10), front()); await wait(1500); shot('camera'); for (let i = 0; i < 3 && front() !== APP; i++) await back(); start(); await wait(1500); }
   // 7. large text; Android starts the page again for it
   plane(true); sh('settings', 'put', 'system', 'font_scale', '1.5'); await wait(3500); await connect(); await wait(1500);
   for (const h of ['#locations', '#trip', '#mycar']) { await go(h); is('large text fits: ' + h, await js('document.documentElement.scrollWidth <= innerWidth + 1'), await js('[document.documentElement.scrollWidth, innerWidth]')); if (h !== '#trip') shot('large-text' + h.replace('#', '-')); } sh('settings', 'put', 'system', 'font_scale', '1.0'); }
@@ -120,4 +121,4 @@ try { await trial(); } catch (e) { is('the trial ran to its end', false, String(
 const crash = quiet(() => adb('logcat', '-d', '-b', 'crash')), all = quiet(() => adb('logcat', '-d', '-v', 'brief'));
 is('no crash', !crash.includes(APP), crash.includes(APP) ? crash : ''); is('no "not responding"', !all.includes('ANR in ' + APP));
 is('no missing class or plugin', !/ClassNotFoundException|NoClassDefFoundError|NoSuchMethodError|PluginLoadException/.test(all.split('\n').filter(l => /Capacitor|AndroidRuntime/.test(l)).join('\n')));
-is('no page errors', !errors.length, [...new Set(errors)].slice(0, 4)); log(`${passed} ok, ${failed} not ok`); process.exit(0);
+const bad = [...new Set(errors)].filter(e => !/fromNative/.test(e)); is('no page errors', !bad.length, bad.slice(0, 4)); // fromNative: Capacitor answers a page that is just being left log(`${passed} ok, ${failed} not ok`); process.exit(0);
