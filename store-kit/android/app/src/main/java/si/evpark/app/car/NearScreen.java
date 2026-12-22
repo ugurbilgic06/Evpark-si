@@ -44,6 +44,8 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     private String message;
     private boolean loading = true;
     private LocationListener once;
+    private Location last;
+    private final Runnable fresh = () -> { if (last != null) load(last); };  // newer files or the live status have come
     static final int NEAR = 0, FAST = 1, FREE = 2;
     private final int mode;
 
@@ -54,10 +56,16 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     }
 
     @Override
-    public void onCreate(@NonNull LifecycleOwner owner) { start(); }
+    public void onCreate(@NonNull LifecycleOwner owner) {
+        CarData.get(getCarContext()).listen(fresh);
+        start();
+    }
 
     @Override
-    public void onDestroy(@NonNull LifecycleOwner owner) { stopLocation(); }
+    public void onDestroy(@NonNull LifecycleOwner owner) {
+        CarData.get(getCarContext()).forget(fresh);
+        stopLocation();
+    }
 
     private boolean located() {
         return ContextCompat.checkSelfPermission(getCarContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -106,6 +114,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     private void load(Location here) {
         final double lat = here.getLatitude(), lon = here.getLongitude();
         final int max = limit();
+        last = here;
         IO.execute(() -> {
             CarData d = CarData.get(getCarContext());
             String l = d.country(lat, lon);
@@ -119,6 +128,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
                 s = free;
             }
             final List<CarData.Site> out = s;
+            if (mode == FREE && out.isEmpty() && !d.liveKnown(l)) return;  // the live status is on its way: fresh comes back here
             main.post(() -> { country = l; show(out, out.isEmpty() ? CarText.t("No stations here. Move the map.") : null); });
         });
     }

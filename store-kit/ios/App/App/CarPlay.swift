@@ -66,6 +66,7 @@ enum CarText {
 struct CarSite {
     var lat: Double, lon: Double, dist: Double
     var name: String, ops: [String], pts: Int, dc: Int, kw: Double
+    var own: (op: String, ac: Double, dc: Double)? = nil  // the station's own prices, where they are published
 }
 
 struct CarLive { var f = 0, b = 0, o = 0, df = 0, dn = 0, n = 0 }
@@ -95,7 +96,8 @@ final class CarData {
     }
     static let liveCountries: Set<String> = ["fr", "nl"]
 
-    private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int }
+    // pac, pdc: the station's own prices per kWh, where the country publishes them (index.html ownPr); 0: not known
+    private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int, pac: Double, pdc: Double }
     private struct LiveFile { let at: Date, fetched: Date, src: String, grid: [String: [[Double]]] }
     private var stations: [String: [St]] = [:]
     private var live: [String: LiveFile] = [:]
@@ -174,12 +176,17 @@ final class CarData {
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               let rows = j["s"] as? [[Any]] else { return [] }
         let ops = j["ops"] as? [String] ?? []
+        let prices = (j["pr"] as? [[Any]] ?? []).map { $0.first.flatMap { CarData.num($0) } ?? 0 }
+        func own(_ r: [Any], _ i: Int) -> Double {
+            guard r.count > i, let n = CarData.num(r[i]), n >= 1, Int(n) <= prices.count else { return 0 }
+            return prices[Int(n) - 1]
+        }
         let s: [St] = rows.compactMap { r in
             guard r.count >= 6, let la = CarData.num(r[0]), let lo = CarData.num(r[1]) else { return nil }
             let kw = CarData.num(r[2]) ?? 0, pts = max(1, Int(CarData.num(r[3]) ?? 1)), oi = Int(CarData.num(r[4]) ?? -1)
             let dc = (r.count > 6 ? CarData.num(r[6]).map { Int($0) } : nil) ?? (kw >= 50 ? pts : 0)
             return St(lat: la, lon: lo, kw: kw, pts: pts, op: oi >= 0 && oi < ops.count ? ops[oi] : "",
-                      name: r[5] as? String ?? "", dc: dc)
+                      name: r[5] as? String ?? "", dc: dc, pac: own(r, 9), pdc: own(r, 10))
         }
         stations[l] = s
         return s
@@ -206,11 +213,17 @@ final class CarData {
                 out[i].pts += s.pts; out[i].dc += s.dc; out[i].kw = max(out[i].kw, s.kw)
                 if !s.op.isEmpty && !out[i].ops.contains(s.op) { out[i].ops.append(s.op) }
                 if out[i].name.isEmpty { out[i].name = s.name }
+                if s.pac + s.pdc > 0 {
+                    // The nearest one's price; another row of the same operator may add the kind it lacks
+                    if out[i].own == nil { out[i].own = (s.op, s.pac, s.pdc) } else if let o = out[i].own, o.op == s.op {
+                        out[i].own = (o.op, o.ac > 0 ? o.ac : s.pac, o.dc > 0 ? o.dc : s.pdc)
+                    }
+                }
                 continue
             }
             if out.count >= n { if let last = out.last, dist > last.dist + 0.2 { break }; continue }
             out.append(CarSite(lat: s.lat, lon: s.lon, dist: dist, name: s.name, ops: s.op.isEmpty ? [] : [s.op],
-                               pts: s.pts, dc: s.dc, kw: s.kw))
+                               pts: s.pts, dc: s.dc, kw: s.kw, own: s.pac + s.pdc > 0 ? (s.op, s.pac, s.pdc) : nil))
         }
         return (best.0, out)
     }
@@ -319,14 +332,22 @@ final class CarData {
         }
         // Without a known power (0) both prices stand
         let hasAC = s.kw == 0 || s.dc < s.pts, hasDC = s.kw == 0 || s.dc > 0
+        func forms(_ op: String, _ ac: Double, _ dc: Double) -> [String] {
+            let p = [hasAC && ac > 0 ? "AC " + fmt(ac) : "", hasDC && dc > 0 ? "DC " + fmt(dc) : ""].filter { !$0.isEmpty }
+            guard let main = p.last else { return [] }
+            let both = p.joined(separator: " · "), close = p.joined(separator: " ")
+            if s.ops.count < 2 || op.isEmpty { return ["\(both) /kWh", both] }
+            return ["\(op): \(both) /kWh", "\(op): \(both)", "\(op) \(close)", "\(op): \(main) /kWh", "\(op): \(main)", "\(main) · \(op)"]
+        }
+        // The station's own price goes before the operator's list
+        if let o = s.own {
+            let f = forms(o.op, o.ac, o.dc)
+            if !f.isEmpty { return f }
+        }
         for op in s.ops {
             guard let n = nets.first(where: { CarData.isNet(op, $0.first as? String ?? "") }) else { continue }
-            let ac = n.count > 1 ? CarData.num(n[1]) ?? 0 : 0, dc = n.count > 2 ? CarData.num(n[2]) ?? 0 : 0
-            let p = [hasAC && ac > 0 ? "AC " + fmt(ac) : "", hasDC && dc > 0 ? "DC " + fmt(dc) : ""].filter { !$0.isEmpty }
-            guard let main = p.last else { continue }
-            let both = p.joined(separator: " · "), close = p.joined(separator: " ")
-            if s.ops.count < 2 { return ["\(both) /kWh", both] }
-            return ["\(op): \(both) /kWh", "\(op): \(both)", "\(op) \(close)", "\(op): \(main) /kWh", "\(op): \(main)", "\(main) · \(op)"]
+            let f = forms(op, n.count > 1 ? CarData.num(n[1]) ?? 0 : 0, n.count > 2 ? CarData.num(n[2]) ?? 0 : 0)
+            if !f.isEmpty { return f }
         }
         return []
     }

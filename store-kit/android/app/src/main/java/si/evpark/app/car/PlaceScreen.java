@@ -14,11 +14,16 @@ import androidx.car.app.model.Pane;
 import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** One charging place: operators, live free/busy where published, list price where we have it, and Directions. */
 final class PlaceScreen extends Screen {
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final CarData.Site site;
     private final String country;
     private CarData.Live live;
@@ -29,12 +34,17 @@ final class PlaceScreen extends Screen {
         super(c);
         site = s;
         this.country = country;
-        Handler main = new Handler(Looper.getMainLooper());
-        Executors.newSingleThreadExecutor().execute(() -> {
-            CarData d = CarData.get(c);
+        CarData d = CarData.get(c);
+        Runnable read = () -> IO.execute(() -> {
             CarData.Live lv = d.liveAt(country, s.lat, s.lon);
-            String[] pr = d.price(country, s.ops);
+            String[] pr = d.price(country, s);
             main.post(() -> { live = lv; price = pr; loading = false; invalidate(); });
+        });
+        read.run();
+        d.listen(read);  // once more when the live status or a newer price list has come
+        getLifecycle().addObserver(new DefaultLifecycleObserver() {
+            @Override
+            public void onDestroy(@NonNull LifecycleOwner owner) { d.forget(read); }
         });
     }
 
@@ -54,7 +64,9 @@ final class PlaceScreen extends Screen {
                 p.addRow(r.build());
             }
             if (price != null)
-                p.addRow(new Row.Builder().setTitle(price[0]).addText(CarText.t("List price, checked %@. Confirm at the charger.", price[1])).build());
+                p.addRow(new Row.Builder().setTitle(price[0]).addText(price[1] != null
+                        ? CarText.t("List price, checked %@. Confirm at the charger.", price[1])
+                        : CarText.t("Price at this station without a subscription, source: %@", price[2])).build());
             p.addAction(new Action.Builder().setTitle(CarText.t("Directions")).setBackgroundColor(CarColor.PRIMARY)
                     .setOnClickListener(() -> getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE,
                             Uri.parse("geo:" + site.lat + "," + site.lon + "?q=" + site.lat + "," + site.lon)))).build());

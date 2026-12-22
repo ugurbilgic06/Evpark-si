@@ -1,6 +1,8 @@
 package si.evpark.app.car;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -17,10 +19,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Data for the Android Auto screen: the same files and rules as the app (ios/App/App/CarPlay.swift does the same on iPhone).
@@ -34,11 +41,13 @@ final class CarData {
         String name;
         List<String> ops = new ArrayList<>();
         int pts, dc;
+        String ownOp = "";     // the station's own prices, where they are published
+        double ownAc, ownDc;
     }
 
     static final class Live { int f, b, o, df, dn, n; long at; String src; }
 
-    private static final class St { double lat, lon, kw; int pts, dc; String op, name; }
+    private static final class St { double lat, lon, kw, ownAc, ownDc; int pts, dc; String op, name; }
 
     private static final class LiveFile { long at, fetched; String src; Map<String, List<double[]>> grid = new HashMap<>(); }
 
@@ -70,6 +79,7 @@ final class CarData {
     private static CarData instance;
     private final Context ctx;
     private final Map<String, List<St>> stations = new HashMap<>();
+    private final Map<String, String> source = new HashMap<>();
     private final Map<String, LiveFile> live = new HashMap<>();
     private JSONObject tariffs;
     private long tariffsAt;
@@ -112,21 +122,41 @@ final class CarData {
         }
     }
 
-    /** Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app. */
+    private static final ExecutorService NET = Executors.newFixedThreadPool(2);
+    private final Map<String, Long> asked = new HashMap<>();
+    private final Set<Runnable> listeners = new CopyOnWriteArraySet<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    private interface Got { void take(byte[] d) throws Exception; }
+
+    /** r runs on the main thread when a newer file than the one in use has come from evpark.si, or the live status */
+    void listen(Runnable r) { listeners.add(r); }
+    void forget(Runnable r) { listeners.remove(r); }
+
+    /** Asks for a file, at most once a minute; nobody waits for it. An answer we cannot use counts as none (null). */
+    private void ask(String key, String url, Got got) {
+        synchronized (asked) {
+            Long t = asked.get(key);
+            if (t != null && System.currentTimeMillis() - t < 60000) return;
+            asked.put(key, System.currentTimeMillis());
+        }
+        NET.execute(() -> {
+            try { got.take(fetch(url)); } catch (Exception ignored) { }
+        });
+    }
+
+    private void fresh() {
+        main.post(() -> { for (Runnable r : listeners) r.run(); });
+    }
+
     /** A file of evpark.si, kept on the phone for maxAgeMs (speed cameras for the car screen's navigation) */
     String text(String path, long maxAgeMs) { return data(path, maxAgeMs); }
 
+    /** What the phone has at once: the last copy from evpark.si, else the copy inside the app. An old one is renewed behind it: the
+     *  driver must not look at a waiting screen because the car is in a tunnel or on a weak network. */
     private String data(String path, long maxAgeMs) {
         File f = new File(ctx.getCacheDir(), "car-" + path.replace('/', '-'));
-        try {
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < maxAgeMs)
-                return new String(readAll(new FileInputStream(f)), StandardCharsets.UTF_8);
-        } catch (Exception ignored) { }
-        byte[] d = fetch("https://evpark.si/" + path);
-        if (d != null) {
-            try (FileOutputStream o = new FileOutputStream(f)) { o.write(d); } catch (Exception ignored) { }
-            return new String(d, StandardCharsets.UTF_8);
-        }
+        renew(path, f, maxAgeMs);
         try {
             if (f.exists()) return new String(readAll(new FileInputStream(f)), StandardCharsets.UTF_8);
         } catch (Exception ignored) { }
@@ -137,15 +167,37 @@ final class CarData {
         }
     }
 
+    private void renew(String path, File f, long maxAgeMs) {
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < maxAgeMs) return;
+        ask(path, "https://evpark.si/" + path, d -> {
+            if (d == null) return;
+            if (f.exists() && Arrays.equals(d, readAll(new FileInputStream(f)))) { f.setLastModified(System.currentTimeMillis()); return; }
+            new JSONObject(new String(d, StandardCharsets.UTF_8));  // a network's sign-in page is not our file
+            File part = new File(f.getPath() + ".part");
+            try (FileOutputStream o = new FileOutputStream(part)) { o.write(d); }
+            if (!part.renameTo(f)) return;
+            synchronized (this) {
+                if (path.equals("tariffs.json")) tariffs = null;
+                if (path.startsWith("stations/")) stations.remove(path.substring(9, path.length() - 5));
+            }
+            fresh();
+        });
+    }
+
     private synchronized List<St> load(String l) {
+        String path = "stations/" + l + ".json";
         List<St> have = stations.get(l);
-        if (have != null) return have;
+        if (have != null) {
+            renew(path, new File(ctx.getCacheDir(), "car-" + path.replace('/', '-')), 86400000L);
+            return have;
+        }
         List<St> out = new ArrayList<>();
         try {
-            String txt = data("stations/" + l + ".json", 86400000L);
+            String txt = data(path, 86400000L);
             if (txt == null) return out;
             JSONObject j = new JSONObject(txt);
-            JSONArray ops = j.optJSONArray("ops"), s = j.getJSONArray("s");
+            source.put(l, j.optString("src", ""));
+            JSONArray ops = j.optJSONArray("ops"), s = j.getJSONArray("s"), pr = j.optJSONArray("pr");
             for (int i = 0; i < s.length(); i++) {
                 JSONArray r = s.optJSONArray(i);
                 if (r == null || r.length() < 6) continue;
@@ -159,11 +211,19 @@ final class CarData {
                 x.op = ops != null && oi >= 0 && oi < ops.length() ? ops.optString(oi, "") : "";
                 x.name = r.isNull(5) ? "" : r.optString(5, "");
                 x.dc = r.length() > 6 && !r.isNull(6) ? r.optInt(6, 0) : (x.kw >= 50 ? x.pts : 0);
+                x.ownAc = own(pr, r.optInt(9, 0));
+                x.ownDc = own(pr, r.optInt(10, 0));
                 out.add(x);
             }
         } catch (Exception ignored) { }
         stations.put(l, out);
         return out;
+    }
+
+    /** The station's own price per kWh (index.html ownPr): place i of the file's price table, counted from 1; 0 when not published. */
+    private static double own(JSONArray pr, int i) {
+        JSONArray p = pr == null || i < 1 ? null : pr.optJSONArray(i - 1);
+        return p == null ? 0 : p.optDouble(0, 0);
     }
 
     /** Country file for this spot: of the two nearest countries, the one with a station closest to it. */
@@ -204,6 +264,12 @@ final class CarData {
                 hit.pts += s.pts; hit.dc += s.dc; hit.kw = Math.max(hit.kw, s.kw);
                 if (!s.op.isEmpty() && !hit.ops.contains(s.op)) hit.ops.add(s.op);
                 if (hit.name.isEmpty()) hit.name = s.name;
+                // The nearest one's own price; another row of the same operator may add the kind it lacks
+                if (hit.ownAc + hit.ownDc == 0) { hit.ownOp = s.op; hit.ownAc = s.ownAc; hit.ownDc = s.ownDc; }
+                else if (hit.ownOp.equals(s.op)) {
+                    if (hit.ownAc == 0) hit.ownAc = s.ownAc;
+                    if (hit.ownDc == 0) hit.ownDc = s.ownDc;
+                }
                 continue;
             }
             if (out.size() >= n) {
@@ -213,38 +279,50 @@ final class CarData {
             Site x = new Site();
             x.lat = s.lat; x.lon = s.lon; x.dist = p[0]; x.name = s.name; x.pts = s.pts; x.dc = s.dc; x.kw = s.kw;
             if (!s.op.isEmpty()) x.ops.add(s.op);
+            x.ownOp = s.op; x.ownAc = s.ownAc; x.ownDc = s.ownDc;
             out.add(x);
         }
         return out;
     }
 
+    private final Set<String> noLive = new HashSet<>();
+
+    /** The live file of this country has come, or it was asked for in vain */
+    synchronized boolean liveKnown(String l) { return live.containsKey(l) || noLive.contains(l); }
+
+    private void askLive(String l) {
+        ask("live/" + l, "https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/" + l + ".json", d -> {
+            LiveFile nf = null;
+            if (d != null) try {
+                JSONObject j = new JSONObject(new String(d, StandardCharsets.UTF_8));
+                nf = new LiveFile();
+                nf.at = Instant.parse(j.getString("d")).toEpochMilli();
+                nf.fetched = System.currentTimeMillis();
+                nf.src = j.optString("src", "");
+                JSONArray p = j.getJSONArray("p");
+                for (int i = 0; i < p.length(); i++) {
+                    JSONArray r = p.optJSONArray(i);
+                    if (r == null || r.length() < 8) continue;
+                    double[] v = new double[8];
+                    for (int k = 0; k < 8; k++) v[k] = r.optDouble(k, 0);
+                    String key = (int) Math.floor(v[0] * 100) + ":" + (int) Math.floor(v[1] * 100);
+                    List<double[]> cell = nf.grid.get(key);
+                    if (cell == null) nf.grid.put(key, cell = new ArrayList<>());
+                    cell.add(v);
+                }
+            } catch (Exception e) { nf = null; }
+            synchronized (this) {
+                noLive.add(l);
+                if (nf != null) live.put(l, nf);
+            }
+            fresh();
+        });
+    }
+
     synchronized Live liveAt(String l, double lat, double lon) {
         if (!LIVE.contains(l)) return null;
         LiveFile f = live.get(l);
-        if (f == null || System.currentTimeMillis() - f.fetched > 240000) {
-            byte[] d = fetch("https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/" + l + ".json");
-            if (d != null) {
-                try {
-                    JSONObject j = new JSONObject(new String(d, StandardCharsets.UTF_8));
-                    LiveFile nf = new LiveFile();
-                    nf.at = Instant.parse(j.getString("d")).toEpochMilli();
-                    nf.fetched = System.currentTimeMillis();
-                    nf.src = j.optString("src", "");
-                    JSONArray p = j.getJSONArray("p");
-                    for (int i = 0; i < p.length(); i++) {
-                        JSONArray r = p.optJSONArray(i);
-                        if (r == null || r.length() < 8) continue;
-                        double[] v = new double[8];
-                        for (int k = 0; k < 8; k++) v[k] = r.optDouble(k, 0);
-                        String key = (int) Math.floor(v[0] * 100) + ":" + (int) Math.floor(v[1] * 100);
-                        List<double[]> cell = nf.grid.get(key);
-                        if (cell == null) nf.grid.put(key, cell = new ArrayList<>());
-                        cell.add(v);
-                    }
-                    live.put(l, f = nf);
-                } catch (Exception ignored) { }
-            }
-        }
+        if (f == null || System.currentTimeMillis() - f.fetched > 240000) askLive(l);
         if (f == null || System.currentTimeMillis() - f.at > 3 * 3600000L) return null;
         Live o = new Live();
         int a = (int) Math.floor(lat * 100), b = (int) Math.floor(lon * 100);
@@ -277,8 +355,9 @@ final class CarData {
         return o[0].equals(k) || a.startsWith(String.join("", w)) || (k.length() > 2 && a.startsWith(k));
     }
 
-    /** {"Operator: AC x · DC y /kWh", "checked date"} from tariffs.json, or null when the operator is not in our list. */
-    synchronized String[] price(String l, List<String> ops) {
+    /** {"Operator: AC x · DC y /kWh", "checked date"} from tariffs.json, or null when the operator is not in our list. Where the
+     *  station's own price is published, that one, with null for the date and the name of the source. */
+    synchronized String[] price(String l, Site s) {
         try {
             if (tariffs == null || System.currentTimeMillis() - tariffsAt > 6 * 3600000L) {
                 String t = data("tariffs.json", 6 * 3600000L);
@@ -291,22 +370,27 @@ final class CarData {
             if (nets == null) return null;
             String cur = c.optString("cur", "");
             boolean suffix = c.optInt("suffix", 0) != 0;
-            for (String op : ops) {
+            String mine = line(s.ownAc, s.ownDc, cur, suffix);
+            if (mine != null) return new String[]{(s.ownOp.isEmpty() ? "" : s.ownOp + ": ") + mine, null, source.getOrDefault(l, "")};
+            for (String op : s.ops) {
                 for (int i = 0; i < nets.length(); i++) {
                     JSONArray n = nets.optJSONArray(i);
                     if (n == null) continue;
                     String name = n.optString(0, "");
                     if (!isNet(op, name)) continue;
-                    double ac = n.optDouble(1, 0), dc = n.optDouble(2, 0);
-                    List<String> parts = new ArrayList<>();
-                    if (ac > 0) parts.add("AC " + fmt(ac, cur, suffix));
-                    if (dc > 0) parts.add("DC " + fmt(dc, cur, suffix));
-                    if (parts.isEmpty()) continue;
-                    return new String[]{name + ": " + String.join(" · ", parts) + " /kWh", tariffs.optString("checked", "")};
+                    String list = line(n.optDouble(1, 0), n.optDouble(2, 0), cur, suffix);
+                    if (list != null) return new String[]{name + ": " + list, tariffs.optString("checked", "")};
                 }
             }
         } catch (Exception ignored) { }
         return null;
+    }
+
+    private static String line(double ac, double dc, String cur, boolean suffix) {
+        List<String> parts = new ArrayList<>();
+        if (ac > 0) parts.add("AC " + fmt(ac, cur, suffix));
+        if (dc > 0) parts.add("DC " + fmt(dc, cur, suffix));
+        return parts.isEmpty() ? null : String.join(" · ", parts) + " /kWh";
     }
 
     private static String fmt(double v, String cur, boolean suffix) {
