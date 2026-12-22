@@ -1,6 +1,7 @@
 // Fetches EV headlines per language/country from Google News RSS and writes news/<lang>.json.
 // Only headline, source name, date and link are stored; every item opens the original article.
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { pickStories } from './stories.mjs';
 
 const ED = { en: ['en-GB', 'GB', 'GB:en'], tr: ['tr', 'TR', 'TR:tr'], de: ['de', 'DE', 'DE:de'], es: ['es', 'ES', 'ES:es'],
   fr: ['fr', 'FR', 'FR:fr'], it: ['it', 'IT', 'IT:it'], pt: ['pt-PT', 'PT', 'PT:pt-150'], nl: ['nl', 'NL', 'NL:nl'],
@@ -23,7 +24,7 @@ const Q = {
   zh: ['停車場 電動車 充電', '電動車 充電站', '電動車 電池 技術', '新款 電動車'],
   ja: ['駐車場 EV 充電', 'EV 充電スタンド', 'EV バッテリー 技術', '新型 電気自動車'] };
 // Old order was [parks, charging, tech, cars]; the topics are now charging, battery industry, energy, where EVs are heading, cars.
-const NEWQ = {"en": ["EV battery industry", "electric vehicle grid energy V2G", "future of electric vehicles"], "tr": ["elektrikli araç batarya sektörü", "elektrikli araç enerji şebeke", "elektrikli araçların geleceği"], "de": ["Batterieindustrie Elektroauto", "Elektroauto Stromnetz Energie bidirektional", "Zukunft Elektroauto"], "es": ["industria baterías coche eléctrico", "coche eléctrico red eléctrica energía", "futuro coche eléctrico"], "fr": ["industrie batteries voiture électrique", "voiture électrique réseau énergie", "avenir voiture électrique"], "it": ["industria batterie auto elettriche", "auto elettrica rete energia", "futuro auto elettrica"], "pt": ["indústria baterias carro elétrico", "carro elétrico rede energia", "futuro carro elétrico"], "nl": ["batterij industrie elektrische auto", "elektrische auto stroomnet energie", "toekomst elektrische auto"], "pl": ["przemysł baterii samochody elektryczne", "samochód elektryczny sieć energia", "przyszłość samochodów elektrycznych"], "ru": ["производство аккумуляторов электромобили", "электромобиль энергосеть энергия", "будущее электромобилей"], "ar": ["صناعة بطاريات السيارات الكهربائية", "السيارات الكهربائية الشبكة الطاقة", "مستقبل السيارات الكهربائية"], "ko": ["전기차 배터리 산업", "전기차 전력망 에너지", "전기차 미래"], "zh": ["電動車 電池 產業", "電動車 電網 能源", "電動車 未來"], "ja": ["EV 電池 産業", "EV 電力網 エネルギー", "EV 未来"]};
+const NEWQ = {"en": ["EV battery industry", "electric vehicle grid energy V2G", "future of electric vehicles"], "tr": ["elektrikli araç batarya sektörü", "elektrikli araç enerji şebeke", "elektrikli araçların geleceği"], "de": ["Elektroauto Akku", "Elektroauto Stromnetz Energie bidirektional", "Zukunft Elektroauto"], "es": ["industria baterías coche eléctrico", "coche eléctrico red eléctrica energía", "futuro coche eléctrico"], "fr": ["industrie batteries voiture électrique", "voiture électrique réseau énergie", "avenir voiture électrique"], "it": ["industria batterie auto elettriche", "auto elettrica rete energia", "futuro auto elettrica"], "pt": ["indústria baterias carro elétrico", "carro elétrico rede energia", "futuro carro elétrico"], "nl": ["batterij industrie elektrische auto", "elektrische auto stroomnet energie", "toekomst elektrische auto"], "pl": ["przemysł baterii samochody elektryczne", "samochód elektryczny sieć energia", "przyszłość samochodów elektrycznych"], "ru": ["производство аккумуляторов электромобили", "электромобиль энергосеть энергия", "будущее электромобилей"], "ar": ["صناعة بطاريات السيارات الكهربائية", "السيارات الكهربائية الشبكة الطاقة", "مستقبل السيارات الكهربائية"], "ko": ["전기차 배터리 산업", "전기차 전력망 에너지", "전기차 미래"], "zh": ["電動車 電池 產業", "電動車 電網 能源", "電動車 未來"], "ja": ["EV 電池 産業", "EV 電力網 エネルギー", "EV 未来"]};
 for (const l of Object.keys(Q)) Q[l] = [Q[l][1], ...NEWQ[l], Q[l][3]];
 const PER_CAT = 6;
 // A headline must mention the subject in its own language; aggregators that republish machine-translated copy are skipped.
@@ -56,23 +57,25 @@ async function rss(q, ed) {
   return parse(await r.text());
 }
 
+// The headlines of each topic that may be shown, newest first. A topic that cannot be fetched is empty.
+async function found(lang) {
+  const all = [];
+  for (let i = 0; i < CATS.length; i++) {
+    try { all.push((await rss(Q[lang][i], ED[lang])).filter(r => KEY[lang].test(r.t) && !SKIP.test(r.s)).sort((a, b) => b.d.localeCompare(a.d))); }
+    catch (e) { all.push([]); console.log('fail', lang, CATS[i], String(e.message || e)); }
+  }
+  return all;
+}
+
 async function main() {
   mkdirSync('news', { recursive: true });
   let okLangs = 0;
   for (const lang of Object.keys(ED)) {
-    const seen = new Set(), items = [];
-    for (let i = 0; i < CATS.length; i++) {
-      try {
-        const rows = (await rss(Q[lang][i], ED[lang])).sort((a, b) => b.d.localeCompare(a.d));
-        let n = 0;
-        for (const r of rows) { if (!KEY[lang].test(r.t) || SKIP.test(r.s)) continue; const k = r.t.toLowerCase().replace(/\W+/gu, ' ').slice(0, 60); if (seen.has(k)) continue; seen.add(k); items.push({ c: CATS[i], ...r }); if (++n >= PER_CAT) break; }
-      } catch (e) { console.log('fail', lang, CATS[i], String(e.message || e)); }
-    }
-    const file = 'news/' + lang + '.json';
+    const file = 'news/' + lang + '.json', now = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).items : [];
+    const items = pickStories(await found(lang), new Set(now.map(i => i.u)), lang, Q[lang], PER_CAT).flatMap((rows, i) => rows.map(r => ({ c: CATS[i], ...r })));
     if (items.length < 5) { console.log('skip', lang, items.length, 'items; keeping previous file'); continue; }
     okLangs++;
-    const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-    if (prev && JSON.stringify(prev.items) === JSON.stringify(items)) { console.log('same', lang); continue; }
+    if (JSON.stringify(now) === JSON.stringify(items)) { console.log('same', lang); continue; }
     writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), country: ED[lang][1], items }));
     console.log('wrote', lang, items.length);
   }
