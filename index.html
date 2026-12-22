@@ -2663,7 +2663,7 @@ function liveAgain(){ if (document.visibilityState !== 'visible' || !ST[stShown]
 setInterval(liveAgain, 300000);
 /* An app stays open in the background for hours: back in it, or back online, what was read before is read again. The live status and
    the car parks after four minutes (lvGet, pkGet), the weather after half an hour, the news after an hour and not under an open sheet. */
-function freshen(){ if (document.visibilityState !== 'visible') return; liveAgain(); var t = Date.now();
+function freshen(e){ if (document.visibilityState !== 'visible') return; liveAgain(); plusAgain(e); var t = Date.now();
   if (wx.live){ if (t - wx.at > 18e5) loadWx(true); } else if (wx.fail) loadWx();
   if (liveNews[lang] !== undefined && t - (newsAt[lang] || 0) > 36e5 && !document.querySelector('dialog[open]')) loadNews(true); }
 document.addEventListener('visibilitychange', freshen); window.addEventListener('online', freshen);
@@ -3457,10 +3457,12 @@ function plusGate(){ return PLUS.ready && !PLUS.on; }
 function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); carState(); }
 function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
   a.forEach(function(p){ if (p.packageType === 'ANNUAL') y = y || p; else if (p.packageType === 'MONTHLY') m = m || p; }); return [y, m].filter(Boolean); }
-function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve();
+function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve(); PLUS.at = Date.now();
   return P.getOfferings().then(function(o){ PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
       if (PLUS.ready && plusIos()) return P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ PLUS.elig = r || {}; }, function(){}); })
     .catch(function(){}).then(function(){ PLUS.err = !PLUS.ready; plusRow(); }); }
+/* A first start without a network (a garage) leaves the plans unloaded and Plus out of sight: the store is asked again when the phone is back online, and on a later return */
+function plusAgain(e){ if (PLUS.cfg && !PLUS.ready && !PLUS.busy && Date.now() - (PLUS.at || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusLoad(); }
 function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android']; if (!P || !k) return;
   P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusSet)).catch(function(){}); return P.getCustomerInfo(); })
     .then(function(r){ plusSet(r && r.customerInfo); }, function(){}).then(plusLoad); }
