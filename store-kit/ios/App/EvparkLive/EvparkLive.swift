@@ -157,6 +157,8 @@ struct Arrow: View {
             .stroke(Color.sun, style: StrokeStyle(lineWidth: side / 24 * 2.6, lineCap: .round, lineJoin: .round))
             .frame(width: side, height: side)
             .accessibilityHidden(true)
+            // Right is right in every language: where text runs from right to left, SwiftUI would draw the shape the other way round
+            .environment(\.layoutDirection, .leftToRight)
     }
 }
 
