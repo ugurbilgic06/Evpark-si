@@ -56,24 +56,25 @@ const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && M
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
 const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
-const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
+const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
 const firm = s => { s = tidy(s); const t = s.replace(FORM, ''); return t.length > 2 ? t : s; };
 // A code ("Ecotap 744", "LFR3606EVCP02", "Freshmile France/GMKXTSAABQ", "OST23P0005_0122_1", "LP 3 DAE-NL-2000010"), only the operator again, or only the word for a charger
-const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-|[A-Z]{2}\*|[^/]+\/[\w*-]{8,}$)/i;
+const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-|[A-Z]{2}\*|[^/]+\/(?:[A-Z0-9*-]{5,}|[0-9a-f-]{8,})$)/;
 const PLAIN = /^(?:laad\p{L}+|oplaad\p{L}+|lader|locatie|location|station|ladestation|charger|charging|borne|bornes|recharge|parking|parkeerplaats)$/u;
-const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || !(tidy(n).match(/[\p{L}\p{N}]+/gu) || []).some(w => /^\p{L}{3,}$/u.test(w) && (w.length > 3 || /\p{Ll}/u.test(w)) && !o.has(w.toLowerCase()) && !PLAIN.test(w.toLowerCase())); };
+const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || (o.has(words(n)[0]) && firm(n) !== tidy(n)) || !(tidy(n).match(/[\p{L}\p{N}]+/gu) || []).some(w => /^\p{L}{3,}$/u.test(w) && (w.length > 3 || /\p{Ll}/u.test(w)) && !o.has(w.toLowerCase()) && !PLAIN.test(w.toLowerCase())); };
 const up = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
 // Mostly capitals ("RELAIS LAGARDE CLERMONT-FERRAND") -> normal case
-const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}/gu, (w, i) => i && /^(DE|DU|DES|LA|LE|LES|L|D|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
+const ABBR = /^(?:ZA|ZI|ZAC|ZAE|RD|RN|TGV|SNCF|CNPE|PMR|DC|AC|SS|EDF|BMW|CHU|HLM|CCI|KFC|SDEY|NS|BV|OV)$/, SMALL = /^(?:DE|DU|DES|LA|LE|LES|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/;
+const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
 // The street with the town behind it, once
-const inTown = (st, t) => up(!st || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
+const inTown = (st, t) => up(!/[\p{L}\p{N}]/u.test(st) || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
 // "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none
 const place = (street, no, town) => { const st = low(tidy(street)).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no);
   return inTown(st + (st && /[1-9a-z]/i.test(h) && !(' ' + st).endsWith(' ' + h) ? ' ' + h : ''), low(tidy(town))); };
 // The better name of a row: its own (n), or its address (at) where the own one is a code, only a part of the address ("Norbartlaan", "Den Haag"),
 // or shared by several addresses ("Gemeente Rotterdam - Openbare grond")
 const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ') + ' ';
-  for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!r.at) continue; if (code || all(r.at).includes(all(r.n))) r.n = r.at; else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
+  for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!/\p{L}{3}/u.test(r.at)) { r.at = ''; if (code) r.n = ''; continue; } if (code || all(r.at).includes(all(r.n))) r.n = r.at; else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
   for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = r.at; return rows; };
 
 // Merge rows that share a place and operator into one station.
@@ -242,7 +243,7 @@ async function nl() {
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
     // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
-      n = dutch(l.name).replace(/^(?:NLD?(?=[,\s])[,\s]*|[A-Z]{2,5}-?\d{3,}\s*(?:-\s*)?)(?=[\p{L}'])/u, '').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
+      n = dutch(l.name).replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,5}-?\d{3,}\s+(?:-\s+)?(?=[\p{L}'])/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');

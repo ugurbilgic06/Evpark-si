@@ -19,6 +19,10 @@ jobs:
           mkdir -p /tmp/old && git fetch -q --depth 1 origin main && for l in de nl fr es; do git show FETCH_HEAD:stations/$l.json > /tmp/old/$l.json; done
           L=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')"); echo "LANGS=$L" >> "$GITHUB_ENV"
           for l in $L; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $L; do cut -c1-600 /tmp/$l.log; done
+      - name: Spain (is the ministry's file up?)
+        run: |
+          curl -sS -m 60 -A 'evpark.si data job' -o /tmp/es.xml -w '%{http_code} %{size_download} bytes %{time_total} s\n' https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml || true
+          head -c 600 /tmp/es.xml | tr '\n' ' ' || true; echo
       - name: Compare
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
       - name: Keep
