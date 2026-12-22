@@ -1744,7 +1744,7 @@ function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); });
 function drawReal(){
   var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(s){
-    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || RP.n)+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
+    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || i18(cyE(RP.n)))+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
       '<div class="lm-ic">'+['food','cafe','wc','kids','stay','shop'].filter(function(k){ return s.kinds.indexOf(k) > -1; }).map(function(k){ return '<span>'+NK[k]+'</span>'; }).join('')+'<span class="lm-more-l">'+(s.near.length ? Tf('%s places nearby', s.near.length) : '')+'</span></div><div class="lm-more">'+
       '<div class="meta">'+(s.so.length ? '<span data-raw>'+s.so.map(function(x){ return hesc(x[0])+' ×'+x[1]; }).join(' · ')+'</span>' : '')+(s.dc ? '<span>DC fast</span>' : '')+(s.h24 ? '<span>Open 24 h</span>' : '')+(s.fee === 1 ? '<span>Paid</span>' : s.fee === 0 ? '<span>No fee</span>' : '')+(s.a && s.op ? '<span data-raw>'+hesc(s.a)+'</span>' : '')+'</div>'+
       (s.near.length ? '<ul class="rnear">'+s.near.map(function(v){ return '<li><span>'+NK[v.k]+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' min</small></li>'; }).join('')+'</ul>' : '')+
@@ -1758,7 +1758,7 @@ function locMode(){ var real = !!RP, d = realPlaces[plL()], f = $('loc-filters')
   $('map-cap').textContent = 'Real charging points on a live 3D map';
   $('loc-src').hidden = true; f.hidden = true; if (real){ active.free = false; f.setAttribute('aria-pressed', 'false'); }
   var box = $('loc-cities'); box.hidden = !real;
-  box.innerHTML = real ? d.cities.map(function(c, i){ return c.sites.length ? '<button class="chip" aria-pressed="'+(c === RP)+'" data-i="'+i+'" data-raw>'+hesc(c.n)+'</button>' : ''; }).join('') : '';
+  box.innerHTML = real ? d.cities.map(function(c, i){ return c.sites.length ? '<button class="chip" aria-pressed="'+(c === RP)+'" data-i="'+i+'" data-raw>'+hesc(i18(cyE(c.n)))+'</button>' : ''; }).join('') : '';
   drawLocs(); drawGuide(); }
 function loadPlaces(){ var l = plL(), use = function(){ var d = realPlaces[l], ok = d && d.cities.filter(function(c){ return c.sites.length; }) || [];
     if (NEARME) ok = ok.slice().sort(function(a, b){ return km(NEARME, [a.la, a.lo]) - km(NEARME, [b.la, b.lo]); });
@@ -1768,7 +1768,7 @@ function loadPlaces(){ var l = plL(), use = function(){ var d = realPlaces[l], o
     realPlaces[l] = j && j.cities && j.cities.length ? j : null; if (l === plL()) use(); }).catch(function(){ realPlaces[l] = null; if (l === plL()) use(); }); }
 /* After 'Stations near me' or the map's locate button: the city list, the city guide and the weather follow where the driver is. */
 function farNote(){ var n = $('loc-far'), d = RP && NEARME ? km(NEARME, [RP.la, RP.lo]) : 0;
-  n.hidden = !(d > 80); if (d > 80) n.textContent = uT(Tf('Nearest city we cover: %s, %s km from you.', RP.n, Math.round(dv(d)))); }
+  n.hidden = !(d > 80); if (d > 80) n.textContent = uT(Tf('Nearest city we cover: %s, %s km from you.', i18(cyE(RP.n)), Math.round(dv(d)))); }
 function followMe(me, l){ NEARME = me; PL = l === ctry ? '' : l; loadPlaces(); loadGuide();
   var w = WXC[l]; if (w){ CITIES = w; city = w.slice().sort(function(a, b){ return km(me, [a.la, a.lo]) - km(me, [b.la, b.lo]); })[0];
     if (km(me, [city.la, city.lo]) > 80) city = {n:Tf('Your location'), la:+me[0].toFixed(2), lo:+me[1].toFixed(2)};
@@ -2019,7 +2019,7 @@ var GCAT = 'sights', GCATS = {};
 chips($('g-cats'), function(b){ GCAT = b.dataset.c; [].forEach.call($('g-cats').children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); gcDraw(); });
 function gcLoad(l, fn){ if (GCATS[l] !== undefined) return fn(GCATS[l]);
   dfetch('guide/cats-'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GCATS[l] = j && j.cities ? j : null; fn(GCATS[l]); }).catch(function(){ GCATS[l] = null; fn(null); }); }
-function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = $('g-h').textContent, c0 = g && g.cities.filter(function(x){ return x.n === name; })[0];
+function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = GCITY, c0 = g && g.cities.filter(function(x){ return x.n === name; })[0];
   $('sights').hidden = GCAT !== 'sights'; box.hidden = GCAT === 'sights'; if (GCAT === 'sights' || !c0) return; var cat = GCAT;
   var from = NEARME && km(NEARME, [c0.la, c0.lo]) < 25 ? NEARME : null;
   var draw = function(rows, src){ if (cat !== GCAT) return; box.innerHTML = rows.length ? rows.map(function(r){ var k = km(from || [c0.la, c0.lo], [r.la, r.lo]);
@@ -2411,7 +2411,7 @@ function camWiki(p){ var m = /^([a-z-]{2,10}):(.+)$/.exec(p.wp || ''); if (!m) r
   WIKI[key] = null; fetch('https://'+m[1]+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(m[2].replace(/ /g, '_'))).then(function(r){ if (!r.ok) throw 0; return r.json(); })
     .then(function(j){ WIKI[key] = j.extract ? {x:j.extract.length > 420 ? j.extract.slice(0, j.extract.lastIndexOf('. ', 420) + 1 || 420) : j.extract, img:j.thumbnail && j.thumbnail.source, u:j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page} : null; show(WIKI[key]); }).catch(function(){}); }
 function camPlaces(){ var out = [], me = CAM.me, g = GUIDE[plL()], d = ST[stShown]; if (!me) return out; osmNear(me);
-  if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
+  if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(o){ var x = gtx(plL(), o), k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
   if (d) d.s.forEach(function(x, i){ if (Math.abs(x[0]-me[0]) > .012 || Math.abs(x[1]-me[1]) > .018) return; var k = km(me, x); if (k <= 1) out.push({t:'s', i:i, n:x[5] || d.ops[x[4]] || Tf('Charging station'), kw:x[2], la:x[0], lo:x[1], k:k}); });
   var j = PK[stShown]; if (j) j.p.forEach(function(x){ var k = km(me, x); if (k <= 1) out.push({t:'p', n:x[4] || Tf('Car park'), free:x[2], tot:x[3], la:x[0], lo:x[1], k:k}); });
   OSMP.list.forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= .35 && !out.some(function(o){ return o.t === 'g' && o.n === x.n; })) out.push({t:'o', n:x.n, kind:x.kind, wp:x.wp, src:x.src, la:x.la, lo:x.lo, k:k}); });
@@ -2431,7 +2431,7 @@ function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), 
   // the thing pointed at: the nearest one close to the middle of the picture; a guide sight counts as if it were about a third as far
   var best = vis.filter(function(v){ return Math.abs(v[1]) < (v[0].t === 'g' ? 20 : 12); }).sort(function(a, b){ return a[0].k * (a[0].t === 'g' ? .3 : 1) - b[0].k * (b[0].t === 'g' ? .3 : 1); })[0], key = best ? best[0].n : '';
   if (key === CAM.last) return; CAM.last = key; card.hidden = !best; if (!best) return; var p = best[0];
-  card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">Wikipedia</a></p>' : '')
+  card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">'+wpName(p.w)+'</a></p>' : '')
     : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · '+(p.src === 'w' ? 'Wikipedia' : 'OpenStreetMap')+'</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
     : p.t === 's' ? '<h3>⚡ '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+(p.kw ? ' · '+p.kw+' kW' : '')+'</small><p><a href="#" id="cam-st">'+hesc(Tf('Open this station'))+'</a></p>'
     : '<h3>P '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.tot ? Tf('%s of %s spaces free', nf(p.free), nf(p.tot)) : Tf('%s spaces free', nf(p.free)))+'</p>';
@@ -2584,17 +2584,26 @@ toolsDraw(); toolsApply(); hxLoad();
 /* ---------- Super Intelligence live data strip: what is fresh for this country right now ---------- */
 function ago(t){ var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? Tf('%s min ago', m) : m < 2880 ? Tf('%s h ago', Math.round(m / 60)) : Tf('%s days ago', Math.round(m / 1440)); }
 /* ---------- City guide (guide/<lang>.json, refreshed weekly) ---------- */
-var GUIDE = {}, GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
-function drawGuide(){ var g = GUIDE[plL()], box = $('cguide');
+var GUIDE = {}, GCITY = '', GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
+/* A sight's name and story in the reader's language, when the country speaks another one: guide/t/<country>-<language>.json, by the last part
+   of the sight's own article address. Until it is here, and for what it does not have, the country's own text stands. */
+var GT = {};
+function gtKey(l){ return (CTRYS[l] || l) === lang ? '' : l+'-'+lang; }
+function gtx(l, x){ var t = GT[gtKey(l)], r = t && t[(x.w || '').split('/wiki/')[1]]; return r ? Object.assign({}, x, {n:r[0], x:r[1] || x.x, w:r[2] || x.w}) : x; }
+function gtLoad(l){ var k = gtKey(l); if (!k || GT[k] !== undefined) return; GT[k] = null;
+  dfetch('guide/t/'+k+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GT[k] = j.s || {}; if (l === plL() && k === gtKey(l)) drawGuide(); }).catch(function(){ GT[k] = undefined; }); }
+/* The link to the article says which language it is in when that is not the reader's */
+function wpName(u){ var m = /^https:\/\/([a-z-]+)\./.exec(u || ''); return 'Wikipedia' + (m && m[1] !== lang ? ' ('+m[1].toUpperCase()+')' : ''); }
+function drawGuide(){ var l0 = plL(), g = GUIDE[l0], box = $('cguide'); gtLoad(l0);
   if (!g){ box.hidden = true; $('g-none').hidden = false; return; }
   var at = NEARME || (city && city.la ? [city.la, city.lo] : null), name = RP ? RP.n : '', has = g.cities.filter(function(x){ return x.sights.length; });
   var c = (at && has.filter(function(x){ return x.la != null; }).sort(function(a, b){ return km(at, [a.la, a.lo]) - km(at, [b.la, b.lo]); })[0]) || has.filter(function(x){ return x.n === name; })[0] || has[0];
   if (!c){ box.hidden = true; $('g-none').hidden = false; return; } box.hidden = false; $('g-none').hidden = true;
-  $('g-h').textContent = c.n;
-  $('sights').innerHTML = c.sights.map(function(x){
-    var gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.n+' '+c.n);
+  GCITY = c.n; $('g-h').textContent = i18(cyE(c.n));
+  $('sights').innerHTML = c.sights.map(function(o){ var x = gtx(l0, o),
+    gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.n+' '+c.n);
     return '<article class="sight"><figure>'+(x.img ? '<a target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" href="'+gm+'"><img src="'+hesc(safeU(x.img))+'" alt="'+hesc(x.n)+'" loading="lazy" referrerpolicy="no-referrer"></a>' : '')+'</figure><div class="sb"><span class="kd">'+hesc(Tf(GK[x.k] || 'Sight'))+'</span><h4 data-raw>'+hesc(x.n)+'</h4><p data-raw>'+hesc(x.x)+'</p>'+
-      '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">Wikipedia</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); var l0 = plL(); gcLoad(l0, function(j){ if (l0 !== plL()) return; var cc = j && j.cities.filter(function(x){ return x.n === c.n; })[0], has = function(k){ return /^(sights|ev)$/.test(k) || !!(cc && cc.c[k] && cc.c[k].length); }; [].forEach.call($('g-cats').children, function(b){ b.hidden = !has(b.dataset.c); }); if (!has(GCAT)) GCAT = 'sights', [].forEach.call($('g-cats').children, function(b){ b.setAttribute('aria-pressed', b.dataset.c === 'sights' ? 'true' : 'false'); }); gcDraw(); }); }
+      '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">'+wpName(x.w)+'</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); gcLoad(l0, function(j){ if (l0 !== plL()) return; var cc = j && j.cities.filter(function(x){ return x.n === c.n; })[0], has = function(k){ return /^(sights|ev)$/.test(k) || !!(cc && cc.c[k] && cc.c[k].length); }; [].forEach.call($('g-cats').children, function(b){ b.hidden = !has(b.dataset.c); }); if (!has(GCAT)) GCAT = 'sights', [].forEach.call($('g-cats').children, function(b){ b.setAttribute('aria-pressed', b.dataset.c === 'sights' ? 'true' : 'false'); }); gcDraw(); }); }
 function loadGuide(){ var l = plL(); if (GUIDE[l] !== undefined) return drawGuide();
   dfetch('guide/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ GUIDE[l] = j && j.cities ? j : null; if (l === plL()) drawGuide(); }).catch(function(){ GUIDE[l] = null; if (l === plL()) drawGuide(); }); }
 $('locs').addEventListener('click', function(e){ var a = e.target.closest('.loc.mini'); if (!a || e.target.closest('a')) return;
@@ -2792,6 +2801,9 @@ var WXC = {en:CITIES,
  ja:[{n:'東京',la:35.68,lo:139.69,t:8,c:0},{n:'大阪',la:34.69,lo:135.5,t:9,c:3},{n:'名古屋',la:35.18,lo:136.91,t:7,c:0},{n:'福岡',la:33.59,lo:130.4,t:10,c:3}],
  ar:[{n:'دبي',la:25.2,lo:55.27,t:24,c:0},{n:'أبو ظبي',la:24.45,lo:54.38,t:24,c:0},{n:'الشارقة',la:25.35,lo:55.39,t:23,c:0},{n:'العين',la:24.21,lo:55.74,t:22,c:0}]};
 var city = CITIES[0], wx = null;
+/* Cities whose own name is written in another script: English name for the translations, so that nobody has to read a script they do not know */
+var CYE = {'東京':'Tokyo','大阪':'Osaka','名古屋':'Nagoya','福岡':'Fukuoka','서울':'Seoul','부산':'Busan','인천':'Incheon','대구':'Daegu','臺北':'Taipei','臺中':'Taichung','高雄':'Kaohsiung','臺南':'Tainan','Москва':'Moscow','Санкт-Петербург':'Saint Petersburg','Казань':'Kazan','Сочи':'Sochi','دبي':'Dubai','أبو ظبي':'Abu Dhabi','الشارقة':'Sharjah','العين':'Al Ain'};
+function cyE(n){ return CYE[n] || n; }
 function kind(c){ return c === 0 ? 'sun' : c <= 3 ? 'cloud' : c >= 71 && c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : 'cloud'; }
 var WORD = {sun:'Clear', cloud:'Cloudy', rain:'Rain', snow:'Snow'};
 function icon(k){
@@ -2809,8 +2821,8 @@ function deg(t){ return Math.round(degU() === 'F' ? t*9/5+32 : t); }
 $('hdr-t').addEventListener('click', function(){ try { localStorage.setItem('evpark-deg', degU() === 'F' ? 'C' : 'F'); } catch (e) {} drawWx(); });
 function drawWx(){
   var f = wx.live ? factor(wx.t) : 1, rated = +$('wx-rated').value, k = kind(wx.code);
-  $('wx-src').textContent = Tf(wx.live ? '%s · live from MET Norway' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(city.n));
-  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(city.n))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
+  $('wx-src').textContent = Tf(wx.live ? '%s · live from MET Norway' : wx.fail ? '%s · the weather service did not answer, trying again in a minute' : '%s · loading the forecast', i18(cyE(city.n)));
+  $('wx-icon').innerHTML = icon(k); $('wx-temp').textContent = wx.live ? deg(wx.t)+'°'+degU() : '–'; var ht = $('hdr-t'); ht.hidden = !wx.live; ht.innerHTML = wx.live ? icon(k).replace('class="ic"','')+'<b>'+deg(wx.t)+'°'+degU()+'</b><span>'+hesc(i18(cyE(city.n)))+'</span>' : ''; $('wx-desc').textContent = wx.live ? WORD[k]+' · wind '+(mi() ? Math.round(wx.wind*MIK)+' mph' : Math.round(wx.wind)+' km/h') : '';
   var d0 = new Date(); $('wx-days').innerHTML = wx.days.map(function(d,i){ var day = new Date(d0.getTime()+i*864e5); return '<div>'+(i?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()]:'Today')+icon(kind(d.code)).replace('class="ic"','')+'<b>'+deg(d.hi)+'°</b><span>'+deg(d.lo)+'°</span></div>'; }).join('');
   if (typeof carDraw === 'function' && myCar) carDraw();
   $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
@@ -2825,7 +2837,7 @@ function loadWx(){
       wx = {live:true, t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
     .catch(function(){ if (c !== city) return; wx.fail = true; drawWx(); setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
-function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+c.n+'</button>'; }).join(''); }
+function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+cyE(c.n)+'</button>'; }).join(''); }
 function cityKeep(l){ try { localStorage.setItem('evpark-city', JSON.stringify({c:l, n:city.n, la:city.la, lo:city.lo})); } catch (e) {} }
 function cityLast(){ try { var k = JSON.parse(localStorage.getItem('evpark-city') || 'null'); if (!k || k.c !== ctry) return null; return CITIES.filter(function(x){ return x.n === k.n; })[0] || {n:k.n, la:+k.la, lo:+k.lo}; } catch (e) { return null; } }
 function wxLang(){ var list = WXC[ctry] || WXC.en; if (list === CITIES) return; CITIES = list; city = (!NEARME && cityLast()) || CITIES[0]; drawCities(); loadWx(); }
