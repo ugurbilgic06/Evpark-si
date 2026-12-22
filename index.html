@@ -2665,7 +2665,7 @@ setInterval(liveAgain, 300000);
    the car parks after four minutes (lvGet, pkGet), the weather after half an hour, the news after an hour and not under an open sheet. */
 function freshen(){ if (document.visibilityState !== 'visible') return; liveAgain(); var t = Date.now();
   if (wx.live){ if (t - wx.at > 18e5) loadWx(true); } else if (wx.fail) loadWx();
-  if (liveNews[lang] && t - (newsAt[lang] || 0) > 36e5 && !document.querySelector('dialog[open]')) loadNews(true); }
+  if (liveNews[lang] !== undefined && t - (newsAt[lang] || 0) > 36e5 && !document.querySelector('dialog[open]')) loadNews(true); }
 document.addEventListener('visibilitychange', freshen); window.addEventListener('online', freshen);
 var meMk = null;
 $('st-list').addEventListener('click', function(e){ if (e.target.closest('a')) return; var r = e.target.closest('.st-row'); if (r) siteOpen(+r.dataset.i); });
