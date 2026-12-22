@@ -62,9 +62,12 @@ async function trial() {
   log(`Android ${sh('getprop', 'ro.build.version.release').trim()} (API ${api}), WebView ${web}`);
   quiet(() => adb('uninstall', APP)); sh('settings', 'put', 'secure', 'location_mode', '3'); plane(true); adb('logcat', '-c'); adb('install', APK);
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS']) quiet(() => sh('pm', 'grant', APP, 'android.permission.' + p));
+  // a slow emulator's own "Pixel Launcher isn't responding" would lie over the app and take every key
+  quiet(() => sh('settings', 'put', 'global', 'hide_error_dialogs', '1')); quiet(() => sh('am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS'));
   // 1. first launch without a network
   start(); await connect();
   is('first launch without a network shows the welcome', await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30)); await wait(1500); shot('welcome');
+  for (let i = 0; i < 5 && /Application Not Responding/.test(quiet(() => sh('dumpsys', 'window', 'windows'))); i++) { log('      the emulator shows "not responding" over the app'); quiet(() => sh('am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS')); await wait(4000); }
   const bars = quiet(() => sh('dumpsys', 'window')), high = +(bars.match(/type=(?:ITYPE_STATUS_BAR|statusBars)[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] || 0), H = +(sh('wm', 'size').match(/x(\d+)\s*$/)?.[1] || 0);
   bar = high; const page = await js('({ h: innerHeight * devicePixelRatio, top: document.getElementById("onb").getBoundingClientRect().top, d: devicePixelRatio })');
   is('the page stays clear of the clock', !high || H - page.h >= high - 2, { screen: H, page: Math.round(page.h), bar: high });
