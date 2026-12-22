@@ -22,7 +22,7 @@ export function sameStory(all, lang, subject) {
   const own = words(subject.join(' '), lang), df = new Map(), known = new Map();
   const of = t => { let w = known.get(t); if (!w) known.set(t, w = [...words(t, lang)].filter(x => !own.has(x))); return w; };
   for (const t of new Set(all)) for (const w of of(t)) df.set(w, (df.get(w) || 0) + 1);
-  const sum = a => a.reduce((s, w) => s + Math.log((df.size && all.length + 1) / (df.get(w) + .5)), 0);
+  const sum = a => a.reduce((s, w) => s + Math.log((all.length + 1) / (df.get(w) + .5)), 0);
   return (a, b) => {
     const A = of(a), B = of(b), both = A.filter(w => B.includes(w));
     return a === b || (both.length > 1 && sum(both) >= (both.length > 2 ? .5 : .65) * Math.min(sum(A), sum(B)));

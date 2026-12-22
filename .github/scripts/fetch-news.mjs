@@ -8,7 +8,7 @@ const ED = { en: ['en-GB', 'GB', 'GB:en'], tr: ['tr', 'TR', 'TR:tr'], de: ['de',
   pl: ['pl', 'PL', 'PL:pl'], ru: ['ru', 'RU', 'RU:ru'], ar: ['ar', 'AE', 'AE:ar'],
   ko: ['ko', 'KR', 'KR:ko'], zh: ['zh-TW', 'TW', 'TW:zh-Hant'], ja: ['ja', 'JP', 'JP:ja'] };
 const CATS = ['Charging', 'Battery', 'Energy', 'Future', 'Cars'];
-export const Q = {
+const Q = {
   en: ['EV charging car park', 'EV charging network', 'EV battery technology', 'new electric car'],
   tr: ['elektrikli araç otopark şarj', 'elektrikli araç şarj istasyonu', 'elektrikli araç batarya teknolojisi', 'yeni elektrikli otomobil'],
   de: ['Parkhaus Elektroauto laden', 'Ladestation Elektroauto Ladenetz', 'Elektroauto Batterie Technologie', 'neues Elektroauto'],
@@ -24,7 +24,7 @@ export const Q = {
   zh: ['停車場 電動車 充電', '電動車 充電站', '電動車 電池 技術', '新款 電動車'],
   ja: ['駐車場 EV 充電', 'EV 充電スタンド', 'EV バッテリー 技術', '新型 電気自動車'] };
 // Old order was [parks, charging, tech, cars]; the topics are now charging, battery industry, energy, where EVs are heading, cars.
-const NEWQ = {"en": ["EV battery industry", "electric vehicle grid energy V2G", "future of electric vehicles"], "tr": ["elektrikli araç batarya sektörü", "elektrikli araç enerji şebeke", "elektrikli araçların geleceği"], "de": ["Batterieindustrie Elektroauto", "Elektroauto Stromnetz Energie bidirektional", "Zukunft Elektroauto"], "es": ["industria baterías coche eléctrico", "coche eléctrico red eléctrica energía", "futuro coche eléctrico"], "fr": ["industrie batteries voiture électrique", "voiture électrique réseau énergie", "avenir voiture électrique"], "it": ["industria batterie auto elettriche", "auto elettrica rete energia", "futuro auto elettrica"], "pt": ["indústria baterias carro elétrico", "carro elétrico rede energia", "futuro carro elétrico"], "nl": ["batterij industrie elektrische auto", "elektrische auto stroomnet energie", "toekomst elektrische auto"], "pl": ["przemysł baterii samochody elektryczne", "samochód elektryczny sieć energia", "przyszłość samochodów elektrycznych"], "ru": ["производство аккумуляторов электромобили", "электромобиль энергосеть энергия", "будущее электромобилей"], "ar": ["صناعة بطاريات السيارات الكهربائية", "السيارات الكهربائية الشبكة الطاقة", "مستقبل السيارات الكهربائية"], "ko": ["전기차 배터리 산업", "전기차 전력망 에너지", "전기차 미래"], "zh": ["電動車 電池 產業", "電動車 電網 能源", "電動車 未來"], "ja": ["EV 電池 産業", "EV 電力網 エネルギー", "EV 未来"]};
+const NEWQ = {"en": ["EV battery industry", "electric vehicle grid energy V2G", "future of electric vehicles"], "tr": ["elektrikli araç batarya sektörü", "elektrikli araç enerji şebeke", "elektrikli araçların geleceği"], "de": ["Elektroauto Akku", "Elektroauto Stromnetz Energie bidirektional", "Zukunft Elektroauto"], "es": ["industria baterías coche eléctrico", "coche eléctrico red eléctrica energía", "futuro coche eléctrico"], "fr": ["industrie batteries voiture électrique", "voiture électrique réseau énergie", "avenir voiture électrique"], "it": ["industria batterie auto elettriche", "auto elettrica rete energia", "futuro auto elettrica"], "pt": ["indústria baterias carro elétrico", "carro elétrico rede energia", "futuro carro elétrico"], "nl": ["batterij industrie elektrische auto", "elektrische auto stroomnet energie", "toekomst elektrische auto"], "pl": ["przemysł baterii samochody elektryczne", "samochód elektryczny sieć energia", "przyszłość samochodów elektrycznych"], "ru": ["производство аккумуляторов электромобили", "электромобиль энергосеть энергия", "будущее электромобилей"], "ar": ["صناعة بطاريات السيارات الكهربائية", "السيارات الكهربائية الشبكة الطاقة", "مستقبل السيارات الكهربائية"], "ko": ["전기차 배터리 산업", "전기차 전력망 에너지", "전기차 미래"], "zh": ["電動車 電池 產業", "電動車 電網 能源", "電動車 未來"], "ja": ["EV 電池 産業", "EV 電力網 エネルギー", "EV 未来"]};
 for (const l of Object.keys(Q)) Q[l] = [Q[l][1], ...NEWQ[l], Q[l][3]];
 const PER_CAT = 6;
 // A headline must mention the subject in its own language; aggregators that republish machine-translated copy are skipped.
@@ -58,7 +58,7 @@ async function rss(q, ed) {
 }
 
 // The headlines of each topic that may be shown, newest first. A topic that cannot be fetched is empty.
-export async function found(lang) {
+async function found(lang) {
   const all = [];
   for (let i = 0; i < CATS.length; i++) {
     try { all.push((await rss(Q[lang][i], ED[lang])).filter(r => KEY[lang].test(r.t) && !SKIP.test(r.s)).sort((a, b) => b.d.localeCompare(a.d))); }

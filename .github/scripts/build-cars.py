@@ -11,7 +11,11 @@ def merge(a, b):
     return r
 # Range corrections, checked 21.12.2026. OpenEV Data gives the Tesla Model Y Long Range AWD (2024, 2025) a "wltp" range of 719 km,
 # which is the Chinese CLTC figure. WLTP is 533 km for the 2022-2025 car (ev-database.org, 19-inch wheels) and 586 km for the new 2025 car.
-FIX = {('Tesla', 'Model Y Long Range', '2024'): 533, ('Tesla', 'Model Y Long Range', '2025'): 586}
+# Checked 21.12.2026 on ev-database.org: OpenEV Data gives the Toyota Urban Cruiser 500 km and 100 kW (WLTP 426 km, 70 kW, 59.8 kWh usable),
+# the Lexus ES 350e 600 km and 66 kWh (WLTP 581 km, 72 kWh usable) and the ES 500e 600 km and 66 kWh (WLTP 529 km, 71 kWh usable).
+FIX = {('Tesla', 'Model Y Long Range', '2024'): 533, ('Tesla', 'Model Y Long Range', '2025'): 586,
+       ('Toyota', 'Urban Cruiser', '2025'): {'km': 426, 'dc': 70, 'kwh': 59.8},
+       ('Lexus', 'ES 350e', '2025'): {'km': 581, 'kwh': 72.0}, ('Lexus', 'ES 500e', '2025'): {'km': 529, 'kwh': 71.0}}
 cars = {}
 for make in sorted(os.listdir(src)):
     mdir = os.path.join(src, make)
@@ -41,7 +45,10 @@ for make in sorted(os.listdir(src)):
               dc = (ch.get('dc') or {}).get('max_power_kw') or 0; ac = (ch.get('ac') or {}).get('max_power_kw') or 0
               name = mo if not trim or trim.lower() in ('base', 'standard') else mo + ' ' + trim
               km = byc[cyc]
-              if (mk, name, year) in FIX: km, cyc = FIX[(mk, name, year)], 'wltp'
+              fx = FIX.get((mk, name, year))
+              if fx is not None:
+                  if not isinstance(fx, dict): fx = {'km': fx}
+                  km, cyc, kwh, dc = fx['km'], 'wltp', fx.get('kwh', kwh), fx.get('dc', dc)
               cars.setdefault(mk, {}).setdefault(name, {})[year] = [round(float(kwh), 1), int(round(km)), cyc, int(round(dc)), round(float(ac), 1)]
 # Togg is not in OpenEV Data. Added by hand from Togg's published figures (checked 15.12.2026); dropped when the data set adds the make.
 # The 4More (AWD) trims are left out for now.
