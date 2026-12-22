@@ -28,6 +28,8 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A trial: when one falls, the run still ends green and says so in its summary, so nobody gets a "Run failed" mail for it
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -96,10 +98,14 @@ jobs:
         with:
           name: android-${{ matrix.api }}${{ matrix.first && format('-{0}', matrix.first) }}
           path: ${{ runner.temp }}/out
+      - if: failure()
+        run: |
+          echo "Trial not passed: Android ${{ matrix.api }}. The steps above say why; nothing on the site or in the apps depends on it." >> "$GITHUB_STEP_SUMMARY"
   save:
     needs: trial
     if: always()
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with: { ref: store-kit-build }

@@ -28,6 +28,8 @@ jobs:
       matrix: { mac: '${{ fromJSON(needs.plan.outputs.mac) }}' }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
+    # A trial: when one falls, the run still ends green and says so in its summary, so nobody gets a "Run failed" mail for it
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with: { path: kit }
@@ -57,3 +59,6 @@ jobs:
             git commit -qm "iPhone purchase trial (run ${{ github.run_number }}, ${{ matrix.mac }})" && git push -q origin HEAD:store-kit-build && break
             sleep $((n * 3))
           done
+      - if: failure()
+        run: |
+          echo "Trial not passed: buying Plus on ${{ matrix.mac }}. The steps above say why; nothing on the site or in the apps depends on it." >> "$GITHUB_STEP_SUMMARY"
