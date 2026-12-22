@@ -16,6 +16,10 @@ jobs:
         with: { node-version: 24 }
       - name: Which
         run: echo "LANGS=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')")" >> "$GITHUB_ENV"
+      - name: Real routes for the charging plan
+        if: ${{ contains(env.LANGS, 'routes') }}
+        run: |
+          node store-kit/probe/routes.mjs; echo "LANGS=$(echo $LANGS | sed 's/ *routes//')" >> "$GITHUB_ENV"
       - name: OpenStreetMap country file for Spain (as in stations.yml)
         if: ${{ contains(env.LANGS, 'es') }}
         run: |
@@ -34,9 +38,10 @@ jobs:
         if: ${{ contains(env.LANGS, 'de') }}
         run: node store-kit/probe/de-head.mjs | cut -c1-1500
       - name: Compare
+        if: ${{ env.LANGS != '' }}
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
       - name: Keep
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stations && { git diff --cached --quiet || git commit -qm "Station names trial ($LANGS) [skip ci]"; }
+          git add stations store-kit/probe && { git diff --cached --quiet || git commit -qm "Station names trial ($LANGS) [skip ci]"; }
           for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; done
