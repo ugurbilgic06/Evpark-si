@@ -2448,15 +2448,20 @@ function navParse(j, ri){ var r = j && j.routes && j.routes[ri || 0], co = r ? n
   if (!st.length || st[st.length - 1].type !== 'arrive') st.push({at:tot, type:'arrive', mod:'', exit:0, name:'', ref:'', dur:0});
   return {co:co, cum:cum, st:st, dist:tot, j:CARON ? r : null}; }
 /* alts: also up to that many other ways (the route card offers them); the answer is then a list, the fastest first */
-function navReq(from, to, hd, alts){ var ctl = new AbortController(), url; setTimeout(function(){ ctl.abort(); }, 12000);
-  if (NAVK === 'osrm') url = NAVU + '/route/v1/driving/' + from[1] + ',' + from[0] + ';' + to[1] + ',' + to[0] + '?overview=full&geometries=geojson&steps=true' + (hd != null ? '&bearings=' + Math.round(hd) + ',60;' : '') + (alts ? '&alternatives=' + alts : '');
-  /* search_cutoff: the server would snap a point to a road up to 35 km away, so a trip past the edge of its map ended short of the destination. Within 2 km (every station we checked) it routes; farther it answers 400 and the driver gets the map app */
-  else { var a = {lat:from[0], lon:from[1], search_cutoff:2000}; if (hd != null){ a.heading = Math.round(hd); a.heading_tolerance = 60; }
-    var q = {locations:[a, {lat:to[0], lon:to[1], search_cutoff:2000}], costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'}; if (alts) q.alternates = alts;
-    url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify(q)); }
+function navReq(from, to, hd, alts){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 12000);
+  var ask = function(wide){ var url;
+    if (NAVK === 'osrm') url = NAVU + '/route/v1/driving/' + from[1] + ',' + from[0] + ';' + to[1] + ',' + to[0] + '?overview=full&geometries=geojson&steps=true' + (hd != null ? '&bearings=' + Math.round(hd) + ',60;' : '') + (alts ? '&alternatives=' + alts : '');
+    /* search_cutoff: the server would snap a point to a road up to 35 km away, so a trip past the edge of its map ended short of the destination. Within 2 km (every station we checked) it routes; farther it answers 400 and the driver gets the map app */
+    else { var a = {lat:from[0], lon:from[1], search_cutoff:2000}, b = {lat:to[0], lon:to[1], search_cutoff:2000}; if (hd != null){ a.heading = Math.round(hd); a.heading_tolerance = 60; }
+      if (wide) a.radius = b.radius = 60;
+      var q = {locations:[a, b], costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'}; if (alts) q.alternates = alts;
+      url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify(q)); }
+    return fetch(url, {signal:ctl.signal}).then(function(r){ if (r.ok) return r.json(); var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429;
+      /* From a pedestrian square the nearest street leads nowhere by car ("NoRoute"): ask once more with every street within 60 m */
+      if (wide || NAVK === 'osrm' || r.status !== 400) throw e; return r.json().catch(function(){ throw e; }).then(function(j){ if (!j || j.code !== 'NoRoute') throw e; return ask(1); }); }); };
   /* A route that stops more than 500 m short of the station left our map on the way (the server snaps to the nearest road it has): the driver's map app takes over */
   var short = function(r){ var e = r.co[r.co.length - 1]; return e && nvM(e, [to[1], to[0]]) > 500; };
-  return fetch(url, {signal:ctl.signal}).then(function(r){ if (!r.ok){ var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429; throw e; } return r.json(); }).then(function(j){ var r = navParse(j);
+  return ask().then(function(j){ var r = navParse(j);
     if (short(r)){ var x = new Error('route ends short'); x.nr = true; throw x; } if (!alts) return r;
     var out = [r]; for (var i = 1; i < Math.min(j.routes.length, alts + 1); i++){ try { var o = navParse(j, i); if (!short(o)) out.push(o); } catch(e){} }
     return out.sort(function(a, b){ return navDur(a) - navDur(b); }); }); }
