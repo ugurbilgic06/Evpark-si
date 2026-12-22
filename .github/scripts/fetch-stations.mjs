@@ -56,7 +56,7 @@ const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && M
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
 const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
-const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
+const FORM = /,?\s+(?:g?GmbH|GMBH|gmbh|mbH|SASU?|SARL|EURL|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
 const firm = s => { s = tidy(s).replace(/(\p{L})- (?=\p{Lu})/gu, '$1-'); const t = s.replace(FORM, '').replace(/(..)\s+(?:Deutschland|Germany|France|Nederland|Netherlands|Benelux)$/i, '$1'); return t.length > 2 ? t : s; };
 // A code ("Ecotap 744", "LFR3606EVCP02", "Freshmile France/GMKXTSAABQ", "OST23P0005_0122_1", "LP 3 DAE-NL-2000010"), only the operator again, or only the word for a charger
 const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-|[A-Z]{2}\*|[^/]+\/(?:[A-Z0-9*-]{5,}|[0-9a-f-]{8,})$)/;
@@ -174,7 +174,7 @@ async function fr() {
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
     const en = tidy(unmoji(r[cEn])), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
-    let n = tidy(unmoji(r[cN])).replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
+    let n = tidy(unmoji(r[cN])).replace(/^(?:[A-Z]{2,5}\d{1,4}\s-|\d{5})\s+(?=\p{L})/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
     rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
