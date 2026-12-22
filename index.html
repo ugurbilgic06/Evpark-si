@@ -2728,7 +2728,8 @@ $('rt-ways').addEventListener('click', function(e){ var b = e.target.closest('bu
 /* Highway speed costs range. The same speed model as My car's trip (the rated range holds at 90 km/h), at the route's cruising
    speed: its average from the router plus 15 %, never above the speed set under My car. Slower routes keep the rated range. */
 function rtV(k, min){ return Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); }
-function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min))); }
+/* The speeds are reckoned against the WLTP range; America's EPA test is about a tenth stricter */
+function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min)) * (myCar && myCar[3] === 'epa' ? 1.1 : 1)); }
 function rtInfo(k, min){ if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
   if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
   if (myCar){ var f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);

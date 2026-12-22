@@ -8,12 +8,18 @@ src = sys.argv[1]; out = sys.argv[2]
 # the makers' published figures: usable kWh, longest WLTP range in km, most kW on DC and on AC. Checked 22.12.2026 against the market
 # overview of the Austrian motoring club (oeamtc.at) and ev-database.org.
 # A line: car | first and last year sold ("2024-": still on sale) | kWh km DC AC. After that, "ac": this car cannot charge on DC,
-# "chademo": it needs that plug, "nedc": the old test cycle. Two lines with one name: the car changed that year.
+# "chademo": it needs that plug, "nedc": the old test cycle, "epa": America's test (the longest of its wheels and trims). Two lines with one
+# name: the car changed that year. American cars: GM's, Ford's, Honda's and Acura's own pages, insideevs.com, kbb.com and energystar.gov.
 # A make with * keeps the data set's other cars, except those that begin with a name after "-".
 OWN = '''
 Abarth
 500e | 2023- | 37.8 265 85 11
 600e | 2024- | 50.8 334 100 11
+
+Acura
+ZDX A-Spec RWD | 2024-2025 | 102 504 190 11.5 epa
+ZDX A-Spec AWD | 2024-2025 | 102 489 190 11.5 epa
+ZDX Type S | 2024-2025 | 102 447 190 11.5 epa
 
 Alfa Romeo
 Junior Elettrica | 2024- | 50.8 410 100 11
@@ -95,9 +101,47 @@ Sealion 7 82 kWh | 2024- | 82.5 482 150 11
 Sealion 7 91 kWh | 2024- | 91.3 502 230 11
 Tang EV | 2024- | 108.8 530 170 11
 
+Cadillac
+Celestiq | 2024- | 111 488 200 19.2 epa
+Escalade IQ | 2024-2024 | 205 740 350 19.2 epa
+Escalade IQ | 2025- | 205 748 350 19.2 epa
+Escalade IQL | 2025- | 205 740 350 19.2 epa
+Lyriq Rear-Wheel Drive | 2022-2024 | 102 505 190 11.5 epa
+Lyriq Rear-Wheel Drive | 2025- | 102 525 190 11.5 epa
+Lyriq All-Wheel Drive | 2023-2024 | 102 494 190 11.5 epa
+Lyriq All-Wheel Drive | 2025- | 102 513 190 11.5 epa
+Lyriq-V | 2025- | 102 459 190 11.5 epa
+Optiq All-Wheel Drive | 2024- | 85 488 150 11.5 epa
+Optiq Rear-Wheel Drive | 2025- | 85 510 150 11.5 epa
+Optiq-V | 2025- | 85 447 150 11.5 epa
+Vistiq | 2025- | 102 491 190 11.5 epa
+
 Chery*
 - Omoda E5
 Omoda E5 | 2024- | 58 430 80 9.9
+
+Chevrolet
+Blazer EV FWD | 2025- | 85 502 150 11.5 epa
+Blazer EV AWD | 2023-2024 | 85 449 150 11.5 epa
+Blazer EV AWD | 2025- | 85 455 150 11.5 epa
+Blazer EV RS RWD | 2023-2024 | 102 521 190 11.5 epa
+Blazer EV RS RWD | 2025-2025 | 102 538 190 11.5 epa
+Blazer EV SS | 2025- | 102 486 190 11.5 epa
+Bolt | 2026- | 65 422 150 11.5 epa
+Bolt EUV | 2021-2023 | 65 398 55 11.5 epa
+Bolt EV | 2016-2019 | 60 383 55 7.2 epa
+Bolt EV | 2020-2021 | 65 417 55 7.2 epa
+Bolt EV | 2022-2023 | 65 417 55 11.5 epa
+Equinox EV FWD | 2024- | 85 513 150 11.5 epa
+Equinox EV AWD | 2024-2025 | 85 459 150 11.5 epa
+Equinox EV AWD | 2026- | 85 494 150 11.5 epa
+Silverado EV Standard Range | 2025- | 120 455 220 11.5 epa
+Silverado EV Extended Range | 2024-2024 | 170 632 300 19.2 epa
+Silverado EV Extended Range | 2025- | 170 660 300 19.2 epa
+Silverado EV Max Range | 2023-2024 | 205 724 350 19.2 epa
+Silverado EV Max Range | 2025-2025 | 205 740 350 19.2 epa
+Silverado EV Max Range | 2026- | 205 769 350 19.2 epa
+Spark EV | 2013-2016 | 18.4 132 50 3.3 epa
 
 Citroën
 Ami | 2020- | 5.4 75 0 3.6 ac
@@ -115,6 +159,7 @@ Ami | 2020- | 5.4 75 0 3.6 ac
 ë-Berlingo | 2024- | 46.3 320 100 11
 ë-Spacetourer 50 kWh | 2020- | 46.3 230 100 11
 ë-Spacetourer 75 kWh | 2020- | 68 330 100 11
+C-Zero | 2010-2020 | 14.5 150 40 3.7 nedc chademo
 
 Cupra
 Born 58 kWh | 2021- | 58 427 120 11
@@ -125,6 +170,15 @@ Raval 52 kWh | 2026- | 52 446 105 11
 Tavascan | 2024- | 77 569 135 11
 Tavascan VZ | 2024- | 77 512 135 11
 
+Dacia
+Spring | 2021-2025 | 25 230 30 6.6
+Spring | 2026- | 24.3 225 40 6.6
+
+Dodge
+Charger Daytona R/T | 2024-2025 | 93.9 496 183 11 epa
+Charger Daytona Scat Pack | 2024-2025 | 93.9 388 183 11 epa
+Charger Daytona Scat Pack | 2026- | 93.9 430 183 11 epa
+
 DS Automobiles
 DS 3 E-Tense | 2019-2022 | 46.3 341 100 7.4
 DS 3 E-Tense | 2023- | 50.8 402 100 11
@@ -132,19 +186,20 @@ N°4 E-Tense | 2025- | 58.3 450 120 11
 N°8 74 kWh | 2025- | 73.7 550 160 11
 N°8 97 kWh | 2025- | 97.2 750 160 11
 
-Dacia
-Spring | 2021-2025 | 25 230 30 6.6
-Spring | 2026- | 24.3 225 40 6.6
-
 Fiat
 500e 24 kWh | 2020- | 21.3 190 50 11
 500e 42 kWh | 2020- | 37.3 331 85 11
 600e | 2023- | 50.8 409 100 11
 Grande Panda | 2025- | 43.8 320 100 7.4
 Topolino | 2023- | 5.4 75 0 2.3 ac
+500e (USA) | 2013-2019 | 22 135 0 6.6 epa ac
+
+Fisker
+Ocean Extreme | 2023-2024 | 106.5 707 250 11
+Ocean Sport | 2023-2024 | 71 464 200 11
 
 Ford*
-- Capri, Explorer, Mustang Mach-E, Puma
+- Capri, Explorer, Mustang Mach-E, Puma, F-150
 Capri Standard Range | 2025- | 52 393 110 11
 Capri Extended Range RWD | 2024- | 77 627 135 11
 Capri Extended Range AWD | 2024- | 79 592 185 11
@@ -157,6 +212,41 @@ Mustang Mach-E Extended Range RWD | 2021- | 91 610 150 11
 Mustang Mach-E Extended Range AWD | 2021- | 91 540 150 11
 Mustang Mach-E GT | 2021- | 91 500 150 11
 Puma Gen-E | 2024- | 43 376 100 11
+F-150 Lightning Flash | 2024-2024 | 131 515 150 11.3 epa
+F-150 Lightning Flash | 2025-2025 | 123 483 150 11.3 epa
+F-150 Lightning Lariat | 2022-2025 | 131 515 150 11.3 epa
+F-150 Lightning Platinum | 2022-2025 | 131 483 150 11.3 epa
+F-150 Lightning Pro | 2022-2022 | 98 370 150 11.3 epa
+F-150 Lightning Pro | 2023-2025 | 98 386 150 11.3 epa
+F-150 Lightning XLT | 2022-2022 | 98 370 150 11.3 epa
+F-150 Lightning XLT | 2023-2025 | 98 386 150 11.3 epa
+F-150 Lightning XLT Extended Range | 2022-2024 | 131 515 150 11.3 epa
+Focus Electric 23 kWh | 2012-2016 | 20 122 0 6.6 epa ac
+Focus Electric 33 kWh | 2017-2018 | 31 185 50 6.6 epa
+
+Genesis
+G80 Electrified | 2022-2024 | 82.5 520 187 11
+G80 Electrified | 2025- | 90 570 187 11
+GV60 Premium | 2022-2024 | 74 517 233 11
+GV60 Sport | 2022-2024 | 74 470 233 11
+GV60 Sport Plus | 2022-2024 | 74 466 233 11
+GV60 Pure 84 kWh | 2025- | 80 561 263 11
+GV60 Sport 84 kWh | 2025- | 80 512 263 11
+GV60 Performance 84 kWh | 2025- | 80 501 263 11
+GV70 Electrified | 2022-2024 | 74 455 233 11
+GV70 Electrified | 2025- | 80 479 240 11
+
+GMC
+Hummer EV Pickup | 2024- | 177 505 300 11.5 epa
+Hummer EV Pickup 24-module | 2021-2023 | 212.7 529 300 11.5 epa
+Hummer EV Pickup 24-module | 2024- | 212.7 584 300 19.2 epa
+Hummer EV SUV | 2023- | 177 505 300 11.5 epa
+Sierra EV Standard Range | 2025- | 120 455 220 11.5 epa
+Sierra EV Extended Range | 2024-2025 | 170 628 300 19.2 epa
+Sierra EV Extended Range | 2026- | 170 660 300 19.2 epa
+Sierra EV Max Range | 2024-2024 | 205 708 350 19.2 epa
+Sierra EV Max Range | 2025-2025 | 205 740 350 19.2 epa
+Sierra EV Max Range | 2026- | 205 769 350 19.2 epa
 
 GWM*
 - ORA 03
@@ -164,8 +254,15 @@ ORA 03 48 kWh | 2022- | 45.4 310 64 11
 ORA 03 63 kWh | 2022- | 59.3 420 67 11
 
 Honda*
+- Prologue
 e | 2020-2023 | 28.5 222 56 6.6
 e:Ny1 | 2023- | 61.9 412 78 11
+Prologue FWD | 2024-2024 | 85 476 150 11.5 epa
+Prologue FWD | 2025- | 85 496 150 11.5 epa
+Prologue AWD | 2024-2024 | 85 452 150 11.5 epa
+Prologue AWD | 2025- | 85 473 150 11.5 epa
+Prologue Elite | 2024-2024 | 85 439 150 11.5 epa
+Prologue Elite | 2025- | 85 455 150 11.5 epa
 
 Hyundai
 Casper Electric | 2024- | 46 370 85 11
@@ -203,6 +300,9 @@ I-PACE | 2018-2024 | 84.7 470 104 11
 Jeep
 Avenger Electric | 2023- | 50.8 400 100 11
 Compass Electric | 2025- | 73.7 500 160 11
+Recon | 2026- | 93.9 357 200 11.5 epa
+Wagoneer S | 2024-2024 | 93.9 488 200 11.5 epa
+Wagoneer S | 2025- | 93.9 473 200 11.5 epa
 
 KGM (SsangYong)
 Torres EVX | 2023- | 72 462 120 11
@@ -232,6 +332,8 @@ e-Niro 64 kWh | 2018-2022 | 64 455 77 7.2
 e-Soul 39 kWh | 2019-2024 | 39.2 276 50 7.2
 e-Soul 64 kWh | 2019-2024 | 64 452 77 7.2
 PV5 Passenger 71 kWh | 2025- | 67 412 150 11
+Soul EV 27 kWh | 2014-2017 | 27 212 50 6.6 nedc chademo
+Soul EV 30 kWh | 2017-2019 | 30 250 50 6.6 nedc chademo
 
 Lancia
 Ypsilon Elettrica | 2024- | 48.1 403 100 11
@@ -245,32 +347,34 @@ C10 ProMax | 2025- | 81.9 510 180 11
 T03 | 2024- | 36 265 45 6.6
 
 Lexus*
-- ES, UX
+- ES, UX, RZ
 ES 350e | 2025- | 72 581 150 11
 ES 500e | 2025- | 71 529 150 11
 RZ 300e | 2023-2025 | 64 479 150 11
 UX 300e | 2020-2022 | 50 315 50 6.6 chademo
 UX 300e | 2023- | 64 450 50 6.6 chademo
+RZ 350e | 2025- | 72 568 150 22
+RZ 450e | 2022-2025 | 64 440 150 11
+RZ 500e | 2025- | 72 500 150 22
+RZ 550e F Sport | 2025- | 72 450 150 22
+
+Lucid
+Air Pure | 2022-2023 | 92 660 250 19.2 epa
+Air Pure | 2024-2024 | 88 674 250 19.2 epa
+Air Pure | 2025- | 84 676 250 19.2 epa
+Air Touring | 2022-2023 | 92 684 250 19.2 epa
+Air Touring | 2024-2024 | 92 661 250 19.2 epa
+Air Touring | 2025-2025 | 92 653 250 19.2 epa
+Air Touring | 2026- | 92 694 250 19.2 epa
+Air Grand Touring | 2022-2023 | 112 830 300 19.2 epa
+Air Grand Touring | 2024- | 117 824 300 19.2 epa
+Air Sapphire | 2023- | 118 687 300 19.2 epa
+Air Dream Edition Range | 2021-2022 | 118 837 300 19.2 epa
+Gravity Touring | 2025- | 89 542 300 19.2 epa
+Gravity Grand Touring | 2025- | 123 724 400 19.2 epa
 
 Lynk & Co
 02 | 2025- | 66 445 150 11
-
-MG Motor
-Cyberster | 2024- | 74.4 507 144 11
-Cyberster GT | 2024- | 74.4 444 144 11
-Marvel R | 2021-2024 | 65 402 92 11
-MG4 51 kWh | 2022- | 50.8 350 88 6.6
-MG4 64 kWh | 2022- | 61.7 450 140 11
-MG4 77 kWh | 2023- | 74.4 520 144 11
-MG4 XPower | 2023- | 61.7 385 140 11
-MG5 50 kWh | 2021-2025 | 46 320 87 6.6
-MG5 61 kWh | 2021-2025 | 57.4 400 87 11
-S5 49 kWh | 2025- | 47.1 340 120 6.6
-S5 64 kWh | 2025- | 62.1 480 139 11
-S6 | 2025- | 74.3 530 144 11
-ZS EV 44 kWh | 2019-2021 | 42.5 263 76 6.6
-ZS EV 51 kWh | 2021-2025 | 49 320 76 6.6
-ZS EV 72 kWh | 2021-2025 | 68.3 440 92 11
 
 Mazda
 6e 69 kWh | 2025- | 66 479 165 11
@@ -303,6 +407,24 @@ G 580 EQ | 2024- | 116 473 200 11
 GLB 250+ | 2025- | 85 632 320 11
 GLB 350 4MATIC | 2025- | 85 616 320 11
 GLC 400 4MATIC | 2026- | 94 713 330 11
+B 250 e | 2014-2017 | 28 200 0 11 nedc ac
+
+MG Motor
+Cyberster | 2024- | 74.4 507 144 11
+Cyberster GT | 2024- | 74.4 444 144 11
+Marvel R | 2021-2024 | 65 402 92 11
+MG4 51 kWh | 2022- | 50.8 350 88 6.6
+MG4 64 kWh | 2022- | 61.7 450 140 11
+MG4 77 kWh | 2023- | 74.4 520 144 11
+MG4 XPower | 2023- | 61.7 385 140 11
+MG5 50 kWh | 2021-2025 | 46 320 87 6.6
+MG5 61 kWh | 2021-2025 | 57.4 400 87 11
+S5 49 kWh | 2025- | 47.1 340 120 6.6
+S5 64 kWh | 2025- | 62.1 480 139 11
+S6 | 2025- | 74.3 530 144 11
+ZS EV 44 kWh | 2019-2021 | 42.5 263 76 6.6
+ZS EV 51 kWh | 2021-2025 | 49 320 76 6.6
+ZS EV 72 kWh | 2021-2025 | 68.3 440 92 11
 
 Mini
 Aceman E | 2024- | 38.5 309 75 11
@@ -317,6 +439,7 @@ Countryman SE ALL4 | 2024- | 64.7 432 130 11
 Mitsubishi
 Eclipse Cross EV | 2025- | 87 600 150 11
 eK X EV | 2022- | 20 180 30 2.9
+i-MiEV | 2010-2020 | 14.5 150 40 3.7 nedc chademo
 
 Nissan
 Ariya 63 kWh | 2022- | 63 403 130 7.4
@@ -331,6 +454,8 @@ LEAF 75 kWh | 2026- | 75.1 622 150 11
 Micra 40 kWh | 2025- | 40 317 80 11
 Micra 52 kWh | 2025- | 52 415 100 11
 Sakura | 2022- | 20 180 30 2.9
+e-NV200 24 kWh | 2014-2018 | 22 170 46 6.6 nedc chademo
+e-NV200 40 kWh | 2018-2021 | 37 200 46 6.6 chademo
 
 Opel
 Ampera-e | 2017-2020 | 58 423 50 7.4
@@ -366,6 +491,7 @@ e-5008 97 kWh | 2024- | 96.9 668 160 11
 e-Rifter | 2021- | 46.3 320 100 11
 e-Traveller 50 kWh | 2020- | 46.3 230 100 11
 e-Traveller 75 kWh | 2020- | 68 330 100 11
+iOn | 2010-2020 | 14.5 150 40 3.7 nedc chademo
 
 Polestar
 Polestar 2 Standard Range Single Motor | 2021-2022 | 61 440 116 11
@@ -416,6 +542,29 @@ Zoe Z.E. 40 | 2016-2019 | 41 316 0 22 ac
 Zoe Z.E. 50 | 2019-2024 | 52 395 0 22 ac
 Zoe Z.E. 50 (CCS) | 2019-2024 | 52 395 46 22
 
+Rivian
+R1S Dual Standard | 2024-2024 | 106 435 210 11.5 epa
+R1S Dual Standard | 2025- | 92.5 415 210 11.5 epa
+R1S Dual Standard+ | 2024-2024 | 121 507 210 11.5 epa
+R1S Dual Large | 2023-2024 | 129 566 210 11.5 epa
+R1S Dual Large | 2025- | 109 529 210 11.5 epa
+R1S Dual Max | 2024-2024 | 142 644 210 11.5 epa
+R1S Dual Max | 2025- | 140 660 210 11.5 epa
+R1S Tri Max | 2025- | 140 597 210 11.5 epa
+R1S Quad Large | 2022-2024 | 129 517 210 11.5 epa
+R1S Quad Max | 2025- | 140 602 210 11.5 epa
+R1T Dual Standard | 2024-2024 | 106 435 210 11.5 epa
+R1T Dual Standard | 2025- | 92.5 415 210 11.5 epa
+R1T Dual Standard+ | 2024-2024 | 121 507 210 11.5 epa
+R1T Dual Large | 2023-2024 | 129 566 210 11.5 epa
+R1T Dual Large | 2025- | 109 529 210 11.5 epa
+R1T Dual Max | 2023- | 140 660 210 11.5 epa
+R1T Tri Max | 2025- | 140 597 210 11.5 epa
+R1T Quad Large | 2021-2023 | 129 505 210 11.5 epa
+R1T Quad Large | 2024-2024 | 129 528 210 11.5 epa
+R1T Quad Max | 2025- | 140 602 210 11.5 epa
+R2 Performance | 2026- | 88.7 531 210 11.5 epa
+
 Seat
 Mii electric | 2019-2023 | 32.3 258 0 7.2 ac
 Mii electric (CCS) | 2019-2023 | 32.3 258 37 7.2
@@ -462,16 +611,19 @@ EQ fortwo | 2017-2024 | 16.7 135 0 4.6 ac
 EQ fortwo (22 kW) | 2017-2024 | 16.7 135 0 22 ac
 
 Subaru
-Solterra | 2022- | 64 466 150 6.6
+Solterra | 2022-2025 | 64 466 150 6.6
+Solterra 73 kWh | 2025- | 69 499 150 11
 Uncharted 58 kWh | 2026- | 54 451 150 11
 Uncharted 77 kWh | 2026- | 72 592 150 11
+E-Outback | 2026- | 69 526 150 11
+Trailseeker | 2026- | 69 452 150 11 epa
 
 Suzuki
 e Vitara 49 kWh | 2025- | 47.8 344 53 11
 e Vitara 61 kWh | 2025- | 59.8 426 67 11
 
 Tesla*
-- Model Y Standard
+- Model Y Standard, Cybertruck
 Model 3 Rear-Wheel Drive | 2019-2020 | 50 409 170 11
 Model 3 Rear-Wheel Drive | 2021-2023 | 57.5 491 170 11
 Model 3 Rear-Wheel Drive | 2024- | 57.5 554 170 11
@@ -496,6 +648,27 @@ Model Y Long Range RWD | 2024-2024 | 75 600 250 11
 Model Y Long Range RWD | 2025- | 75 622 250 11
 Model Y Performance | 2022-2024 | 75 514 250 11
 Model Y Performance | 2025- | 79 580 250 11
+Cybertruck All-Wheel Drive | 2023- | 123 523 250 11.5 epa
+Cybertruck Cyberbeast | 2023-2025 | 123 515 250 11.5 epa
+Cybertruck Cyberbeast | 2026- | 123 523 250 11.5 epa
+Cybertruck Long Range | 2025-2025 | 123 563 225 11.5 epa
+Model S 60 | 2012-2015 | 58.5 335 120 11 epa
+Model S 70 | 2015-2016 | 68.8 377 120 11 epa
+Model S 70D | 2015-2016 | 68.8 386 120 11 epa
+Model S 75 | 2016-2017 | 72.5 401 120 11 epa
+Model S 75D | 2016-2019 | 72.5 417 120 11 epa
+Model S 85 | 2012-2016 | 77.5 426 120 11 epa
+Model S 85D | 2014-2016 | 77.5 435 120 11 epa
+Model S 90D | 2015-2017 | 81.8 473 120 11 epa
+Model S 100D | 2017-2019 | 95 539 150 11 epa
+Model S P85D | 2014-2016 | 77.5 407 120 11 epa
+Model S P90D | 2015-2016 | 81.8 435 120 11 epa
+Model S P100D | 2016-2019 | 95 507 150 11 epa
+Model X 75D | 2016-2019 | 72.5 383 120 11 epa
+Model X 90D | 2015-2017 | 81.8 414 120 11 epa
+Model X 100D | 2017-2019 | 95 475 150 11 epa
+Model X P90D | 2015-2016 | 81.8 402 120 11 epa
+Model X P100D | 2016-2019 | 95 465 150 11 epa
 
 Togg*
 - T10
@@ -515,6 +688,12 @@ C-HR+ 58 kWh | 2025- | 54 458 150 11
 C-HR+ 77 kWh | 2025- | 72 607 150 11
 Urban Cruiser 49 kWh | 2025- | 47.8 344 53 11
 Urban Cruiser 61 kWh | 2025- | 59.8 426 67 11
+bZ 58 kWh | 2025- | 54 380 150 11 epa
+bZ 75 kWh | 2025- | 69 505 150 11 epa
+bZ 75 kWh AWD | 2025- | 69 463 150 11 epa
+bZ Woodland | 2026- | 69 452 150 11 epa
+C-HR | 2026- | 72 462 150 11 epa
+RAV4 EV | 2012-2014 | 41.8 166 0 10 epa ac
 
 Volkswagen
 e-Golf 24 kWh | 2014-2016 | 21 190 40 3.6 nedc
@@ -651,7 +830,7 @@ def own(text):
             cars[mk] = {n: ys for n, ys in cars[mk].items() if not n.startswith(off)}; continue
         name, yrs, spec = [p.strip() for p in ln.split('|')]
         y1, y2 = yrs.split('-'); s = spec.split()
-        val = [float(s[0]), int(s[1]), 'nedc' if 'nedc' in s else 'wltp', int(s[2]), float(s[3])]
+        val = [float(s[0]), int(s[1]), 'nedc' if 'nedc' in s else 'epa' if 'epa' in s else 'wltp', int(s[2]), float(s[3])]
         if 'ac' in s: val.append(1)
         elif 'chademo' in s: val.append(2)
         ys = cars[mk].setdefault(name, {})
