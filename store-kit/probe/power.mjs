@@ -1,7 +1,7 @@
 // Branch only: how fetch-stations.mjs reads the power of a plug and which chargers it takes as one station. node store-kit/probe/power.mjs
 import { readFileSync } from 'node:fs';
 let src = readFileSync('.github/scripts/fetch-stations.mjs', 'utf8').replace(/^import .*$/gm, '').replace(/\nmain\(\);\s*$/, '\n');
-const M = new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', src + '\nreturn { oneSite, pack, osmRow, plugOf, forCars };')(() => {}, () => '', () => {}, () => false, {}, process, () => {});
+const M = new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', src + '\nreturn { oneSite, pack, osmRow, plugOf, forCars, ocpiKw, ocpiPrice };')(() => {}, () => '', () => {}, () => false, {}, process, () => {});
 let ok = 0, bad = 0; const is = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FAIL', n, JSON.stringify(a), 'expected', JSON.stringify(b)); } };
 const row = (tags, lang = 'pt') => { const r = M.osmRow({ type: 'node', id: 1, lat: 1, lon: 1, tags }, lang); return r && [r.kw, r.p, r.dp, Math.round(r.ak)]; };
 for (const [w, x] of [[93, 50], [72, 50], [82, 60], [142, 120], [122, 100], [222, 200], [202, 180], [50, 50], [22, 22], [150, 150], [88, 80], [110, 100], [300, 300], [400, 400], [66, 60]]) is('plugOf ' + w, M.plugOf(w), x);
@@ -28,4 +28,19 @@ is('same name 100 m', site([[50, 7, 22, 2, 'A', 'Markt 1, X', 0, 22], [50.0009, 
 is('same name 300 m', site([[50, 7, 22, 2, 'A', 'Markt', 0, 22], [50.0027, 7, 22, 2, 'A', 'Markt', 0, 22]]).length, 2); is('other operator', site([[50, 7, 22, 2, 'A', 'Markt', 0, 22], [50, 7, 22, 2, 'B', 'Markt', 0, 22]]).length, 2);
 is('no name 30 m', site([[50, 7, 22, 2, 'A', '', 0, 22], [50.00027, 7, 22, 2, 'A', 'A', 0, 22]]).length, 1); is('no name 60 m', site([[50, 7, 22, 2, 'A', '', 0, 22], [50.00054, 7, 22, 2, 'A', '', 0, 22]]).length, 2);
 is('two names 30 m', site([[50, 7, 22, 2, 'A', 'Markt 1', 0, 22], [50.00027, 7, 22, 2, 'A', 'Markt 3', 0, 22]]).length, 2);
+// The Dutch source: sockets without a power figure, and what a price is made of
+const kw = (type, V, A, format = 'CABLE', max) => +M.ocpiKw({ power_type: type, max_voltage: V, max_amperage: A, format, max_electric_power: max }).toFixed(1);
+for (const [a, x] of [[['AC_3_PHASE', 230, 16, 'SOCKET'], 11], [['AC_3_PHASE', 230, 32, 'SOCKET'], 22], [['AC_3_PHASE', 260, 32], 22.1], [['AC_3_PHASE', 400, 16], 11], [['AC_3_PHASE', 230, 63], 43], [['AC_1_PHASE', 230, 32], 7.4], [['AC_3_PHASE', 230, 40, 'SOCKET'], 22], [['AC_3_PHASE', 230, 0], 0],
+  [['DC', 1000, 300], 300], [['DC', 1000, 175], 175], [['DC', 400, 125], 50], [['DC', 500, 125], 50], [['DC', 920, 190], 175], [['DC', 920, 109], 100], [['DC', 1000, 480], 400], [['DC', 230, 1600], 360], [['DC', 400, 75], 30], [['DC', 800, 300], 240], [['DC', 0, 0], 0], [['DC', 400, 125, 'CABLE', 150000], 150], [['AC_3_PHASE', 230, 16, 'SOCKET', 11000000], 11]]) is('socket ' + a.join(' '), kw(...a), x);
+const cost = (...elements) => M.ocpiPrice({ currency: 'EUR', elements }, '2026-12-22'), part = (type, price, vat, restrictions) => ({ price_components: [{ type, price, vat }], restrictions });
+is('price before VAT', cost(part('ENERGY', .655, 21)), [.793]); is('price with VAT in it', cost(part('ENERGY', .77, null)), [.77]);
+is('two prices a day', cost(part('ENERGY', .64, null, { start_time: '16:00', end_time: '22:00' }), part('ENERGY', .59)), [.64, .59]);
+is('start fee', cost({ price_components: [{ type: 'ENERGY', price: .5 }, { type: 'FLAT', price: 1.09, vat: 21 }] }), [.5, 0, 1.32]);
+is('time fee after five hours', cost(part('ENERGY', .511, 21), { price_components: [{ type: 'TIME', price: 2.48, vat: 21 }, { type: 'PARKING_TIME', price: 2.48, vat: 21 }], restrictions: { min_duration: 18000, start_time: '07:00' } }), [.618, 0, 0, .05, 300, 1]);
+is('fee only for staying on', cost(part('ENERGY', .6), part('PARKING_TIME', 15, null, { min_duration: 2700 })), [.6, 0, 0, .25, 45]);
+is('no energy price', cost(part('FLAT', 5)), null); is('nothing but zero', cost(part('ENERGY', 0)), null); is('slip', cost(part('ENERGY', .012)), null);
+is('over', cost(part('ENERGY', .7, null, { start_date: '2026-09-03', end_date: '2026-09-04' })), null); is('valid from a date on', cost(part('ENERGY', .3, 21, { start_date: '2026-11-05' })), [.363]); is('one day only', cost(part('ENERGY', .3, 21, { start_date: '2026-12-22', end_date: '2026-12-22' })), [.363]);
+const packed = M.pack([{ la: 52, lo: 5, kw: 11, p: 2, op: 'A', n: 'X', dp: 0, ak: 11, ap: '[0.4]' }, { la: 52, lo: 5.1, kw: 150, p: 2, op: 'A', n: 'Y', dp: 2, ak: 0, dq: '[0.7,0,0,0.25,45]' }, { la: 52, lo: 5.1, kw: 22, p: 2, op: 'A', n: 'Y', dp: 0, ak: 22, ap: '[0.5]' }, { la: 52, lo: 5.2, kw: 11, p: 1, op: 'A', n: 'Z', dp: 0, ak: 11, pay: 1 }, { la: 52, lo: 5.3, kw: 11, p: 1, op: 'A', n: 'V', dp: 0, ak: 11, ap: '[0.4]' }]);
+is('prices in the rows', packed.s.map(x => x.slice(5)), [['X', 0, 11, 0, 1], ['Y', 2, 22, 0, 2, 3], ['Z', 0, 11, 1], ['V', 0, 11, 0, 1]]); is('list of prices', packed.pr, [[.4], [.5], [.7, 0, 0, .25, 45]]);
+is('no prices, no list', 'pr' in M.pack([{ la: 52, lo: 5, kw: 11, op: 'A', n: 'X' }]), false);
 console.log(ok + ' passed, ' + bad + ' failed');

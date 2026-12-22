@@ -120,17 +120,19 @@ function oneSite(list, america) {
   for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
     for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) || (america && v.op && stem(nm(g)) === stem(nm(v))) : v.at && g.at === v.at, d = far(g, v);
       if (d <= (same ? 150 : america && v.op ? 60 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
-    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
+    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; to.ap = dear(to.ap, v.ap); to.dq = dear(to.dq, v.dq); if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
     const g = { ...v, all: nm(v) ? [v.n] : [] }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
   if (america) for (const g of out) if (g.all.length > 1) g.n = siteName(g.all, g.op);
   return out;
 }
-// Merge rows that share a place and operator into one station.
+// Merge rows that share a place and operator into one station. Where a station has a price of its own (Netherlands), the row ends with two numbers more:
+// the place of its AC and of its DC price in the list "pr", from 1 on (0 = none); two prices at one place give the higher.
+const dear = (a, b) => !a ? b || '' : !b || JSON.parse(a)[0] >= JSON.parse(b)[0] ? a : b;
 function pack(rows, lang) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, at: (r.at || '').toLowerCase() }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; s.ap = dear(s.ap, r.ap); s.dq = dear(s.dq, r.dq); if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, ap: r.ap || '', dq: r.dq || '', at: (r.at || '').toLowerCase() }); }
   // An AC socket gives 22 kW, a cable 43 at most: 44 and 47 are the sum of two sockets
   for (const v of by.values()) { if (v.ak > 43) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
   // "ELECTRA" and "Electra": the more frequent spelling
@@ -142,11 +144,14 @@ function pack(rows, lang) {
   // "Shell Recharge Shell Pettelaar", "Eneco eMobility Eneco Staven": the brand once
   for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
   calm([...by.values()], lang);
-  const ops = [], oi = new Map(), s = [];
-  for (const v of oneSite([...by.values()], lang === 'us' || lang === 'ca')) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
-    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
+  const ops = [], oi = new Map(), s = [], all = oneSite([...by.values()], lang === 'us' || lang === 'ca'), used = new Map();
+  for (const v of all) for (const p of [v.ap, v.dq]) if (p) used.set(p, (used.get(p) || 0) + 1);
+  const pr = [...used].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]), at = new Map(pr.map((p, i) => [p, i + 1])); // the most used first: short numbers
+  for (const v of all) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
+    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)], ac = at.get(v.ap) || 0, dc = at.get(v.dq) || 0;
+    if (v.pay || ac || dc) row.push(v.pay || 0); if (ac || dc) row.push(ac); if (dc) row.push(dc); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return { ops, s };
+  return { ops, s, ...(pr.length ? { pr: pr.map(p => JSON.parse(p)) } : {}) };
 }
 
 // ---------- Turkey: EPDK. The service wants a GET with a JSON body, which fetch() cannot send. ----------
@@ -407,21 +412,42 @@ async function osm(lang) {
 }
 
 // ---------- Netherlands: DOT-NL, the national access point run by NDW (OCPI locations, open under AFIR) ----------
+const fromGz = async f => { const { gunzipSync } = await import('node:zlib'); let b = Buffer.from(await (await get('https://opendata.ndw.nu/' + f)).arrayBuffer());
+  if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b); const j = JSON.parse(b.toString('utf8')); return Array.isArray(j) ? j : j.data || []; };
+// Power: the feed's own figure in W (some write mW). More than a quarter of the stations have none (all of Allego's, nearly all of Velian's): there the
+// amperes tell it. AC by the amperes alone, because the volts are written per phase, between the phases or as 260; DC is volts x amperes, at the usual size next to it.
+const PHASE = { AC_1_PHASE: .23, AC_2_PHASE: .46, AC_2_PHASE_SPLIT: .46, AC_3_PHASE: .69 }, SIZES = [20, 25, 30, 40, 50, 60, 75, 80, 90, 100, 120, 150, 160, 175, 180, 200, 240, 250, 300, 320, 350, 360, 400];
+const ocpiKw = x => { const k = (+x.max_electric_power || 0) / 1000, A = +x.max_amperage || 0; if (k > 0) return k > 2000 ? k / 1000 : k;
+  if (!/DC/.test(x.power_type || '')) return Math.min(x.format === 'SOCKET' ? 22 : 43, A * (PHASE[x.power_type] || 0));
+  const w = A === 125 ? 50 : Math.min(400, (+x.max_voltage || 0) * A / 1000); return SIZES.find(v => Math.abs(w / v - 1) < .04) || Math.round(w); };
+// What a charge costs at this socket, with VAT: [highest price per kWh of the week, lowest, start fee, fee per minute, from which minute, 1 = also while it charges],
+// without the zeros at the end. A price without a VAT rate is written with the VAT in it (Fastned, Tesla). Less than 10 cents or more than 1.50 a kWh is a slip.
+const EUR = (v, n) => +v.toFixed(n);
+function ocpiPrice(t, day) {
+  if (!t || (t.currency && t.currency !== 'EUR') || /PROFILE|REGULAR_|RESERV/.test(t.type || '')) return null; const E = []; let s = 0, time = null, park = null;
+  for (const e of t.elements || []) { const r = e.restrictions || {}; if (r.reservation || (r.start_date && r.start_date > day) || (r.end_date && (r.end_date === r.start_date ? r.end_date < day : r.end_date <= day))) continue;
+    for (const c of e.price_components || []) { const v = (+c.price || 0) * (1 + (+c.vat || 0) / 100); if (!(v > 0)) continue;
+      if (c.type === 'ENERGY') { if (v >= .1 && v <= 1.5) E.push(v); } else if (c.type === 'FLAT') { if (v < 25) s = Math.max(s, v); }
+      else { const f = [v / 60, Math.round((+r.min_duration || 0) / 60)]; if (f[0] < .002 || f[0] > 2) continue; if (c.type === 'TIME') { if (!time || f[0] > time[0]) time = f; } else if (c.type === 'PARKING_TIME' && (!park || f[0] > park[0])) park = f; } } }
+  if (!E.length) return null; const f = time || park || [0, 0], out = [EUR(Math.max(...E), 3), EUR(Math.min(...E), 3), EUR(s, 2), EUR(f[0], 4), f[1], time ? 1 : 0];
+  if (out[1] === out[0]) out[1] = 0; while (!out[out.length - 1]) out.pop(); return out;
+}
+const often = l => { const m = new Map(); for (const x of l) if (x) m.set(x, (m.get(x) || 0) + 1); return m.size ? [...m].sort((a, b) => b[1] - a[1])[0][0] : ''; };
 async function nl() {
-  const { gunzipSync } = await import('node:zlib');
-  let buf = Buffer.from(await (await get('https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz')).arrayBuffer());
-  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
-  const j = JSON.parse(buf.toString('utf8')), rows = [];
-  for (const l of Array.isArray(j) ? j : j.data || []) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
-    if (!ev.length) continue;
-    const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => { const k = (x.max_electric_power || 0) / 1000; return k > 2000 ? k / 1000 : k; })), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
+  const rows = [], day = new Date(Date.now() + 36e5).toISOString().slice(0, 10), tar = new Map();
+  try { for (const t of await fromGz('charging_point_tariffs_ocpi.json.gz')) { const p = ocpiPrice(t, day); if (p) tar.set((t.country_code || '') + (t.party_id || '') + '|' + t.id, JSON.stringify(p)); } console.log('  tariffs with a price', tar.size); }
+  catch (e) { console.log('  no prices today:', String(e.message || e)); }
+  for (const l of await fromGz('charging_point_locations_ocpi.json.gz')) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
+    if (!ev.length || !(c.latitude > 50.7 && c.latitude < 53.7 && c.longitude > 3.2 && c.longitude < 7.3)) continue; // a few stand in Vietnam and in Kansas
+    const pr = [[], []], con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(ocpiKw)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50;
+      for (const x of cs) for (const id of x.tariff_ids || []) { const p = tar.get((l.country_code || '') + (l.party_id || '') + '|' + id); if (p) pr[/DC/.test(x.power_type || '') || (dc && cs.length < 2) ? 1 : 0].push(p); } return { w, dc }; });
     // OCPI capabilities: only some operators report card terminals, so a missing one does not mean "no card".
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
     // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
       n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,8}-?\d{3,}[A-Z]?(?:\s*[-,]\s*(?=[\p{L}'\d])|\s+(?=[\p{L}']))/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
-      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
+      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0, ap: often(pr[0]), dq: often(pr[1]) }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
   return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows)) };
 }
@@ -521,8 +547,8 @@ async function main() {
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
       const had = prev ? oneSite(prev.s.filter(x => !OSM[lang] || SRC[lang] || !NOTCAR.test(x[5] + ' | ' + prev.ops[x[4]])).map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
       if (had > 500 && d.s.length < had * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + had + '; keeping it');
-      if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
-      writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ops: d.ops, s: d.s }));
+      if (prev && JSON.stringify([prev.s, prev.ops, prev.pr]) === JSON.stringify([d.s, d.ops, d.pr])) { console.log(lang, 'unchanged', d.s.length); continue; }
+      writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ...(d.pr ? { pr: d.pr } : {}), ops: d.ops, s: d.s }));
       console.log(lang, d.s.length, 'stations', ((Date.now() - t0) / 1000).toFixed(0) + 's');
     } catch (e) { console.log('::warning::' + lang + ' stations kept from the previous run: ' + String(e.message || e)); }
     await sleep(5000);
