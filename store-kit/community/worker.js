@@ -260,10 +260,14 @@ async function handle(req, env, ctx) {
     await env.DB.prepare('INSERT OR IGNORE INTO users (id, pid, t, ban) VALUES (?1, ?2, ?3, COALESCE((SELECT t FROM bans WHERE id = ?1), 0))').bind(id, rand(8), now).run();
     const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?1').bind(id).first();
     if (p === 'apple' && b.c && env.SIWA_KEY && !u.rt) {
+      let why = '';
       try {
-        const j = await (await apple(env, 'token', { code: String(b.c).slice(0, 300), grant_type: 'authorization_code' })).json();
+        const r = await apple(env, 'token', { code: String(b.c).slice(0, 300), grant_type: 'authorization_code' }), j = await r.json().catch(() => ({}));
         if (j.refresh_token) await env.DB.prepare('UPDATE users SET rt = ?2 WHERE id = ?1').bind(id, j.refresh_token).run();
-      } catch (e) {}
+        else why = String(j.error || r.status).slice(0, 40);
+      } catch (e) { why = 'no answer'; }
+      // Without this token the account cannot be revoked at Apple later: the daily check looks for this line (invalid_client = our key).
+      if (why) await env.DB.prepare("INSERT INTO log (t, a, note) VALUES (?1, 'apple-token', ?2)").bind(now, why).run();
     }
     const s = rand(32);
     await env.DB.prepare('INSERT INTO sessions (h, u, t) VALUES (?1, ?2, ?3)').bind(await sha(s), id, now).run();
@@ -298,12 +302,15 @@ async function handle(req, env, ctx) {
     if (!me) return none(401);
     const mine = await env.DB.prepare('SELECT id FROM comments WHERE u = ?1 ORDER BY p IS NULL, id').bind(me.id).all();
     await drop(env, mine.results.map(x => x.id), true);
-    if (me.rt && env.SIWA_KEY) { try { await apple(env, 'revoke', { token: me.rt, token_type_hint: 'refresh_token' }); } catch (e) {} }
+    let apl = me.rt ? 'not revoked' : '';
+    if (me.rt && env.SIWA_KEY) {
+      try { const r = await apple(env, 'revoke', { token: me.rt, token_type_hint: 'refresh_token' }); apl = r.ok ? 'revoked' : 'not revoked ' + r.status; } catch (e) { apl = 'not revoked, no answer'; }
+    }
     await env.DB.batch([
       env.DB.prepare('DELETE FROM blocks WHERE u = ?1 OR b = ?1').bind(me.id),
       env.DB.prepare('DELETE FROM sessions WHERE u = ?1').bind(me.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(me.id),
-      env.DB.prepare("INSERT INTO log (t, a, u, note) VALUES (?1, 'account-deleted', ?2, ?3)").bind(now, me.id, me.rt ? (env.SIWA_KEY ? 'revoked' : 'not revoked') : '')]);
+      env.DB.prepare("INSERT INTO log (t, a, u, note) VALUES (?1, 'account-deleted', ?2, ?3)").bind(now, me.id, apl)]);
     return none();
   }
 

@@ -21,7 +21,7 @@ const other = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modul
 let JW = { keys: [{ ...pub, kid: 'k1', alg: 'RS256', use: 'sig' }] }, jwksCalls = 0;
 const ec = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', ec.privateKey)).toString('base64').match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----';
-const appleCalls = [];
+const appleCalls = []; let appleSays = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
   if (url === 'https://appleid.apple.com/auth/keys' || url === 'https://www.googleapis.com/oauth2/v3/certs') { jwksCalls++; return new Response(JSON.stringify(JW)); }
@@ -29,6 +29,7 @@ globalThis.fetch = async (url, o = {}) => {
     const f = new URLSearchParams(o.body.toString()), [h, b, s] = f.get('client_secret').split('.');
     const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, ec.publicKey, Buffer.from(s, 'base64url'), enc.encode(h + '.' + b));
     appleCalls.push({ path: url.split('/').pop(), ok, head: JSON.parse(Buffer.from(h, 'base64url')), body: JSON.parse(Buffer.from(b, 'base64url')), form: Object.fromEntries(f) });
+    if (appleSays === 'down') throw new TypeError('network'); if (appleSays) return new Response(JSON.stringify({ error: appleSays }), { status: 400 });
     return new Response(JSON.stringify(url.endsWith('/token') ? { refresh_token: 'rt-' + f.get('code') } : {}));
   }
   throw new Error('unexpected fetch ' + url);
@@ -171,6 +172,13 @@ ok(db.prepare("SELECT COUNT(*) AS n FROM comments WHERE u LIKE 'a:%'").get().n =
 ok(appleCalls.length === 2 && appleCalls[1].path === 'revoke' && appleCalls[1].ok && appleCalls[1].form.token === 'rt-code-1', 'apple token revoked', appleCalls[1]);
 ok(db.prepare('SELECT COUNT(*) AS n FROM traffic').get().n === traffic, 'traffic data stays');
 ok(db.prepare("SELECT COUNT(*) AS n FROM log WHERE a = 'account-deleted'").get().n === 2, 'deletions logged');
+ok(db.prepare("SELECT note FROM log WHERE a = 'account-deleted' ORDER BY rowid DESC").get().note === 'revoked' && !db.prepare("SELECT 1 FROM log WHERE a = 'apple-token'").get(), 'log says revoked');
+// Apple refuses our key or does not answer: the sign-in and the deletion still work, and the log says so
+for (const [says, tok, del] of [['invalid_client', 'invalid_client', 'not revoked 400'], ['down', 'no answer', 'not revoked, no answer']]) {
+  const n = 'nx-' + says; appleSays = says; r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ sub: 'apple-x', nonce: await sha(n) }), n, c: 'code-x' });
+  ok(r.st === 200 && db.prepare("SELECT note FROM log WHERE a = 'apple-token' ORDER BY rowid DESC").get()?.note === tok && !db.prepare('SELECT rt FROM users WHERE pid = ?').get(r.j.pid).rt, 'token refused: ' + says, r);
+  appleSays = null; r = await call('POST', '/c/in', { p: 'apple', t: await idToken({ sub: 'apple-x', nonce: await sha(n) }), n, c: 'code-y' }); ok(db.prepare('SELECT rt FROM users WHERE pid = ?').get(r.j.pid).rt === 'rt-code-y', 'next sign-in brings the token');
+  appleSays = says; const X = r.j.s; r = await call('DELETE', '/c/me', undefined, X); ok(r.st === 204 && db.prepare("SELECT note FROM log WHERE a = 'account-deleted' ORDER BY rowid DESC").get().note === del, 'revoke refused: ' + says); appleSays = null; }
 r = await call('POST', '/c/out', undefined, A); ok(r.st === 204, 'sign out');
 // Daily clean-up
 db.prepare("INSERT INTO traffic (c, u, ip, t) VALUES (1, 'x', '9.9.9.9', ?)").run(M - 401 * 1440);

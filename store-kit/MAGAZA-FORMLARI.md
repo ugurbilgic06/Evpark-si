@@ -89,7 +89,7 @@ Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; met
 
 **Metinler (EN ve TR):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir. push kapalı gönderilirse bildirim cümleleri (sürüm notu, açıklama, inceleme notu 5. madde) çıkarılır.
 
-**App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim günü değiştirilir).** İzleme yok. Kaynak: developer.apple.com/app-store/app-privacy-details
+**App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim anında değiştirilir, önceden değil: Apple cevapların mağazadaki sürümü yansıtmasını istiyor).** İzleme yok. Akış: Data Types > Edit > Next > User ID ve Device ID işaretlenir > Continue > türlerin soruları > Publish; ara kayıt yok. Kaynak: developer.apple.com/app-store/app-privacy-details
 
 | Tür | Ne | Amaç | Kişiye bağlı |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; met
 
 **1.2 kullanıcı içeriği şartları, uygulamadaki karşılığı:** yayından önce otomatik kontrol (kelime listesi ve Cloudflare'deki yapay zekâ modeli; 5.1.2(i) gereği kabul edilen kurallarda adıyla yazıyor), her yorumda Bildir ve Engelle, bildirimlere 24 saatte bakış (her gün 10.59 Amsterdam denetimi), Topluluk sekmesinde info@vardan.systems, uygulamada hesap silme.
 
-**Gönderimden önce şart:** `evpark-community` sunucusunda SIWA_KEY (gizli değer, Mirac girer), SIWA_KID ve APPLE_TEAM. Yoksa hesap silinince Apple jetonu iptal edilmez ve inceleme notundaki cümle doğru olmaz. Girildikten sonra bir deneme hesabı silinir; `log` satırında "revoked" yazmalı.
+**Apple giriş anahtarı:** `evpark-community` sunucusunda SIWA_KEY, SIWA_KID ve APPLE_TEAM duruyor (SIWA_KEY'i Mirac 22.12.2026'da girdi). Çalıştığının kanıtı ilk gerçek Apple girişidir: `users.rt` dolar. Hesap silinince `log` satırı Apple'ın cevabını yazar: "revoked" ya da "not revoked 400"; girişte anahtar reddedilirse "apple-token" satırında "invalid_client" çıkar (bu ayrıntı sunucunun sonraki yüklemesiyle gelir, o güne kadar "revoked" yalnız isteğin gittiğini söyler).
 
 **Ortak şarj üniteleri (bayrak `bq`):** hesap yok; takma ad, isteğe bağlı blok adı, rastgele üye kimliği, taktım/çıkardım/sıra ve tahmini bitiş. Sayfayı bağlantısı olan herkes görür. 90 gün kullanılmayan sayfa silinir. Gizlilik sayfası: #queue ve #queue-tr (yayında). İnceleme notu cümlesi: "My car > Shared chargers: neighbours who share charge points open a page, pass its link on and see who is plugged in and who is next. No account; a nickname. Nothing is sold or billed there. A page can be reported and a member removed by the page's owner."
 
