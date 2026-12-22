@@ -409,6 +409,13 @@ html.native #pricing .acc summary :is(h2,h3){
 html.native #pricing .acc[open] summary{
   background:var(--sun);border-radius:18px
 }
+/* An open panel keeps its words, sliders and prices off the card's edge. */
+html.native #pricing .acc[open]{padding-block-end:20px}
+html.native #pricing .acc>:not(summary){margin-inline:20px}
+html.native #pricing .acc>.tariff{width:calc(100% - 24px);margin-inline:12px;box-shadow:none}
+html.native #pricing .acc>#deals{margin-inline:8px}
+html.native #pricing .deal{padding-inline:12px}
+html.native #pricing .acc input[type=range]{margin-inline:0}
 html.native .tariff{font-variant-numeric:tabular-nums}
 html.native .deal.best{background:var(--sun);color:var(--ink)}
 html.native #car-open{
