@@ -3,6 +3,7 @@
 // de: Bundesnetzagentur Ladesäulenregister (official, CC BY 4.0)
 // fr: Base nationale des IRVE, data.gouv.fr (official, Licence Ouverte 2.0)
 // nl: DOT-NL, NDW national access point (official, open under AFIR)
+// en: the open data of MFG EV Power, char.gy and Clenergy EV (OCPI, Public Charge Point Regulations 2023), OpenStreetMap for the others
 // us, ca: Alternative Fuels Data Center API at developer.nlr.gov (U.S. DOE; covers the US and Canada; key in NREL_API_KEY, DEMO_KEY otherwise),
 //         OpenStreetMap when it does not answer.
 // others: OpenStreetMap (ODbL), the whole country.
@@ -438,10 +439,10 @@ const ocpiKw = x => { const k = (+x.max_electric_power || 0) / 1000, A = +x.max_
 // What a charge costs at this socket, with VAT: [highest price per kWh of the week, lowest, start fee, fee per minute, from which minute, 1 = also while it charges],
 // without the zeros at the end. A price without a VAT rate is written with the VAT in it (Fastned, Tesla). Less than 10 cents or more than 1.50 a kWh is a slip.
 const EUR = (v, n) => +v.toFixed(n);
-function ocpiPrice(t, day) {
-  if (!t || (t.currency && t.currency !== 'EUR') || /PROFILE|REGULAR_|RESERV/.test(t.type || '')) return null; const E = []; let s = 0, time = null, park = null;
+function ocpiPrice(t, day, cur = 'EUR', vat = 0) {
+  if (!t || (t.currency && t.currency !== cur) || /PROFILE|REGULAR_|RESERV/.test(t.type || '')) return null; const E = []; let s = 0, time = null, park = null;
   for (const e of t.elements || []) { const r = e.restrictions || {}; if (r.reservation || (r.start_date && r.start_date > day) || (r.end_date && (r.end_date === r.start_date ? r.end_date < day : r.end_date <= day))) continue;
-    for (const c of e.price_components || []) { const v = (+c.price || 0) * (1 + (+c.vat || 0) / 100); if (!(v > 0)) continue;
+    for (const c of e.price_components || []) { const v = (+c.price || 0) * (1 + (+(c.vat ?? vat) || 0) / 100); if (!(v > 0)) continue;
       if (c.type === 'ENERGY') { if (v >= .1 && v <= 1.5) E.push(v); } else if (c.type === 'FLAT') { if (v < 25) s = Math.max(s, v); }
       else { const f = [v / 60, Math.round((+r.min_duration || 0) / 60)]; if (f[0] < .002 || f[0] > 2) continue; if (c.type === 'TIME') { if (!time || f[0] > time[0]) time = f; } else if (c.type === 'PARKING_TIME' && (!park || f[0] > park[0])) park = f; } } }
   if (!E.length) return null; const f = time || park || [0, 0], out = [EUR(Math.max(...E), 3), EUR(Math.min(...E), 3), EUR(s, 2), EUR(f[0], 4), f[1], time ? 1 : 0];
@@ -533,7 +534,69 @@ async function es() {
   return { src: 'MITECO, OpenStreetMap', url: 'https://nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos', lic: 'ODbL, © OpenStreetMap contributors; MITECO data CC BY 4.0', pay: 1, ...d };
 }
 
-const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
+// ---------- United Kingdom: the operators' own open data where it needs no key, OpenStreetMap for everybody else ----------
+// The Public Charge Point Regulations 2023 make every operator publish its points and prices (OCPI). There is no national collection since the registry
+// closed in November 2024, and most ask for a form or a contract first (bp pulse, Shell and ubitricity, InstaVolt, Gridserve, Osprey, Ionity).
+// These three do not: 608 fast hubs of MFG, of which OpenStreetMap knew 53, and 7,700 lamp posts and car parks of char.gy and Clenergy.
+const UKOPEN = [['MFG EV Power', 'https://opendata.motorfuelgroup.net/', /\bmfg\b|^motor fuel group/i], ['char.gy', 'https://char.gy/open-ocpi/', /^char\.?gy/i],
+  ['Clenergy EV', 'https://api.clenergy.online/development/pcpr/', /^clenergy/i]];
+// char.gy gives 50 places a page and closes the door for minutes after some hundred requests in five: one page every three seconds, seven minutes in all
+async function ocpiAll(url) { const out = [];
+  for (let n = 0, bad = 0; n < 300; n++) { let r; try { r = await get(url + '?limit=1000&offset=' + out.length, { timeout: 90000, headers: { 'user-agent': 'evpark-stations/1.0 (https://evpark.si)' } }); }
+    catch (e) { if (!out.length || ++bad > 2) throw e; await sleep(310000); continue; }
+    const j = await r.json(), a = Array.isArray(j) ? j : j.data || []; out.push(...a);
+    if (!a.length || out.length >= (+r.headers.get('x-total-count') || 0)) break; await sleep(3200); }
+  return out; }
+// Slips of the feeds, put right or left out: latitude and longitude the wrong way round; a longitude without its minus sign (one bay of a car park in Leeds
+// stood in the North Sea, its nine neighbours in Leeds); places outside the UK (Dublin, St Lucia); and a place far from its postcode: more than 75 km from
+// the middle of its postcode area ("LS2 9JT" -> LS) with no other place of that area within 40 km (LL goes from Wrexham to Holyhead).
+function ukPlaces(all) {
+  const area = r => (/^([A-Z]{1,2})\d[A-Z\d]?\s*\d[A-Z]{2}$/.exec(String(r.z || '').trim().toUpperCase()) || [])[1] || '', by = new Map(), n = new Map(), mid = v => v.sort((x, y) => x - y)[v.length >> 1], at = (r, f = 1) => r.la.toFixed(3) + ',' + (r.lo * f).toFixed(3);
+  for (const r of all) if (r.lo > 49.8 && r.lo < 60.9 && Math.abs(r.la) < 9) [r.la, r.lo] = [r.lo, r.la];
+  const here = r => r.la > 49.8 && r.la < 60.9 && r.lo > -8.2 && r.lo < 1.8 && !(r.la > 51.3 && r.la < 55.25 && r.lo < -5.42 && area(r) !== 'BT'), km = (r, m) => Math.hypot((r.la - m.la) * 111.2, (r.lo - m.lo) * 111.2 * Math.cos(r.la * Math.PI / 180));
+  for (const r of all) n.set(at(r), (n.get(at(r)) || 0) + 1);
+  for (const r of all) if (Math.abs(r.lo) > .02 && (n.get(at(r, -1)) || 0) > n.get(at(r))) { console.log('  turned', r.n, r.at); r.lo = -r.lo; }
+  const rows = all.filter(here); for (const r of rows) if (area(r)) (by.get(area(r)) || by.set(area(r), []).get(area(r))).push(r);
+  const out = rows.filter(r => { const v = by.get(area(r)) || []; if (v.length < 5) return true; const c = { la: mid(v.map(x => x.la)), lo: mid(v.map(x => x.lo)) }, t = { ...r, lo: -r.lo };
+    if (km(r, c) <= 75 || v.some(x => km(x, r) > .5 && km(x, r) < 40)) return true; if (km(t, c) < 40) { console.log('  turned', r.n, r.at); r.lo = -r.lo; return true; } console.log('  astray', r.op, r.n, r.at, r.z); return false; });
+  console.log('  uk places', out.length, 'of', all.length); return out;
+}
+// Clenergy names every device ("Neath MSCP - 7", "UoL Cavendish Road 2", "Block B (socket 1)", "(BAY 4) - Cooper's Square Car Park - VPP001177"): codes, and
+// a number after a dash or in brackets, go; a plain number at the end goes where a neighbour with the same postcode has the same name.
+const PART = '(?:(?:ev )?charger|socket|unit|bay|post|connector|charge ?point)', NO = '(?:\\d{1,2}|one|two|three|four|five|six)';
+const CUTS = [/^\(\d+ ?kW\)\s*/i, new RegExp('^\\(' + PART + '\\s*\\w{1,3}\\)\\s*-?\\s*', 'i'), /^[A-Z]{1,4}\d{3,}\s*-?\s*(?=\p{L})/u, /[\s-]+[A-Z]{2,5}\d{4,}$/, /\s+\d{5,}$/, new RegExp('\\s*\\(' + PART + '\\s*\\w{1,3}\\)$', 'i'), new RegExp('\\s*-\\s*(?:' + PART + '\\s*)?' + NO + '$', 'i'), new RegExp('\\s+' + PART + '\\s+#?' + NO + '$', 'i')];
+function ukNames(rows) { const keep = (n, m) => /\p{L}{3}/u.test(m) ? m : n, cut = n => CUTS.reduce((a, re) => keep(a, a.replace(re, '')), n), bare = n => keep(n, n.replace(new RegExp('\\s+#?' + NO + '$', 'i'), '')), k = r => bare(r.n).toLowerCase() + '|' + (r.z || r.at), seen = new Map();
+  for (const r of rows) { r.n = cut(r.n); seen.set(k(r), (seen.get(k(r)) || 0) + 1); }
+  for (const r of rows) if (seen.get(k(r)) > 1) r.n = bare(r.n); return rows; }
+// "Lanchester Road, adjacent to 49 Middlemarch Road - b": the street is enough for a lamp post
+const street = a => { const b = a.replace(/[\s,(-]*\b(?:adj(?:acent)?|opp(?:osite)?|outside|o\/s|corner (?:with|of)|near|behind|junction (?:with|of)|side of)\b.*$/i, ''); return /\p{L}{3}/u.test(b) ? b : a; };
+async function en() {
+  const m = await osm('en'), day = new Date().toISOString().slice(0, 10), rows = [], own = [], file = 'stations/en.json', was = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { s: [], ops: [], src: '' };
+  for (const [op, base, is] of UKOPEN) { let mine = [];
+    try { const tar = new Map();
+      for (const t of await ocpiAll(base + 'tariffs')) { const p = ocpiPrice(t, day, 'GBP', 20); if (p) tar.set(t.id, JSON.stringify(p)); }
+      for (const l of await ocpiAll(base + 'locations')) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || '')), la = num(c.latitude), lo = num(c.longitude);
+        if (l.publish === false || !ev.some(e => e.status !== 'INOPERATIVE') || !okPos(la, lo)) continue; // all inoperative: not open yet
+        const pr = [[], []], con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(ocpiKw)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50;
+          for (const x of cs) for (const id of x.tariff_ids || []) if (tar.has(id)) pr[/DC/.test(x.power_type || '') || (dc && cs.length < 2) ? 1 : 0].push(tar.get(id)); return { w, dc }; });
+        // A lamp post is named "Opposite 25 Grovelands Road": the street stands for all of them in it
+        mine.push({ id: op + l.id, la, lo, z: String(l.postal_code || ''), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op, n: op === 'char.gy' ? '' : tidy(l.name), at: inTown(low(op === 'char.gy' ? street(tidy(l.address)) : tidy(l.address)), low(tidy(l.city))),
+          dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: 0, ap: often(pr[0]), dq: often(pr[1]) }); }
+      console.log('  ' + op, 'prices', tar.size, 'locations', mine.length); if (mine.length < 100) throw new Error('only ' + mine.length + ' locations'); }
+    catch (e) { // a feed that fails keeps yesterday's rows; before its first day the map speaks for it
+      const pr = i => i ? JSON.stringify(was.pr[i - 1]) : ''; mine = was.src.includes(op) ? was.s.filter(x => was.ops[x[4]] === op).map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op, n: x[5], dp: x[6], ak: x[7], pay: 0, ap: pr(x[9]), dq: pr(x[10]) })) : [];
+      console.log('  ' + op + ':', mine.length ? mine.length + ' rows of the previous file' : 'as in OpenStreetMap today', String(e.message || e)); }
+    if (mine.length) { rows.push(...mine); own.push([op, is]); } }
+  if (!own.length) return m;
+  // An operator whose own data is here needs no second row from the map, nor does a place on the map without an operator right beside one of theirs
+  const d = pack(named(ukNames(ukPlaces(rows))), 'en'), cell = new Set(d.s.flatMap(r => [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => (Math.round(r[0] * 2000) + i) + ',' + (Math.round(r[1] * 1200) + j))))); let more = 0;
+  for (const r of m.s) { const op = m.ops[r[4]]; if (own.some(x => x[1].test(op || '')) || (!op && cell.has(Math.round(r[0] * 2000) + ',' + Math.round(r[1] * 1200)))) continue;
+    let i = d.ops.indexOf(op); if (i < 0) i = d.ops.push(op) - 1; d.s.push([...r.slice(0, 4), i, ...r.slice(5)]); more++; }
+  console.log('  en operators', d.s.length - more, 'and OpenStreetMap', more, 'of', m.s.length); d.s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { ...m, src: own.map(x => x[0]).join(', ') + ', OpenStreetMap', lic: 'ODbL, © OpenStreetMap contributors; operators\' open data (Public Charge Point Regulations 2023)', ...d };
+}
+
+const SRC = { tr, de, fr, nl, es, en, us: nrel, ca: nrel };
 // Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
 // "Ford Truck Center" sells cars
 const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|ładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|^[\p{L}\d&-]+ trucks?$|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/iu;
