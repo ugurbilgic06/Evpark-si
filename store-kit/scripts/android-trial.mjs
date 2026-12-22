@@ -17,7 +17,8 @@ const is = (name, ok, more) => { ok ? passed++ : failed++; log((ok ? 'ok    ' : 
 const shot = name => { const b = quiet(() => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 60e3 }), null); if (b) writeFileSync(`${OUT}/${String(++shots).padStart(2, '0')}-${name}.png`, b); };
 const start = () => quiet(() => sh('am', 'start', '-W', '-n', APP + '/.MainActivity'));
 const front = () => quiet(() => sh('dumpsys', 'activity', 'activities')).match(/(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*? ([\w.]+)\/[\w.$]+/)?.[1] ?? '';
-const plane = on => sh('cmd', 'connectivity', 'airplane-mode', on ? 'enable' : 'disable');
+// Android 15 keeps Wi-Fi on in airplane mode when it was turned on there before, so Wi-Fi and mobile data are switched too
+const plane = on => { sh('cmd', 'connectivity', 'airplane-mode', on ? 'enable' : 'disable'); for (const n of ['wifi', 'data']) quiet(() => sh('svc', n, on ? 'disable' : 'enable')); };
 const key = k => sh('input', 'keyevent', String(k));
 const at = ([lo, la]) => quiet(() => adb('emu', 'geo', 'fix', lo.toFixed(6), la.toFixed(6)));
 const until = async (f, s = 20) => { const end = Date.now() + s * 1000; let v; do { v = await Promise.resolve().then(f).catch(() => null); if (v) return v; await wait(400); } while (Date.now() < end); return v; };
