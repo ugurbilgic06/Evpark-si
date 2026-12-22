@@ -19,7 +19,7 @@ Ağların yayımladığı AC ve DC fiyatları her gün kontrol edilir; her fiyat
 Sürücüler bir istasyonun durumunu birbirine bildirir: çalışıyor, arızalı, sıra var ya da fiyat farklı. Fransa ve Hollanda'da istasyonların anlık boş/dolu durumu da haritada görünür.
 
 ROTA, HAVA VE FAVORİLER
-Rotanızı planlayın, yol üstündeki hızlı şarj istasyonlarını görün. Uzun yolda menzil tahmini yoldaki soğuğu, sıcağı, rüzgârı ve yağışı hesaba katar. Üç favori istasyon ücretsizdir.
+Rotanızı planlayın, yol üstündeki hızlı şarj istasyonlarını görün. Uzun yolda menzil tahmini yoldaki soğuğu, sıcağı, rüzgârı ve yağışı hesaba katar. Üç favori istasyon ücretsizdir. Açarsanız Evpark, favori istasyonunuz arızalandığında ya da sıra olduğunda ve don gecesinden önce haber verir.
 
 TOPLULUK
 Günün elektrikli araç haberleri, diğer sürücülerin tepkileri ve yorumlarıyla. Okumak ve tepki vermek için hesap gerekmez; yorum yazmak için Apple ile giriş yapıp bir takma ad seçersiniz. Yorumlar başkaları görmeden önce kontrol edilir; bir yorumu bildirebilir ya da yazanı engelleyebilirsiniz.

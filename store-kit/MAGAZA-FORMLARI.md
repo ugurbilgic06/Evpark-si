@@ -85,9 +85,9 @@ Bayrak açık ilk sürüm mağazaya gönderilirken yapılır (gönderim ayrıca 
 - **iPhone imzası:** `aps-environment` = production (App.entitlements, CarPlay.entitlements, CarPlayNav.entitlements); App ID'de Push Notifications açık olmalı (21.12.2026'da açıldı).
 
 ## 1.0.2 App Store gönderimi (hazırlık, 22.12.2026; gönderim ayrıca sorulur)
-Bayraklar: rep, nav, design, comm, car, rwx = 1. push ve bq açılırsa aşağıdaki "açıksa" satırları da geçerlidir.
+Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; metinler buna göre). bq açılırsa aşağıdaki "bq açıksa" satırı da geçerlidir.
 
-**Metinler (EN ve TR):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. push ya da bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir.
+**Metinler (EN ve TR):** `store/ios/<dil>/description.txt`, `release_notes.txt`, `promotional_text.txt`; inceleme notu `store/ios/review/notes-1.0.2.txt`. bq açılırsa sürüm notuna ve inceleme notuna birer cümle eklenir. push kapalı gönderilirse bildirim cümleleri (sürüm notu, açıklama, inceleme notu 5. madde) çıkarılır.
 
 **App Privacy (yayımlandığı an ürün sayfasına çıkar; gönderim günü değiştirilir).** İzleme yok. Kaynak: developer.apple.com/app-store/app-privacy-details
 
@@ -99,7 +99,7 @@ Bayraklar: rep, nav, design, comm, car, rwx = 1. push ve bq açılırsa aşağı
 | Identifiers → Device ID (**yeni**) | her yorumun IP adresi ve dakikası, 400 gün (5651). Apple saklanan IP'nin kullanıldığı türde beyanını istiyor | Other Purposes | Evet |
 | Usage Data → Product Interaction | altı kimliksiz sayaç | Analytics | Hayır |
 | Purchases → Purchase History | Evpark Plus (RevenueCat) | App Functionality, Analytics | Hayır |
-| push açıksa | Device ID'ye App Functionality eklenir; Location → Coarse Location (~10 km) | App Functionality | Coarse Location: Hayır |
+| Location → Coarse Location (**yeni**, push) | don bildiriminin yeri, ~10 km'ye yuvarlanmış; ayrıca Device ID'nin amacına App Functionality eklenir (Firebase kurulum kimliği, APNs jetonu) | App Functionality | Hayır |
 | bq açıksa | ortak şarj sayfasındaki takma ad, blok ve girdiler: Other User Content ile User ID'nin içinde | App Functionality | Evet |
 
 `PrivacyInfo.xcprivacy` aynı cevapları taşır (yapı 9'dan itibaren).

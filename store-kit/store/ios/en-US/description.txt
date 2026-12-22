@@ -19,7 +19,7 @@ HOW IS THIS CHARGER RIGHT NOW?
 Drivers tell each other how a charger is doing: working, out of order, a queue or a different price. In France and the Netherlands the map also shows which chargers are free right now.
 
 ROUTES, WEATHER AND FAVOURITES
-Plan a route and see the fast chargers on the way. On longer trips the range estimate counts the cold, heat, wind and rain you will drive through. Keep up to three favourite stations for free.
+Plan a route and see the fast chargers on the way. On longer trips the range estimate counts the cold, heat, wind and rain you will drive through. Keep up to three favourite stations for free. If you turn it on, Evpark alerts you when a favourite charger breaks down or gets a queue, and before a freezing night.
 
 COMMUNITY
 The day's EV news with reactions and comments from other drivers. Reading and reacting need no account; to comment, sign in with Apple and choose a nickname. Comments are checked before others see them, and you can report a comment or block its author.
