@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- evpark.si/delete-account.html: deletes the account of the app's Community without the app (Google Play asks for such a page).
+     Google's sign-in is loaded only after "Continue". Texts and steps: delete-account.js. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src https://accounts.google.com/gsi/ https://evpark-community.vardan.systems; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your Evpark account</title>
+<meta name="description" content="Delete your Evpark account and your comments, without the app.">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#F3F4F6;color:#0B0D10;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:640px;margin:0 auto;padding-inline:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
+header a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;font-weight:750;font-size:1.1rem;text-decoration:none}
+header img{width:28px;height:28px;border-radius:8px}
+select{min-height:44px;max-width:60%;padding:0 4px;border:0;background:transparent;color:inherit;font:600 .92rem/1.4 inherit;font-family:inherit;cursor:pointer}
+main{padding-bottom:56px}
+h1{font-size:1.75rem;line-height:1.2;margin:12px 0 8px}h2{font-size:1.05rem;margin:26px 0 4px}p{margin:0 0 10px}
+ul{margin:0;padding-inline-start:20px}li{margin:0 0 6px}a{color:inherit}
+.box{margin:18px 0 0;padding:20px;border-radius:20px;background:#fff}
+.box p:last-child{margin-bottom:0}
+button{min-height:50px;padding:12px 24px;border:0;border-radius:14px;background:#F5B800;color:#0B0D10;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.del{background:#C2371F;color:#fff}.no{background:#F3F4F6}
+#g{min-height:44px}
+#msg{font-weight:600}#msg:not(:empty){margin-top:14px}#msg.end{margin-top:0}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+.k{color:#5C6672;font-size:.92rem;margin-top:24px}
+</style>
+</head>
+<body>
+<header><a href="https://evpark.si/"><img src="apple-touch-icon.png" alt="">Evpark</a><select id="lang" aria-label="Language"></select></header>
+<main>
+<h1 data-t="title">Delete your Evpark account</h1>
+<p data-t="what">In Evpark you need an account only to comment in the Community. Here you delete it without the app.</p>
+<section class="box">
+<div id="s-go"><button type="button" id="go" data-t="go">Continue</button></div>
+<div id="s-in" hidden><p data-t="pick">Sign in with the Google account you use in Evpark.</p><div id="g"></div></div>
+<div id="s-ask" hidden><p id="nick"></p><p data-t="ask"></p><div class="acts"><button type="button" class="del" id="del" data-t="del">Delete account</button><button type="button" class="no" id="no" data-t="no">Cancel</button></div></div>
+<p id="msg" role="status"></p>
+</section>
+<h2 data-t="goneH">Deleted at once</h2>
+<p data-t="gone">Your account and nickname, your comments, the people you blocked and your sign-ins.</p>
+<h2 data-t="keptH">What stays</h2>
+<ul>
+<li data-t="kept1">For 400 days: the IP address and the minute of each comment, as Turkish Law No. 5651 requires, and a note that the account was deleted.</li>
+<li data-t="kept2">If someone replied to a comment: an empty line “Comment deleted” without your nickname.</li>
+<li data-t="kept3">If the account was closed for breaking the rules: a one-way code that keeps it closed.</li>
+</ul>
+<div class="k">
+<p data-t="ios">On iPhone and iPad, delete the account in the app: My car › Community account › Delete account.</p>
+<p data-t="plus">This does not cancel Evpark Plus. Cancel it in your store account, under Subscriptions.</p>
+<p><span data-t="help">Questions:</span> <a href="mailto:info@vardan.systems">info@vardan.systems</a></p>
+</div>
+</main>
+<script src="delete-account.js"></script>
+</body>
+</html>
