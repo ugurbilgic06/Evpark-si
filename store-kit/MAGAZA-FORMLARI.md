@@ -113,6 +113,39 @@ Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; met
 
 **Gönderimden önce şart:** `evpark-community` sunucusunda SIWA_KEY (gizli değer, Mirac girer), SIWA_KID ve APPLE_TEAM. Yoksa hesap silinince Apple jetonu iptal edilmez ve inceleme notundaki cümle doğru olmaz. Girildikten sonra bir deneme hesabı silinir; `log` satırında "revoked" yazmalı.
 
-**Google Play'de Topluluk açılırsa (comm):** Data safety → Personal info: User IDs (toplanıyor, uygulama işlevi, isteğe bağlı); Name ve Email address (Google girişinin jetonunda gelir, saklanmaz: "processed ephemerally"); App activity → Other user-generated content (yorum, tepki). IARC: kullanıcılar etkileşir → Evet. Play ayrıca hesabın uygulama dışından silinebileceği bir web adresi ister: evpark.si'de henüz yok, gizlilik sayfasına küçük bir bölüm gerekir (metin onayı ister).
-
 **Ortak şarj üniteleri (bayrak `bq`):** hesap yok; takma ad, isteğe bağlı blok adı, rastgele üye kimliği, taktım/çıkardım/sıra ve tahmini bitiş. Sayfayı bağlantısı olan herkes görür. 90 gün kullanılmayan sayfa silinir. Gizlilik sayfası: #queue ve #queue-tr (yayında). İnceleme notu cümlesi: "My car > Shared chargers: neighbours who share charge points open a page, pass its link on and see who is plugged in and who is next. No account; a nickname. Nothing is sold or billed there. A page can be reported and a member removed by the page's owner."
+
+## 1.0.2 Google Play gönderimi (hazırlık, 22.12.2026; gönderim ayrıca sorulur)
+Play 1.0.0 onaylanmadan hiçbir şey gönderilmez. Bayraklar App Store'daki gibi (rep, nav, design, comm, car, rwx, push = 1, bq = 0). Mağaza paketi `carNav` 0 ile derlenir: Android Auto 1.0.0'daki gibi POI kategorisinde kalır, araçta navigasyon ayrı bir güncellemeyle gelir.
+
+**Metin ve görseller (EN, TR, DE, FR, NL):** `store/android/<dil>/` (ad, kısa ve tam açıklama, `changelogs/1.0.2.txt`), telefon görselleri `store/screenshots/framed/android-phone/<dil>/N-ad.jpg`, tanıtım görseli aynı klasörde `feature.jpg`. Evpark Plus gönderim günü Android'de satışta değilse tam açıklamadaki Plus paragrafı, "Evpark Plus" haber satırı ve plan görseli çıkarılır.
+
+**Data safety.** Aktarımda şifreli: Evet. Hesap açma yolu: OAuth (Google). Hesap silme adresi: https://evpark.si/delete-account.html (sayfa dalda hazır; yayını ve gizlilik metnine eklenecek cümle Mirac'ın kartını ister).
+
+| Tür | Ne | Toplanıyor | Paylaşılıyor | Amaç | İsteğe bağlı |
+|---|---|---|---|---|---|
+| Location → Precise location | istasyon ve kamera bildiriminin yeri (~11 m, 30 gün); rota ve kamera rehberi için dış servisler | Evet | Evet | App functionality | Evet |
+| Location → Approximate location | hava (~1 km ve ~10 km'ye yuvarlanmış), don bildiriminin yeri (~10 km) | Evet | Evet | App functionality | Evet |
+| Personal info → User IDs | hesabın tek yönlü kodu, rastgele genel kimlik, takma ad | Evet | Hayır | App functionality, Account management | Evet |
+| Personal info → Name, Email address | Google girişinin jetonunda gelir, okunmaz ve saklanmaz: "processed ephemerally" = Evet | Evet | Hayır | Account management | Evet |
+| Financial info → Purchase history | Evpark Plus (RevenueCat hizmet sağlayıcı) | Evet | Hayır | App functionality, Analytics | Evet |
+| App activity → App interactions | altı kimliksiz sayaç | Evet | Hayır | Analytics | Hayır |
+| App activity → Other user-generated content | yorum, yanıt, tepki, istasyon bildirimi | Evet | Hayır | App functionality | Evet |
+| Device or other IDs | Firebase kurulum kimliği ve bildirim jetonu; her yorumun IP adresi (400 gün, 5651) | Evet | Hayır | App functionality, Fraud prevention, security, and compliance | Evet |
+
+Reklam kimliği (AD_ID): Hayır, izin pakette yok.
+
+**İçerik derecelendirmesi (IARC), yeniden doldurulur:** kullanıcılar birbiriyle etkileşir ya da içerik paylaşır → **Evet** (yorumlar); engelleme ve bildirme var, içerik denetleniyor → Evet; konumunu başka kullanıcılarla paylaşır → Hayır; dijital satın alma → Evet (Plus); reklam → Hayır.
+
+**App access:** "Some functionality is restricted". Metin: "The app works without an account. Commenting in the Community tab uses Sign in with Google; any Google account works, no credentials are needed. Evpark Plus is an optional subscription with a 7-day free trial on the yearly plan."
+
+**Kullanıcı içeriği politikası:** kurallar yorumdan önce kabul edilir, yayından önce otomatik denetim, her yorumda Bildir ve Engelle, bildirimlere 24 saatte bakış, uygulamada ve web'de hesap silme.
+
+**Ön plan hizmeti beyanı (ilk kez):** App content → Foreground service permissions → FOREGROUND_SERVICE_LOCATION → Background Location Updates: Navigation.
+- Açıklama: "The driver starts spoken turn-by-turn navigation with the button Go with Evpark. A location foreground service then keeps the position, the instructions and the voice going while the screen is locked or another app is open, and shows a notification the whole time. It ends when the driver taps End or arrives."
+- Ertelenirse ya da kesilirse: "The driver would miss turns and get no voice guidance while driving."
+- Video (bağlantı ister; çekilecek): Rota → varış yeri → "Go with Evpark" → bildirim görünür → ekran kilitlenir, ses sürer → "End" → bildirim gider.
+
+**Evpark Plus'ın Android satışı (sırayla):** RevenueCat'te Play uygulaması (kart) → açık anahtar `index.html` içindeki `PLUS.keys.android` alanına → hizmet hesabının JSON dosyasını RevenueCat'e Mirac yükler, Play'de Evpark izni verilir (kart) → paket Play'e yüklenince abonelikler açılır: `evpark_plus_yearly` (7 gün deneme) ve `evpark_plus_monthly` → RevenueCat'te `plus` yetkisine ve `default` teklifine bağlanır → lisanslı deneme hesabıyla bir alım.
+
+**Gizlilik metnine eklenecek cümle (EN / TR, "You can delete your account in the app…" cümlesinden sonra):** "With a Google account you can also do this without the app, at evpark.si/delete-account.html." / "Google hesabıyla açtığınız hesabı uygulama olmadan evpark.si/delete-account.html adresinden de silebilirsiniz." Google Cloud'da web istemcisinin Authorized JavaScript origins listesine `https://evpark.si` eklenmeden sayfadaki Google düğmesi çalışmaz.
