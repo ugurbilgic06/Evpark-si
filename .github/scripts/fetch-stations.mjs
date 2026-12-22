@@ -123,6 +123,8 @@ function pack(rows, lang) {
   // "Heerlen, Netherlands": the list is one country's
   // and "Bump - Leroy Merlin -", "Hôtel Le Madrigal Hôtel Le Madrigal"
   for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,;|–-]+(?=\p{L})|[\s,;|–-]+$/gu, '').replace(/^(.{6,}?)[\s,-]+\1$/u, '$1');
+  // "Shell Recharge Shell Pettelaar", "Eneco eMobility Eneco Staven": the brand once
+  for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
   calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
   for (const v of oneSite([...by.values()])) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
@@ -207,7 +209,14 @@ async function fr() {
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
   // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
   const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map();
-  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/,\s*France(?=,)/gi, '').replace(/(?<!\ben)(?:\s*,\s*|\s+)France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+  // A spreadsheet took the zero away ("177 Rue Lavoisier 1600 Massieux")
+  const zero = (s, code) => { const c = tidy(code), t = towns.get(c); return t && c[0] === '0' ? s.replace(/([\p{L}\d][\s,]+)(\d{4})\s+(\p{L}.*)$/u, (x, a, z, rest) => z[0] === c[1] && key(rest).split(' ')[0] === key(t).split(' ')[0] ? a + '0' + z + ' ' + rest : x) : s; };
+  // "Rn 6, Cc Bouchardes", "Rue Du 19 Mars", and the town as the state writes it: "Creches Sur Saone", "St Priest" -> "Crêches-sur-Saône", "Saint-Priest"
+  const french = (s, code) => { let n = s.replace(/(?<![\p{L}\d])(?:(?:Rn|Rd|Cd)(?=\s?\d)|(?:Cc|Zi|Za|Zac|Zae)(?![\p{L}\d.'’]))/gu, w => w.toUpperCase()).replace(/(?<=\p{L}[\p{L}.'’-]* )(?:(?:Du|Des|De|Sur|Et|Aux)(?: (?:La|Les?)(?= )| L(?=['’]))?|D(?=['’]))(?=[ '’])/gu, w => w.toLowerCase());
+    const t = towns.get(tidy(code)); if (!t || !key(t)) return n; const flat = [...n].map(c => c.length > 1 ? '__' : c.normalize('NFD')[0]).join('');
+    const m = flat.match(new RegExp('(?<![\\p{L}\\d])' + key(t).split(' ').map(w => w === 'saint' ? '(?:saint|st\\.?)' : w === 'sainte' ? '(?:sainte|ste\\.?)' : w).join("[\\s'’-]+") + '(?![\\p{L}\\d])', 'iu'));
+    return m ? n.slice(0, m.index) + t + n.slice(m.index + m[0].length) : n; };
+  const at = (a, code) => { const s = zero(tidy(unmoji(a)), code).replace(/,\s*France(?=,)/gi, '').replace(/(?<!\ben)(?:\s*,\s*|\s+)France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
     return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]).replace(/[,\s]+\d{5}\b.*$/, '') : towns.get(tidy(code)) || '')); },
     key = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's.
@@ -219,16 +228,17 @@ async function fr() {
   for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2] || /(?:^|[_\s-])TEST(?:[_\s-]|$)/.test(r[cEn] + ' ' + r[cN])) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
     let k = num(r[cKw]); if (k > 1000) k /= 1000; if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
     const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '') && !/^TotalEnergies Marketing/i.test(co)))) ? co || en : en).replace(/^50five\b.*$/i, '50five');
-    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}[A-Z]?\s-\s*(?=[\p{L}\d])|\d{5}(?:-[A-Z]\d{2})?\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}(?:\s+\p{L}|$)/u.test(n)) n = at(n, r[cTown]);
+    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}[A-Z]?\s-\s*(?=[\p{L}\d])|\d{5}(?:-[A-Z]\d{2})?\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); n = zero(n, r[cTown]); if (/\s\d{5}(?:\s+\p{L}|$)/u.test(n)) n = at(n, r[cTown]);
     if (/^50five-/i.test(n)) n = ''; // "50five-S FR Agen, Av. Du General De Gaulle": the address says the same
     if (n.toLowerCase().startsWith((op + ' ' + op.split(' ')[0] + ' ').toLowerCase())) n = n.slice(op.length + 1); // "Modulo Energies MODULO - SENONCHES"
     const tn = towns.get(tidy(r[cTown])); if (tn && n.includes(' - ')) n = n.split(' - ').map(x => x === x.toUpperCase() && key(x) === key(tn) ? tn : x).join(' - '); // "DEOLS - Place Lafayette" -> "Déols - Place Lafayette"
+    if (low(n) === n) n = french(n, r[cTown]);
     if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', c: r[cTown], la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? french(at(r[cAd], r[cTown]), r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   console.log('  fr without a power', [...low0].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x.join(' x ')).join(' | '));
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
-  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows)) };
+  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows).map(r => ({ ...r, n: french(r.n, r.c) }))) };
 }
 
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
