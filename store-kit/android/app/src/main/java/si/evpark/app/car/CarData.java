@@ -122,7 +122,8 @@ final class CarData {
         }
     }
 
-    private static final ExecutorService NET = Executors.newFixedThreadPool(2);
+    // A file that hangs must not hold up the others; ask() lets each be asked for once a minute at most
+    private static final ExecutorService NET = Executors.newCachedThreadPool();
     private final Map<String, Long> asked = new HashMap<>();
     private final Set<Runnable> listeners = new CopyOnWriteArraySet<>();
     private final Handler main = new Handler(Looper.getMainLooper());
