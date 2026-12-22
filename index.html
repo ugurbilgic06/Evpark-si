@@ -1829,7 +1829,7 @@ function liveAt(c, r){ var j = LV[stShown], o = {f:0, b:0, o:0, u:0, df:0, dn:0,
   return o.n ? o : null; }
 function lvState(c){ var v = liveAt(c, .06); if (!v || v.f + v.b + v.o === 0) return 0; return v.f ? 1 : v.b ? 2 : 3; }
 function stGet(l, fn){ if (ST[l] !== undefined) return fn(ST[l]);
-  dfetch('stations/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ ST[l] = j && j.s && j.s.length ? j : null; fn(ST[l]); }).catch(function(){ ST[l] = null; fn(null); }); }
+  dfetch('stations/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ ST[l] = j && j.s && j.s.length ? j : null; favName(l); fn(ST[l]); }).catch(function(){ ST[l] = null; fn(null); }); }
 function stMeta(){ var d = ST[stShown], el = $('st-meta');
   if (!d){ el.textContent = ''; $('k-st') && ($('k-st').textContent = '–'); return; }
   var when = ''; try { when = new Date(d.d).toLocaleDateString(lang === 'ar' ? 'ar-AE' : lang, {day:'numeric', month:'short', year:'numeric'}); } catch (e) {}
@@ -2067,6 +2067,8 @@ $('st-near').addEventListener('click', function(){ var b = this, box = $('st-lis
   b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
   function(){ b.disabled = false; box.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:false, timeout:8000, maximumAge:120000}); meTrack(); });
+/* The operator under a station's name, unless the name begins with it: "Ionity, Mondsee" */
+function opSay(n, op){ return op && n && n.toLowerCase().indexOf(op.toLowerCase()) !== 0 ? op : ''; }
 function nearFrom(me, b){ var box = $('st-list'), best = ccAt(me); box.hidden = false; if (b) b.disabled = true;
     var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < (best === stShown ? 60 : 3); }) ? stShown : best;
     stGet(use, function(d){ if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
@@ -2074,7 +2076,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = ccAt(me); box.hidden = 
       followMe(me, use);
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
-        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
+        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(x[5], op), dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
           '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]], x[5] || op) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]], x[5] || op) ? '★' : '☆')+'</button></div>'; }).join('');
       meDot(me, !(b && b.__quiet)); }); }
 /* Your position on our map follows you while Find charger is open, as it does in the navigation app */
@@ -2350,11 +2352,15 @@ function favs(){ try { var a = JSON.parse(localStorage.getItem(FAVK) || '[]'); r
 function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 50))); } catch(e){} favDraw(); }
 /* Same place and same name. Neighbours in one garage are listed on their own (one row per charger in the US), so each keeps its own star */
 function favIs(f, c, n){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4 && (!n || !f.n || f.n === String(n).slice(0, 60)); }
+/* A place that was kept while it had no name of its own ("GreenWay", or a number in Portugal) takes the name it has now, so the star stays */
+function favName(l){ var d = ST[l], a = favs(), hit = 0; if (d) a.forEach(function(f){ if (f.c !== l) return;
+    var v = d.s.filter(function(x){ return Math.abs(f.la - x[0]) < 1e-4 && Math.abs(f.lo - x[1]) < 1e-4; }); if (v.length !== 1 || !v[0][5]) return;
+    var n = v[0][5].slice(0, 60); if (n !== f.n && (!f.n || f.n === Tf('Charging station') || f.n === String(d.ops[v[0][4]] || '').slice(0, 60) || f.n.slice(0, 40) === f.op || /[A-Z]{3}-\d{5}/.test(f.n))){ f.n = n; hit = 1; } }); if (hit) favSave(a); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
 function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
   if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
 function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn.hidden = !a.length; fn.textContent = a.length; $('fav-open').classList.toggle('on', !!a.length); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
-  box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([f.op && f.op !== f.n ? f.op : '', (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
+  box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(f.n, f.op), (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
 $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var a = favs();
   if (b.dataset.x != null){ a.splice(+b.dataset.x, 1); favSave(a); return; }
   var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
