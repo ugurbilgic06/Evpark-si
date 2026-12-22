@@ -508,7 +508,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <p id="car-note" style="font-size:.8rem;color:var(--muted);margin-top:10px"></p>
         </div>
       </div>
-      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
+      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: the makers and OpenEV Data. Figures are estimates from rated values and today's weather.</p>
     </div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div><button type="button" class="chip cam-rep" id="cam-rep" hidden>Report a speed camera here</button><span class="cam-rep-msg" id="cam-rep-msg" role="status"></span>
@@ -2745,7 +2745,9 @@ function rtWx(co, d, k, min){ var key = d.wxk; if (!RWX || !key || !(k > 30) || 
         return [a, i < ok.length - 1 ? b : Infinity, cT * cW * cR, w[1]]; }),
       r = {seg:seg, F:D / all, T:sT / D - 1, W:sW / D - 1, R:sR / D - 1, wet:wet / D, snow:snow / D, lo:lo, hi:hi};
     d.wxc[key] = r; if (RT !== d || d.wxk !== key) return; d.wx = r;
-    if (d.inf) rtInfo(d.inf[0], d.inf[1]); if (rtAlong.last && rtAlong.last[1] === d) rtAlong(rtAlong.last[0], d); }); }
+    rtAgain(); }); }
+/* The open route card once more, after a change of the car, its charge, the words or the weather: the sentence, the plan and the list */
+function rtAgain(){ clearTimeout(rtAgain.t); if (!RT || !RT.inf) return; rtInfo(RT.inf[0], RT.inf[1]); if (rtAlong.last && rtAlong.last[1] === RT) rtAlong(rtAlong.last[0], RT); }
 /* The line on the card: how much the weather on the way changes the range, and the main reasons */
 function rtWxSay(w){ var p = Math.round((1 - w.F) * 100), u = function(t){ return deg(t) + '°' + degU(); }, parts = [], list;
   if (Math.abs(p) < 3) return Tf('Weather on the way barely changes your range.');
@@ -2765,10 +2767,12 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   var draw = function(){ if (RT !== d || !ks.some(function(k){ return got[k]; })) return; var seen = {}, out = [];
     ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x){ if (x[2] < 50) return; var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
-      if (best > 1.5) return; var key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1; out.push([at, x, dd.ops[x[4]] || '', tar]); }); });
+      if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
+      /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
+      if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return; out.push([at, x, op, tar]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
     for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
-    rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d) + (pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
+    rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d) + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : ''); };
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
@@ -2782,7 +2786,7 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return 
   var R = myCar[2] * (d.sf || 1), st = +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
     tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
-  if (!(R > 0) || st - E >= 10) return null;
+  if (!(R > 0) || st - E >= 10) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
@@ -2808,7 +2812,10 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return 
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
 function rtPlanHtml(out, d){ var p = rtPlan(out, d); if (!p) return '';
-  if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>';
+  /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
+  if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
+  var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
+  if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>'+(plug ? '<div class="rt-plan">'+plug+'</div>' : '');
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), pay = n && n[2] ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * n[2] : 0;
       mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++;
@@ -2816,7 +2823,7 @@ function rtPlanHtml(out, d){ var p = rtPlan(out, d); if (!p) return '';
         hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈ '+cfmt(pay, tar) : ''))+'</small>'+
         (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
-      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(Tf('Charging time')+': '+fmtMin(mins)+(open ? '' : ' · ≈ '+cfmt(bill)))+'</small>' : '')+'</li></ol></div>'; }
+      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(Tf('Charging time')+': '+fmtMin(mins)+(open ? '' : ' · ≈ '+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'; }
 function rtClear(){ RT = null; $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ navEnd(); RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
@@ -3121,9 +3128,10 @@ function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && 
     gs.forEach(function(g){ var n = netFor(g.op);
       [['dc', g.dc, g.dkw, car[4]], ['ac', g.ac, g.akw || 22, car[5] || 11]].forEach(function(k){ if (!k[1]) return; var dc = k[0] === 'dc', most = dc ? carDc(car) * slow : k[3], peak = Math.min(k[2], most), mins = chargeMin(batt, siFrom, siTo, dc ? most : peak, dc, k[2]),
         price = n && (dc ? n[2] : n[1]), bill = kwh * (dc ? 1.03 : 1.08);
+        if (dc && car[6] === 1){ rows += '<tr><td data-raw><b>'+hesc(g.op)+'</b><small>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></td><td data-raw>–</td><td data-raw>–</td></tr>'; return; }
         rows += '<tr><td data-raw><b>'+hesc(g.op)+'</b><small>'+(dc ? 'DC' : 'AC')+' · '+hesc(Tf('your car draws up to %s', Math.round(peak)+' kW'))+'</small></td><td data-raw>'+(siTo > siFrom ? fmtMin(mins) : '–')+'</td><td data-raw>'+(price ? cfmt(bill * price, t) : '–')+'</td></tr>'; }); });
     $('si-rows').innerHTML = rows;
-    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, o.dc ? carDc(car) * slow : Math.min(o.kw, car[5] || 11), o.dc, o.kw))) || ''; } }
+    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = o.dc && car[6] === 1 ? '' : Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, o.dc ? carDc(car) * slow : Math.min(o.kw, car[5] || 11), o.dc, o.kw))) || ''; } }
   if (!$('si-idles')) return; $('si-idle-v').textContent = siIdle ? fmtMin(siIdle) : '0 ' + Tf('min'); var h = '';
   gs.forEach(function(g){ var n = netFor(g.op), r = n && n[3], dc = g.dc > 0, f = idleFee(r, siIdle, dc), txt, rule = '';
     if (f === null) txt = Tf('not in our list'); else if (f === 'app') txt = Tf('not published, see the app'); else txt = cfmt(f, t);
@@ -4614,7 +4622,8 @@ function spd(kmh){ var v = kmh / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * 
 function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he = 1; heCar(); } $('wx-car').textContent = Tf('Your car: %s', $('hw-car').textContent);
   var f = wx && wx.live ? factor(wx.t) : 1, start = +$('car-start').value, trip = dk(+$('car-trip').value || 0), from = +$('car-from').value, to = +$('car-to').value;
   var usable = myCar[2]*f*start/100, kwh = Math.max(0, myCar[1]*(to-from)/100), per100 = myCar[1]/(myCar[2]*f)*100, tar = TAR[ctry], nets = tar && tar.nets;
-  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar.rated || myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+(myCar.rated ? ' (≈'+Math.round(dv(myCar[2]))+' '+dU()+' WLTP)' : '')+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
+  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar.rated || myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+(myCar.rated ? ' (≈'+Math.round(dv(myCar[2]))+' '+dU()+' WLTP)' : '')+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : myCar[6] === 1 ? '<span data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</span>' : '');
+  var key = myCar+'/'+start; if (key !== carDraw.key){ carDraw.key = key; clearTimeout(rtAgain.t); rtAgain.t = setTimeout(rtAgain, 300); }
   $('car-start-v').textContent = pct(start); $('car-from-v').textContent = pct(from); $('car-to-v').textContent = pct(to);
   $('car-range').textContent = Math.round(dv(usable))+' '+dU();
   $('car-trip-out').textContent = trip <= usable ? Tf('You arrive with about %s left.', pct(Math.round(start*(1 - trip/usable)))) : Tf('You need a charging stop after about %s.', Math.round(dv(usable*.9))+' '+dU());
@@ -4634,26 +4643,32 @@ function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he 
     $('car-note').textContent = 'Enter the price shown at your charger.'; }
 }
 function carPrice(){ var s = dSym(); $('car-price').value = (.39 * (FX[s] || 1)).toFixed(CINT[s] ? 0 : 2); }
-/* Model years: the data has a few years per car (2023-2025 today). Newer years use the newest data, "older" the oldest,
-   so every driver can give the year of their own car. Each choice is [value, label, data year]. */
-function carYs(e){ var ys = e && e[6] ? Object.keys(e[6]).sort().reverse() : [], o = [], y; if (!ys.length) return o;
-  for (y = Math.max(new Date().getFullYear(), +ys[0]); y > +ys[0]; y--) o.push([String(y), String(y), ys[0]]);
-  ys.forEach(function(d){ o.push([d, d, d]); }); o.push(['old', Tf('%s or older', +ys[ys.length - 1] - 1), ys[ys.length - 1]]); return o; }
+/* Model years, each choice [value, label, data year]. Most cars carry the first and the last year they were sold (e[7], 0: still on sale) and
+   list just those. For the others the data has a few years: newer ones use the newest data, "older" the oldest, so that every driver can give theirs. */
+function carYs(e){ var ys = e && e[6] ? Object.keys(e[6]).sort().reverse() : [], o = [], s = e && e[7] || [0, 0], y; if (!ys.length) return o;
+  if (!s[1]) for (y = Math.max(new Date().getFullYear(), +ys[0]); y > +ys[0]; y--) o.push([String(y), String(y), ys[0]]);
+  ys.forEach(function(d){ o.push([d, d, d]); }); if (!s[0]) o.push(['old', Tf('%s or older', +ys[ys.length - 1] - 1), ys[ys.length - 1]]); return o; }
 function carYears(want){ var m = CARS[$('car-make').value], e = m && (m[1][$('car-model').value] || m[1][0]), o = carYs(e);
   $('car-year').innerHTML = o.map(function(x){ return '<option value="'+x[0]+'" data-d="'+x[2]+'"'+(x[0] === want ? ' selected' : '')+'>'+hesc(x[1])+'</option>'; }).join(''); $('car-year').disabled = o.length < 2; }
+/* myCar: name, kWh, range, cycle, DC kW, AC kW, and 1 for a car that cannot charge on DC or 2 for one that needs a CHAdeMO plug */
 function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m[1][$('car-model').value] || m[1][0], s = $('car-year'), o = s.options[s.selectedIndex], y = s.value, d = o && o.getAttribute('data-d') || y;
   myCar = e[6] && e[6][d] ? [e[0]].concat(e[6][d]) : e.slice(0, 6);
   /* China's CLTC and the old NEDC promise far more than a car drives: plan with a WLTP-like range, keep the rated one to show */
-  var cyf = {cltc:.8, nedc:.85}[myCar[3]]; if (cyf){ myCar.rated = myCar[2]; myCar[2] = Math.round(myCar[2] * cyf); }
+  var cyf = {cltc:.8, nedc:.77}[myCar[3]]; if (cyf){ myCar.rated = myCar[2]; myCar[2] = Math.round(myCar[2] * cyf); }
   try { localStorage.setItem('evpark-car', m[0]+'|'+myCar[0]+'|'+y); } catch(e2){}
   $('hw-car').textContent = m[0]+' '+myCar[0]+(y ? ' · '+(o ? o.textContent : y) : ''); $('wx-car').hidden = false; var ph = $('car-make').querySelector('option[value=""]'); if (ph) ph.remove();
   var r = Math.max(200, Math.min(900, Math.round(myCar[2]/10)*10)); $('wx-rated').value = r; $('c-batt').value = Math.round(myCar[1]); calc(); drawWx(); carDraw(); tripCar(); }
 /* The Route page (app) says which car the arrival battery is worked out for */
 function tripCar(){ var n = $('trip-cn'), a = $('trip-cc'); if (!n) return; if (!myCar) $('hw-car').textContent = Tf('Choose your car'); $('car-start-v').textContent = pct(+$('car-start').value);
   n.textContent = myCar ? Tf('Your car: %s', $('hw-car').textContent) : ''; a.textContent = Tf(myCar ? 'Change car' : 'Choose your car to see the battery you arrive with.'); }
-function carModels(want){ var m = CARS[$('car-make').value][1], hit = -1; m.forEach(function(c, i){ if (hit < 0 && want && c[0].indexOf(want) === 0) hit = i; }); $('car-model').innerHTML = m.map(function(c, i){ return '<option value="'+i+'"'+(i === hit ? ' selected' : '')+'>'+hesc(c[0])+'</option>'; }).join(''); }
+/* The models a name stands for: the one with just that name, or else all that begin with it (an e-3008 is now one of two cars, 73 or 97 kWh) */
+function carHit(m, want){ var w = String(want || '').toLowerCase(), one = [], all = []; if (w) m.forEach(function(c, i){ var n = c[0].toLowerCase(); if (n === w) one.push(i); else if (!n.indexOf(w)) all.push(i); }); return one.length ? one : all; }
+function carModels(want){ var m = CARS[$('car-make').value][1], hit = carHit(m, want)[0]; $('car-model').innerHTML = m.map(function(c, i){ return '<option value="'+i+'"'+(i === hit ? ' selected' : '')+'>'+hesc(c[0])+'</option>'; }).join(''); }
 dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ CARS = j.makes; if (!CARS || !CARS.length) return; heCarsDraw(); heDraw();
-  var saved = ''; try { saved = localStorage.getItem('evpark-car') || ''; } catch(e){} var sv = saved.split('|'), def = sv[0] || 'Tesla', none = NATIVE && !saved;
+  var saved = ''; try { saved = localStorage.getItem('evpark-car') || ''; } catch(e){}
+  /* A car chosen when the list was shorter: where its name no longer says which one it is, it is asked again */
+  if (saved && !CARS.some(function(m){ return m[0] === saved.split('|')[0] && carHit(m[1], saved.split('|')[1]).length === 1; })) saved = '';
+  var sv = saved.split('|'), def = sv[0] || 'Tesla', none = NATIVE && !saved;
   /* In the app no car is chosen for you: it is asked on first launch and under My car */
   $('car-make').innerHTML = (none ? '<option value="">'+hesc(Tf('Choose your car'))+'</option>' : '')+CARS.map(function(m, i){ return '<option value="'+i+'"'+(!none && m[0] === def ? ' selected' : '')+'>'+hesc(m[0])+'</option>'; }).join('');
   if (!none){ carModels(sv[1] || 'Model Y'); carYears(sv[2]); } $('car-open').hidden = false; carPrice();
@@ -4689,7 +4704,7 @@ function setLang(l, u){ var mk = !!l;
   document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; langMenus();
   try { localStorage.setItem('evpark-lang', ctry); if (lang === mLang()) localStorage.removeItem('evpark-ui'); else localStorage.setItem('evpark-ui', lang); } catch(e){}
   if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); if (PUSHON) pushRelang(); if (BQON) bqRow(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
-  if (RT && RT.inf){ rtInfo(RT.inf[0], RT.inf[1]); if (rtAlong.last && rtAlong.last[1] === RT) rtAlong(rtAlong.last[0], RT); } /* the open route card: its sentence, its unit and its stops */
+  rtAgain();
   applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
@@ -4729,9 +4744,11 @@ if (NATIVE) (function(){
   /* No search: the makes, then the models of the make you tap. A search: every make and model that matches. */
   function list(q){ var box = $('onb-res'), h;
     if (!CARS){ box.innerHTML = '<p class="onb-p">' + hesc(Tf('Loading cars…')) + '</p>'; clearTimeout(list.t); list.t = setTimeout(function(){ if (step === 1) list($('onb-q').value); }, 500); return; }
-    q = norm(q);
-    if (q){ h = []; CARS.forEach(function(m, i){ var a = norm(m[0]); m[1].forEach(function(c, j){ if ((a + ' ' + norm(c[0])).indexOf(q) > -1) h.push(row(i, j)); }); });
-      h = h.slice(0, 80).join('') || '<p class="onb-p">' + hesc(Tf('No car found. Try another spelling.')) + '</p>'; }
+    q = norm(q).replace(/^vw\b/, 'volkswagen').replace(/^r(?=[45]\b)/, 'renault ');
+    if (q){ h = [[], [], []]; var one = q.replace(/ /g, ''), all = q.split(' '); /* what begins as typed ("kia", "id4", "model y") or has a word for each word ("tesla y"); looser finds only when there are none */
+      CARS.forEach(function(m, i){ m[1].forEach(function(c, j){ var t = '', at = [], k; norm(m[0]+' '+c[0]).split(' ').forEach(function(x){ at.push(t.length); t += x; });
+        k = !t.indexOf(one) || !norm(c[0]).replace(/ /g, '').indexOf(one) ? 0 : all.every(function(x){ return at.some(function(p){ return t.indexOf(x, p) === p; }); }) ? 1 : t.indexOf(one) > -1 ? 2 : -1; if (k > -1) h[k].push(row(i, j)); }); });
+      h = (h[0].length + h[1].length ? h[0].concat(h[1]) : h[2]).slice(0, 80).join('') || '<p class="onb-p">' + hesc(Tf('No car found. Try another spelling.')) + '</p>'; }
     else if (mk > -1) h = '<button type="button" class="onb-row onb-back" data-make="-1">' + ico('<path d="M15 6l-6 6 6 6"/>') + '<span>' + hesc(Tf('All makes')) + '</span></button>' + CARS[mk][1].map(function(c, j){ return row(mk, j); }).join('');
     else h = CARS.map(function(m, i){ return '<button type="button" class="onb-row" data-make="' + i + '"><b data-raw>' + hesc(m[0]) + '</b><small data-raw>' + m[1].length + '</small>' + ico('<path d="M9 6l6 6-6 6"/>') + '</button>'; }).join('');
     box.innerHTML = h; }
@@ -4754,7 +4771,7 @@ if (NATIVE) (function(){
     if (r.hasAttribute('data-make')){ mk = +r.getAttribute('data-make'); list(''); $('onb-res').scrollTop = 0; return; }
     var p = r.getAttribute('data-car').split(','); years(+p[0], +p[1]); });
   /* The model year, asked after the model: battery and range change between years */
-  function years(i, j){ var m = CARS[i], c = m[1][j], o = carYs(c), box = $('onb-res'); if (!o.length) return pick(i, j, ''); if (document.activeElement === $('onb-q')) $('onb-q').blur();
+  function years(i, j){ var m = CARS[i], c = m[1][j], o = carYs(c), box = $('onb-res'); if (o.length < 2) return pick(i, j, o.length ? o[0][0] : ''); if (document.activeElement === $('onb-q')) $('onb-q').blur();
     box.innerHTML = '<button type="button" class="onb-row onb-back" data-make="' + i + '">' + ico('<path d="M15 6l-6 6 6 6"/>') + '<span data-raw>' + hesc(m[0] + ' ' + c[0]) + '</span></button>' +
       '<p class="onb-yq">' + hesc(Tf('Model year')) + '</p><div class="onb-yrs">' + o.map(function(x){ return '<button type="button" class="onb-yr" data-car="' + i + ',' + j + '" data-y="' + x[0] + '" data-raw>' + hesc(x[1]) + '</button>'; }).join('') + '</div>';
     box.scrollTop = 0; }
