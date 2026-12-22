@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fills the App Store draft of a version from store-kit/store: the texts and the pictures of every language.
 
-It only changes a draft. It never submits, and it does not touch App Privacy, the age rating, prices or TestFlight.
+It only changes a draft. It never submits, and it does not touch App Privacy, prices or TestFlight; the age rating only with --age.
 
   python3 store-kit/scripts/asc-draft.py 1.0.2              shows what would change
   python3 store-kit/scripts/asc-draft.py 1.0.2 --write      changes the draft and reads it back
@@ -10,6 +10,7 @@ It only changes a draft. It never submits, and it does not touch App Privacy, th
   --langs de-DE,fr-FR   only these languages          --texts      only the texts, not the pictures
   --pictures DIR        another folder than framed    --build 10   attaches this build (it must be processed)
   --without WORD        leaves out the release-note lines that begin with this (may be given more than once)
+  --age                 also gives the age rating answers in AGE (store-kit/MAGAZA-FORMLARI.md); they go live with the version
 
 Environment: ASC_KEY (path of the .p8 file), ASC_KEY_ID, ASC_ISSUER (none for an individual key). The key needs the role App Manager
 or Admin. Python 3 and openssl are enough; nothing to install.
@@ -24,6 +25,7 @@ LANGS = {'en-US': 'en', 'tr': 'tr', 'de-DE': 'de', 'fr-FR': 'fr', 'nl-NL': 'nl'}
 DEVICES = ['iphone-6.9', 'iphone-6.3', 'ipad-13']
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 INFO = {'name': ('name', 30), 'subtitle': ('subtitle', 30), 'privacyPolicyUrl': ('privacy_url', 255)}
+AGE = {'userGeneratedContent': True, 'messagingAndChat': True}  # what the Community adds; every other answer stays as it is
 PAGE = {'description': ('description', 4000), 'keywords': ('keywords', 100), 'promotionalText': ('promotional_text', 170), 'whatsNew': ('release_notes', 4000),
         'supportUrl': ('support_url', 255), 'marketingUrl': ('marketing_url', 255)}
 
@@ -137,8 +139,15 @@ class Draft:
         if i: call('PATCH', path, {'data': {'type': 'builds', 'id': i}})
         return (call('GET', path).get('data') or {}).get('id')
 
-    def backup(self, version):
-        keep = {'version': version, 'build': self.build(), 'pages': {}, 'infos': {l: {k: x['attributes'].get(k) for k in INFO} for l, x in self.infos.items()}}
+    def age(self, want=None):  # the age rating answers; with answers: give those
+        x = call('GET', f'/v1/appInfos/{self.info}/ageRatingDeclaration')['data']
+        gone = [k for k in AGE if k not in x['attributes']]
+        if gone: sys.exit(f'Apple names the answers {", ".join(gone)} differently now, nothing was changed. It has: {", ".join(sorted(x["attributes"]))}')
+        if want: change('ageRatingDeclarations', x['id'], want); return self.age()
+        return x['attributes']
+
+    def backup(self, version, age=False):
+        keep = {'version': version, 'build': self.build(), **({'age': {k: v for k, v in self.age().items() if k in AGE}} if age else {}), 'pages': {}, 'infos': {l: {k: x['attributes'].get(k) for k in INFO} for l, x in self.infos.items()}}
         for l, x in self.pages.items(): keep['pages'][l] = {**{k: x['attributes'].get(k) for k in PAGE}, 'pictures': {g: [p[1] for p in ps] for g, ps in self.shown(l).items()}}
         f = os.path.abspath(f'asc-draft-{version}-{time.strftime("%Y%m%d-%H%M%S")}.json')
         with open(f, 'w', encoding='utf-8') as o: json.dump(keep, o, ensure_ascii=False, indent=1)
@@ -205,7 +214,7 @@ def groups(draft):  # (width, height) -> device family, as Apple's own list give
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('version'); a.add_argument('--write', action='store_true'); a.add_argument('--undo'); a.add_argument('--langs', default=','.join(LANGS)); a.add_argument('--texts', action='store_true')
-    a.add_argument('--pictures', default=os.path.join(STORE, 'screenshots', 'framed')); a.add_argument('--without', action='append', default=[]); a.add_argument('--build'); a = a.parse_args()
+    a.add_argument('--pictures', default=os.path.join(STORE, 'screenshots', 'framed')); a.add_argument('--without', action='append', default=[]); a.add_argument('--build'); a.add_argument('--age', action='store_true'); a = a.parse_args()
     d = Draft(a.version); print(f'Version {a.version}: {d.state}, languages {", ".join(sorted(d.pages))}')
     if a.undo:
         keep = json.load(open(a.undo, encoding='utf-8'))
@@ -218,6 +227,7 @@ def main():
             for g in set(d.shown(l)) | set(x['pictures']): d.place(l, g, x['pictures'].get(g, []))
             print('  as before:', l)
         if keep.get('build') and keep['build'] != d.build(): d.build(keep['build']); print('  as before: the attached build')
+        if keep.get('age'): d.age(keep['age']); print('  as before: the age rating answers')
         return
     langs = a.langs.split(','); want = {l: (texts(l, INFO), texts(l, PAGE, a.without), {} if a.texts else {v: pictures(a.pictures, l, v) for v in DEVICES}) for l in langs}
     fits = {} if a.texts else groups(d); bad = [(l, v, ps[0]['size']) for l in langs for v, ps in want[l][2].items() if ps and len(fits.get(ps[0]['size'], [])) != 1]
@@ -227,6 +237,10 @@ def main():
         b = [x for x in every('/v1/builds', filter__app=APP, filter__version=a.build, **{'filter__preReleaseVersion.version': a.version})[0] if x['attributes']['processingState'] == 'VALID']
         if len(b) != 1: sys.exit(f'Build {a.build} is not ready, nothing was changed')
         if b[0]['id'] != d.build(): build = b[0]['id']; print(f'  build {a.build} will be attached')
+    old = d.age() if a.age else {}; age = {k: v for k, v in AGE.items() if old.get(k) != v} if a.age else {}
+    if a.age:
+        print('  age rating:', ', '.join(f'{k} {old[k]} -> {v}' for k, v in age.items()) or 'nothing to change')
+        print('    other answers that are not "none":', ', '.join(f'{k} {v}' for k, v in sorted(old.items()) if k not in AGE and v not in (None, False, 'NONE')) or 'none', '| without an answer:', ', '.join(sorted(k for k, v in old.items() if v is None)) or 'none')
     todo = []
     for l in langs:
         now = d.shown(l); line = [k for k, v in want[l][0].items() if (d.infos.get(l, {'attributes': {}})['attributes'].get(k) or '') != v] + [k for k, v in want[l][1].items() if (d.pages.get(l, {'attributes': {}})['attributes'].get(k) or '') != v]
@@ -235,7 +249,7 @@ def main():
         print(f'  {l}{"" if l in d.pages else " (new)"}:', ', '.join(line) or 'nothing to change')
         if line: todo.append(l)
     if not a.write: print('Nothing was changed. Add --write to change the draft.'); return
-    if todo or build: d.backup(a.version)
+    if todo or build or age: d.backup(a.version, a.age)
     if todo and not a.texts:
         library = call('GET', f'/v1/apps/{APP}/assetLibrary')['data']['id']
         have = {x['attributes'].get('referenceName'): x['id'] for x in every(f'/v1/appAssetLibraries/{library}/images', limit=200)[0] if x['attributes']['state'] not in ('FAILED', 'AWAITING_UPLOAD', 'UPLOAD_COMPLETE', 'ARCHIVED', 'REJECTED')}
@@ -248,6 +262,7 @@ def main():
             if ps: d.place(l, fits[ps[0]['size']][0], [have[p['name']] for p in ps])
         print('  written:', l)
     if build and d.build(build) == build: print('  build', a.build, 'attached')
+    if age: now = d.age(age); print('  age rating answers given:', ', '.join(f'{k} {now[k]}' for k in AGE), '| everything else', 'as before' if all(now.get(k) == v for k, v in old.items() if k not in AGE) else 'CHANGED')
     d.read(); bad = 0  # and read back
     for l in langs:
         wrong = [k for k, v in want[l][0].items() if d.infos[l]['attributes'].get(k) != v] + [k for k, v in want[l][1].items() if d.pages[l]['attributes'].get(k) != v]
