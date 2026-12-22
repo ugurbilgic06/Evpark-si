@@ -39,6 +39,7 @@ jobs:
             be) f=europe/belgium ;; lu) f=europe/luxembourg ;; at) f=europe/austria ;; ch) f=europe/switzerland ;; dk) f=europe/denmark ;;
           esac
           m=${f//-/_}; m=${m/australia_oceania/oceania} # the French mirror writes united_kingdom, oceania/australia
+          [ "${{ matrix.lang }}" = sg ] && m=asia/singapore # and it has Singapore by itself
           sudo apt-get install -y -qq osmium-tool >/dev/null
           ok=0
           # Large countries (Poland is about 2 GB) can take longer than one try: keep the part already downloaded and resume.

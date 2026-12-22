@@ -179,6 +179,20 @@ async function tr() {
 }
 
 // ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
+// The register holds a few places that are wrong: a station of a town in Hesse stood in the middle of Berlin, others in the sea.
+// A postcode's first three digits are an area of 20 to 50 km. Left out is who stands more than 75 km from its middle, unless another operator
+// speaks for the place: with the same three digits within 40 km (158 goes from Berlin's south to the Oder), or in the same town within 20 km
+// (then the postcode is wrong, not the place).
+function astray(rows) {
+  const by = new Map(), towns = new Map(), mid = v => { const a = v.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+  const town = r => String(r.at || '').split(', ').pop().toLowerCase().replace(/\(.*|[^\p{L}]/gu, ''), put = (m, k, r) => (m.get(k) || m.set(k, []).get(k)).push(r);
+  const km = (r, la, lo) => Math.hypot((r.la - la) * 111.2, (r.lo - lo) * 111.2 * Math.cos(la * Math.PI / 180));
+  for (const r of rows) { for (const k of r.z ? [r.z.slice(0, 3), r.z.slice(0, 2)] : []) put(by, k, r); put(towns, town(r).slice(0, 5), r); }
+  const at = new Map([...by].filter(([, v]) => v.length > 4).map(([k, v]) => [k, [mid(v.map(r => r.la)), mid(v.map(r => r.lo))]]));
+  const near = (r, v, d) => v.some(o => o.op !== r.op && km(o, r.la, r.lo) < d);
+  return rows.filter(r => { const z = r.z.slice(0, 3), m = r.z && (at.get(z) || at.get(r.z.slice(0, 2))), t = town(r); return m && km(r, m[0], m[1]) > 75 && !near(r, by.get(z), 40)
+    && !(t.length > 2 && near(r, towns.get(t.slice(0, 5)).filter(o => { const x = town(o); return x.length > 2 && (x.startsWith(t) || t.startsWith(x)); }), 20)); });
+}
 async function de() {
   console.log('  bnetza page'); const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
   const href = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(h => /ladesaeulenregister/i.test(h) && /\.csv/i.test(h));
@@ -187,7 +201,7 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cZip = col(/^Postleitzahl/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
   // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
   const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
   // One row is a device with up to six charge points; each point lists its plugs and their power ("DC CHAdeMO; AC Typ 2 Steckdose", "50; 43").
@@ -202,9 +216,10 @@ async function de() {
     // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
     // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
-  console.log('  de rows', rows.length, 'for trucks only', lorry); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
-  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows)) };
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), z: cZip > -1 && /^\s*\d{4,5}\s*$/.test(r[cZip]) ? r[cZip].trim().padStart(5, '0') : '', ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+  const lost = new Set(astray(rows)); if (lost.size > rows.length / 200) { console.log('  de astray', lost.size, 'is too many: all stay'); lost.clear(); }
+  console.log('  de rows', rows.length, 'for trucks only', lorry, 'far from their postcode', lost.size, [...new Set([...lost].map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.op + ', ' + r.at))].slice(0, 90).join(' | ')); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
+  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows.filter(r => !lost.has(r)))) };
 }
 
 // ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
