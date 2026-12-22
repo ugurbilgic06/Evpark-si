@@ -1,4 +1,5 @@
-# Branch only: tries a change in fetch-stations.mjs on the real official files, compares and keeps the result on this branch.
+# Branch only: tries a change in fetch-stations.mjs on the real source files, compares and keeps the result on this branch.
+# store-kit/.probe-run: {"langs": ["de", "pt", "routes"], "tags": 1, "n": 1} - "tags" only prints how the source writes power, nothing is kept.
 name: Station names trial
 on:
   push:
@@ -7,41 +8,58 @@ on:
 permissions:
   contents: write
 jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      langs: ${{ steps.a.outputs.langs }}
+      tags: ${{ steps.a.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        run: |
+          node -e "const j = JSON.parse(require('fs').readFileSync('store-kit/.probe-run')); console.log('langs=' + JSON.stringify(j.langs)); console.log('tags=' + (j.tags ? 1 : 0))" >> "$GITHUB_OUTPUT"
   try:
+    needs: which
     runs-on: ubuntu-latest
     timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(needs.which.outputs.langs) }}
+    env:
+      L: ${{ matrix.lang }}
+      TAGS: ${{ needs.which.outputs.tags }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - name: Which
-        run: echo "LANGS=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')")" >> "$GITHUB_ENV"
       - name: Real routes for the charging plan
-        if: ${{ contains(env.LANGS, 'routes') }}
+        if: ${{ matrix.lang == 'routes' }}
+        run: node store-kit/probe/routes.mjs
+      - name: OpenStreetMap country file (as in stations.yml, the faster of two mirrors)
+        if: ${{ !contains(fromJSON('["tr","de","fr","nl","us","ca","routes"]'), matrix.lang) }}
         run: |
-          node store-kit/probe/routes.mjs; echo "LANGS=$(echo $LANGS | sed 's/ *routes//')" >> "$GITHUB_ENV"
-      - name: OpenStreetMap country file for Spain (as in stations.yml)
-        if: ${{ contains(env.LANGS, 'es') }}
-        run: |
+          case $L in en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;; pl) f=europe/poland ;; ru) f=russia ;;
+            au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;; esac
           (sudo apt-get install -y -qq osmium-tool >/dev/null) & A=$!
-          curl -sSfL --retry 2 --max-time 420 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/a.pbf https://download.geofabrik.de/europe/spain-latest.osm.pbf & P=$!
-          curl -sSfL --retry 2 --max-time 420 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/europe/spain-latest.osm.pbf & Q=$!
-          wait -n $P $Q && { kill -0 $P 2>/dev/null && { kill $P; mv /tmp/b.pbf /tmp/c.osm.pbf; echo mirror; } || { kill $Q; mv /tmp/a.pbf /tmp/c.osm.pbf; echo geofabrik; }; }; wait $A; ls -la /tmp/*.pbf
+          curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/a.pbf https://download.geofabrik.de/$f-latest.osm.pbf & P=$!
+          curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/$f-latest.osm.pbf & Q=$!
+          wait -n $P $Q && { kill -0 $P 2>/dev/null && { kill $P; mv /tmp/b.pbf /tmp/c.osm.pbf; echo mirror; } || { kill $Q; mv /tmp/a.pbf /tmp/c.osm.pbf; echo geofabrik; }; } || { wait $P && mv /tmp/a.pbf /tmp/c.osm.pbf || { wait $Q; mv /tmp/b.pbf /tmp/c.osm.pbf; }; }; wait $A; ls -la /tmp/*.pbf
           osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
           osmium export /tmp/f.osm.pbf -f geojsonseq --add-unique-id=type_id --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
-          wc -l /tmp/st.geojsonseq; rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"
-      - name: Fetch
+          wc -l /tmp/st.geojsonseq; rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"; echo "MAP=1" >> "$GITHUB_ENV"
+      - name: How the source writes power
+        if: ${{ env.TAGS == '1' || matrix.lang == 'de' }}
+        run: if [ "$L" = de ]; then node store-kit/probe/de-head.mjs | cut -c1-1500; elif [ -n "$MAP" ]; then node store-kit/probe/osm-head.mjs; fi
+      - name: Fetch and compare
+        if: ${{ env.TAGS != '1' && matrix.lang != 'routes' }}
         run: |
-          mkdir -p /tmp/old && git fetch -q --depth 1 origin main && for l in de nl fr es; do git show FETCH_HEAD:stations/$l.json > /tmp/old/$l.json; done
-          for l in $LANGS; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $LANGS; do cut -c1-600 /tmp/$l.log; done
-      - name: German register, columns
-        if: ${{ contains(env.LANGS, 'de') }}
-        run: node store-kit/probe/de-head.mjs | cut -c1-1500
-      - name: Compare
-        if: ${{ env.LANGS != '' }}
-        run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
+          mkdir -p /tmp/old && git fetch -q --depth 1 origin main && git show FETCH_HEAD:stations/$L.json > /tmp/old/$L.json
+          node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $L 2>&1 | cut -c1-600
+          node store-kit/probe/compare.mjs /tmp/old stations $L
       - name: Keep
+        if: ${{ env.TAGS != '1' }}
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stations store-kit/probe && { git diff --cached --quiet || git commit -qm "Station names trial ($LANGS) [skip ci]"; }
-          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 4; done
+          git add stations store-kit/probe && { git diff --cached --quiet || git commit -qm "Station trial ($L) [skip ci]"; }
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((RANDOM % 6 + 2)); done
