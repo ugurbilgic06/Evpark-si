@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Built by store-kit/scripts/shared-page.mjs from store-kit/queue/page.html, index.html and i18n.js: change those, then run it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4kHI0DiFoiqLIn/d4eIkfH3XTh/gW43HhZwY7YhTYSc='; style-src 'sha256-qjFZYYUVZXwO9kd7f1FA5WWdEhOHUhgaMFJQf8Q4yFU='; img-src 'self' data:; connect-src https://evpark-queue.vardan.systems; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oXDUcAZZCBIajKywI3E3qso0TVPmRAYs6/pHiv3C80M='; style-src 'sha256-qjFZYYUVZXwO9kd7f1FA5WWdEhOHUhgaMFJQf8Q4yFU='; img-src 'self' data:; connect-src https://evpark-queue.vardan.systems; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evpark · Shared chargers</title>
 <meta name="robots" content="noindex">
@@ -266,7 +266,7 @@ function bqPlugV(){ var p = BQ.p, me = bqMe() || {}, q = p.q.map(function(x){ re
     (fmcLN() ? '<label class="cm-chk"><input type="checkbox" id="bq-r"' + (BQ.s.rem && !plusGate() ? ' checked' : '') + '><span>' + hesc(Tf('Remind me when it is done')) + '</span></label>' : '') + BQM + '<div class="cm-acts">' + bqB('go', BQ.ch ? 'Save' : 'I plugged in', 'cm-pri') + '</div></div>'; }
 function bqCalc(){ var p = BQ.p, u = p.u[BQ.i], dc = u[0] > 22, c = !BQ.ch && NATIVE && myCar, m = BQ.h * 60, kwh = 0, kw, d;
   if (BQ.ch) m = u[4] - p.now - Math.floor((Date.now() - BQ.at) / 60000);
-  else if (c){ kw = Math.min(u[0], (dc ? c[4] : c[5] || 11) || u[0]) * (dc ? siSlow(wx && wx.live ? wx.t : null) : 1); kwh = c[1] * Math.max(0, siTo - siFrom) / 100; m = kwh ? chargeMin(c[1], siFrom, siTo, kw, dc) : 0;
+  else if (c){ kw = dc ? carDc(c) * siSlow(wx && wx.live ? wx.t : null) : Math.min(u[0], c[5] || 11); kwh = c[1] * Math.max(0, siTo - siFrom) / 100; m = kwh ? chargeMin(c[1], siFrom, siTo, kw, dc, u[0]) : 0;
     [['bq-from', siFrom], ['bq-to', siTo]].forEach(function(x){ var el = $(x[0]); el.value = x[1]; el.previousElementSibling.lastChild.textContent = pct(x[1]); }); }
   BQ.e = Math.max(10, Math.min(1440, Math.round(m))); d = new Date(Date.now() + BQ.e * 60000); $('bq-e').value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); $('bq-in').textContent = fmtMin(BQ.e).trim();
   $('bq-cost').textContent = kwh ? (p.p ? Tf('Charging cost') + ': ' + bqMon(kwh * (dc ? 1.03 : 1.08) * p.p, p.c) + ' · ' : '') + bqIso(fx(kwh, 0) + ' kWh') : ''; }

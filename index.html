@@ -2773,10 +2773,10 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : ''); };
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
 /* Charging plan: the stops that get you there soonest, each reached with at least 10% left. A stop costs its charging time (the charger's
-   power, the car's DC peak, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop, and a
-   little more where only one to three points can be taken or the battery is still over 40% (nobody wants a stop after ten minutes on the
-   road). You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather: on the
-   way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
+   power, the car's charging curve, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop,
+   and a little more where only one to three points can be taken. A fuller battery charges slower, so the plan stops late and leaves early
+   by itself. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather:
+   on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
 function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return null;
   var R = myCar[2] * (d.sf || 1), st = +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
@@ -2785,8 +2785,8 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return 
   if (!(R > 0) || st - E >= 10) return null;
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
-  var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return chargeMin(myCar[1], a, to, q.p, true); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, p:Math.min(x[2], myCar[4] || x[2]) * siSlow(t), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
+  var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
+  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
@@ -2794,7 +2794,7 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return 
   var put = function(j, s){ if (s.a < 10 || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
     run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
       N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full || best && s.c >= best.c) return;
-        var go = function(to){ return s.c + q.w + Math.max(0, s.a - 40) * .3 + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
+        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
         if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
         for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = 10 + e; if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
@@ -3000,9 +3000,16 @@ function idleFee(r, m, dc){ if (!r) return null; if (r.app) return 'app';
   var t = r.t || (dc ? r.dc : r.ac) || [], f = 0; t.forEach(function(x){ if (m >= x[0]) f = x[1]; });
   if (r.more && m > r.more[0]) f += Math.ceil((m - r.more[0]) / r.more[1]) * r.more[2];
   if (r.cap) f = Math.min(f, dc ? r.cap.dc : r.cap.ac); return f; }
-function chargeMin(kwh, from, to, peak, dc){ if (!peak) return 0; var lo = Math.min(to, 80) - from, hi = to - Math.max(from, 80), h = 0;
-  if (!dc) return kwh * (to - from) / 100 / (peak * .95) * 60;
-  if (lo > 0) h += kwh * lo / 100 / (peak * .6); if (hi > 0) h += kwh * hi / 100 / (peak * .25); return h * 60; }
+/* Minutes from one charge to another. AC: the power, less 5%. DC: the car takes its peak up to 30%, then less and less (40% of it at 80%, an
+   eighth when full), and never more than 92% of what the charger's sign says (kw). Within about 7% of the measured curves of eight cars
+   (store-kit/probe/curve.mjs). dcTab: the minutes from 0 to each percent. */
+function dcTab(kwh, peak, kw){ var k = kwh + '|' + peak + '|' + kw, c = dcTab.c || (dcTab.c = {}), T = c[k]; if (T) return T; T = [0];
+  for (var s = 0; s < 100; s++){ var x = s + .5, g = x < 30 ? 1 : x < 80 ? 1 - .012 * (x - 30) : .4 - .014 * (x - 80); T.push(T[s] + kwh * .6 / Math.min(kw * .92, peak * g)); } return c[k] = T; }
+function dcAt(T, s){ var i = Math.max(0, Math.min(99, Math.floor(s))); return T[i] + (T[i + 1] - T[i]) * (s - i); }
+/* The most a car takes on DC; where the data has no figure, a usual one for its battery */
+function carDc(car){ return car[4] || car[1] * 1.6; }
+function chargeMin(kwh, from, to, peak, dc, kw){ if (!peak || !(to > from)) return 0; if (!dc) return kwh * (to - from) / 100 / (peak * .95) * 60;
+  var T = dcTab(kwh, peak, kw || Infinity); return dcAt(T, to) - dcAt(T, from); }
 function fmtMin(m){ return m < 60 ? Math.max(1, Math.round(m)) + ' ' + Tf('min') : Math.floor(m / 60) + ' ' + Tf('h') + ' ' + (Math.round(m % 60) ? Math.round(m % 60) + ' ' + Tf('min') : ''); }
 function siteOf(i){ var d = ST[stShown], c = d.s[i], out = [];
   d.s.forEach(function(x, j){ if (Math.abs(x[0] - c[0]) < .002 && Math.abs(x[1] - c[1]) < .003 && km(c, x) <= .15) out.push(j); }); return out; }
@@ -3112,11 +3119,11 @@ function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && 
   if ($('si-from')){ $('si-from').previousElementSibling.lastChild.textContent = pct(siFrom); $('si-to').previousElementSibling.lastChild.textContent = pct(siTo); }
   if (car && $('si-rows')){ var batt = car[1], rows = '', kwh = batt * Math.max(0, siTo - siFrom) / 100;
     gs.forEach(function(g){ var n = netFor(g.op);
-      [['dc', g.dc, g.dkw, car[4]], ['ac', g.ac, g.akw || 22, car[5] || 11]].forEach(function(k){ if (!k[1]) return; var dc = k[0] === 'dc', peak = Math.min(k[2], k[3] || k[2]) * (dc ? slow : 1), mins = chargeMin(batt, siFrom, siTo, peak, dc),
+      [['dc', g.dc, g.dkw, car[4]], ['ac', g.ac, g.akw || 22, car[5] || 11]].forEach(function(k){ if (!k[1]) return; var dc = k[0] === 'dc', most = dc ? carDc(car) * slow : k[3], peak = Math.min(k[2], most), mins = chargeMin(batt, siFrom, siTo, dc ? most : peak, dc, k[2]),
         price = n && (dc ? n[2] : n[1]), bill = kwh * (dc ? 1.03 : 1.08);
         rows += '<tr><td data-raw><b>'+hesc(g.op)+'</b><small>'+(dc ? 'DC' : 'AC')+' · '+hesc(Tf('your car draws up to %s', Math.round(peak)+' kW'))+'</small></td><td data-raw>'+(siTo > siFrom ? fmtMin(mins) : '–')+'</td><td data-raw>'+(price ? cfmt(bill * price, t) : '–')+'</td></tr>'; }); });
     $('si-rows').innerHTML = rows;
-    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, Math.min(o.kw, o.dc ? car[4] || o.kw : car[5] || 11) * (o.dc ? slow : 1), o.dc))) || ''; } }
+    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, o.dc ? carDc(car) * slow : Math.min(o.kw, car[5] || 11), o.dc, o.kw))) || ''; } }
   if (!$('si-idles')) return; $('si-idle-v').textContent = siIdle ? fmtMin(siIdle) : '0 ' + Tf('min'); var h = '';
   gs.forEach(function(g){ var n = netFor(g.op), r = n && n[3], dc = g.dc > 0, f = idleFee(r, siIdle, dc), txt, rule = '';
     if (f === null) txt = Tf('not in our list'); else if (f === 'app') txt = Tf('not published, see the app'); else txt = cfmt(f, t);
@@ -4422,7 +4429,7 @@ function bqPlugV(){ var p = BQ.p, me = bqMe() || {}, q = p.q.map(function(x){ re
     (fmcLN() ? '<label class="cm-chk"><input type="checkbox" id="bq-r"' + (BQ.s.rem && !plusGate() ? ' checked' : '') + '><span>' + hesc(Tf('Remind me when it is done')) + '</span></label>' : '') + BQM + '<div class="cm-acts">' + bqB('go', BQ.ch ? 'Save' : 'I plugged in', 'cm-pri') + '</div></div>'; }
 function bqCalc(){ var p = BQ.p, u = p.u[BQ.i], dc = u[0] > 22, c = !BQ.ch && NATIVE && myCar, m = BQ.h * 60, kwh = 0, kw, d;
   if (BQ.ch) m = u[4] - p.now - Math.floor((Date.now() - BQ.at) / 60000);
-  else if (c){ kw = Math.min(u[0], (dc ? c[4] : c[5] || 11) || u[0]) * (dc ? siSlow(wx && wx.live ? wx.t : null) : 1); kwh = c[1] * Math.max(0, siTo - siFrom) / 100; m = kwh ? chargeMin(c[1], siFrom, siTo, kw, dc) : 0;
+  else if (c){ kw = dc ? carDc(c) * siSlow(wx && wx.live ? wx.t : null) : Math.min(u[0], c[5] || 11); kwh = c[1] * Math.max(0, siTo - siFrom) / 100; m = kwh ? chargeMin(c[1], siFrom, siTo, kw, dc, u[0]) : 0;
     [['bq-from', siFrom], ['bq-to', siTo]].forEach(function(x){ var el = $(x[0]); el.value = x[1]; el.previousElementSibling.lastChild.textContent = pct(x[1]); }); }
   BQ.e = Math.max(10, Math.min(1440, Math.round(m))); d = new Date(Date.now() + BQ.e * 60000); $('bq-e').value = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); $('bq-in').textContent = fmtMin(BQ.e).trim();
   $('bq-cost').textContent = kwh ? (p.p ? Tf('Charging cost') + ': ' + bqMon(kwh * (dc ? 1.03 : 1.08) * p.p, p.c) + ' · ' : '') + bqIso(fx(kwh, 0) + ' kWh') : ''; }

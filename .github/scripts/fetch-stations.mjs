@@ -326,12 +326,17 @@ async function es() {
 }
 
 const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
+// Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
+// "Ford Truck Center" sells cars
+const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charging|parking|& bus)\b|\b(?:best|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
+const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
+
 async function main() {
   mkdirSync('stations', { recursive: true });
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);
   for (const lang of langs.length ? langs : ['tr', 'de', 'fr', ...Object.keys(OSM)]) {
     const file = 'stations/' + lang + '.json';
-    try { const t0 = Date.now(), d = await (SRC[lang] || osm)(lang);
+    try { const t0 = Date.now(), d = forCars(lang, await (SRC[lang] || osm)(lang));
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
       if (prev && prev.s.length > 500 && d.s.length < prev.s.length * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + prev.s.length + '; keeping it');
       if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }

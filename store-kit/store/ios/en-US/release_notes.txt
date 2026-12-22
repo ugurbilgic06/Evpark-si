@@ -1,7 +1,8 @@
 • Community: react to the day's EV news and talk about it with other drivers. The news has moved here from the Map page.
 • CarPlay: the nearest chargers, fast chargers and your favourites on your car's screen.
 • Weather on the way: on longer trips the cold, heat, wind and rain now count in your range and in the charging plan.
-• Charging plan (Evpark Plus): it now picks the stops that get you there soonest, and shows the network, the power and, where the price is known, the likely cost.
+• Charging plan (Evpark Plus): it now picks the stops that get you there soonest, across borders too, and shows the network, the power and, where the price is known, the likely cost.
+• Charging times now follow measured charging curves, so they are closer to reality.
 • Alerts, only if you turn them on: a fault or a queue at a favourite charger, a freezing night, a reply to your comment.
 • The route card shows up to two other ways, and the map comes closer before a turn.
 • Card payment: see where a bank card works, as far as the official data says (Germany, France, the Netherlands, United States).
