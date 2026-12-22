@@ -1,5 +1,4 @@
-// App Store and Google Play screenshots of the app as it ships (1.0.1: station and speed camera reports, navigation inside the app
-// and design B turned on in app-flags.json), taken from the app's own content in app mode (the same `native` class the iOS/Android
+// App Store and Google Play screenshots of the app as it ships (the feature flags come from .shots-run), taken from the app's own content in app mode (the same `native` class the iOS/Android
 // app adds), with live map tiles, routes and weather and a located user who drives part of the way.
 // Needs internet for the map, the routes and the weather. Run: npm run web && npx playwright install chromium && node scripts/store-shots.mjs
 // (the store-kit-branch workflow writes the flags into app-flags.json before npm run web).
@@ -104,6 +103,8 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   await ctx.route('https://photon.komoot.io/**', r => { const q = new URL(r.request().url()).searchParams.get('q') || '', t = [trip, drive].find(x => x.q === q) || trip;
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lo, t.la] }, properties: { name: t.n } }] }) }); });
   await ctx.route('https://evpark-count.vardan.systems/**', r => r.fulfill({ status: 204, body: '' }));
+  // The page's clock is moved (above), so the time in the live status files moves along; the numbers stay the real ones
+  await ctx.route('https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/**', async r => { try { const a = await r.fetch(), j = await a.json(); if (j.d) j.d = new Date(Date.parse(j.d) + off).toISOString(); await r.fulfill({ response: a, json: j }); } catch { await r.abort().catch(() => {}); } });
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('  page error', String(e.stack || e).slice(0, 300)));
   await p.goto('http://localhost:8790/index.html'); await p.waitForTimeout(4000);
   const dir = join(OUT, store, dev, lang); await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
