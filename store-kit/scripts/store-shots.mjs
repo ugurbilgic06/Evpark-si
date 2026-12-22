@@ -22,8 +22,7 @@ const DEVICES = [['ios', 'iphone-6.9', 440, 956, 3, true], ['ios', 'iphone-6.3',
   .filter(([store, dev]) => (!process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === store) && (!RUN.devices || RUN.devices.includes(dev)));
 // [store language, country setting, car, where the user stands, the speed cameras there, battery at the start, a long trip (route),
 // a drive (navigation; null where Evpark's own navigation does not reach), the clock in the shots (UTC), operators whose fast chargers make a good station sheet,
-// browser language, time zone]. English stands in Amsterdam: Evpark's own navigation covers Germany, France, the Netherlands and
-// Türkiye, and "Stations near me" switches the map to the Dutch stations while the app stays in English (Amsterdam Zuidoost, by
+// browser language, time zone]. English stands in Amsterdam, where Evpark's own navigation is available, and "Stations near me" switches the map to the Dutch stations while the app stays in English (Amsterdam Zuidoost, by
 // Fastned Tafelbergweg: most chargers in the Dutch open data are named by a code, and the nearest ones in the centre are slow).
 const LANGS = [
   ['tr', 'tr', 'BMW|i5 eDrive40|2025', { latitude: 41.0662, longitude: 29.0153 }, 'tr', 80,
@@ -37,9 +36,9 @@ const LANGS = [
   ['nl', 'nl', 'Volvo|EX30 Single Motor Extended Range|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
     { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam'],
   ['es', 'es', 'Cupra|Born 58 kWh|2025', { latitude: 40.4222, longitude: -3.7083 }, 'es', 80,
-    { q: 'Valencia', n: 'València', la: 39.4699, lo: -0.3763 }, null, '09:20', ['Iberdrola | bp pulse', 'Iberdrola', 'Zunder', 'IONITY'], 'es-ES', 'Europe/Madrid'],
+    { q: 'Valencia', n: 'València', la: 39.4699, lo: -0.3763 }, { q: 'Aeropuerto de Barajas', n: 'Aeropuerto Madrid-Barajas T4', la: 40.4919, lo: -3.5930 }, '09:20', ['Iberdrola | bp pulse', 'Iberdrola', 'Zunder', 'IONITY'], 'es-ES', 'Europe/Madrid'],
   ['pt', 'pt', 'Renault|5 E-Tech 52 kWh|2025', { latitude: 38.7680, longitude: -9.0990 }, 'pt', 80,
-    { q: 'Porto', n: 'Porto', la: 41.1579, lo: -8.6291 }, null, '10:20', ['Powerdot', 'Galp electric', 'Iberdrola'], 'pt-PT', 'Europe/Lisbon']]
+    { q: 'Porto', n: 'Porto', la: 41.1579, lo: -8.6291 }, { q: 'Cascais', n: 'Cascais', la: 38.6979, lo: -9.4215 }, '10:20', ['Powerdot', 'Galp electric', 'Iberdrola'], 'pt-PT', 'Europe/Lisbon']]
   .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));
 // Store purchases as the app sees them once the plans load (no subscription): the Plus parts show as Plus, the way a new user sees them
 const PURCHASES = () => { const pkg = (t, id, p) => ({ packageType: t, product: { identifier: id, priceString: p, price: parseFloat(p.slice(1)), currencyCode: 'USD', title: 'Evpark Plus', introPrice: null } });

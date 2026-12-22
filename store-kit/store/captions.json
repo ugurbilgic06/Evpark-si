@@ -46,6 +46,7 @@
   ],
   "es": [
     ["01-map", "Puntos de recarga públicos en un mapa"],
+    ["02-navigation", "Navegación con indicaciones por voz"],
     ["04-station", "Red, potencia y precio"],
     ["07-plan", "Evpark Plus planea tus paradas"],
     ["03-route", "Autonomía con frío, viento y lluvia"],
@@ -54,6 +55,7 @@
   ],
   "pt": [
     ["01-map", "Postos públicos num só mapa"],
+    ["02-navigation", "Navegação com indicações por voz"],
     ["04-station", "Rede, potência e tempo de carga"],
     ["07-plan", "Evpark Plus planeia as suas paragens"],
     ["03-route", "Autonomia com frio, vento e chuva"],
