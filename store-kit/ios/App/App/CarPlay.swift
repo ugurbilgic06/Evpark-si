@@ -61,6 +61,31 @@ enum CarText {
     }
 }
 
+// MARK: - Diary
+
+/// The car screen's last steps (when it connected, what was tapped, what CarPlay answered), kept only on the phone. No place in it.
+/// A car that behaves unlike the simulator can be understood from it afterwards.
+enum CarDiary {
+    private static let queue = DispatchQueue(label: "si.evpark.cardiary", qos: .utility)
+    private static let file = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("car-diary.txt")
+
+    static func add(_ step: String) {
+        let at = Date()
+        queue.async {
+            var lines = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").suffix(199).map(String.init)
+            lines.append(ISO8601DateFormatter().string(from: at) + " " + step)
+            try? lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// The same for an answer of CarPlay's: ok, or the error's name and number
+    static func add(_ step: String, _ ok: Bool, _ error: Error?) {
+        if ok { add(step + " ok"); return }
+        let e = error as NSError?
+        add("\(step) failed \(e?.domain ?? "") \(e?.code ?? 0)")
+    }
+}
+
 // MARK: - Data (same files and rules as the app)
 
 struct CarSite {
@@ -383,6 +408,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
         scene = templateApplicationScene
+        CarDiary.add("connected, iOS \(UIDevice.current.systemVersion), Evpark \(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "?"), location \(location.authorizationStatus.rawValue)")
         let g = CPGridTemplate(title: "Evpark", gridButtons: tools())
         grid = g
         gridIs = gridNow
@@ -400,13 +426,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// The home grid; a car that is not ready yet gets it a little later.
     private func root(_ g: CPGridTemplate, _ tries: Int) {
-        interface?.setRootTemplate(g, animated: false) { [weak self] ok, _ in
+        interface?.setRootTemplate(g, animated: false) { [weak self] ok, e in
+            CarDiary.add("home", ok, e)
             guard !ok, tries > 0 else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self?.root(g, tries - 1) }
         }
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController) {
+        CarDiary.add("disconnected")
         NotificationCenter.default.removeObserver(self)
         location.stopUpdatingLocation()
         pending?.cancel()
@@ -421,6 +449,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         live = false
         gridIs = ""
     }
+
+    func sceneDidBecomeActive(_ scene: UIScene) { CarDiary.add("in front") }
+    func sceneDidEnterBackground(_ scene: UIScene) { CarDiary.add("behind") }
 
     // Navigation builds (CarPlayNav.entitlements): CarPlay calls these instead of the two above and hands over a window,
     // where Evpark draws its own map; see CarNav.swift.
@@ -470,6 +501,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     /// A tool opens with its list, never with an empty map: until there is something to show, a note says what it waits for.
     private func open(_ m: Int) {
+        CarDiary.add("tapped \(Self.labels[m]), place \(here == nil ? "not known" : "known")")
         want = m
         fill()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -510,7 +542,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         mode = m
         set(infos, c)
         moved = false
-        ic.pushTemplate(t, animated: true) { [weak self] ok, _ in
+        ic.pushTemplate(t, animated: true) { [weak self] ok, e in
+            CarDiary.add("list of \(infos.count)", ok, e)
             guard !ok, let s = self, s.poi === t else { return }
             s.poi = nil
             if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { if s.want == nil && s.poi == nil { s.show(infos, m, c, tries - 1) } } }
@@ -605,7 +638,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             s.note = text  // whatever we thought: it is on the screen, so it has to go
             s.hide {}
         }])
-        ic.presentTemplate(a, animated: true) { [weak self] ok, _ in
+        ic.presentTemplate(a, animated: true) { [weak self] ok, e in
+            CarDiary.add("note: \(text)", ok, e)
             self?.rising = false
             if !ok { self?.note = nil }
         }
@@ -616,7 +650,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard note != nil, let ic = interface else { then(); return }
         let later = { [weak self] in DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.hide(tries - 1, then) } }
         if rising && tries > 0 { later(); return }
-        ic.dismissTemplate(animated: true) { [weak self] ok, _ in
+        ic.dismissTemplate(animated: true) { [weak self] ok, e in
+            CarDiary.add("note away", ok, e)
             if !ok && tries > 0 && ic.presentedTemplate != nil { later(); return }
             self?.note = nil
             then()
@@ -626,6 +661,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     // MARK: Where the car is
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        CarDiary.add("location \(manager.authorizationStatus.rawValue)")
         if allowed {
             manager.startUpdatingLocation()
             if want != nil && here == nil { hide { [weak self] in self?.waitNote() } }  // allowed on the phone just now
@@ -644,6 +680,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let first = here == nil
         here = c
         if first {
+            CarDiary.add("place found")
             // Reads the country's files now, so that a tap finds them ready
             let data = CarData.shared
             data.queue.async { [weak self] in

@@ -27,6 +27,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> UISceneConfiguration {
         // The car screen (CarPlay) gets its own scene; see CarPlay.swift.
         if connectingSceneSession.role == .carTemplateApplication {
+            CarDiary.add("opening")
             let car = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
             car.sceneClass = CPTemplateApplicationScene.self
             car.delegateClass = CarPlaySceneDelegate.self
