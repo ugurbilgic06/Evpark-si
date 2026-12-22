@@ -1,27 +1,38 @@
-Evpark is a charging companion for electric car drivers.
+Evpark is a charging companion for electric car drivers: find a charger, see what it costs for your car and drive there with Evpark.
 
 EVERY PUBLIC CHARGER, FROM OFFICIAL DATA
 Stations are refreshed every day from each country's official open data where it exists (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, the Netherlands NDW), and from OpenStreetMap elsewhere. Tap "near me" to sort them by distance.
 
+GO WITH EVPARK
+Turn-by-turn navigation inside the app, with voice guidance, the time and distance left, and a warning before each speed camera. If there is another good way, choose it before you start. Navigation covers Türkiye and the Netherlands; elsewhere Evpark opens the route in your maps app.
+
+CHARGERS ON ANDROID AUTO
+The nearest chargers and fast chargers on your car's screen, with the network's list price where we have it. In France and the Netherlands, also the chargers that are free right now. Directions open in your navigation app.
+
 TIME AND COST FOR YOUR CAR
-Pick your car and model year. Tap a station to see the networks there, how long your car takes and what it costs on each one. Cold weather is taken into account.
+Pick your car and model year. Tap a station to see the networks there, how long your car takes and what it costs on each one, in the local currency. Cold weather is taken into account. Where the official data says so, you also see whether a bank card works at the charger.
 
 PRICES WITH A LINK TO CONFIRM
 Published AC and DC prices are checked daily, each with a link to the network's own price page.
 
-LIVE FREE / IN USE
-In France and the Netherlands the map shows which chargers are free right now.
+HOW IS THIS CHARGER RIGHT NOW?
+Drivers tell each other how a charger is doing: working, out of order, a queue or a different price. In France and the Netherlands the map also shows which chargers are free right now.
 
-IDLE-FEE REMINDER
-Set a reminder at the charger: your phone tells you when charging is done and 5 minutes before the idle fee starts. Match the minutes to your car's screen.
+ROUTES, WEATHER AND FAVOURITES
+Plan a route and see the fast chargers on the way. On longer trips the range estimate counts the cold, heat, wind and rain you will drive through. Keep up to three favourite stations for free. If you turn it on, Evpark alerts you when a favourite charger breaks down or gets a queue, and before a freezing night.
+
+COMMUNITY
+The day's EV news with reactions and comments from other drivers. Reading and reacting need no account; to comment, sign in with Google and choose a nickname. Comments are checked before others see them, and you can report a comment or block its author.
 
 BILL CHECK (TURKEY)
 Enter the energy and amount from your receipt. It is compared with the price you were shown or the published tariff, and checked against your battery, banned extra fees and double charges. If something is wrong, a polite complaint text is ready to send. It is a first check, not a legal finding.
 
-WEATHER AND RANGE
-See how far your car goes in today's weather.
-
 WHILE YOU WAIT
 Cafés, restaurants and sights near the charger.
 
-14 languages and 18 countries. No account, no ads, no tracking. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server and the weather a rounded position to our weather server, neither of which keeps them, and the camera guide sends it to the service that answers.
+EVPARK PLUS (OPTIONAL)
+A charging plan for every trip (where to stop and for how long), alerts when the charge is done, before idle fees start and before you have to leave, and unlimited favourites. Monthly or yearly; the yearly plan starts with a 1-week free trial. Google Play charges the payment when you confirm the purchase. The subscription renews automatically unless you cancel it before the end of the current period; you can manage or cancel it in Google Play under Subscriptions.
+Terms of Use: https://evpark.si/legal.html#plus
+Privacy Policy: https://evpark.si/privacy.html
+
+14 languages and 18 countries. No ads and no tracking, and no account unless you want to comment. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server and the weather sends rounded positions to our weather server, neither of which keeps them, and the camera guide sends it to the service that answers.

@@ -1,1 +1,1 @@
-Public chargers, time and cost for your car, idle-fee reminder.
+EV charging stations with prices, charging time for your car and a trip plan

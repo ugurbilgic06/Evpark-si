@@ -1,1 +1,1 @@
-Şarj istasyonları, aracına göre süre ve fiyat, işgaliye hatırlatıcısı.
+Elektrikli araç şarj istasyonları: fiyat, aracınıza göre süre, yol planı
