@@ -37,12 +37,12 @@ function api(method, path, body){ var h = {}; if (session) h.Authorization = 'Be
 
 // Google signs the SHA-256 of a one-time value into its token and the server checks it against the value itself, as in the app
 function load(){ $('go').disabled = true; say('');
-  var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client?hl=' + (lang === 'zh' ? 'zh_TW' : lang === 'pt' ? 'pt_PT' : lang);
+  var s = document.createElement('script'), gl = lang === 'zh' ? 'zh_TW' : lang === 'pt' ? 'pt_PT' : lang; s.src = 'https://accounts.google.com/gsi/client?hl=' + gl;
   s.onerror = function(){ s.remove(); $('go').disabled = false; say('err1'); };
   s.onload = function(){ raw = hex(crypto.getRandomValues(new Uint8Array(24)));
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)).then(function(h){
       google.accounts.id.initialize({client_id:CLIENT, nonce:hex(h), callback:signed});
-      step('in'); google.accounts.id.renderButton($('g'), {type:'standard', theme:'outline', size:'large', text:'signin_with', shape:'pill'}); }); };
+      step('in'); google.accounts.id.renderButton($('g'), {type:'standard', theme:'outline', size:'large', text:'signin_with', shape:'pill', locale:gl}); }); };
   document.head.appendChild(s); }
 function signed(r){ say('');
   try { sub = JSON.parse(atob(r.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { sub = ''; }
