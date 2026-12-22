@@ -1,0 +1,109 @@
+name: Store kit · Android trial in an emulator (branch)
+# Branch only. Opens the last APK of store-kit-apk.yml (branch store-kit-build) on real Android versions and uses it like a driver:
+# store-kit/scripts/android-trial.mjs. The code is the same; only Capacitor's switch for looking into the WebView is on, and a throwaway
+# key signs it. Starts when store-kit/.android-trial-run changes: {"api": [Android API levels], "video": the level that films the navigation}.
+# Results: trial/android-<api>/ on store-kit-build (the next APK build replaces that branch).
+on:
+  push:
+    branches: [claude/project-thread-nch5km]
+    paths: ['store-kit/.android-trial-run']
+permissions:
+  contents: write
+concurrency:
+  group: store-kit-android-trial
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.r.outputs.api }}
+      video: ${{ steps.r.outputs.video }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: node -e 'const r=JSON.parse(require("fs").readFileSync("store-kit/.android-trial-run","utf8"));console.log("api="+JSON.stringify(r.api)+"\nvideo="+(r.video||0))' >> "$GITHUB_OUTPUT"
+  trial:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(needs.plan.outputs.api) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: The APK, with a look into its WebView
+        run: |
+          P="$RUNNER_TEMP/apk"; mkdir -p "$P/in"
+          git fetch -q --depth=1 origin store-kit-build
+          A=$(git ls-tree --name-only FETCH_HEAD | grep -m1 -- '-unsigned.apk$'); echo "$A" | tee "$P/name.txt"
+          git show "FETCH_HEAD:$A" > "$P/raw.apk"; sha256sum "$P/raw.apk"; cd "$P"
+          (cd in && unzip -q ../raw.apk assets/capacitor.config.json)
+          node -e 'const f="in/assets/capacitor.config.json",fs=require("fs"),c=JSON.parse(fs.readFileSync(f));c.android={...c.android,webContentsDebuggingEnabled:true};fs.writeFileSync(f,JSON.stringify(c))'
+          (cd in && zip -q ../raw.apk assets/capacitor.config.json)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 raw.apk trial.apk
+          keytool -genkeypair -keystore t.jks -storepass throwaway -keypass throwaway -alias t -dname CN=Trial -keyalg RSA -keysize 2048 -validity 10 2>/dev/null
+          "$BT/apksigner" sign --ks t.jks --ks-pass pass:throwaway --ks-key-alias t trial.apk && ls -l trial.apk
+      - name: System image
+        id: img
+        run: |
+          SM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          "$SM" --list 2>/dev/null > "$RUNNER_TEMP/sdk.txt" || true
+          for h in google_apis google_apis_ps16k google_apis_playstore google_apis_playstore_ps16k; do
+            S=$(grep -oE "system-images;android-${{ matrix.api }}(\.[0-9]+)?;$h;x86_64" "$RUNNER_TEMP/sdk.txt" | sort -uV | tail -1)
+            [ -n "$S" ] && break
+          done
+          [ -n "$S" ] || { echo "no x86_64 image for API ${{ matrix.api }}"; exit 1; }
+          PL=$(grep -oE "platforms;android-${{ matrix.api }}(\.[0-9]+)?" "$RUNNER_TEMP/sdk.txt" | sort -uV | tail -1); echo "$S, $PL"
+          echo "level=$(echo "$S" | cut -d';' -f2 | sed 's/^android-//')" >> "$GITHUB_OUTPUT"
+          echo "target=$(echo "$S" | cut -d';' -f3)" >> "$GITHUB_OUTPUT"
+          echo "platform=${PL#platforms;android-}" >> "$GITHUB_OUTPUT"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Use the app
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          VIDEO: ${{ needs.plan.outputs.video == matrix.api && '1' || '' }}
+        with:
+          api-level: ${{ steps.img.outputs.platform }}
+          system-image-api-level: ${{ steps.img.outputs.level }}
+          target: ${{ steps.img.outputs.target }}
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: false
+          script: node store-kit/scripts/android-trial.mjs "$RUNNER_TEMP/apk/trial.apk" "$RUNNER_TEMP/out"
+      - name: Smaller pictures
+        if: always()
+        run: |
+          pip install -q --disable-pip-version-check pillow; mkdir -p "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/apk/name.txt" "$RUNNER_TEMP/out/" || true
+          cd "$RUNNER_TEMP/out" && python3 -c "import glob,os; from PIL import Image; [(Image.open(f).convert('RGB').resize((540, round(540*Image.open(f).height/Image.open(f).width))).save(f[:-3]+'jpg', quality=84), os.remove(f)) for f in glob.glob('*.png')]"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ matrix.api }}
+          path: ${{ runner.temp }}/out
+  save:
+    needs: trial
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: store-kit-build }
+      - uses: actions/download-artifact@v4
+        with: { path: '${{ runner.temp }}/trial' }
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for n in 1 2 3; do
+            git fetch -q origin store-kit-build && git reset -q --hard FETCH_HEAD
+            mkdir -p trial; for d in "$RUNNER_TEMP"/trial/*; do rm -rf "trial/$(basename "$d")"; cp -r "$d" trial/; done
+            git add -A trial && git commit -qm "Android trial (run ${{ github.run_number }})" && git push -q origin HEAD:store-kit-build && break
+            sleep 5
+          done
+          tail -n 2 trial/*/result.txt
