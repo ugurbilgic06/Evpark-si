@@ -392,6 +392,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var live = false  // this country publishes live status
     private var gridIs = ""   // what the grid shows now, to redraw it only when that changes
     private var here: CLLocationCoordinate2D?
+    private var lookedUp: CLLocationCoordinate2D?  // where the country was last looked up
     private let location = CLLocationManager()
     private var middle: CLLocationCoordinate2D?  // the list on the screen is the one around this place
     private var shown: [Info] = []
@@ -402,6 +403,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var pending: DispatchWorkItem?
     private var soon: DispatchWorkItem?
     private var home: MKCoordinateRegion?        // the map around the whole list, where it comes back to when a card closes
+    private var last: MKCoordinateRegion?        // what the map shows, as CarPlay last told
     private var note: String?                    // the text standing over the screen now
     private var rising = false                   // that text is still on its way in
 
@@ -446,10 +448,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         note = nil
         rising = false
         here = nil
+        lookedUp = nil
         live = false
         gridIs = ""
     }
 
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) { CarDiary.add("opening") }
     func sceneDidBecomeActive(_ scene: UIScene) { CarDiary.add("in front") }
     func sceneDidEnterBackground(_ scene: UIScene) { CarDiary.add("behind") }
 
@@ -540,6 +544,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         t.pointOfInterestDelegate = self
         poi = t
         mode = m
+        last = nil
         set(infos, c)
         moved = false
         ic.pushTemplate(t, animated: true) { [weak self] ok, e in
@@ -554,7 +559,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         shown = infos
         middle = c
         listAt = Date()
-        base = nil
+        base = last  // while the driver moves the map with the car's arrows it stays there; else it goes to the new list by itself
         home = nil
         calm = Date().addingTimeInterval(2.5)
     }
@@ -667,6 +672,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             if want != nil && here == nil { hide { [weak self] in self?.waitNote() } }  // allowed on the phone just now
         } else {
             here = nil  // taken back on the way: the last position no longer says where the car is
+            lookedUp = nil
         }
     }
 
@@ -677,16 +683,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}  // no position yet: the next one comes by itself
 
     private func came(_ c: CLLocationCoordinate2D) {
-        let first = here == nil
+        if here == nil { CarDiary.add("place found") }
         here = c
-        if first {
-            CarDiary.add("place found")
-            // Reads the country's files now, so that a tap finds them ready
+        // Reads the country's files now, so that a tap finds them ready; every 10 km again, for "Free now" beyond a border
+        if lookedUp.map({ CarData.km($0.latitude, $0.longitude, c.latitude, c.longitude) > 10 }) ?? true {
+            lookedUp = c
             let data = CarData.shared
             data.queue.async { [weak self] in
                 let l = data.country(near: c.latitude, c.longitude), live = CarData.liveCountries.contains(l)
                 if live { _ = data.liveAt(l, c.latitude, c.longitude) }
-                DispatchQueue.main.async { if live, let s = self { s.live = true; s.gridSync() } }
+                DispatchQueue.main.async {
+                    guard let s = self, s.lookedUp != nil, s.live != live else { return }
+                    s.live = live
+                    s.gridSync()
+                }
             }
         }
         if want != nil { fill() }
@@ -701,7 +711,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         pending?.cancel()
         // The map also moves by itself: to a new list, to a chosen place, a little for the list's panel. The driver's move comes later and
         // goes at least a fifth of what the map shows. Over a whole country nothing is near its middle.
-        guard Date() > calm, let b = base else {
+        last = region
+        guard Date() > calm, let b = base, home != nil || Self.sameScale(b, region) else {
             base = region
             if idle { home = region }
             return
@@ -719,6 +730,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         }
         pending = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: w)
+    }
+
+    /// The arrows move the map without zooming. The map's own way to a new list zooms as well, however late it comes.
+    private static func sameScale(_ a: MKCoordinateRegion, _ b: MKCoordinateRegion) -> Bool {
+        abs(a.span.longitudeDelta - b.span.longitudeDelta) <= 0.01 * a.span.longitudeDelta
     }
 
     func pointOfInterestTemplate(_ pointOfInterestTemplate: CPPointOfInterestTemplate, didSelectPointOfInterest pointOfInterest: CPPointOfInterest) {

@@ -5,6 +5,7 @@ import UserNotifications
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        CarDiary.add("app started")
         UNUserNotificationCenter.current().delegate = LaunchTaps.shared
         return true
     }
@@ -27,7 +28,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> UISceneConfiguration {
         // The car screen (CarPlay) gets its own scene; see CarPlay.swift.
         if connectingSceneSession.role == .carTemplateApplication {
-            CarDiary.add("opening")
+            CarDiary.add("asked for the car screen")
             let car = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
             car.sceneClass = CPTemplateApplicationScene.self
             car.delegateClass = CarPlaySceneDelegate.self
