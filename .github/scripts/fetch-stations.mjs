@@ -369,7 +369,7 @@ const MERE = new Set(('charge charger chargers charging point points station sta
   'эзс электрозарядная электрозаправка зарядная зарядки зарядка станция для электромобилей электромобиля быстрая محطة شحن السيارات الكهربائية سيارات كهربائية').split(' '));
 const ASIAN = /電気自動車用?|電動車|電動汽車|急速|普通|超級|快充|慢充|充電(?:器|スタンド|スポット|設備|ステーション|クイック|站|樁)?|給電スタンド|クイック|전기(?:자동)?차|급속|완속|충전(?:소|기)?|슈퍼차저|수퍼차저|테슬라|(?:공영|제\d)?주차장|(?:お客様)?(?:専用)?駐車場|停車場|ｅｖ|ev/giu;
 const flat = s => words(s).join('');
-const mere = (n, op) => { if (!n || /\?{3}/.test(n) || CODE.test(n) || /^[A-Z]{3}-\d{5}\b/.test(n)) return true; const o = new Set(words(op));
+const mere = (n, op) => { if (!n || /\?{3}/.test(n) || CODE.test(n) || /^(?:[A-Z]{3}-\d{5}\b|[A-Z]{2,4}-\d{3,}[\d…/, -]*$|[A-Z]\d{2,}[A-Z]{1,3}\d{3,}$)/.test(n)) return true; const o = new Set(words(op));
   const rest = words(n.replace(ASIAN, ' ')).filter(w => !o.has(w) && !MERE.has(w) && !/^\d+\p{L}{0,2}$|^\p{L}\d+$/u.test(w) && (w.length > 1 || /[\u3040-\u9fff\uac00-\ud7af]/.test(w))).join('');
   return !rest || (rest.length > 3 && flat(op).startsWith(rest)); }; // "Green Way" of GreenWay, "ecar" of ecarNI
 // A station's own name where it says a place; one that several share gets the address behind it ("Tesco Extra, Bath Road, Slough"). Otherwise the
@@ -491,7 +491,7 @@ async function es() {
 const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
 // Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
 // "Ford Truck Center" sells cars
-const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
+const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|^[\p{L}\d&-]+ trucks?$|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/iu;
 const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
 
 // The ground around the stations, as rectangles that do not overlap: the workflow cuts these out of the country file to find the streets
