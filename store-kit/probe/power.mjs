@@ -51,5 +51,10 @@ is('no prices, no list', 'pr' in M.pack([{ la: 52, lo: 5, kw: 11, op: 'A', n: 'X
   is('no postcode, a postcode nobody else has', far([...hesse, z('', 52.5, 13.4, 'none'), z('99999', 52.5, 13.4, 'alone')]), []);
   is('a small area counts with the larger one', far([...hesse, z('35999', 54.3, 7.4, 'sea')]), ['sea']);
   is('at the edge of a wide area', far([...hesse, z('35099', 51.2, 9.2, 'edge')]), []);
+  const o = (op, ...x) => ({ op, ...z(...x) }), south = Array.from({ length: 9 }, (_, i) => o('A' + i, '15806', 52.25 + i * .01, 13.4, 'Weg ' + i + ', Zossen')), oder = [o('SWE', '15890', 52.143, 14.634, 'Karl-Marx-Str. 4, Eisenhüttenstadt'), o('E.DIS', '15890', 52.162, 14.629, 'Werkstr. 1, Eisenhüttenstadt')];
+  is('a town far from the middle of its area, two operators there', far([...south, ...oder]), []);
+  is('one operator alone does not speak for its own place', far([...south, o('X', '15806', 54.3, 7.4, 'Weg 1, Zossen'), o('X', '15806', 54.3, 7.4, 'Weg 2, Zossen')]), ['Weg 1, Zossen', 'Weg 2, Zossen']);
+  is('the postcode is wrong, the town is right', far([...south, o('Team', '15806', 48.4275, 10.0207, 'Böfinger Weg 28, Ulm'), o('SWU', '89073', 48.40, 9.99, 'Marktplatz 1, Ulm (Donau)')]), []);
+  is('another town that begins alike', far([...south, o('E.ON', '15806', 52.07, 7.99, 'Lug ins Land 3, Bad Münder am Deister'), o('SW', '49186', 52.10, 8.05, 'Markt 1, Bad Iburg')]), ['Lug ins Land 3, Bad Münder am Deister']);
 }
 console.log(ok + ' passed, ' + bad + ' failed');

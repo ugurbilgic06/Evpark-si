@@ -180,12 +180,18 @@ async function tr() {
 
 // ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
 // The register holds a few places that are wrong: a station of a town in Hesse stood in the middle of Berlin, others in the sea.
-// A postcode's first three digits are an area of 20 to 50 km: who stands more than 75 km from its middle is left out.
+// A postcode's first three digits are an area of 20 to 50 km. Left out is who stands more than 75 km from its middle, unless another operator
+// speaks for the place: with the same three digits within 40 km (158 goes from Berlin's south to the Oder), or in the same town within 20 km
+// (then the postcode is wrong, not the place).
 function astray(rows) {
-  const by = new Map(), mid = v => { const a = v.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
-  for (const r of rows) for (const k of r.z ? [r.z.slice(0, 3), r.z.slice(0, 2)] : []) (by.get(k) || by.set(k, []).get(k)).push(r);
+  const by = new Map(), towns = new Map(), mid = v => { const a = v.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+  const town = r => String(r.at || '').split(', ').pop().toLowerCase().replace(/\(.*|[^\p{L}]/gu, ''), put = (m, k, r) => (m.get(k) || m.set(k, []).get(k)).push(r);
+  const km = (r, la, lo) => Math.hypot((r.la - la) * 111.2, (r.lo - lo) * 111.2 * Math.cos(la * Math.PI / 180));
+  for (const r of rows) { for (const k of r.z ? [r.z.slice(0, 3), r.z.slice(0, 2)] : []) put(by, k, r); put(towns, town(r).slice(0, 5), r); }
   const at = new Map([...by].filter(([, v]) => v.length > 4).map(([k, v]) => [k, [mid(v.map(r => r.la)), mid(v.map(r => r.lo))]]));
-  return rows.filter(r => { const m = r.z && (at.get(r.z.slice(0, 3)) || at.get(r.z.slice(0, 2))); return m && Math.hypot((r.la - m[0]) * 111.2, (r.lo - m[1]) * 111.2 * Math.cos(m[0] * Math.PI / 180)) > 75; });
+  const near = (r, v, d) => v.some(o => o.op !== r.op && km(o, r.la, r.lo) < d);
+  return rows.filter(r => { const z = r.z.slice(0, 3), m = r.z && (at.get(z) || at.get(r.z.slice(0, 2))), t = town(r); return m && km(r, m[0], m[1]) > 75 && !near(r, by.get(z), 40)
+    && !(t.length > 2 && near(r, towns.get(t.slice(0, 5)).filter(o => { const x = town(o); return x.length > 2 && (x.startsWith(t) || t.startsWith(x)); }), 20)); });
 }
 async function de() {
   console.log('  bnetza page'); const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
@@ -212,7 +218,7 @@ async function de() {
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
     rows.push({ la: num(r[cLa]), lo: num(r[cLo]), z: cZip > -1 && /^\s*\d{4,5}\s*$/.test(r[cZip]) ? r[cZip].trim().padStart(5, '0') : '', ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
   const lost = new Set(astray(rows)); if (lost.size > rows.length / 200) { console.log('  de astray', lost.size, 'is too many: all stay'); lost.clear(); }
-  console.log('  de rows', rows.length, 'for trucks only', lorry, 'far from their postcode', lost.size, [...lost].slice(0, 12).map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.at).join(' | ')); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
+  console.log('  de rows', rows.length, 'for trucks only', lorry, 'far from their postcode', lost.size, [...new Set([...lost].map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.op + ', ' + r.at))].slice(0, 90).join(' | ')); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows.filter(r => !lost.has(r)))) };
 }
 
