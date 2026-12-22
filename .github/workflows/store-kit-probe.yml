@@ -14,17 +14,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
+      - name: Which
+        run: echo "LANGS=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')")" >> "$GITHUB_ENV"
+      - name: OpenStreetMap country file for Spain (as in stations.yml)
+        if: ${{ contains(env.LANGS, 'es') }}
+        run: |
+          (sudo apt-get install -y -qq osmium-tool >/dev/null) & curl -sSfL --retry 2 --max-time 400 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/c.osm.pbf https://download.geofabrik.de/europe/spain-latest.osm.pbf; wait; ls -la /tmp/c.osm.pbf
+          osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
+          osmium export /tmp/f.osm.pbf -f geojsonseq --add-unique-id=type_id --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
+          wc -l /tmp/st.geojsonseq; rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"
       - name: Fetch
         run: |
           mkdir -p /tmp/old && git fetch -q --depth 1 origin main && for l in de nl fr es; do git show FETCH_HEAD:stations/$l.json > /tmp/old/$l.json; done
-          L=$(node -p "JSON.parse(require('fs').readFileSync('store-kit/.probe-run')).langs.join(' ')"); echo "LANGS=$L" >> "$GITHUB_ENV"
-          for l in $L; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $L; do cut -c1-600 /tmp/$l.log; done
-      - name: Spain (is the ministry's file up?)
-        run: |
-          for u in https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml; do
-            curl -sSL -m 90 --compressed -A 'evpark.si data job' -o /tmp/es.xml -w '%{http_code} %{size_download} bytes %{time_total} s %{url_effective}\n' "$u" || true
-            if grep -q energyInfrastructureSite /tmp/es.xml; then node store-kit/probe/es-raw.mjs /tmp/es.xml; break; fi
-          done
+          for l in $LANGS; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $LANGS; do cut -c1-600 /tmp/$l.log; done
       - name: Compare
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
       - name: Keep
