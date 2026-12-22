@@ -15,7 +15,8 @@ import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import https from 'node:https';
 
 const UA = 'evpark-stations/1.0 (https://evpark.si; info@vardan.systems)';
-const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE', us: 'US', ca: 'CA', au: 'AU', sg: 'SG', ko: 'KR', zh: 'TW', ja: 'JP' };
+const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'RU', ar: 'AE', us: 'US', ca: 'CA', au: 'AU', sg: 'SG', ko: 'KR', zh: 'TW', ja: 'JP',
+  be: 'BE', lu: 'LU', at: 'AT', ch: 'CH', dk: 'DK' }; // the last five: countries that trips from our markets run through, not markets themselves
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -269,6 +270,8 @@ async function overpass(q, quiet) {
   throw last;
 }
 const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
+// No socket and no power on the map, but the name says it: "Salzburg AG Schnelllader Strobl", "Hypercharger", "Shell Recharge CCS (150kW)"
+const FASTNAME = /schnell-?\s?lad|lynlad|snabb?ladd|snel-?\s?laad|hyper-?\s?charg|\b(?:HPC|CCS|DC)\b|fast[\s-]?charg|ultra[\s-]?fast|charge(?:ur)? rapide|recharge rapide|ricarica (?:rapida|veloce|ultra)|carga r[aá]pida|szybk\S* ładow|быстр\S* заряд|急速充電|급속충전/i;
 // The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
 const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
 const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
@@ -293,6 +296,8 @@ function osmRow(e, lang) {
     if (one >= 50) dk = one; else if (dc) dk = one; else ak = Math.min(one, 22); }
   // A Supercharger without a power on the map: the slowest kind gives 150 kW, not 50
   if (!dk && !ak && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) dk = 150;
+  const say = [t.name, t.brand, t.operator, t.network].join(' | ');
+  if (!dk && !ak && !dc && FASTNAME.test(say)) dk = Math.min(400, Math.max(50, kw((say.match(/\d+\s?kW/i) || [])[0])));
   if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
   const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
@@ -303,7 +308,8 @@ function osmRow(e, lang) {
 const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5], it: [35.4, 6.6, 47.1, 18.6, 2.5], pt: [32.6, -31.3, 42.2, -6.2, 3],
   nl: [50.7, 3.3, 53.6, 7.3, 1], pl: [49, 14.1, 54.9, 24.2, 2.5], ru: [41, 19.6, 70, 140, 6], ar: [22.6, 51.5, 26.1, 56.4, 2],
   us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5],
-  au: [-43.7, 113, -10.6, 153.7, 4], sg: [1.15, 103.6, 1.48, 104.1, .5], ko: [33.1, 124.6, 38.7, 131, 2], zh: [21.8, 119.3, 25.4, 122.1, 1.5], ja: [24, 122.9, 45.6, 146, 3] };
+  au: [-43.7, 113, -10.6, 153.7, 4], sg: [1.15, 103.6, 1.48, 104.1, .5], ko: [33.1, 124.6, 38.7, 131, 2], zh: [21.8, 119.3, 25.4, 122.1, 1.5], ja: [24, 122.9, 45.6, 146, 3],
+  be: [49.4, 2.5, 51.6, 6.5, 1], lu: [49.4, 5.7, 50.2, 6.6, 1], at: [46.3, 9.5, 49.1, 17.2, 1.5], ch: [45.8, 5.9, 47.9, 10.6, 1.5], dk: [54.5, 8, 57.8, 15.3, 1.5] };
 // Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
 // osmium writes a closed way twice, as a line (w12) and as an area (a24, twice the way's number): a fifth of Portugal and Britain stood in the list twice.
 function fromFile(f, lang) {
