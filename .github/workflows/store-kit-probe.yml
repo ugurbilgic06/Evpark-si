@@ -23,7 +23,7 @@ jobs:
         run: |
           for u in https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml; do
             curl -sSL -m 90 --compressed -A 'evpark.si data job' -o /tmp/es.xml -w '%{http_code} %{size_download} bytes %{time_total} s %{url_effective}\n' "$u" || true
-            if grep -q energyInfrastructureSite /tmp/es.xml; then node -e 'const s = require("fs").readFileSync("/tmp/es.xml", "utf8"), i = s.search(/<(\w+:)?energyInfrastructureSite\b/); console.log(s.length, (s.match(/<(\w+:)?energyInfrastructureSite\b/g) || []).length, "sites"); console.log(s.slice(0, 900)); console.log(s.slice(i, i + 6500));'; break; fi
+            if grep -q energyInfrastructureSite /tmp/es.xml; then node store-kit/probe/es-raw.mjs /tmp/es.xml; break; fi
           done
       - name: Compare
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS

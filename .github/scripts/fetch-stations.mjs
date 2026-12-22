@@ -54,7 +54,7 @@ const num = v => parseFloat(String(v || '').replace(',', '.'));
 const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
 
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
-const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
 const FORM = /,?\s+(?:g?GmbH|mbH|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
 const firm = s => { s = tidy(s).replace(/(\p{L})- (?=\p{Lu})/gu, '$1-'); const t = s.replace(FORM, '').replace(/(..)\s+(?:Deutschland|Germany|France|Nederland|Netherlands|Benelux)$/i, '$1'); return t.length > 2 ? t : s; };
