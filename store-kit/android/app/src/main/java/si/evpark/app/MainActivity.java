@@ -1,10 +1,12 @@
 package si.evpark.app;
 
+import android.Manifest;
 import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 
@@ -36,5 +38,19 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         });
+    }
+
+    /**
+     * Someone who leaves the app while Android asks for a permission and comes back from its icon has not answered: the result is empty.
+     * Capacitor takes that for a yes, and "Add a photo" would open the camera without the permission, which ends the app. So the
+     * camera's real state goes on instead.
+     */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        if (permissions.length == 0) {
+            permissions = new String[] { Manifest.permission.CAMERA };
+            grantResults = new int[] { checkSelfPermission(Manifest.permission.CAMERA) };
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 }
