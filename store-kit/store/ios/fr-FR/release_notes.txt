@@ -1,5 +1,6 @@
 • Communauté : réagissez à l'actualité de la voiture électrique et parlez-en avec d'autres conducteurs. L'actualité a quitté la carte pour s'installer ici.
 • CarPlay : les bornes les plus proches, les bornes rapides et vos favoris sur l'écran de votre voiture.
+• Navigation en direct : la prochaine manœuvre et l'heure d'arrivée sur l'écran verrouillé, dans la Dynamic Island et, avec iOS 26, sur l'écran CarPlay de votre voiture.
 • Navigation : Evpark vous guide désormais lui-même, à la voix, en France et en Allemagne.
 • Météo sur la route : sur les longs trajets, le froid, la chaleur, le vent et la pluie entrent désormais dans le calcul de l'autonomie et du plan de recharge.
 • Plan de recharge (Evpark Plus) : il choisit désormais les arrêts qui vous font arriver le plus tôt, même au-delà des frontières, et indique le réseau, la puissance et, si le prix est connu, le coût probable.

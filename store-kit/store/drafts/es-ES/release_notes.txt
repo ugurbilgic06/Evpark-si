@@ -1,5 +1,6 @@
 • Comunidad: reacciona a las noticias del coche eléctrico y coméntalas con otros conductores. Las noticias se han mudado aquí desde el mapa.
 • CarPlay: los cargadores más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche.
+• Navegación en directo: el próximo giro y la hora de llegada en la pantalla bloqueada, en la Dynamic Island y, con iOS 26, en la pantalla CarPlay de tu coche.
 • Navegación en Alemania y Francia: allí también te guía ya el propio Evpark, con voz.
 • La meteorología en la ruta: en los viajes largos, el frío, el calor, el viento y la lluvia ya cuentan en la autonomía y en el plan de carga.
 • Plan de carga (Evpark Plus): ahora elige las paradas con las que llegas antes, también al cruzar una frontera, y muestra la red, la potencia y, si conocemos el precio, el coste aproximado.

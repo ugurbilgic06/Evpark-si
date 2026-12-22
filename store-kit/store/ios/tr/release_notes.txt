@@ -1,5 +1,6 @@
 • Topluluk: günün elektrikli araç haberlerine tepki verin, diğer sürücülerle yorumlaşın. Haberler Harita sayfasından buraya taşındı.
 • CarPlay: en yakın istasyonlar, hızlı şarjlar ve favorileriniz aracınızın ekranında.
+• Canlı navigasyon kartı: sonraki dönüş ve varış saati kilitli ekranda, Dynamic Island'da ve iOS 26 ile aracınızın CarPlay ekranında.
 • Navigasyon: Evpark artık Almanya ve Fransa'da da sesli yol tarif ediyor.
 • Yoldaki hava: uzun yolda soğuk, sıcak, rüzgâr ve yağış artık menzile ve şarj planına yansıyor.
 • Şarj planı (Evpark Plus): artık sizi en erken vardıracak durakları seçiyor, ülke sınırını geçen yollarda da; her durakta ağı, gücü ve fiyatı biliniyorsa yaklaşık tutarı gösteriyor.

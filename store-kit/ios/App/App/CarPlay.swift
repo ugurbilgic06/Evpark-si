@@ -543,7 +543,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func show(_ infos: [Info], _ m: Int, _ c: CLLocationCoordinate2D?, _ tries: Int = 2) {
         guard let ic = interface else { return }
-        let t = CPPointOfInterestTemplate(title: CarText.t(Self.labels[m]), pointsOfInterest: infos.map { item($0) }, selectedIndex: NSNotFound)
+        let t = CPPointOfInterestTemplate(title: CarText.t(Self.labels[m]), pointsOfInterest: items(infos), selectedIndex: NSNotFound)
         t.pointOfInterestDelegate = self
         poi = t
         mode = m
@@ -584,7 +584,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             if infos.isEmpty { if asked && !waits { s.say("No stations here. Move the map.", "OK") }; return }
             if infos == s.shown { s.middle = c; return }
             s.set(infos, c)
-            t.setPointsOfInterest(infos.map { s.item($0) }, selectedIndex: NSNotFound)
+            t.setPointsOfInterest(s.items(infos), selectedIndex: NSNotFound)
         }
     }
 
@@ -746,7 +746,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         calm = Date().addingTimeInterval(1.5)
     }
 
-    private struct Info: Equatable { let lat: Double, lon: Double, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
+    private struct Info: Equatable { let lat: Double, lon: Double, fast: Bool, title: String, subtitle: String, summary: String?, detailSubtitle: String, detail: String }
 
     /// The first of these texts that one line of the card holds, else the last. On the standard car screen (640 x 360 points) the line
     /// is 188 points wide with letters of 12 points (iOS 27.3), and what is longer ends in "…".
@@ -784,15 +784,42 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         }
         func line(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " · ") }
-        return Info(lat: s.lat, lon: s.lon, title: title, subtitle: line(dist, power), summary: summary.isEmpty ? nil : summary,
+        return Info(lat: s.lat, lon: s.lon, fast: s.dc > 0 && s.kw >= 50, title: title, subtitle: line(dist, power), summary: summary.isEmpty ? nil : summary,
                     detailSubtitle: line(dist, s.ops.joined(separator: ", ")), detail: [first, second].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
-    private func item(_ i: Info) -> CPPointOfInterest {
+    /// CarPlay's map does not answer a finger on a pin, though Apple's text says so (iOS 27.3, and in a real car): a station opens from
+    /// the list only. So a pin carries the letter its row begins with.
+    private func items(_ infos: [Info]) -> [CPPointOfInterest] {
+        zip("ABCDEFGHIJKL", infos).map { item($1, String($0)) }
+    }
+
+    /// Yellow for fast charging (DC, 50 kW and more), white for the rest; the chosen one larger, with its colours the other way round
+    private func pin(_ letter: String, _ fast: Bool, chosen: Bool) -> UIImage {
+        let dark = UIColor(red: 0x10 / 255, green: 0x21 / 255, blue: 0x29 / 255, alpha: 1)
+        let light = fast ? UIColor(red: 0xF7 / 255, green: 0xBA / 255, blue: 0, alpha: 1) : UIColor.white
+        let side: CGFloat = chosen ? 34 : 22, edge = side / 14
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = max(1, interface?.carTraitCollection.displayScale ?? 2)  // the car reads the picture's pixels, not its scale
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { _ in
+            let circle = UIBezierPath(ovalIn: CGRect(x: edge / 2, y: edge / 2, width: side - edge, height: side - edge))
+            circle.lineWidth = edge
+            (chosen ? dark : light).setFill()
+            circle.fill()
+            (chosen ? light : dark).setStroke()
+            circle.stroke()
+            let look: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: side * 0.6, weight: .heavy), .foregroundColor: chosen ? light : dark]
+            let text = letter as NSString, size = text.size(withAttributes: look)
+            text.draw(at: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), withAttributes: look)
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    private func item(_ i: Info, _ letter: String) -> CPPointOfInterest {
         let mapItem = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: i.lat, longitude: i.lon)))
         mapItem.name = i.title
-        let p = CPPointOfInterest(location: mapItem, title: i.title, subtitle: i.subtitle, summary: i.summary,
-                                  detailTitle: i.title, detailSubtitle: i.detailSubtitle, detailSummary: i.detail, pinImage: nil)
+        let p = CPPointOfInterest(location: mapItem, title: (CarText.lang == "ar" ? "\u{200F}" : "") + letter + " · " + i.title, subtitle: i.subtitle,
+                                  summary: i.summary, detailTitle: i.title, detailSubtitle: i.detailSubtitle, detailSummary: i.detail,
+                                  pinImage: pin(letter, i.fast, chosen: false), selectedPinImage: pin(letter, i.fast, chosen: true))
         let to = "\(i.lat),\(i.lon)"
         p.primaryButton = CPTextButton(title: CarText.t("Directions"), textStyle: .confirm) { [weak self] _ in
             self?.lead("maps://?daddr=\(to)&dirflg=d", orElse: mapItem)
