@@ -1876,9 +1876,18 @@ function pkLayer(){ if (!MAP || !MAP.isStyleLoaded || !MAP.getSource('st')) retu
 var SCAM = {l:null, busy:false, no:{}};
 var CAMC = {"ar": 1, "au": 1, "ca": 1, "en": 1, "es": 1, "it": 1, "ja": 1, "ko": 1, "nl": 1, "pl": 1, "pt": 1, "ru": 1, "sg": 1, "tr": 1, "us": 1, "zh": 1};
 function camOk(){ return !!stShown && !!CAMC[stShown] && !SCAM.no[stShown]; }
+/* The data holds one camera per lane, so a gantry over a motorway was a row of up to eleven dots: cameras within 40 m of each other
+   with the same limit (or none) are one dot in the middle. Only the map's picture: the warnings use every camera. */
+function camDots(a){ var g = {}, out = [];
+  a.forEach(function(e){ var i = Math.floor(e[0] * 1000), j = Math.floor(e[1] * 1000), kx = Math.cos(e[0] * Math.PI / 180) * 111195, ms = e[2] || '', o = null;
+    for (var x = i - 1; x <= i + 1; x++) for (var y = j - 1; y <= j + 1; y++) (g[x+':'+y] || []).forEach(function(q){
+      if (!o && !(q.ms && ms && q.ms !== ms) && Math.sqrt(Math.pow((e[1] - q.lo) * kx, 2) + Math.pow((e[0] - q.la) * 111195, 2)) < 40) o = q; });
+    if (!o){ o = {la:e[0], lo:e[1], a:0, b:0, n:0, ms:''}; out.push(o); (g[i+':'+j] = g[i+':'+j] || []).push(o); }
+    o.a += e[0]; o.b += e[1]; o.n++; if (!o.ms) o.ms = ms; });
+  return out.map(function(o){ return [o.a / o.n, o.b / o.n, o.ms]; }); }
 function camLoad(){ if (!MAP || SCAM.busy || SCAM.l === stShown) return; var l = stShown; SCAM.busy = true;
   dfetch('cams/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
-    var fc = {type:'FeatureCollection', features:(j.c || []).map(function(e){ return {type:'Feature', geometry:{type:'Point', coordinates:[e[1], e[0]]}, properties:{ms:e[2] || ''}}; })};
+    var fc = {type:'FeatureCollection', features:camDots(j.c || []).map(function(e){ return {type:'Feature', geometry:{type:'Point', coordinates:[e[1], e[0]]}, properties:{ms:e[2]}}; })};
     SCAM.l = l; SCAM.busy = false; if (!MAP) return; var src = MAP.getSource('cam'); if (src){ src.setData(fc); return layApply(); }
     MAP.addSource('cam', {type:'geojson', data:fc});
     MAP.addLayer({id:'cam-pt', type:'circle', source:'cam', minzoom:8, paint:{'circle-color':'#DC2626', 'circle-radius':['interpolate',['linear'],['zoom'],8,3,13,7], 'circle-stroke-color':'#FFFFFF', 'circle-stroke-width':2}});
@@ -1894,6 +1903,10 @@ function layApply(){ [].forEach.call($('map-lay').children, function(b){ var k =
 $('map-lay').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; LAY[b.dataset.l] = LAY[b.dataset.l] ? 0 : 1;
   try { localStorage.setItem('evpark-layers', JSON.stringify(LAY)); } catch(e){} layApply(); });
 var stLayer0 = stLayer; stLayer = function(){ stLayer0(); pkLayer(); layApply(); };
+/* Stations of another country than the chosen one come on the map (you stand there, or a favourite or an alert is there): its live
+   status and car parks come with them. They used to wait for the five-minute refresh, and the sheet said the country has no live data. */
+function stHere(l){ stShown = l; stMeta(); stLayer(); pkGet(l, function(){ if (l !== stShown) return; stMeta(); pkLayer(); layApply(); });
+  lvGet(l, function(){ if (l !== stShown) return; stMeta(); stLayer(); if ($('site').open) siteDraw(); }); }
 function loadStations(){ var l = ctry; pkGet(l, function(){ if (l !== stShown) return; stMeta(); pkLayer(); layApply(); }); stGet(l, function(){ if (l !== ctry) return; stShown = l; stMeta(); stLayer(); $('st-list').hidden = true;
   lvGet(l, function(){ if (l !== ctry) return; stMeta(); stLayer(); feat(); if ($('site').open) siteDraw(); }); }); }
 setInterval(function(){ if (document.visibilityState === 'visible' && ST[stShown]) pkGet(stShown, function(){ stMeta(); pkLayer(); }); }, 300000);
@@ -2045,7 +2058,7 @@ function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = fals
     Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
     var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < 60; }) ? stShown : best;
     stGet(use, function(d){ if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
-      if (use !== stShown){ stShown = use; stMeta(); stLayer(); }
+      if (use !== stShown) stHere(use);
       followMe(me, use);
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
@@ -2119,6 +2132,7 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
       (lv.dn ? '<p data-raw>'+hesc(Tf('Fast DC: %s of %s free', lv.df, lv.dn))+'</p>' : '')+
       '<small data-raw>'+hesc(Tf('Live from %s, updated %s min ago. A charger can be taken while you drive there.', lj.src, ago))+'</small></div>'; }
   else if (lj) h += '<p class="si-live">'+hesc(Tf('This station does not send its live status to the national feed yet, so check the operator\'s app before you go.'))+'</p>';
+  else if (LVC[stShown]) h += '<p class="si-live">'+hesc(Tf('Live status is not available right now, so check the operator\'s app before you go.'))+'</p>';
   else h += '<p class="si-live">'+hesc(Tf('Free or busy right now, and any faults: the official open data for this country does not carry them yet, so check the operator\'s app or Google Maps before you go.'))+'</p>';
   var cs = RP && RP.sites.filter(function(x){ return km([x.la, x.lo], c) < .2 && x.near && x.near.length; })[0];
   if (cs) h += '<h4>'+hesc(Tf('While you wait'))+'</h4><ul class="rnear">'+cs.near.map(function(v){ return '<li><span>'+hesc(Tf(NK[v.k]))+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' '+hesc(Tf('min'))+'</small></li>'; }).join('')+'</ul>';
@@ -2320,7 +2334,7 @@ function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn
 $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var a = favs();
   if (b.dataset.x != null){ a.splice(+b.dataset.x, 1); favSave(a); return; }
   var f = a[+b.dataset.i]; if (!f) return; var go = function(){ var dl = $('fav-dlg'); if (dl.open) dl.close(); routeTo({la:f.la, lo:f.lo, n:f.n || f.op || ''}); };
-  if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d){ stShown = f.c; stMeta(); stLayer(); } go(); }); else go(); });
+  if (f.c && f.c !== stShown) stGet(f.c, function(d){ if (d) stHere(f.c); go(); }); else go(); });
 favDraw();
 /* ---------- My charge: Start turns the bar green, Stop turns it red; the driver's own entries drive it ---------- */
 var CHGK = 'evpark-charge', chgTick = null;
@@ -2467,7 +2481,7 @@ function camWeb(){ var box = $('g-cam-msg');
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', camHead); else window.addEventListener('deviceorientation', camHead);
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
       var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
-      if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stShown = use; PL = use === ctry ? '' : use; loadGuide(); pkGet(use, function(){}); } });
+      if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stHere(use); PL = use === ctry ? '' : use; loadGuide(); } });
       camDraw(); }, function(){ $('cam-msg').textContent = Tf('Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf('The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */
