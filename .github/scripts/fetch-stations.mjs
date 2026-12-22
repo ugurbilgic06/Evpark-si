@@ -36,8 +36,10 @@ function text(buf) {
 }
 // Repairs text that was UTF-8 read as Windows-1252 at the source ("PhocÃ©ens" -> "Phocéens").
 const CP = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+// ... or read as Mac Roman ("R√©publique" -> "République").
+const MAC = { '©': 'é', '®': 'è', '™': 'ê', '´': 'ë', '†': 'à', '¢': 'â', '\u00a0': 'à', 'ß': 'ç', 'Æ': 'î', 'Ø': 'ï', '¥': 'ô', 'π': 'ù', '∫': 'ú', 'ª': 'û', 'º': 'ü', '¶': 'ö' };
 function unmoji(s) {
-  s = String(s || '').replace(/Ã(?=\s)/g, 'à').replace(/^Â\s+/, ''); if (!/[ÃÂ]/.test(s)) return s;
+  s = String(s || '').replace(/√(.)/gu, (m, c) => MAC[c] || m).replace(/Ã(?=\s)/g, 'à').replace(/^Â\s+/, ''); if (!/[ÃÂ]/.test(s)) return s;
   const b = []; for (const ch of s) { const c = ch.codePointAt(0); if (c < 256) b.push(c); else if (CP[c]) b.push(CP[c]); else return s; }
   try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b)); } catch (e) { return s; }
 }
@@ -79,12 +81,28 @@ const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ')
     if (code || all(r.at).includes(all(r.n))) r.n = addr(r); else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
   for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = addr(r); return rows; };
 
+// Names in capitals, as a third of Turkey's and more than half of America's are, are hard to read in a list: "PALEMON OTEL" -> "Palemon Otel".
+// The names written normally in the same list tell which words stay as they are (AVM, OSB, UCLA) and how a capital I is meant in Turkish
+// ("CITY" -> "City", "IHLAMUR" -> "Ihlamur"); a word without a vowel (GSM, BP) or with a digit stays.
+function calm(list, lang) {
+  const letters = s => s.replace(/[^\p{L}]/gu, ''), loc = lang === 'tr' ? 'tr' : 'en', shout = n => { const l = letters(n); return l.length > 4 && l === l.toLocaleUpperCase(loc) && l !== l.toLocaleLowerCase(loc); };
+  const loud = list.filter(v => shout(v.n)), seen = new Map(), at = w => seen.get(w) || 0, W = /\p{L}[\p{L}'’]*/gu; if (loud.length < 20) return;
+  const quiet = new Set(loud); for (const v of list) if (!quiet.has(v)) for (const w of v.n.match(W) || []) seen.set(w, at(w) + 1);
+  const cap = w => w[0].toLocaleUpperCase(loc) + w.slice(1);
+  for (const v of loud) v.n = v.n.replace(/[\p{L}\p{N}'’]+/gu, (w, i) => { if (/\d/.test(w) || w.length < 2) return w;
+    const a = w[0] + w.slice(1).toLocaleLowerCase(loc), b = w[0] + w.slice(1).replace(/I/g, 'i').toLocaleLowerCase(loc), forms = [a, b].map(x => at(x) + at(x.toLocaleLowerCase(loc))), best = forms[1] > forms[0] ? 1 : 0;
+    if (at(w) > forms[best] || (!forms[best] && !/[AEIİOÖUÜY]/.test(w))) return w;
+    return i && /^(?:VE|İLE|OF|THE|AND|AT)$/.test(w) ? w.toLocaleLowerCase(loc) : cap([a, b][best]); }); }
+
 // Merge rows that share a place and operator into one station.
-function pack(rows) {
+function pack(rows, lang) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
     const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0 }); }
+  // "Heerlen, Netherlands": the list is one country's
+  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '');
+  calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
   for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
     const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
@@ -113,7 +131,7 @@ async function tr() {
     rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi,
       dp: so.filter(isDc).length, ak: Math.max(0, ...so.filter(x => !isDc(x)).map(x => kw(x.soketGucu))) }); }
   if (rows.length < 1000) throw new Error('EPDK: only ' + rows.length + ' rows');
-  return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows) };
+  return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows, 'tr') };
 }
 
 // ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
@@ -138,7 +156,7 @@ async function de() {
     // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
     // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p, op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p, op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
   if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows)) };
 }
@@ -166,7 +184,7 @@ async function fr() {
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
   // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
   const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map();
-  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, '').replace(/^\d{5}\s+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
     return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]) : towns.get(tidy(code)) || '')); };
   // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's
   const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
@@ -175,6 +193,7 @@ async function fr() {
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
     const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
     let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}\s-\s*(?=[\p{L}\d])|\d{5}\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
+    if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
     rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
@@ -252,7 +271,7 @@ async function nl() {
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
     // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
-      n = dutch(l.name).replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,5}-?\d{3,}\s+(?:-\s+)?(?=[\p{L}'])/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
+      n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,5}-?\d{3,}\s+(?:-\s+)?(?=[\p{L}'])/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
