@@ -1,8 +1,9 @@
 name: Store kit · iPhone purchase trial (branch)
 # Branch only. Buys Evpark Plus in the app itself in the iPhone simulator, from Xcode's test store: no money, no Apple account, no record in
 # RevenueCat's project (store-kit/ios-buy/run.sh). Starts when store-kit/.ios-buy-run changes: {"ref": the commit whose app is tried ("" is this
-# one), "flags": app-flags.json of the trial (push stays 0: it needs Firebase's settings), "ios": the simulator, "tests": names from Buy.swift or ""}.
-# Results and pictures: trial/ios-buy/ on store-kit-build (the next APK build replaces that branch).
+# one), "flags": app-flags.json of the trial (push stays 0: it needs Firebase's settings), "ios": the simulator (several: the first one that is
+# there), "mac": the runner labels, each tries on its own (Intel ones when GitHub is short of Apple ones), "tests": names from Buy.swift or ""}.
+# Results and pictures: trial/ios-buy-<label>/ on store-kit-build (the next APK build replaces that branch).
 on:
   push:
     branches: [claude/project-thread-nch5km]
@@ -13,9 +14,20 @@ concurrency:
   group: store-kit-ios-buy
   cancel-in-progress: true
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { mac: '${{ steps.m.outputs.mac }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: node -e 'const r=JSON.parse(require("fs").readFileSync("store-kit/.ios-buy-run","utf8"));console.log("mac="+JSON.stringify(r.mac||["macos-15"]))' >> "$GITHUB_OUTPUT"
   buy:
-    runs-on: macos-15
-    timeout-minutes: 50
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: { mac: '${{ fromJSON(needs.plan.outputs.mac) }}' }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with: { path: kit }
@@ -37,11 +49,11 @@ jobs:
         env:
           URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
-          mkdir -p "$RUNNER_TEMP/out"; echo "app ${{ steps.r.outputs.ref }}, run ${{ github.run_number }}" > "$RUNNER_TEMP/out/source.txt"
+          mkdir -p "$RUNNER_TEMP/out"; echo "app ${{ steps.r.outputs.ref }}, run ${{ github.run_number }}, ${{ matrix.mac }}" > "$RUNNER_TEMP/out/source.txt"
           for n in 1 2 3; do
             cd "$RUNNER_TEMP" && rm -rf save && git clone -q --depth 1 --branch store-kit-build "$URL" save && cd save || continue
             git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            rm -rf trial/ios-buy && mkdir -p trial && cp -r "$RUNNER_TEMP/out" trial/ios-buy && git add -A trial
-            git commit -qm "iPhone purchase trial (run ${{ github.run_number }})" && git push -q origin HEAD:store-kit-build && break
+            rm -rf "trial/ios-buy-${{ matrix.mac }}" && mkdir -p trial && cp -r "$RUNNER_TEMP/out" "trial/ios-buy-${{ matrix.mac }}" && git add -A trial
+            git commit -qm "iPhone purchase trial (run ${{ github.run_number }}, ${{ matrix.mac }})" && git push -q origin HEAD:store-kit-build && break
             sleep $((n * 3))
           done
