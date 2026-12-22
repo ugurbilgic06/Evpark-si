@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-21",
+ "checked": "2026-12-22",
  "note": "Published pay-as-you-go prices per kWh incl. tax, without subscription. Indicative; operators change them.",
  "countries": {
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 21.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 21.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90; Enyakıt, WAT Mobilite, Otopriz, Otojet, Ovolt, Aksa Şarj operatör sayfaları (22.12.2026; aralık verende üst değer: WAT 9,99–10,99 / 11,99–14,49, Otopriz 7,92–9,90 / 9,73–13,90, Ovolt DC 10,49–14,49, Aksa 9,90–10,90 / 11,99–13,99); Astor, 5Şarj, PowerŞarj, Tunçmatik, Lumicle: araclo (02.12.2026)",
    "nets": [
     [
      "Trugo",
@@ -116,7 +116,7 @@
      }
     ],
     [
-     "TÜVTÜRK",
+     "TÜVTURK",
      9.9,
      13.7
     ],
@@ -209,9 +209,74 @@
      "ePOwer (Petrol Ofisi)",
      8.99,
      11.99
+    ],
+    [
+     "Enyakıt",
+     0,
+     14.9
+    ],
+    [
+     "WATMobilite",
+     10.99,
+     14.49
+    ],
+    [
+     "Otopriz",
+     9.9,
+     13.9,
+     {
+      "g": 15,
+      "pmac": 5,
+      "pmdc": 5
+     }
+    ],
+    [
+     "Astor Şarj",
+     8.99,
+     10.9
+    ],
+    [
+     "Otojet",
+     10.99,
+     15.49
+    ],
+    [
+     "5Şarj",
+     8.99,
+     15.9
+    ],
+    [
+     "Ovolt",
+     9.99,
+     14.49
+    ],
+    [
+     "Aksa Şarj",
+     10.9,
+     13.99,
+     {
+      "g": 15,
+      "pmac": 0,
+      "pmdc": 10
+     }
+    ],
+    [
+     "PowerŞarj",
+     11.19,
+     13.99
+    ],
+    [
+     "Tunçmatik",
+     10.99,
+     15.49
+    ],
+    [
+     "Lumicle",
+     9.99,
+     13.49
     ]
    ],
-   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (15.12.2026); OnCharge: şarj sonrası bekleme için şu an ücret alınmıyor (operatör sayfası)",
+   "idleSrc": "ZES, Tesla Türkiye, Voltrun, D-Charge, Beefull (operatör sayfaları; Beefull AC'de ilk 60 dk, DC'de ilk 15 dk ücretsiz); Eşarj: Elektrikli Türkiye (15.12.2026); OnCharge: şarj sonrası bekleme için şu an ücret alınmıyor (operatör sayfası); Otopriz ve Aksa Şarj (DC): şarj bittikten sonra ilk 15 dk ücretsiz; Otojet bazı istasyonlarda AC 30, DC 15 dk sonra (operatör sayfaları)",
    "links": {
     "Trugo": "https://trugo.com.tr/price",
     "ZES": "https://zes.net/tr/fiyatlandirma",
@@ -222,7 +287,15 @@
     "K-Şarj": "https://ksarj.com/fiyatlandirma/",
     "Beefull": "https://beefull.com/tarifeler/elektrikli-arac-tarifesi/",
     "OnCharge": "https://oncharge.com.tr/fiyatlar",
-    "ePOwer (Petrol Ofisi)": "https://www.petrolofisi.com.tr/urun-ve-hizmetler/e-power"
+    "ePOwer (Petrol Ofisi)": "https://www.petrolofisi.com.tr/urun-ve-hizmetler/e-power",
+    "Enyakıt": "https://www.enyakit.com.tr/ucretlendirme",
+    "WATMobilite": "https://www.watmobilite.com/cozumler/kamusal-alanlar#guncel-fiyat-ve-tarifeler",
+    "Otopriz": "https://otopriz.com.tr/uyelik-ve-tarifeler",
+    "Astor Şarj": "https://astorsarj.com.tr/",
+    "Otojet": "https://www.oto-jet.com.tr/fiyatlarimiz.html",
+    "5Şarj": "https://5sarj.com/tr/fiyatlandirma",
+    "Ovolt": "https://ovolt.com.tr/tarifeler",
+    "Aksa Şarj": "https://www.aksasarj.com.tr/tr/ucretler"
    }
   },
   "en": {
@@ -277,7 +350,7 @@
   "de": {
    "cur": "€",
    "suffix": 0,
-   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW Tarif S seit 15.12.2026 0,54 €/kWh an EnBW-Ladepunkten (Preis auf der Betreiberseite nur als Bild): electrive (02.12.2026), auto motor und sport (02.12.2026); Aral pulse kündigt ab 01.01.2027 0,56 (AC) / 0,76 (DC über 50 kW) an",
+   "src": "Betreiberseiten (Aral pulse, Allego, Ionity); EnBW Tarif S seit 15.12.2026 0,54 €/kWh an EnBW-Ladepunkten (Preis auf der Betreiberseite nur als Bild): electrive (02.12.2026), auto motor und sport (02.12.2026); Aral pulse kündigt ab 01.01.2027 0,56 (AC) / 0,76 (DC über 50 kW) an; Betreiberseiten (EWE Go, Lidl, Kaufland, Pfalzwerke, Vattenfall, Fastned) sowie ADAC (15.12.2026) und ladechef.de (22.12.2026) für ALDI, Shell, Electra, TEAG Mobil und Entega; EWE Go in der App, ohne App etwa 0,60 (AC) / 0,85 (DC); Lidl mit Lidl Plus, über 150 kW 0,47, ab 01.01.2027 0,27 / 0,42; Kaufland in der App, ohne App 0,48 / 0,55, ab 01.01.2027 0,27 / 0,42; ALDI DC 0,44–0,47 je nach Leistung; Vattenfall je nach Standort 0,44 oder 0,49; Shell in der App zuzüglich 0,35 € je Ladevorgang",
    "nets": [
     [
      "EnBW (Tarif S)",
@@ -298,15 +371,77 @@
      "Ionity",
      0,
      0.72
+    ],
+    [
+     "EWEGo (App)",
+     0.52,
+     0.52
+    ],
+    [
+     "Lidl (Lidl Plus)",
+     0.29,
+     0.44
+    ],
+    [
+     "Kaufland (App)",
+     0.29,
+     0.44
+    ],
+    [
+     "ALDI",
+     0.29,
+     0.47
+    ],
+    [
+     "Pfalzwerke",
+     0.58,
+     0.79
+    ],
+    [
+     "Vattenfall InCharge",
+     0.47,
+     0.49
+    ],
+    [
+     "Shell Recharge (App)",
+     0.52,
+     0.62
+    ],
+    [
+     "Fastned",
+     0,
+     0.69
+    ],
+    [
+     "Electra",
+     0,
+     0.69
+    ],
+    [
+     "TEAG Mobil",
+     0.51,
+     0.66
+    ],
+    [
+     "Entega",
+     0.49,
+     0.55
     ]
    ],
    "links": {
     "Aral pulse": "https://www.aral.de/de/global/retail/pulse/tarife-bezahlmethoden.html",
     "Allego": "https://www.allego.eu/de/preisgestaltung/",
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
-    "EnBW (Tarif S)": "https://www.enbw.com/elektromobilitaet/produkte/ladetarife"
+    "EnBW (Tarif S)": "https://www.enbw.com/elektromobilitaet/produkte/ladetarife",
+    "EWEGo (App)": "https://www.ewe-go.de/ladetarif",
+    "Lidl (Lidl Plus)": "https://lidl.de/de/echarge-app/s7381845",
+    "Kaufland (App)": "https://filiale.kaufland.de/service/e-ladestationen.html",
+    "Pfalzwerke": "https://www.pfalzwerke.de/privatkunden/emobilitaet/unterwegs-laden",
+    "Vattenfall InCharge": "https://incharge.vattenfall.de/unser-netzwerk/ladepreis",
+    "Shell Recharge (App)": "https://www.shell.de/laden/ladetarife-fuer-ihr-elektroauto.html",
+    "Fastned": "https://www.fastnedcharging.com/en/charging/tariffs"
    },
-   "idleSrc": "EnBW (Betreiberseite): Blockiergebühr 0,10 €/Min. ab über 4 Stunden Anschlussdauer, höchstens 12 € pro Ladevorgang; Aral pulse (Betreiberseite): Standzeitgebühr 0,15 €/Min. ab 360 Min. (AC) bzw. 45 Min. (DC) Steckzeit, nicht bei Zahlung per Karte oder QR-Code; Ionity (Betreiberseite): 0,10 €/Min. nach den ersten 60 Min. des Ladevorgangs (Start 6–22 Uhr), höchstens 50 €"
+   "idleSrc": "EnBW (Betreiberseite): Blockiergebühr 0,10 €/Min. ab über 4 Stunden Anschlussdauer, höchstens 12 € pro Ladevorgang; Aral pulse (Betreiberseite): Standzeitgebühr 0,15 €/Min. ab 360 Min. (AC) bzw. 45 Min. (DC) Steckzeit, nicht bei Zahlung per Karte oder QR-Code; Ionity (Betreiberseite): 0,10 €/Min. nach den ersten 60 Min. des Ladevorgangs (Start 6–22 Uhr), höchstens 50 €; Shell Recharge: DC 0,15 €/Min. ab 60 Minuten Steckzeit (ADAC, 15.12.2026)"
   },
   "es": {
    "cur": "€",
@@ -344,7 +479,7 @@
   "fr": {
    "cur": "€",
    "suffix": 0,
-   "src": "Pages des opérateurs (Electra : 0,64 par carte bancaire, 0,39–0,64 dans l'appli selon l'affluence ; Ionity, Fastned, TotalEnergies : 0,52–0,55 jusqu'à 50 kW et 0,62–0,65 au-delà de 50 kW, valeurs basses affichées)",
+   "src": "Pages des opérateurs (Electra : 0,64 par carte bancaire, 0,39–0,64 dans l'appli selon l'affluence ; Ionity, Fastned, TotalEnergies : 0,52–0,55 jusqu'à 50 kW et 0,62–0,65 au-delà de 50 kW, valeurs basses affichées); Lidl (avec Lidl Plus, tarif exceptionnel sans date de fin ; sans l'appli 0,29 / 0,39) ; Allego (paiement sans contrat ; jusqu'à 50 kW 0,49)",
    "nets": [
     [
      "Electra",
@@ -370,13 +505,25 @@
      "TotalEnergies",
      0.52,
      0.62
+    ],
+    [
+     "Lidl (Lidl Plus)",
+     0.18,
+     0.29
+    ],
+    [
+     "Allego",
+     0.39,
+     0.59
     ]
    ],
    "links": {
     "Electra": "https://www.go-electra.com/fr/price/",
     "Ionity": "https://www.ionity.eu/network/access-and-payments",
     "Fastned": "https://www.fastnedcharging.com/en/charging/tariffs",
-    "TotalEnergies": "https://services.totalenergies.fr/particuliers/energies-vehicules/electrique-rechargeable/pourquoi-choisir-electrique-totalenergies"
+    "TotalEnergies": "https://services.totalenergies.fr/particuliers/energies-vehicules/electrique-rechargeable/pourquoi-choisir-electrique-totalenergies",
+    "Lidl (Lidl Plus)": "https://www.lidl.fr/c/e-mobilite-faq/s10037617",
+    "Allego": "https://www.allego.eu/fr/tarifs/"
    },
    "idleSrc": "Electra (page de l'opérateur : 0,40 €/min au-delà de 80 % de charge lorsque la station est saturée, 5 min de tolérance, plafond 50 € par session ; le bandeau de la même page indique 0,50 €/min) ; TotalEnergies : 0,50 €/min après 45 minutes consécutives de connexion (page de l'opérateur)"
   },
@@ -404,7 +551,7 @@
   "nl": {
    "cur": "€",
    "suffix": 0,
-   "src": "Pagina's van de aanbieders (Fastned, Ionity); Shell Recharge: rekenmachinepro.nl (bijgewerkt 24 juni 2026; eigen tariefpagina niet leesbaar)",
+   "src": "Pagina's van de aanbieders (Fastned, Ionity); Allego, bp pulse, Essent, Spirii, Lidl, Electra, Qwello, CCH en Shell Recharge: nationaal toegangspunt laadpunten (NDW DOT-NL, 22-12-2026), meest voorkomende prijs zonder abonnement, incl. btw; Allego AC 0,42–0,62 en Lidl AC 0,42–0,55 per locatie (hoogste getoond)",
    "nets": [
     [
      "Fastned",
@@ -413,13 +560,53 @@
     ],
     [
      "Shell Recharge",
-     0,
-     0.78
+     0.55,
+     0.85
     ],
     [
      "Ionity",
      0,
      0.76
+    ],
+    [
+     "Allego",
+     0.62,
+     0.79
+    ],
+    [
+     "bp pulse",
+     0,
+     0.85
+    ],
+    [
+     "Essent (E.ON Drive)",
+     0,
+     0.69
+    ],
+    [
+     "Spirii",
+     0,
+     0.79
+    ],
+    [
+     "Lidl",
+     0.55,
+     0.6
+    ],
+    [
+     "Electra",
+     0,
+     0.74
+    ],
+    [
+     "Qwello",
+     0.55,
+     0
+    ],
+    [
+     "CCH",
+     0.56,
+     0
     ]
    ],
    "links": {
