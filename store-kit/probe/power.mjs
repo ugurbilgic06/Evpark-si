@@ -1,7 +1,7 @@
 // Branch only: how fetch-stations.mjs reads the power of a plug and which chargers it takes as one station. node store-kit/probe/power.mjs
 import { readFileSync } from 'node:fs';
 let src = readFileSync('.github/scripts/fetch-stations.mjs', 'utf8').replace(/^import .*$/gm, '').replace(/\nmain\(\);\s*$/, '\n');
-const M = new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', src + '\nreturn { oneSite, pack, osmRow, plugOf, forCars, ocpiKw, ocpiPrice };')(() => {}, () => '', () => {}, () => false, {}, process, () => {});
+const M = new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', src + '\nreturn { oneSite, pack, osmRow, plugOf, forCars, ocpiKw, ocpiPrice, astray };')(() => {}, () => '', () => {}, () => false, {}, process, () => {});
 let ok = 0, bad = 0; const is = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FAIL', n, JSON.stringify(a), 'expected', JSON.stringify(b)); } };
 const row = (tags, lang = 'pt') => { const r = M.osmRow({ type: 'node', id: 1, lat: 1, lon: 1, tags }, lang); return r && [r.kw, r.p, r.dp, Math.round(r.ak)]; };
 for (const [w, x] of [[93, 50], [72, 50], [82, 60], [142, 120], [122, 100], [222, 200], [202, 180], [50, 50], [22, 22], [150, 150], [88, 80], [110, 100], [300, 300], [400, 400], [66, 60]]) is('plugOf ' + w, M.plugOf(w), x);
@@ -43,4 +43,13 @@ is('over', cost(part('ENERGY', .7, null, { start_date: '2026-09-03', end_date: '
 const packed = M.pack([{ la: 52, lo: 5, kw: 11, p: 2, op: 'A', n: 'X', dp: 0, ak: 11, ap: '[0.4]' }, { la: 52, lo: 5.1, kw: 150, p: 2, op: 'A', n: 'Y', dp: 2, ak: 0, dq: '[0.7,0,0,0.25,45]' }, { la: 52, lo: 5.1, kw: 22, p: 2, op: 'A', n: 'Y', dp: 0, ak: 22, ap: '[0.5]' }, { la: 52, lo: 5.2, kw: 11, p: 1, op: 'A', n: 'Z', dp: 0, ak: 11, pay: 1 }, { la: 52, lo: 5.3, kw: 11, p: 1, op: 'A', n: 'V', dp: 0, ak: 11, ap: '[0.4]' }]);
 is('prices in the rows', packed.s.map(x => x.slice(5)), [['X', 0, 11, 0, 1], ['Y', 2, 22, 0, 2, 3], ['Z', 0, 11, 1], ['V', 0, 11, 0, 1]]); is('list of prices', packed.pr, [[.4], [.5], [.7, 0, 0, .25, 45]]);
 is('no prices, no list', 'pr' in M.pack([{ la: 52, lo: 5, kw: 11, op: 'A', n: 'X' }]), false);
+{ // Germany: who stands far from the postcode in its own address
+  const z = (z, la, lo, at) => ({ z, la, lo, at }), hesse = Array.from({ length: 9 }, (_, i) => z('35096', 50.76 + i * .01, 8.70 + i * .01, 'Weimar ' + i)), berlin = Array.from({ length: 9 }, (_, i) => z('10178', 52.52 + i * .002, 13.40, 'Berlin ' + i));
+  const far = rows => M.astray(rows).map(r => r.at);
+  is('a place in Berlin with a postcode in Hesse', far([...hesse, ...berlin, z('35096', 52.5211, 13.40171, 'Herborner Str. 52')]), ['Herborner Str. 52']);
+  is('nobody else', far([...hesse, ...berlin]), []);
+  is('no postcode, a postcode nobody else has', far([...hesse, z('', 52.5, 13.4, 'none'), z('99999', 52.5, 13.4, 'alone')]), []);
+  is('a small area counts with the larger one', far([...hesse, z('35999', 54.3, 7.4, 'sea')]), ['sea']);
+  is('at the edge of a wide area', far([...hesse, z('35099', 51.2, 9.2, 'edge')]), []);
+}
 console.log(ok + ' passed, ' + bad + ' failed');
