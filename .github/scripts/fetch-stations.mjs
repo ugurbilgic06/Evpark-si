@@ -69,12 +69,12 @@ const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || [
 // The street with the town behind it, once
 const inTown = (st, t) => up(!/[\p{L}\p{N}]/u.test(st) || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
 // "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none
-const place = (street, no, town) => { const st = low(tidy(street)).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no);
+const place = (street, no, town) => { const st = low(tidy(street).replace(/[,;\s]+$/, '')).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no);
   return inTown(st + (st && /[1-9a-z]/i.test(h) && !(' ' + st).endsWith(' ' + h) ? ' ' + h : ''), low(tidy(town))); };
 // The better name of a row: its own (n), or its address (at) where the own one is a code, only a part of the address ("Norbartlaan", "Den Haag"),
-// or shared by several addresses ("Gemeente Rotterdam - Openbare grond"). An address has a short operator name in front, because the
-// lists along a route and the favourites show the name alone: "EnBW mobility+, Butzweilerstraße 49, Köln".
-const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ') + ' ', addr = r => (r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op + ', ' : '') + r.at;
+// or shared by several addresses ("Gemeente Rotterdam - Openbare grond"). The address of a fast charger has a short operator name in
+// front, because the list and the plan of a route show the name alone: "EnBW mobility+, Butzweilerstraße 49, Köln".
+const named = rows => { const m = new Map(), all = s => ' ' + words(s).join(' ') + ' ', addr = r => (r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op + ', ' : '') + r.at;
   for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!/\p{L}{3}/u.test(r.at || '')) { r.at = ''; if (code) r.n = ''; continue; }
     if (code || all(r.at).includes(all(r.n))) r.n = addr(r); else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
   for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = addr(r); return rows; };
