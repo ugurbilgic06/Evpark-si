@@ -201,9 +201,12 @@ function osmRow(e) {
   let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false, dp = 0, ak = 0;
   for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue; const isD = SOCKDC.test(m[1]);
     if (m[2]) { top = Math.max(top, kw(t[k])); if (!isD) ak = Math.max(ak, kw(t[k])); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
+  // A Supercharger without a power on the map: the slowest kind gives 150 kW, not 50
+  if (!top && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) { top = 150; if (!dc) { dc = true; dp = parseInt(t.capacity, 10) || p || 1; } }
   if (dc && !top) top = 50; if (!dc && !ak) { if (top >= 50) dp = parseInt(t.capacity, 10) || p || 1; else ak = top; } // no car takes 50 kW AC
-  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40),
-    n: t.name || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp, ak };
+  const op = clip(t.operator || t.brand || t.network || '', 40);
+  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op,
+    n: (op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(t.name || '') ? op + ' ' + t.name : t.name) || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp, ak };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
@@ -298,7 +301,7 @@ const esAt = (a, town, prov) => { const is = (x, y) => words(x).join(' ') === wo
     .replace(/(?<=\p{L})\s*,\s*(?=\d+\s?\p{L}?(?:\s?[-/]\s?\d+)?(?:$|,))/u, ' ');
   return inTown(s, low(t).replace(ESSMALL, w => w.toLowerCase())); };
 // The register's own codes and prefixes: "VRS-00015/16", "NA-MurilloElCuende-001", "Repsol ES, CRED El Marin", "US_003_Arganda_del_Rey", "9078-Igualada", "Cunit - SELBA EdRSR 3 Biblioteca"
-const esName = n => tidy(n).replace(/^[A-Z]{2,4}-(?:\d{5}(?:\/\d+)?|\?+)$/, '').replace(/^(?:E-)?\p{Lu}\p{L}{0,2}-.+-\d{2,3}$/u, '').replace(/^Repsol(?: ES)?, (?:CRED |DA |DC - )?/i, 'Repsol ').replace(/^ES BP /i, 'BP ').replace(/^(?:JV|SMAP|PR|US \d{3}|PUNTO DE RECARGA(?: DE)?) /i, '').replace(/^\d{4}\s?-\s?(?=\p{L})/u, '')
+const esName = n => tidy(n).replace(/^[A-Z]{2,4}-(?:\d{5}(?:\/\d+)?|\?+)$/, '').replace(/^(?:E-)?\p{Lu}\p{L}{0,2}-.+-\d{2,3}(?:-\d)?$/u, '').replace(/^Repsol(?: ES)?, (?:CRED |DA |DC - )?/i, 'Repsol ').replace(/^ES BP /i, 'BP ').replace(/^(?:JV|SMAP|PR|US \d{3}|PUNTO DE RECARGA(?: DE)?) /i, '').replace(/^\d{4}\s?-\s?(?=\p{L})/u, '')
   .replace(/[\s-]*(?:(?:SELBA|INGETEAM|CIRCUTOR) )?EdRSR \d+/i, '').replace(/[,\s]+\d{5}\s\D+\sESP$|[,\s]+Spain$/i, '').replace(/(?:\s-\s?\d|\s?-\s?0\d|[\s-]+0\d{1,2})$/, '').replace(ESSMALL, w => w.toLowerCase());
 // Endesa's names are codes, but its addresses begin with the place: "5 - Sercotel Plaza Feria - Av. De La Diag." -> "Sercotel Plaza Feria", "Av. De La Diag."
 const ESPLACE = /^(?:\d+ - )?(.*\p{L}{3}.*?)(?:\s+-\s+|,\s+)((?:c|cl|calle|carrer|av|avd|avda|avenida|avinguda|pl|pla?za|plaça|ctra|cr|carretera|pg|pº|paseo|passeig|rda|ronda|r[uú]a|cam[ií]|camino|urb|pol|pol[ií]gono|n|a|ap|km|\p{L}{1,3}-\d+)(?=[.,/\s-]).*)$/iu;

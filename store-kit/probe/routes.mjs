@@ -4,8 +4,9 @@
 import { writeFileSync } from 'node:fs';
 const P = { 'Köln': [6.96, 50.94], 'Hamburg': [9.99, 53.55], 'Berlin': [13.3757, 52.5008], 'München': [11.58, 48.14], 'Düsseldorf': [6.78, 51.23], 'Stuttgart': [9.18, 48.78], 'Lille': [3.06, 50.63], 'Lyon': [4.84, 45.76],
   'Strasbourg': [7.75, 48.58], 'Paris': [2.35, 48.86], 'Nice': [7.26, 43.7], 'Bordeaux': [-.58, 44.84], 'Sevilla': [-5.98, 37.39], 'Madrid': [-3.7038, 40.4168], 'Barcelona': [2.17, 41.39], 'Amsterdam': [4.9, 52.37], 'Maastricht': [5.69, 50.85],
-  'Groningen': [6.57, 53.22], 'Vlissingen': [3.57, 51.45], 'İstanbul': [28.9784, 41.0082], 'Ankara': [32.8597, 39.9334], 'Antalya': [30.7, 36.9], 'Trabzon': [39.7, 41], 'Frankfurt': [8.68, 50.11], 'Milano': [9.19, 45.46], 'Porto': [-8.61, 41.15], 'Detroit': [-83.05, 42.33], 'Toronto': [-79.38, 43.65] };
+  'Groningen': [6.57, 53.22], 'Vlissingen': [3.57, 51.45], 'İstanbul': [28.9784, 41.0082], 'Ankara': [32.8597, 39.9334], 'Antalya': [30.7, 36.9], 'Trabzon': [39.7, 41], 'Frankfurt': [8.68, 50.11], 'Milano': [9.19, 45.46], 'Porto': [-8.61, 41.15], 'Marseille': [5.37, 43.3], 'Valencia': [-.38, 39.47], 'Bilbao': [-2.93, 43.26], 'İzmir': [27.14, 38.42], 'Detroit': [-83.05, 42.33], 'Toronto': [-79.38, 43.65] };
 const R = ['Köln–Hamburg', 'Berlin–München', 'Düsseldorf–Stuttgart', 'Lille–Lyon', 'Strasbourg–Paris', 'Nice–Paris', 'Paris–Bordeaux', 'Sevilla–Madrid', 'Madrid–Barcelona', 'Amsterdam–Maastricht', 'Groningen–Vlissingen', 'İstanbul–Ankara', 'İstanbul–Antalya', 'Ankara–Trabzon',
+  'Berlin–Hamburg', 'Hamburg–Berlin', 'München–Köln', 'Lyon–Paris', 'Paris–Marseille', 'Bordeaux–Lille', 'Barcelona–Valencia', 'Bilbao–Madrid', 'Maastricht–Groningen', 'İzmir–İstanbul', 'Ankara–Antalya',
   'Amsterdam–Frankfurt', 'Köln–Paris', 'Nice–Milano', 'Porto–Madrid', 'Detroit–Toronto'];
 const thin = c => { const keep = new Uint8Array(c.length), st = [[0, c.length - 1]]; keep[0] = keep[c.length - 1] = 1; const k = Math.cos(c[0][1] * Math.PI / 180);
   while (st.length) { const [a, b] = st.pop(); let m = 0, at = -1; const ax = c[a][0] * k, ay = c[a][1], dx = c[b][0] * k - ax, dy = c[b][1] - ay, L = dx * dx + dy * dy || 1e-12;
