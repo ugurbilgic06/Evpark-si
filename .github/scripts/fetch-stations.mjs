@@ -97,16 +97,31 @@ function calm(list, lang) {
     if (at(w) > forms[best] || (!forms[best] && !/[AEIİOÖUÜY]/.test(w))) return w;
     return i && /^(?:VE|İLE|OF|THE|AND|AT)$/.test(w) ? w.toLocaleLowerCase(loc) : cap([a, b][best]); }); }
 
+// America's register names every device: "Adobe San Jose WT5 #1", "#2", "#3", "CCSCW DCFC 4", so all five rows of "near me" were one car park.
+// The site is what stands before the device; two names of one site give what they share ("Adobe San Jose WT5").
+const DEVICE = /(?:[\s,_/#(-]+(?:#?\d{1,3}[a-z]?|[a-z]\d{0,2}|no\.?|l[123]|dc(?:fc)?\d*|ac\d*|evse\d*|evcs?\d*|cp[ef]?\d*|ct\d*|cs\d*|ev|stations?|stn|sta|units?|chargers?|charging|ports?|pole|space|stall|level|lvl|left|right|handicap|ada|restricted)\)?)+$/i;
+const TAIL = /[\s,_/#(-]+(?:(?:ev\s+)?charging\s+stations?|ev\s+stations?|ev|evse|evcs?|dc(?:fc)?|l[123]|cp[ef]|units?|chargers?|level|lvl|no\.?|b(?:ui)?ldg?(?:ing)?|#)?$/i;
+const stem = n => n.replace(DEVICE, '').toLowerCase();
+const COMMON = /^(?:the|city|city of|county|town|town of|village|university|hotel|north|south|east|west|main|new|public|visitor|guest|employee|building|bldg|parking|parking (?:garage|lot|level|deck)|garage|deck|lot|level|floor|charging|chargers?|stations?|tower|phase|site|zone)$/i;
+function siteName(names, op) {
+  const a = names[0]; let best = '';
+  for (const b of names.slice(1)) { let i = 0; while (i < a.length && a[i] === b[i]) i++; let p = a.slice(0, i); const cut = x => x !== undefined && /[\p{L}\p{N}]/u.test(x);
+    if (cut(a[i]) && cut(a[i - 1]) || cut(b[i]) && cut(b[i - 1])) p = p.replace(/[\p{L}\p{N}]+$/u, '');
+    for (let q; (q = p.replace(TAIL, '')) !== p;) p = q; if (p.length > best.length && /\p{L}{3}/u.test(p) && p.toLowerCase() !== op.toLowerCase()) best = p; }
+  return best.length > 3 && !COMMON.test(best) ? best : a;
+}
+
 // The registers list every device: "Ludwigstr. 6, Köln" stood in the list three times. For a driver the chargers of one operator with
 // the same name or address, up to 150 m apart, are one station; without a name only what stands within 40 m. The strongest charger gives
-// the place and the name.
-function oneSite(list) {
+// the place and the name. In America, where every device has a name of its own, one operator within 60 m is one station.
+function oneSite(list, america) {
   const cell = new Map(), out = [], f = x => Math.floor(x * 500), nm = v => v.n && v.n !== v.op ? v.n.toLowerCase() : '', far = (a, b) => Math.hypot((a.la - b.la) * 111200, (a.lo - b.lo) * 111200 * Math.cos(a.la * Math.PI / 180));
   for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
-    for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) : v.at && g.at === v.at, d = far(g, v);
-      if (d <= (same ? 150 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
-    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; if (!to.n) to.n = v.n; continue; }
-    const g = { ...v }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
+    for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) || (america && v.op && stem(nm(g)) === stem(nm(v))) : v.at && g.at === v.at, d = far(g, v);
+      if (d <= (same ? 150 : america && v.op ? 60 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
+    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
+    const g = { ...v, all: nm(v) ? [v.n] : [] }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
+  if (america) for (const g of out) if (g.all.length > 1) g.n = siteName(g.all, g.op);
   return out;
 }
 // Merge rows that share a place and operator into one station.
@@ -127,7 +142,7 @@ function pack(rows, lang) {
   for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
   calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
-  for (const v of oneSite([...by.values()])) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
+  for (const v of oneSite([...by.values()], lang === 'us' || lang === 'ca')) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
     const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
@@ -353,7 +368,7 @@ async function nrel(lang) {
       const card = lang === 'us' && /(^|\s)(A|D|M|V|Debit|CREDIT|APPLE_PAY|ANDROID_PAY)(\s|$)/.test(String(r.cards_accepted || ''));
       rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0, pay: card ? 1 : 0 }); }
     if (rows.length < 1000) throw new Error('only ' + rows.length + ' stations');
-    return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', pay: lang === 'us' ? 1 : 0, ...pack(rows) };
+    return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', pay: lang === 'us' ? 1 : 0, ...pack(rows, lang) };
   } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }
 }
 

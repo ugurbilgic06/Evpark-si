@@ -65,6 +65,8 @@ async function trial() {
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS']) quiet(() => sh('pm', 'grant', APP, 'android.permission.' + p));
   // a slow emulator's own "Pixel Launcher isn't responding" would lie over the app and take every key
   quiet(() => sh('settings', 'put', 'global', 'hide_error_dialogs', '1')); quiet(() => sh('am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS'));
+  // right after its boot the emulator is busy with itself: a first start then can take longer than Android allows, and the app is ended for it
+  const load = () => +quiet(() => sh('cat', '/proc/loadavg'), '9').split(' ')[0]; const l0 = load(); await until(() => load() < 3, 75); log(`      load ${l0} after the boot, ${load()} at the first launch`);
   // 1. first launch without a network
   start(); await connect();
   is('first launch without a network shows the welcome', await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30)); await wait(1500); shot('welcome');
