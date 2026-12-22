@@ -1,1 +1,1 @@
-{"flags": {"rep": 1, "nav": 1, "design": 1, "comm": 1, "car": 1, "rwx": 1, "push": 1}, "langs": ["es"], "only": {"es": ["04-station"]}, "devices": ["iphone-6.9", "ipad-13"], "jpeg": 1, "for": "Spanish store page: a station whose name is a street"}
+{"flags": {"rep": 1, "nav": 1, "design": 1, "comm": 1, "car": 1, "rwx": 1, "push": 1}, "langs": ["es"], "only": {"es": ["04-station"]}, "devices": ["iphone-6.9", "ipad-13"], "jpeg": 1, "for": "Spanish store page: a station with prices, two networks in one car park"}
