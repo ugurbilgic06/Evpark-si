@@ -3306,9 +3306,9 @@ function favSave(a){ try { localStorage.setItem(FAVK, JSON.stringify(a.slice(0, 
 /* Same place and same name. Neighbours in one garage are listed on their own (one row per charger in the US), so each keeps its own star */
 function favIs(f, c, n){ return Math.abs(f.la - c[0]) < 1e-4 && Math.abs(f.lo - c[1]) < 1e-4 && (!n || !f.n || f.n === String(n).slice(0, 60)); }
 /* A place that was kept while it had no name of its own ("GreenWay", or a number in Portugal) takes the name it has now, so the star stays */
-function favName(l){ var d = ST[l], a = favs(), hit = 0; if (d) a.forEach(function(f){ if (f.c !== l || !f.n) return;
+function favName(l){ var d = ST[l], a = favs(), hit = 0; if (d) a.forEach(function(f){ if (f.c !== l) return;
     var v = d.s.filter(function(x){ return Math.abs(f.la - x[0]) < 1e-4 && Math.abs(f.lo - x[1]) < 1e-4; }); if (v.length !== 1 || !v[0][5]) return;
-    var n = v[0][5].slice(0, 60); if (n !== f.n && (f.n === String(d.ops[v[0][4]] || '').slice(0, 60) || f.n.slice(0, 40) === f.op || /[A-Z]{3}-\d{5}/.test(f.n))){ f.n = n; hit = 1; } }); if (hit) favSave(a); }
+    var n = v[0][5].slice(0, 60); if (n !== f.n && (!f.n || f.n === Tf('Charging station') || f.n === String(d.ops[v[0][4]] || '').slice(0, 60) || f.n.slice(0, 40) === f.op || /[A-Z]{3}-\d{5}/.test(f.n))){ f.n = n; hit = 1; } }); if (hit) favSave(a); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
 function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
   if (i < 0 && a.length >= 3 && plusGate()) return plusOpen('fav', function(){ favToggle(c, n, op); favMarks(); });
