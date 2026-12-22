@@ -126,6 +126,12 @@ async function trial() {
 try { await trial(); } catch (e) { is('the trial ran to its end', false, String(e.stack || e)); shot('stopped'); }
 const crash = quiet(() => adb('logcat', '-d', '-b', 'crash')), all = quiet(() => adb('logcat', '-d', '-v', 'brief'));
 is('no crash', !crash.includes(APP), crash.includes(APP) ? crash : ''); is('no "not responding"', !all.includes('ANR in ' + APP));
+if (all.includes('ANR in ' + APP)) { // why the app did not answer: the reason, and what its main thread was doing
+  for (const m of all.matchAll(/ANR in si\.evpark\.app[^\n]*\n(?:[^\n]*\n){0,6}/g)) log('       ' + (m[0].match(/Reason: ([^\n]*)/) || [, m[0]])[1].slice(0, 300));
+  const rows = all.split('\n'), i = rows.findIndex(l => l.includes('ANR in ' + APP)); writeFileSync(OUT + '/not-responding-log.txt', rows.slice(Math.max(0, i - 300), i + 60).join('\n'));
+  quiet(() => adb('root')); await wait(4000); quiet(() => adb('wait-for-device'));
+  for (const f of quiet(() => sh('ls', '-t', '/data/anr')).split(/\s+/).filter(Boolean)) { const t = quiet(() => sh('cat', '/data/anr/' + f)); if (!t.includes('Cmd line: ' + APP)) continue; writeFileSync(`${OUT}/not-responding-${f}.txt`, t.slice(0, 400e3));
+    const m = t.match(/"main" prio[\s\S]*?\n\n/); if (m) log(m[0].split('\n').filter(l => /state=|^  (at|-)/.test(l)).slice(0, 25).map(l => '         ' + l.trim()).join('\n')); } }
 is('no missing class or plugin', !/ClassNotFoundException|NoClassDefFoundError|NoSuchMethodError|PluginLoadException/.test(all.split('\n').filter(l => /Capacitor|AndroidRuntime/.test(l)).join('\n')));
 const bad = [...new Set(errors)].filter(e => !/fromNative/.test(e)); is('no page errors', !bad.length, bad.slice(0, 4)); // fromNative: Capacitor answers a page that is just being left
 log(`${passed} ok, ${failed} not ok`); process.exit(0);

@@ -2,7 +2,7 @@ name: Store kit · Android trial in an emulator (branch)
 # Branch only. Opens the last APK of store-kit-apk.yml (branch store-kit-build) on real Android versions and uses it like a driver:
 # store-kit/scripts/android-trial.mjs. The code is the same; only Capacitor's switch for looking into the WebView is on, and a throwaway
 # key signs it. Starts when store-kit/.android-trial-run changes: {"api": [Android API levels], "video": the level that films the navigation}.
-# With "start": 1 it only measures cold starts, with and without the store SDK's key (android-start.mjs, results android-<api>-<first>/).
+# With "start": 1 it only measures cold starts, with and without the store SDK's key (android-start.mjs, results android-<api>-<first>/); "trace": 1 adds what the main thread does.
 # Results: trial/android-<api>/ on store-kit-build (the next APK build replaces that branch).
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: r
-        run: node -e 'const r=JSON.parse(require("fs").readFileSync("store-kit/.android-trial-run","utf8"));console.log("api="+JSON.stringify(r.api)+"\nvideo="+(r.video||0)+"\nfirst="+JSON.stringify(r.start?["key","nokey"]:[""]))' >> "$GITHUB_OUTPUT"
+        run: node -e 'const r=JSON.parse(require("fs").readFileSync("store-kit/.android-trial-run","utf8"));console.log("api="+JSON.stringify(r.api)+"\nvideo="+(r.video||0)+"\nfirst="+JSON.stringify(r.start?["key","nokey"].map(f=>f+(r.trace?"-trace":"")):[""]))' >> "$GITHUB_OUTPUT"
   trial:
     needs: plan
     runs-on: ubuntu-latest
