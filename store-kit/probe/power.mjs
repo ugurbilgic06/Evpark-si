@@ -1,0 +1,28 @@
+// Branch only: how fetch-stations.mjs reads the power of a plug and which chargers it takes as one station. node store-kit/probe/power.mjs
+import { readFileSync } from 'node:fs';
+let src = readFileSync('.github/scripts/fetch-stations.mjs', 'utf8').replace(/^import .*$/gm, '').replace(/\nmain\(\);\s*$/, '\n');
+const M = new Function('writeFileSync', 'readFileSync', 'mkdirSync', 'existsSync', 'https', 'process', 'fetch', src + '\nreturn { oneSite, pack, osmRow, plugOf, forCars };')(() => {}, () => '', () => {}, () => false, {}, process, () => {});
+let ok = 0, bad = 0; const is = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FAIL', n, JSON.stringify(a), 'expected', JSON.stringify(b)); } };
+const row = (tags, lang = 'pt') => { const r = M.osmRow({ type: 'node', id: 1, lat: 1, lon: 1, tags }, lang); return r && [r.kw, r.p, r.dp, Math.round(r.ak)]; };
+for (const [w, x] of [[93, 50], [72, 50], [82, 60], [142, 120], [122, 100], [222, 200], [202, 180], [50, 50], [22, 22], [150, 150], [88, 80], [110, 100], [300, 300], [400, 400], [66, 60]]) is('plugOf ' + w, M.plugOf(w), x);
+is('triple charger', row({ capacity: '2', 'charging_station:output': '93 kW', 'socket:chademo': '1', 'socket:chademo:output': '50 kW', 'socket:type2_cable': '1', 'socket:type2_cable:output': '43 kW', 'socket:type2_combo': '1', 'socket:type2_combo:output': '50 kW' }), [50, 2, 2, 43]);
+is('edp 142', row({ capacity: '2', 'charging_station:output': '142 kW', 'socket:type2': '1', 'socket:type2:output': '22 kW', 'socket:type2_combo': '2', 'socket:type2_combo:output': '120 kW' }), [120, 2, 2, 22]);
+is('six devices 2400', row({ capacity: '12', 'charging_station:output': '2400 kW', ref: 'a;b;c;d;e;f' }), [400, 12, 12, 0]);
+is('two devices 244', row({ capacity: '4', 'charging_station:output': '244 kW', ref: 'a;b' }), [100, 4, 4, 0]);
+is('one device 22', row({ capacity: '6', 'charging_station:output': '22 kW', ref: 'a' }), [22, 6, 0, 22]);
+is('26 points 460', row({ capacity: '26', 'charging_station:output': '460 kW', ref: 'a;b;c;d;e;f;g;h;i;j;k;l;m' }), [22, 26, 0, 22]);
+is('watts list', row({ capacity: '18', 'charging_station:output': '550 kW', 'socket:chademo': '4', 'socket:type2': '10', 'socket:type2_combo': '4', 'socket:type2_combo:output': '60000;150000' }), [150, 18, 8, 0]);
+is('capacity is kW', row({ capacity: '150', operator: 'Osprey' }, 'en'), [0, 1, 0, 0]);
+is('supercharger', row({ capacity: '8', operator: 'Tesla', brand: 'Tesla Supercharger' }, 'en'), [150, 8, 8, 0]);
+is('type2 with 150 kW is DC', row({ capacity: '2', 'socket:type2': '2', 'socket:type2:output': '150 kW' }, 'en'), [150, 2, 2, 0]);
+is('plain post', row({ 'socket:type2': '2', 'socket:type2:output': '7.4 kW' }, 'en'), [7.4, 2, 0, 7]);
+is('dc without power', row({ 'socket:type2_combo': '2' }, 'en'), [50, 2, 2, 0]); is('60 kW as capacity', row({ capacity: '60 kW', 'socket:type2_combo': '10', 'socket:type2_combo:output': '60 kW / 70 A' }, 'it'), [60, 10, 10, 0]); is('350 as capacity', row({ capacity: '350', 'socket:type2_combo': '3;3', 'socket:type2_combo:output': '350;250' }, 'it'), [350, 3, 3, 0]);
+is('with a truck plug', row({ capacity: '3', 'socket:mcs': '1', 'socket:mcs:output': '1000 kW', 'socket:type2_combo': '3', 'socket:type2_combo:output': '600 kW' }, 'it'), [600, 3, 3, 0]); is('truck plug only', row({ 'socket:mcs': '1' }, 'it'), null); is('2 x 22', row({ capacity: '2', 'socket:type2': '2', 'socket:type2:output': '2x22kW' }, 'it'), [22, 2, 0, 22]);
+is('nothing known', row({}, 'en'), [0, 1, 0, 0]);
+is('site of 800 kW, 8 points', row({ capacity: '8', 'charging_station:output': '800 kW' }, 'en'), [200, 8, 8, 0]);
+const site = l => M.oneSite(l.map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: x[4], n: x[5], dp: x[6] || 0, ak: x[7] || 0, pay: 0, at: x[8] || '' }))).map(v => [v.kw, v.p, v.dp, v.ak, v.op, v.n]);
+is('same name 100 m', site([[50, 7, 22, 2, 'A', 'Markt 1, X', 0, 22], [50.0009, 7, 150, 2, 'A', 'A, Markt 1, X', 2, 0]].map((x, i) => [...x, 'markt 1, x'])), [[150, 4, 2, 22, 'A', 'A, Markt 1, X']]);
+is('same name 300 m', site([[50, 7, 22, 2, 'A', 'Markt', 0, 22], [50.0027, 7, 22, 2, 'A', 'Markt', 0, 22]]).length, 2); is('other operator', site([[50, 7, 22, 2, 'A', 'Markt', 0, 22], [50, 7, 22, 2, 'B', 'Markt', 0, 22]]).length, 2);
+is('no name 30 m', site([[50, 7, 22, 2, 'A', '', 0, 22], [50.00027, 7, 22, 2, 'A', 'A', 0, 22]]).length, 1); is('no name 60 m', site([[50, 7, 22, 2, 'A', '', 0, 22], [50.00054, 7, 22, 2, 'A', '', 0, 22]]).length, 2);
+is('two names 30 m', site([[50, 7, 22, 2, 'A', 'Markt 1', 0, 22], [50.00027, 7, 22, 2, 'A', 'Markt 3', 0, 22]]).length, 2);
+console.log(ok + ' passed, ' + bad + ' failed');

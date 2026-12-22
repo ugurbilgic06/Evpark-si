@@ -19,7 +19,7 @@ const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'R
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
-function kw(v) { const m = String(v || '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kw|kva|w)?/i); if (!m) return 0; let n = parseFloat(m[1]); if ((m[2] || '').toLowerCase() === 'w' || n > 1000) n /= 1000; return n > 0 && n <= 1000 ? n : 0; }
+function kw(v, most = 1000) { const m = String(v || '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kw|kva|w)?/i); if (!m) return 0; let n = parseFloat(m[1]); if ((m[2] || '').toLowerCase() === 'w' || (!m[2] && n > 1000)) n /= 1000; return n > 0 && n <= most ? n : 0; }
 
 async function get(url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(opt.timeout || 300000) });
@@ -94,17 +94,34 @@ function calm(list, lang) {
     if (at(w) > forms[best] || (!forms[best] && !/[AEIİOÖUÜY]/.test(w))) return w;
     return i && /^(?:VE|İLE|OF|THE|AND|AT)$/.test(w) ? w.toLocaleLowerCase(loc) : cap([a, b][best]); }); }
 
+// The registers list every device: "Ludwigstr. 6, Köln" stood in the list three times. For a driver the chargers of one operator with
+// the same name or address, up to 150 m apart, are one station; without a name only what stands within 40 m. The strongest charger gives
+// the place and the name.
+function oneSite(list) {
+  const cell = new Map(), out = [], f = x => Math.floor(x * 500), nm = v => v.n && v.n !== v.op ? v.n.toLowerCase() : '', far = (a, b) => Math.hypot((a.la - b.la) * 111200, (a.lo - b.lo) * 111200 * Math.cos(a.la * Math.PI / 180));
+  for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
+    for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) : v.at && g.at === v.at, d = far(g, v);
+      if (d <= (same ? 150 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
+    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; if (!to.n) to.n = v.n; continue; }
+    const g = { ...v }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
+  return out;
+}
 // Merge rows that share a place and operator into one station.
 function pack(rows, lang) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0 }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, at: (r.at || '').toLowerCase() }); }
+  // An AC socket gives 22 kW, a cable 43 at most: 44 and 47 are the sum of two sockets
+  for (const v of by.values()) { if (v.ak > 43) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
+  // "ELECTRA" and "Electra": the more frequent spelling
+  const say = new Map(); for (const v of by.values()) { const k = v.op.toLowerCase(), m = say.get(k) || say.set(k, new Map()).get(k); m.set(v.op, (m.get(v.op) || 0) + 1); }
+  for (const v of by.values()) { const m = say.get(v.op.toLowerCase()); if (m.size > 1) v.op = [...m].sort((a, b) => b[1] - a[1])[0][0]; }
   // "Heerlen, Netherlands": the list is one country's
   for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '');
   calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
-  for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
+  for (const v of oneSite([...by.values()])) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
     const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
@@ -143,21 +160,23 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
   // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
   const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
   // One row is a device with up to six charge points; each point lists its plugs and their power ("DC CHAdeMO; AC Typ 2 Steckdose", "50; 43").
   // What a car gets is the plug's power: a device of 44 kW with two points gives 22 kW. An AC socket gives 22 kW at most, an AC cable 43.
-  const rows = [];
-  for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
+  // Megawatt plugs (MCS) are for trucks; a car's plug (CCS) gives 600 kW at most, more is the whole device.
+  let lorry = 0; const rows = [], dcOf = (x, w) => /MCS|Megawatt/i.test(x) ? 0 : w > 600 ? 400 : w;
+  for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue; if (cSite.some(c => c > -1 && TRUCK.test(r[c]) && !/\bpkw\b/i.test(r[c]))) { lorry++; continue; }
     const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
-    const pts = plugs.map(([t, w]) => { const kws = String((w > -1 && r[w]) || '').split(';'); return String((t > -1 && r[t]) || '').split(';').map((x, i) => ({ dc: /^\s*DC/i.test(x), w: Math.min(num(kws[i]) || 0, /^\s*DC/i.test(x) ? 1000 : /Steckdose/i.test(x) ? 22 : 43) })).filter(x => x.w); }).filter(l => l.length);
-    const top = dc => Math.max(0, ...pts.flat().filter(x => x.dc === dc).map(x => x.w)), one = pts.length ? { kw: Math.max(top(true), top(false)), dp: pts.filter(l => l.some(x => x.dc)).length, ak: top(false) } : fast ? { kw: k, dp: p, ak: 0 } : { kw: k / p, dp: 0, ak: k / p };
+    const pts = plugs.map(([t, w]) => { const kws = String((w > -1 && r[w]) || '').split(';'); return String((t > -1 && r[t]) || '').split(';').map((x, i) => ({ dc: /^\s*DC/i.test(x), w: /^\s*DC/i.test(x) ? dcOf(x, num(kws[i]) || 0) : Math.min(num(kws[i]) || 0, /Steckdose/i.test(x) ? 22 : 43) })).filter(x => x.w); }).filter(l => l.length);
+    const mcs = plugs.filter(([t]) => t > -1 && /MCS|Megawatt/i.test(r[t]) && !/\(CCS\)|Typ 2|CHAdeMO/i.test(r[t])).length; if (mcs && !pts.length) { lorry++; continue; }
+    const top = dc => Math.max(0, ...pts.flat().filter(x => x.dc === dc).map(x => x.w)), one = pts.length ? { kw: Math.max(top(true), top(false)), dp: pts.filter(l => l.some(x => x.dc)).length, ak: top(false) } : fast ? { kw: k, dp: p, ak: 0 } : { kw: k / p, dp: 0, ak: k / p }, n = p - mcs;
     // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
     // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p, op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
-  if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+  console.log('  de rows', rows.length, 'for trucks only', lorry); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
   return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows)) };
 }
 
@@ -188,14 +207,17 @@ async function fr() {
     return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]) : towns.get(tidy(code)) || '')); };
   // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's
   const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
+  // Some write the latitude first: a hundred chargers of Guadeloupe lay in the Southern Ocean
+  const low0 = new Map(), inFr = (a, o) => (a > 41 && a < 51.6 && o > -5.6 && o < 9.9) || [[14, 18.6, -63.5, -60.5], [2, 6, -55, -51], [-21.6, -20.7, 55, 56], [-13.2, -12.5, 44.9, 45.4], [-23, -19, 163, 169], [-28, -7, -155, -134], [46.5, 47.3, -56.6, -56]].some(b => a > b[0] && a < b[1] && o > b[2] && o < b[3]);
   const rows = [];
-  for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
-    let k = num(r[cKw]); if (k > 1000) k /= 1000;
+  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2]) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
+    let k = num(r[cKw]); if (k > 1000) k /= 1000; if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
     const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
     let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}\s-\s*(?=[\p{L}\d])|\d{5}\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
     if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
     rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
+  console.log('  fr without a power', [...low0].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x.join(' x ')).join(' | '));
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
   return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows)) };
 }
@@ -212,20 +234,30 @@ async function overpass(q, quiet) {
     await sleep(20000 * (round + 1)); }
   throw last;
 }
-const SOCKDC = /^(type2_combo|chademo|tesla_supercharger|tesla_supercharger_ccs|ccs|type1_combo|gb_dc)$/;
-function osmRow(e) {
+const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
+// The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
+const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
+const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
+function osmRow(e, lang) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
   if (/^(private|no|customers)$/.test(t.access || '')) return null;
   if (t.motorcar === 'no' || ((t.bicycle === 'yes' || t.scooter === 'yes' || t.motorcycle === 'yes') && t.motorcar !== 'yes')) return null;
-  let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false, dp = 0, ak = 0;
-  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue; const isD = SOCKDC.test(m[1]);
-    if (m[2]) { top = Math.max(top, kw(t[k])); if (!isD) ak = Math.max(ak, kw(t[k])); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
+  const list = (v, m) => Math.max(0, ...String(v || '').split(/[;|]/).map(x => kw(x.replace(/^\s*\d+\s*[x×*]\s*/, ''), m))); // "60000;150000" (watts), "2 x 22 kW"
+  let p = 0, dc = false, dp = 0, ak = 0, dk = 0;
+  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m || m[1] === 'mcs') continue; const isD = SOCKDC.test(m[1]);
+    if (m[2]) { const w = list(t[k]); if (isD || w >= 50) dk = Math.max(dk, w > 600 ? 400 : w); else ak = Math.max(ak, w); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
+  let cap = parseInt(t.capacity, 10) || 0; if (/kw/i.test(t.capacity) || ((cap >= 120 || (p && cap >= 50)) && p < cap / 4)) cap = 0; // a power written as the number of points
+  if (!p && t['socket:mcs']) return null; // trucks only
+  p = cap || p || 1;
+  // The station's own power is the sum of its devices, so it counts only where the sockets have none
+  if (!dk && !ak) { const all = Math.max(...['charging_station:output', 'maxpower', 'output'].map(k => list(t[k], 9999))), refs = String(t.ref || '').split(';').filter(Boolean).length, one = plugOf(refs > 1 ? all / refs : all > 400 ? all / Math.ceil(p / 2) : all);
+    if (one >= 50) dk = one; else if (dc) dk = one; else ak = Math.min(one, 22); }
   // A Supercharger without a power on the map: the slowest kind gives 150 kW, not 50
-  if (!top && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) { top = 150; if (!dc) { dc = true; dp = parseInt(t.capacity, 10) || p || 1; } }
-  if (dc && !top) top = 50; if (!dc && !ak) { if (top >= 50) dp = parseInt(t.capacity, 10) || p || 1; else ak = top; } // no car takes 50 kW AC
-  const op = clip(t.operator || t.brand || t.network || '', 40);
-  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op,
-    n: (op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(t.name || '') ? op + ' ' + t.name : t.name) || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp, ak };
+  if (!dk && !ak && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) dk = 150;
+  if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
+  const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
+  return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
+    n: (op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(t.name || '') ? op + ' ' + t.name : t.name) || (t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : ''), dp: Math.min(dp, p), ak };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
@@ -234,18 +266,20 @@ const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5
   us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5],
   au: [-43.7, 113, -10.6, 153.7, 4], sg: [1.15, 103.6, 1.48, 104.1, .5], ko: [33.1, 124.6, 38.7, 131, 2], zh: [21.8, 119.3, 25.4, 122.1, 1.5], ja: [24, 122.9, 45.6, 146, 3] };
 // Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
-function fromFile(f) {
-  const rows = [];
+// osmium writes a closed way twice, as a line (w12) and as an area (a24, twice the way's number): a fifth of Portugal and Britain stood in the list twice.
+function fromFile(f, lang) {
+  const rows = [], seen = new Set();
   for (const line of readFileSync(f, 'utf8').split('\n')) { const t = line.replace(/^\x1e/, '').trim(); if (!t) continue;
     let g; try { g = JSON.parse(t); } catch (e) { continue; }
     const c = g.geometry && g.geometry.coordinates; if (!c) continue;
     let pt = c; while (Array.isArray(pt[0])) pt = pt[0]; // first point of a way or area is close enough
-    const id = String(g.id || (g.properties && g.properties['@id']) || ''), type = { n: 'node', w: 'way', r: 'relation', a: 'way' }[id[0]] || 'node';
-    const r = osmRow({ type, id: id.slice(1), lat: pt[1], lon: pt[0], tags: g.properties || {} }); if (r) rows.push(r); }
+    const id = String(g.id || (g.properties && g.properties['@id']) || ''), n = id[0] === 'a' ? Math.floor(+id.slice(1) / 2) : +id.slice(1), type = id[0] === 'a' ? (+id.slice(1) % 2 ? 'relation' : 'way') : { n: 'node', w: 'way', r: 'relation' }[id[0]] || 'node';
+    if (seen.has(type + n)) continue; seen.add(type + n);
+    const r = osmRow({ type, id: n, lat: pt[1], lon: pt[0], tags: g.properties || {} }, lang); if (r) rows.push(r); }
   return rows;
 }
 async function osm(lang) {
-  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE); console.log('  file rows', rows.length);
+  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE, lang); console.log('  file rows', rows.length);
     if (rows.length >= 50) return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) }; }
   const [S, W, N, E, d] = BOX[lang], seen = new Map(); let boxes = 0;
   for (let a = S; a < N; a += d) for (let o = W; o < E; o += d) {
@@ -253,7 +287,7 @@ async function osm(lang) {
     const els = await overpass('[out:json][timeout:180];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](' + bb + ')(area.a);out center tags;', true);
     for (const e of els) seen.set(e.type + e.id, e); boxes++; await sleep(1200); }
   console.log('  ' + boxes + ' boxes, ' + seen.size + ' elements');
-  const rows = [...seen.values()].map(osmRow).filter(Boolean);
+  const rows = [...seen.values()].map(e => osmRow(e, lang)).filter(Boolean);
   if (rows.length < 50) throw new Error('OSM: only ' + rows.length + ' stations');
   return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
 }
@@ -357,7 +391,8 @@ async function main() {
     const file = 'stations/' + lang + '.json';
     try { const t0 = Date.now(), d = forCars(lang, await (SRC[lang] || osm)(lang));
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-      if (prev && prev.s.length > 500 && d.s.length < prev.s.length * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + prev.s.length + '; keeping it');
+      const had = prev ? oneSite(prev.s.map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
+      if (had > 500 && d.s.length < had * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + had + '; keeping it');
       if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
       writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ops: d.ops, s: d.s }));
       console.log(lang, d.s.length, 'stations', ((Date.now() - t0) / 1000).toFixed(0) + 's');

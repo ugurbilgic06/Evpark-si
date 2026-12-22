@@ -18,6 +18,10 @@ for (const l of langs) {
   console.log('\n===== ' + l); console.log('before', stat(a), 'bytes', ra.length, 'gz', gzipSync(ra).length); console.log('after ', stat(b), 'bytes', rb.length, 'gz', gzipSync(rb).length);
   const pw = d => { const m = new Map(); for (const x of d.s) m.set(x[2], (m.get(x[2]) || 0) + 1); return [...m].sort((p, q) => q[1] - p[1]).slice(0, 14).map(x => x.join(' kW ')).join(' | '); }, fast = d => d.s.filter(x => x[2] >= 50).length + ' fast, ' + d.s.filter(x => x[2] >= 50 && x[6] === 0).length + ' of them without DC';
   console.log('power before', fast(a), '::', pw(a)); console.log('power after ', fast(b), '::', pw(b));
+  // One operator twice under one name within 150 m, power above 400 kW, AC above 43 kW: nothing a driver should see
+  const twice = d => { const m = new Map(); let n = 0; for (const x of d.s) { const k = x[4] + '|' + (x[5] || '').toLowerCase(); (m.get(k) || m.set(k, []).get(k)).push(x); } for (const [k, v] of m) if (v.length > 1 && v.length < 400) v.forEach((x, i) => { if (v.slice(0, i).some(y => Math.hypot((x[0] - y[0]) * 111200, (x[1] - y[1]) * 111200 * Math.cos(x[0] * Math.PI / 180)) < (k.endsWith('|') ? 40 : 150))) n++; }); return n; };
+  const odd = d => 'twice ' + twice(d) + ', above 400 kW ' + d.s.filter(x => x[2] > 400).length + ', above 600 kW ' + d.s.filter(x => x[2] > 600).length + ', AC above 43 kW ' + d.s.filter(x => x[7] > 43).length + ', 99 points ' + d.s.filter(x => x[3] >= 99).length + ', points ' + d.s.reduce((n, x) => n + x[3], 0) + ', no power ' + d.s.filter(x => !x[2]).length;
+  console.log('odd before', odd(a)); console.log('odd after ', odd(b));
   console.log('same place', seen, 'same price list', same, 'renamed', ren.length); for (const [k, n] of Object.entries(diff).sort((p, q) => q[1] - p[1]).slice(0, 12)) console.log('  PRICE', n, k);
   console.log('-- renamed'); for (const r of pick(ren, 34)) console.log('  ' + r);
   console.log('-- any'); for (const x of pick(b.s, 14)) console.log('  ' + x[5] + '  /  ' + b.ops[x[4]]);
