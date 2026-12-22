@@ -21,7 +21,11 @@ jobs:
       matrix:
         lang: [tr, de, fr, en, es, it, pt, nl, pl, ru, ar, us, ca, au, sg, ko, zh, ja, be, lu, at, ch, dk] # the last five: on the way between our markets
     steps:
+      # The newest state of the branch, not the commit the run began with: a run that waited behind another one would
+      # otherwise build on files that have changed since, and its push would be refused
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
