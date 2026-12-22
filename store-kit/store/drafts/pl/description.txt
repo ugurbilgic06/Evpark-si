@@ -1,0 +1,32 @@
+Evpark pomaga ładować samochód elektryczny: znajdź ładowarkę, sprawdź, ile zapłacisz za ładowanie swojego auta, i ruszaj w drogę.
+
+PUBLICZNE ŁADOWARKI, AKTUALIZOWANE CODZIENNIE
+Stacje pochodzą codziennie z oficjalnych danych tam, gdzie są dostępne (Niemcy, Francja, Holandia, Turcja), a w pozostałych krajach, także w Polsce, z OpenStreetMap. „Stacje w pobliżu” pokazują najpierw te najbliższe.
+
+CZAS I KOSZT DLA TWOJEGO AUTA
+Wybierz model i rok. Dotknij stacji, a zobaczysz, jakie sieci tam działają, ile potrwa ładowanie Twojego auta i ile zapłacisz w każdej z nich. Mróz też jest brany pod uwagę.
+
+CENY ZE ŹRÓDŁEM
+Opublikowane ceny AC i DC są sprawdzane codziennie, każda z linkiem do strony sieci.
+
+JAK DZIAŁA TERAZ TA ŁADOWARKA?
+Kierowcy zgłaszają to jednym dotknięciem: działa, nieczynna, kolejka albo inna cena. We Francji i w Holandii mapa pokazuje też, które ładowarki są teraz wolne.
+
+TRASA, POGODA I ULUBIONE
+Zaplanuj podróż i zobacz szybkie ładowarki po drodze. W dłuższej trasie zasięg uwzględnia mróz, upał, wiatr i deszcz. Mapa pokazuje też stacjonarne fotoradary. Trasa otwiera się w Twojej aplikacji z mapami; w Holandii i Turcji prowadzi Cię sam Evpark, głosowo. Trzy ulubione stacje są bezpłatne. Jeśli to włączysz, Evpark powiadomi Cię, gdy ulubiona ładowarka się zepsuje lub ma kolejkę, oraz przed mroźną nocą.
+
+ŁADOWARKI W CARPLAY
+Najbliższe, szybkie i Twoje ulubione na ekranie samochodu, z ceną z cennika sieci, jeśli ją znamy. Wskazówki dojazdu otwierają się w Mapach Apple.
+
+SPOŁECZNOŚĆ
+Wiadomości dnia o autach elektrycznych z reakcjami i komentarzami innych kierowców. Czytanie i reagowanie nie wymaga konta; aby komentować, zaloguj się przez Apple i wybierz pseudonim. Komentarze są sprawdzane, zanim zobaczą je inni; możesz zgłosić komentarz albo zablokować jego autora.
+
+PODCZAS CZEKANIA
+Kawiarnie, restauracje i miejsca warte zobaczenia w pobliżu ładowarki.
+
+EVPARK PLUS (OPCJONALNIE)
+Plan ładowania na każdą trasę (gdzie się zatrzymać i na jak długo), powiadomienia, gdy ładowanie się skończy, przed naliczeniem opłaty za postój i przed godziną wyjazdu, oraz ulubione bez limitu. Miesięcznie lub rocznie; plan roczny zaczyna się od bezpłatnego tygodnia próbnego. Płatność obciąża Twoje konto Apple po potwierdzeniu zakupu. Subskrypcja odnawia się automatycznie, chyba że anulujesz ją co najmniej 24 godziny przed końcem bieżącego okresu. Możesz nią zarządzać lub ją anulować w ustawieniach konta Apple.
+Warunki korzystania: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Prywatność: https://evpark.si/privacy.html
+
+14 języków i 18 krajów. Bez reklam i śledzenia, a konto jest potrzebne tylko do komentowania. Twoja lokalizacja pozostaje w iPhonie, chyba że funkcja potrzebuje jej, by Ci odpowiedzieć: nawigacja wysyła położenie i cel na nasz serwer tras, a pogoda zaokrąglone położenia na nasz serwer pogodowy i żaden z nich ich nie zapisuje; przewodnik z kamerą wysyła ją do usługi, która odpowiada.

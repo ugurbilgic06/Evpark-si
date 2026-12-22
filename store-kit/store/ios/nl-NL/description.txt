@@ -1,0 +1,35 @@
+Evpark helpt je bij het laden van je elektrische auto: vind een laadpaal, zie wat het kost voor jouw auto en rijd erheen met Evpark.
+
+ALLE OPENBARE LAADPALEN, UIT OFFICIËLE DATA
+De laadpunten worden elke dag bijgewerkt uit de open data van NDW, in Duitsland en Frankrijk uit de officiële data daar, en elders uit OpenStreetMap. Met 'Laadpunten bij mij' zie je de dichtstbijzijnde eerst.
+
+NU VRIJ?
+In Nederland en Frankrijk laat de kaart zien welke laadpalen nu vrij zijn. Rijders melden ook met één tik een storing, een wachtrij of een andere prijs.
+
+RIJDEN MET EVPARK
+Navigatie in de app zelf, met gesproken aanwijzingen, de resterende tijd en afstand en een waarschuwing voor elke flitspaal. Is er een andere goede route, dan kies je die voor je vertrekt. De navigatie werkt in Nederland en Turkije; elders opent Evpark de route in je kaartenapp.
+
+LAADTIJD EN KOSTEN VOOR JOUW AUTO
+Kies je model en bouwjaar. Tik op een laadpunt en je ziet welke aanbieders er zijn, hoe lang jouw auto laadt en wat het bij elk kost. Kou telt mee. Waar de data het vermeldt, zie je ook of je met je bankpas kunt betalen.
+
+PRIJZEN MET BRON
+De gepubliceerde AC- en DC-prijzen worden elke dag gecontroleerd, elk met een link naar de prijspagina van de aanbieder.
+
+ROUTE, WEER EN FAVORIETEN
+Plan je rit en zie de snelladers onderweg. Op langere ritten rekent de actieradius met kou, hitte, wind en regen. Drie favorieten zijn gratis. Als je het aanzet, krijg je een melding wanneer een favoriete laadpaal kapot is of een wachtrij heeft, en voor een nacht met vorst.
+
+LAADPALEN OP CARPLAY
+De dichtstbijzijnde laadpunten, snelladers, de vrije laadpalen en je favorieten op het scherm van je auto, met het tarief van de aanbieder als we dat kennen. De route erheen opent in Apple Kaarten.
+
+COMMUNITY
+Het EV-nieuws van de dag, met reacties van andere rijders. Lezen en een emoji geven kan zonder account; om te reageren log je in met Apple en kies je een bijnaam. Reacties worden gecontroleerd voordat anderen ze zien. Je kunt een reactie melden of de schrijver blokkeren.
+
+TERWIJL JE WACHT
+Cafés, restaurants en bezienswaardigheden bij de laadpaal.
+
+EVPARK PLUS (OPTIONEEL)
+Een laadplan voor elke rit (waar je stopt en hoe lang), meldingen als het laden klaar is, voordat het blokkeertarief begint en voordat je weg moet, en onbeperkt favorieten. Per maand of per jaar; het jaarabonnement begint met een gratis proefweek. Het bedrag wordt bij bevestiging van de aankoop van je Apple Account afgeschreven. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de periode opzegt. Beheren of opzeggen doe je in de instellingen van je Apple Account.
+Gebruiksvoorwaarden: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy: https://evpark.si/privacy.html
+
+14 talen, 18 landen. Geen reclame, geen tracking, en alleen een account als je wilt reageren. Je locatie blijft op je iPhone, behalve als een functie die nodig heeft om je te antwoorden: de navigatie stuurt je locatie en bestemming naar onze routeserver, het weer stuurt afgeronde posities naar onze weerserver, en geen van beide bewaart ze. De cameragids stuurt je locatie naar de dienst die antwoordt.

@@ -1,0 +1,1 @@
+stacja ładowania,samochód elektryczny,szybkie ładowanie,zasięg,trasa,mapa,fotoradary,kWh,elektryk

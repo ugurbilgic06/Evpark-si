@@ -1,0 +1,1 @@
+ricarica,auto elettrica,stazione,ricarica veloce,autonomia,percorso,mappa,autovelox,kWh,viaggio,rete

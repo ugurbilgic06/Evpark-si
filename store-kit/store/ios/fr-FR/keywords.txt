@@ -1,0 +1,1 @@
+voiture électrique,station,charge rapide,itinéraire,autonomie,carte,kWh,trajet,tarif,prise,météo

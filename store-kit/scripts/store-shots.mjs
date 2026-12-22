@@ -15,18 +15,28 @@ const server = createServer(async (q, r) => { try { const p = normalize(decodeUR
 
 // [store, folder, CSS width, CSS height, pixel ratio, phone]: iPhone 6.9" (1320x2868), iPhone 6.3" (1206x2622, App Store Connect asks
 // for it too), iPad 13" (2064x2752), Android phone (1080x1920: Google Play refuses screenshots whose long side is more than twice the
-// short side, and recommends 9:16). SHOTS_ONLY=android (or ios) limits the run to one store.
+// short side, and recommends 9:16). SHOTS_ONLY=android (or ios) limits the run to one store; "langs", "devices" and "jpeg" in
+// .shots-run limit it to those languages and devices and save JPEGs (the screens that store-frames.mjs puts under a headline).
+const RUN = (() => { try { return JSON.parse(readFileSync(new URL('../.shots-run', import.meta.url), 'utf8')); } catch { return {}; } })();
 const DEVICES = [['ios', 'iphone-6.9', 440, 956, 3, true], ['ios', 'iphone-6.3', 402, 874, 3, true], ['ios', 'ipad-13', 1032, 1376, 2, false], ['android', 'phone', 360, 640, 3, true]]
-  .filter(([store]) => !process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === store);
+  .filter(([store, dev]) => (!process.env.SHOTS_ONLY || process.env.SHOTS_ONLY === store) && (!RUN.devices || RUN.devices.includes(dev)));
 // [store language, country setting, car, where the user stands, the speed cameras there, battery at the start, a long trip (route),
-// a drive (navigation), the clock in the shots, operators whose fast chargers make a good station sheet]. English stands in Amsterdam: Evpark's own navigation covers the Netherlands and
+// a drive (navigation; null where Evpark's own navigation does not reach), the clock in the shots (UTC), operators whose fast chargers make a good station sheet,
+// browser language, time zone]. English stands in Amsterdam: Evpark's own navigation covers the Netherlands and
 // Türkiye, and "Stations near me" switches the map to the Dutch stations while the app stays in English (Amsterdam Zuidoost, by
 // Fastned Tafelbergweg: most chargers in the Dutch open data are named by a code, and the nearest ones in the centre are slow).
 const LANGS = [
   ['tr', 'tr', 'BMW|i5 eDrive40|2025', { latitude: 41.0662, longitude: 29.0153 }, 'tr', 80,
-    { q: 'Ankara', n: 'Ankara', la: 39.9208, lo: 32.8541 }, { q: 'Sabiha Gökçen Havalimanı', n: 'Sabiha Gökçen Havalimanı', la: 40.9061, lo: 29.3092 }, '07:20', ['ZES', 'Trugo', 'Eşarj']],
+    { q: 'Ankara', n: 'Ankara', la: 39.9208, lo: 32.8541 }, { q: 'Sabiha Gökçen Havalimanı', n: 'Sabiha Gökçen Havalimanı', la: 40.9061, lo: 29.3092 }, '07:20', ['ZES', 'Trugo', 'Eşarj'], 'tr-TR', 'Europe/Istanbul'],
   ['en', 'en', 'Tesla|Model Y Long Range RWD|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 30,
-    { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse']]];
+    { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'en-GB', 'Europe/Amsterdam'],
+  ['de', 'de', 'Volkswagen|ID.4 PRO|2025', { latitude: 53.58575, longitude: 10.09986 }, 'de', 60,
+    { q: 'Berlin', n: 'Berlin', la: 52.52, lo: 13.405 }, null, '09:20', ['EnBW', 'Shell', 'Vattenfall', 'EWE Go', 'Allego', 'Tesla'], 'de-DE', 'Europe/Berlin'],
+  ['fr', 'fr', 'Renault|Scenic E-Tech|2025', { latitude: 45.7202, longitude: 4.92999 }, 'fr', 70,
+    { q: 'Paris', n: 'Paris', la: 48.8566, lo: 2.3522 }, null, '09:20', ['Electra', 'IZIVIA', 'ENGIE Vianeo', 'Allego', 'Bump', 'Tesla'], 'fr-FR', 'Europe/Paris'],
+  ['nl', 'nl', 'Volvo|EX30|2025', { latitude: 52.2925, longitude: 4.945 }, 'nl', 40,
+    { q: 'Maastricht', n: 'Maastricht', la: 50.8514, lo: 5.691 }, { q: 'Utrecht Centraal', n: 'Utrecht Centraal', la: 52.0894, lo: 5.1101 }, '09:20', ['Fastned', 'Shell Recharge', 'IONITY', 'Allego', 'bp pulse'], 'nl-NL', 'Europe/Amsterdam']]
+  .filter(([lang]) => !RUN.langs || RUN.langs.includes(lang));
 // Store purchases as the app sees them once the plans load (no subscription): the Plus parts show as Plus, the way a new user sees them
 const PURCHASES = () => { const pkg = (t, id, p) => ({ packageType: t, product: { identifier: id, priceString: p, price: parseFloat(p.slice(1)), currencyCode: 'USD', title: 'Evpark Plus', introPrice: null } });
   return { configure: () => Promise.resolve(), addCustomerInfoUpdateListener: () => Promise.resolve('l'), getCustomerInfo: () => Promise.resolve({ customerInfo: { entitlements: { active: {} } } }),
@@ -92,15 +102,15 @@ const SHOTS = (ctx, me, camc, pct, trip, drive, ops) => [
 ];
 
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, car, geo, camc, pct, trip, drive, utc, ops] of LANGS) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'reduce', isMobile: phone, hasTouch: true, geolocation: geo, permissions: ['geolocation'], locale: lang === 'tr' ? 'tr-TR' : 'en-GB', timezoneId: lang === 'tr' ? 'Europe/Istanbul' : 'Europe/Amsterdam' });
+for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, car, geo, camc, pct, trip, drive, utc, ops, locale, timezoneId] of LANGS) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'reduce', isMobile: phone, hasTouch: true, geolocation: geo, permissions: ['geolocation'], locale, timezoneId });
   // The page's clock reads late morning (UTC time of the entry above, today), so the arrival time in the navigation reads like a day drive
   const t = new Date(), off = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), ...utc.split(':').map(Number)) - t.getTime();
   await ctx.addInitScript(([c, car, P, off]) => { localStorage.setItem('evpark-lang', c); localStorage.setItem('evpark-car', car); localStorage.setItem('evpark-onb', '1'); localStorage.setItem('evpark-nav-voice', '0');
     const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Purchases', Plugins: { Purchases: (0, eval)('(' + P + ')')() } }; document.documentElement?.classList.add('native'); }, [ctry, car, PURCHASES.toString(), off]);
   // Place search answers from here (the same places every run), and no usage counts from screenshot runs
-  await ctx.route('https://photon.komoot.io/**', r => { const q = new URL(r.request().url()).searchParams.get('q') || '', t = [trip, drive].find(x => x.q === q) || trip;
+  await ctx.route('https://photon.komoot.io/**', r => { const q = new URL(r.request().url()).searchParams.get('q') || '', t = [trip, drive].find(x => x && x.q === q) || trip;
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lo, t.la] }, properties: { name: t.n } }] }) }); });
   await ctx.route('https://evpark-count.vardan.systems/**', r => r.fulfill({ status: 204, body: '' }));
   // The page's clock is moved (above), so the time in the live status files moves along; the numbers stay the real ones
@@ -108,7 +118,8 @@ for (const [store, dev, w, h, dpr, phone] of DEVICES) for (const [lang, ctry, ca
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('  page error', String(e.stack || e).slice(0, 300)));
   await p.goto('http://localhost:8790/index.html'); await p.waitForTimeout(4000);
   const dir = join(OUT, store, dev, lang); await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
-  for (const [name, step] of SHOTS(ctx, geo, camc, pct, trip, drive, ops)) { await step(p); await blur(p); await p.waitForTimeout(800); await p.screenshot({ path: join(dir, name + '.png') }); console.log(' ', store, dev, lang, name); }
+  for (const [name, step] of SHOTS(ctx, geo, camc, pct, trip, drive, ops)) { if (!drive && name === '02-navigation') continue;
+    await step(p); await blur(p); await p.waitForTimeout(800); await p.screenshot(RUN.jpeg ? { path: join(dir, name + '.jpg'), type: 'jpeg', quality: 92 } : { path: join(dir, name + '.png') }); console.log(' ', store, dev, lang, name); }
   await ctx.close(); console.log('done', store, dev, lang);
 }
 // Google Play feature graphic, 1024 x 500, one per listing language

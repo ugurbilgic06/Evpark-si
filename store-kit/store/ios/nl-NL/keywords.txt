@@ -1,0 +1,1 @@
+laadpaal,laadstation,elektrische auto,snellader,navigatie,flitspaal,route,kaart,actieradius,opladen

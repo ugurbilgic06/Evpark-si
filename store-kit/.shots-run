@@ -1,1 +1,1 @@
-{"flags":{"rep":1,"nav":1,"design":1,"comm":1,"car":1,"rwx":1},"for":"1.0.2: five tabs, the weather on the way, live status, guide texts in English"}
+{"flags":{"rep":1,"nav":1,"design":1,"comm":1,"car":1,"rwx":1},"langs":["de","fr","nl"],"devices":["iphone-6.9","ipad-13"],"jpeg":1,"for":"1.0.2 store page in German, French and Dutch (screens for store-frames.mjs)"}

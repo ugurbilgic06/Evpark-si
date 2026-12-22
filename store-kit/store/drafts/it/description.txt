@@ -1,0 +1,32 @@
+Evpark ti accompagna nella ricarica della tua auto elettrica: trova una colonnina, guarda quanto costa per la tua auto e parti.
+
+LE COLONNINE PUBBLICHE, AGGIORNATE OGNI GIORNO
+Le stazioni arrivano ogni giorno dai dati ufficiali dove esistono (Germania, Francia, Paesi Bassi, Turchia) e da OpenStreetMap negli altri Paesi, Italia compresa. "Stazioni vicino a me" mostra per prime le più vicine.
+
+TEMPI E COSTI PER LA TUA AUTO
+Scegli il modello e l'anno. Tocca una stazione e vedi quali reti ci sono, quanto impiega la tua auto e quanto costa con ciascuna. Anche il freddo viene calcolato.
+
+PREZZI CON LA FONTE
+I prezzi AC e DC pubblicati vengono controllati ogni giorno, ognuno con il link alla pagina della rete.
+
+COM'È ORA QUESTA COLONNINA?
+Gli automobilisti lo segnalano con un tocco: funziona, fuori servizio, c'è coda o prezzo diverso. In Francia e nei Paesi Bassi la mappa mostra anche quali colonnine sono libere ora.
+
+PERCORSO, METEO E PREFERITI
+Pianifica il viaggio e guarda le colonnine veloci lungo la strada. Nei viaggi più lunghi l'autonomia tiene conto di freddo, caldo, vento e pioggia. La mappa mostra anche gli autovelox fissi. Il percorso si apre nella tua app di mappe; nei Paesi Bassi e in Turchia ti guida Evpark, a voce. Tre preferiti sono gratuiti. Se lo attivi, Evpark ti avvisa quando una colonnina preferita si guasta o ha la coda, e prima di una notte di gelo.
+
+COLONNINE SU CARPLAY
+Le più vicine, quelle veloci e i tuoi preferiti sullo schermo dell'auto, con il prezzo di listino della rete quando lo conosciamo. Le indicazioni si aprono in Mappe di Apple.
+
+COMMUNITY
+Le notizie del giorno sull'auto elettrica, con le reazioni e i commenti di altri automobilisti. Per leggere e reagire non serve un account; per commentare accedi con Apple e scegli un soprannome. I commenti vengono controllati prima che altri li vedano; puoi segnalare un commento o bloccarne l'autore.
+
+MENTRE ASPETTI
+Bar, ristoranti e luoghi da vedere vicino alla colonnina.
+
+EVPARK PLUS (FACOLTATIVO)
+Un piano di ricarica per ogni viaggio (dove fermarsi e per quanto), avvisi quando la ricarica è finita, prima che inizi la tariffa di sosta e prima che tu debba ripartire, e preferiti illimitati. Mensile o annuale; il piano annuale inizia con una settimana di prova gratuita. Il pagamento viene addebitato sul tuo Account Apple alla conferma dell'acquisto. L'abbonamento si rinnova automaticamente se non lo disdici almeno 24 ore prima della fine del periodo in corso. Puoi gestirlo o disdirlo nelle impostazioni del tuo Account Apple.
+Condizioni d'uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy: https://evpark.si/privacy.html
+
+14 lingue e 18 Paesi. Niente pubblicità, niente tracciamento, e un account serve solo per commentare. La tua posizione resta sul tuo iPhone, tranne quando una funzione ne ha bisogno per risponderti: la navigazione invia posizione e destinazione al nostro server dei percorsi, il meteo invia posizioni arrotondate al nostro server meteo, e nessuno dei due le conserva; la guida con fotocamera la invia al servizio che risponde.

@@ -1,0 +1,32 @@
+Evpark te acompaña al cargar tu coche eléctrico: encuentra un cargador, mira cuánto cuesta para tu coche y ponte en marcha.
+
+TODOS LOS PUNTOS DE RECARGA PÚBLICOS, CON DATOS OFICIALES
+Las estaciones se actualizan cada día con los datos abiertos del Ministerio para la Transición Ecológica, con los datos oficiales de Alemania, Francia y los Países Bajos, y con OpenStreetMap en otros países. «Estaciones cerca de mí» te enseña primero las más próximas.
+
+TIEMPO Y COSTE PARA TU COCHE
+Elige tu modelo y su año. Toca una estación y verás qué redes hay, cuánto tarda tu coche y cuánto cuesta en cada una. El frío también cuenta.
+
+PRECIOS CON SU FUENTE
+Los precios AC y DC publicados se revisan cada día, cada uno con un enlace a la página de la red.
+
+¿CÓMO ESTÁ AHORA ESTE CARGADOR?
+Los conductores avisan con un toque: funciona, fuera de servicio, hay cola u otro precio. En Francia y los Países Bajos el mapa muestra también qué cargadores están libres ahora.
+
+RUTA, TIEMPO Y FAVORITOS
+Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. La ruta se abre en tu aplicación de mapas; en los Países Bajos y Turquía te guía el propio Evpark, con voz. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
+
+CARGADORES EN CARPLAY
+Los más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche, con el precio de la red cuando lo conocemos. El camino se abre en Mapas de Apple.
+
+COMUNIDAD
+Las noticias del día del coche eléctrico, con reacciones y comentarios de otros conductores. Para leer y reaccionar no hace falta cuenta; para comentar, inicia sesión con Apple y elige un apodo. Los comentarios se revisan antes de que otros los vean; puedes denunciar un comentario o bloquear a su autor.
+
+MIENTRAS ESPERAS
+Cafeterías, restaurantes y lugares que ver cerca del cargador.
+
+EVPARK PLUS (OPCIONAL)
+Un plan de carga para cada viaje (dónde parar y cuánto tiempo), avisos cuando termina la carga, antes de que empiece la tarifa por ocupación y antes de la hora de salir, y favoritos ilimitados. Mensual o anual; el plan anual empieza con una semana de prueba gratis. El pago se carga en tu cuenta de Apple al confirmar la compra. La suscripción se renueva automáticamente salvo que la canceles al menos 24 horas antes de que termine el periodo en curso. Puedes gestionarla o cancelarla en los ajustes de tu cuenta de Apple.
+Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacidad: https://evpark.si/privacy.html
+
+14 idiomas y 18 países. Sin publicidad ni seguimiento, y solo necesitas una cuenta si quieres comentar. Tu ubicación se queda en tu iPhone, salvo cuando una función la necesita para responderte: la navegación envía tu posición y tu destino a nuestro servidor de rutas y el tiempo envía posiciones redondeadas a nuestro servidor meteorológico, y ninguno las guarda; la guía con cámara la envía al servicio que responde.

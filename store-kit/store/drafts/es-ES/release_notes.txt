@@ -1,0 +1,8 @@
+• Comunidad: reacciona a las noticias del coche eléctrico y coméntalas con otros conductores. Las noticias se han mudado aquí desde el mapa.
+• CarPlay: los cargadores más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche.
+• El tiempo en la ruta: en los viajes largos, el frío, el calor, el viento y la lluvia ya cuentan en la autonomía y en el plan de carga.
+• Avisos, solo si los activas: avería o cola en un cargador favorito, una noche de helada, una respuesta a tu comentario.
+• Hasta dos caminos más en la tarjeta de la ruta.
+• Sal a tiempo: añade a tu aviso el límite de tiempo de la señal o la hora de cierre del aparcamiento.
+• Elige el idioma en la primera pantalla. Los precios aparecen en la moneda del país.
+• Corregido: algunas estaciones mostraban el precio de otra red. El texto grande ya cabe en la pantalla.

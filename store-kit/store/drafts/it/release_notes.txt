@@ -1,0 +1,8 @@
+• Community: reagisci alle notizie del giorno sull'auto elettrica e parlane con altri automobilisti. Le notizie si sono spostate qui dalla mappa.
+• CarPlay: le colonnine più vicine, quelle veloci e i tuoi preferiti sullo schermo dell'auto.
+• Meteo lungo il percorso: nei viaggi più lunghi freddo, caldo, vento e pioggia ora contano nell'autonomia e nel piano di ricarica.
+• Avvisi, solo se li attivi: guasto o coda a una colonnina preferita, una notte di gelo, una risposta al tuo commento.
+• Fino a due strade in più nella scheda del percorso.
+• Riparti in tempo: aggiungi all'avviso il limite di sosta indicato dal cartello o l'orario di chiusura del parcheggio.
+• Scegli la lingua nella prima schermata. I prezzi sono nella valuta del Paese.
+• Corretto: alcune stazioni mostravano il prezzo di un'altra rete. Ora anche il testo grande entra nello schermo.

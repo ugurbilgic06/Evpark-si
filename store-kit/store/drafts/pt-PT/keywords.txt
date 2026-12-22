@@ -1,0 +1,1 @@
+carregador,carro elétrico,estação,carga rápida,autonomia,rota,mapa,radares,kWh,tomada,bateria,viagem
