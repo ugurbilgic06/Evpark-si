@@ -43,7 +43,7 @@ jobs:
             au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;; esac
           (sudo apt-get install -y -qq osmium-tool >/dev/null) & A=$!
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/a.pbf https://download.geofabrik.de/$f-latest.osm.pbf & P=$!
-          curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/$f-latest.osm.pbf & Q=$!
+          curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/${f//-/_}-latest.osm.pbf & Q=$!
           wait -n $P $Q && { kill -0 $P 2>/dev/null && { kill $P; mv /tmp/b.pbf /tmp/c.osm.pbf; echo mirror; } || { kill $Q; mv /tmp/a.pbf /tmp/c.osm.pbf; echo geofabrik; }; } || { wait $P && mv /tmp/a.pbf /tmp/c.osm.pbf || { wait $Q; mv /tmp/b.pbf /tmp/c.osm.pbf; }; }; wait $A; ls -la /tmp/*.pbf
           osmium tags-filter /tmp/c.osm.pbf nwr/amenity=charging_station -o /tmp/f.osm.pbf --overwrite
           osmium export /tmp/f.osm.pbf -f geojsonseq --add-unique-id=type_id --geometry-types=point,linestring,polygon -o /tmp/st.geojsonseq --overwrite
