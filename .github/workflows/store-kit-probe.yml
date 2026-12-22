@@ -21,8 +21,10 @@ jobs:
           for l in $L; do node .github/scripts/fetch-stations.mjs $l > /tmp/$l.log 2>&1 & done; wait; for l in $L; do cut -c1-600 /tmp/$l.log; done
       - name: Spain (is the ministry's file up?)
         run: |
-          curl -sS -m 60 -A 'evpark.si data job' -o /tmp/es.xml -w '%{http_code} %{size_download} bytes %{time_total} s\n' https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml || true
-          head -c 600 /tmp/es.xml | tr '\n' ' ' || true; echo
+          for u in https://nap.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml https://infocar.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml; do
+            curl -sSL -m 90 --compressed -A 'evpark.si data job' -o /tmp/es.xml -w '%{http_code} %{size_download} bytes %{time_total} s %{url_effective}\n' "$u" || true
+            if grep -q energyInfrastructureSite /tmp/es.xml; then node -e 'const s = require("fs").readFileSync("/tmp/es.xml", "utf8"), i = s.search(/<(\w+:)?energyInfrastructureSite\b/); console.log(s.length, (s.match(/<(\w+:)?energyInfrastructureSite\b/g) || []).length, "sites"); console.log(s.slice(0, 900)); console.log(s.slice(i, i + 6500));'; break; fi
+          done
       - name: Compare
         run: node store-kit/probe/compare.mjs /tmp/old stations $LANGS
       - name: Keep
