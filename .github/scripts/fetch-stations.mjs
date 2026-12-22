@@ -166,15 +166,15 @@ async function fr() {
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
   // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
   const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map();
-  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+  const at = (a, code) => { const s = tidy(unmoji(a)).replace(/[,\s]*France$/i, '').replace(/^\d{5}\s+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
     return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]) : towns.get(tidy(code)) || '')); };
   // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's
   const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
   const rows = [];
   for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
     let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    const en = tidy(unmoji(r[cEn])), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
-    let n = tidy(unmoji(r[cN])).replace(/^(?:[A-Z]{2,5}\d{1,4}\s-|\d{5})\s+(?=\p{L})/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
+    const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '')))) ? co || en : en);
+    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}\s-\s*(?=[\p{L}\d])|\d{5}\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); if (/\s\d{5}\s+\p{L}/u.test(n)) n = at(n);
     rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? at(r[cAd], r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
