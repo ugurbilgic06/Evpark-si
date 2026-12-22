@@ -1,6 +1,6 @@
 # Branch only: tries a change in fetch-stations.mjs on the real source files, compares and keeps the result on this branch.
 # store-kit/.probe-run: {"langs": ["de", "pt", "routes"], "tags": 1, "n": 1} - "tags" only prints how the source writes power, nothing is kept.
-# "nlhead" as a language only prints how the Dutch source writes power and prices.
+# "nlhead", "frhead", "dehead" as a language only print how that country's source writes power and prices (store-kit/probe/xx-head.mjs).
 # "raw": 1 only saves the pieces that osm-cut.sh makes (osm/<lang>/ on store-kit-build), to work on the names without the country file.
 name: Station names trial
 on:
@@ -40,11 +40,11 @@ jobs:
       - name: Real routes for the charging plan
         if: ${{ matrix.lang == 'routes' }}
         run: node store-kit/probe/routes.mjs
-      - name: How the Dutch source writes power and prices
-        if: ${{ matrix.lang == 'nlhead' }}
-        run: node --max-old-space-size=6000 store-kit/probe/nl-head.mjs 2>&1 | cut -c1-1800
+      - name: How a country's source writes power and prices
+        if: ${{ endsWith(matrix.lang, 'head') }}
+        run: node --max-old-space-size=6000 store-kit/probe/${L%head}-head.mjs 2>&1 | cut -c1-1800
       - name: OpenStreetMap country file (as in stations.yml, the faster of two mirrors)
-        if: ${{ !contains(fromJSON('["tr","de","fr","nl","us","ca","routes","nlhead"]'), matrix.lang) }}
+        if: ${{ !contains(fromJSON('["tr","de","fr","nl","us","ca","routes"]'), matrix.lang) && !endsWith(matrix.lang, 'head') }}
         run: |
           case $L in en) f=europe/united-kingdom ;; es) f=europe/spain ;; it) f=europe/italy ;; pt) f=europe/portugal ;; pl) f=europe/poland ;; ru) f=russia ;;
             au) f=australia-oceania/australia ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;;
@@ -66,7 +66,7 @@ jobs:
         if: ${{ env.TAGS == '1' || matrix.lang == 'de' }}
         run: if [ "$L" = de ]; then node store-kit/probe/de-head.mjs | cut -c1-1500; elif [ -n "$MAP" ]; then node store-kit/probe/osm-head.mjs; fi
       - name: Fetch and compare
-        if: ${{ env.TAGS != '1' && env.RAW != '1' && matrix.lang != 'routes' && matrix.lang != 'nlhead' }}
+        if: ${{ env.TAGS != '1' && env.RAW != '1' && matrix.lang != 'routes' && !endsWith(matrix.lang, 'head') }}
         run: |
           mkdir -p /tmp/old && git fetch -q --depth 1 origin main && { git show FETCH_HEAD:stations/$L.json > /tmp/old/$L.json 2>/dev/null || rm -f /tmp/old/$L.json; }
           node --max-old-space-size=6000 .github/scripts/fetch-stations.mjs $L 2>&1 | cut -c1-600

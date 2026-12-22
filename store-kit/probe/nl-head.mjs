@@ -36,5 +36,19 @@ try { const tar = await load(tf); console.log(tf, tar.length, 'fields', Object.k
         const en = (t.elements || []).flatMap(x => x.price_components || []).filter(p => p.type === 'ENERGY').map(p => Math.round(p.price * (1 + (p.vat || 0) / 100) * 1000) / 1000);
         if (!price.has(op)) price.set(op, new Map()); count(price.get(op), (/DC/.test(c.power_type || '') ? 'DC ' : 'AC ') + (t.type || '') + ' ' + [...new Set(en)].slice(0, 4).join('/')); } } }
   console.log('connectors', con, 'with a tariff', withId, 'ids', ids, 'found', hit);
-  for (const [op, m] of [...price].sort((a, b) => [...b[1].values()].reduce((x, y) => x + y, 0) - [...a[1].values()].reduce((x, y) => x + y, 0)).slice(0, 40)) console.log(' ', op, '->', top(m, 7));
+  // What a price is made of, and what the second and third price of one tariff mean
+  const made = new Map(), why = new Map(), odd = new Map(), eg = new Map(), start = new Map(), park = new Map(), tail = new Map(); const inc = p => p.price * (1 + (p.vat || 0) / 100);
+  for (const l of loc) { const op = (l.operator && l.operator.name) || l.party_id || '?';
+    for (const e of l.evses || []) for (const c of e.connectors || []) for (const id of c.tariff_ids || []) { const t = byId.get((l.country_code || '') + (l.party_id || '') + id); if (!t) continue;
+      const pc = (t.elements || []).flatMap(x => (x.price_components || []).map(p => ({ ...p, r: x.restrictions }))), has = k => pc.some(p => p.type === k && p.price > 0), en = pc.filter(p => p.type === 'ENERGY');
+      count(made, ['ENERGY', 'FLAT', 'TIME', 'PARKING_TIME'].filter(has).join('+') || 'nothing');
+      if (has('FLAT')) count(start, op + ' ' + [...new Set(pc.filter(p => p.type === 'FLAT' && p.price > 0).map(p => inc(p).toFixed(2)))].join('/'));
+      if (has('PARKING_TIME') || has('TIME')) count(park, op + ' ' + [...new Set(pc.filter(p => /TIME/.test(p.type) && p.price > 0).map(p => p.type + ' ' + inc(p).toFixed(2) + '/h' + (p.r ? ' ' + JSON.stringify(p.r, (k, v) => v === null || (Array.isArray(v) && !v.length) ? undefined : v) : '')))].slice(0, 3).join(' & '));
+      const many = new Set(en.map(p => inc(p).toFixed(3))); if (many.size > 1) { const k = [...new Set(en.flatMap(p => Object.entries(p.r || { always: 1 }).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)).map(([k]) => k)))].sort().join('+'); count(why, k); if (!eg.has(op) && eg.size < 14) eg.set(op, JSON.stringify(t.elements, (k, v) => v === null || k === 'step_size' ? undefined : v).slice(0, 1100)); }
+      for (const p of en) { const v = inc(p); if (v === 0 || v > 1.2 || v < .12) count(odd, op + ' ' + v.toFixed(3)); if (p.vat == null) { const cents = Math.abs(v * 100 - Math.round(v * 100)) < .001, ex = Math.abs(v / 1.21 * 100 - Math.round(v / 1.21 * 100)) < .011; const k = op + (cents ? ' whole cents' : ex ? ' whole cents before VAT' : ' other'); count(tail, k); } } } }
+  console.log('made of', top(made, 14)); console.log('start fee', top(start, 25)); console.log('time fee', top(park, 25)); console.log('several prices because of', top(why, 14));
+  for (const [op, x] of eg) console.log('  several', op, x);
+  console.log('odd', top(odd, 40)); console.log('null VAT', top(tail, 60));
+  for (const [op, m] of [...price].sort((a, b) => [...b[1].values()].reduce((x, y) => x + y, 0) - [...a[1].values()].reduce((x, y) => x + y, 0)).slice(0, 25)) console.log(' ', op, '->', top(m, 7));
+  console.log('DC'); for (const [op, m] of price) { const d = new Map([...m].filter(([k]) => /^DC/.test(k))); if (d.size) console.log(' ', op, '->', top(d, 5)); }
 } catch (e) { console.log('tariffs', String(e)); }
