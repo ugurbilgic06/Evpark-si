@@ -1,4 +1,4 @@
-// Uses the Android app in an emulator like a driver: first launch without a network, welcome, stations near me, a station's card, the back key,
+// Uses the Android app in an emulator like a driver: first launch without a network that comes back later, welcome, stations near me, a station's card, the back key,
 // a route, Evpark's own navigation with the screen locked, dark mode, landscape and large text. Started by store-kit-android-trial.yml:
 // node android-trial.mjs trial.apk OUT (VIDEO=1 also films the navigation: OUT/navigation.mp4, for Google Play's foreground service form).
 // The page is reached through the WebView's debugger; the back key, the lock and the position go through adb, as on a phone.
@@ -50,6 +50,7 @@ const click = sel => js(`(() => { const e = document.querySelector(${JSON.string
 const text = sel => js(`(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`);
 const go = async h => { await js(`location.hash = ${JSON.stringify(h)}; scrollTo(0, 0)`); await wait(1200); };
 const back = async () => { key(4); await wait(1500); };
+let bar = 0; const tap = async sel => { const p = await js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`); await wait(400); sh('input', 'tap', String(Math.round(p[0])), String(Math.round(p[1] + bar))); await wait(600); };
 
 // ---- the line of a route: polyline6 or GeoJSON, and a point on it ----
 const metres = (a, b) => Math.hypot((b[0] - a[0]) * Math.cos((a[1] + b[1]) * Math.PI / 360), b[1] - a[1]) * 111195;
@@ -65,7 +66,7 @@ async function trial() {
   start(); await connect();
   is('first launch without a network shows the welcome', await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30)); await wait(1500); shot('welcome');
   const bars = quiet(() => sh('dumpsys', 'window')), high = +(bars.match(/type=(?:ITYPE_STATUS_BAR|statusBars)[^\n]*?frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] || 0), H = +(sh('wm', 'size').match(/x(\d+)\s*$/)?.[1] || 0);
-  const page = await js('({ h: innerHeight * devicePixelRatio, top: document.getElementById("onb").getBoundingClientRect().top, d: devicePixelRatio })');
+  bar = high; const page = await js('({ h: innerHeight * devicePixelRatio, top: document.getElementById("onb").getBoundingClientRect().top, d: devicePixelRatio })');
   is('the page stays clear of the clock', !high || H - page.h >= high - 2, { screen: H, page: Math.round(page.h), bar: high });
   await back(); is('back on the first step of the first launch leaves the app', front() !== APP, front()); start(); await wait(1500);
   is('and it comes back where it was', front() === APP && await seen('.onb-s[data-s="0"] .onb-b'));
@@ -74,13 +75,14 @@ async function trial() {
   await back(); is('back goes from the car to the first step', await seen('.onb-s[data-s="0"] .onb-b') && front() === APP, front());
   plane(false); at(HOME); await until(() => js('fetch("https://evpark.si/cars.json", { cache: "no-store" }).then(r => r.ok).catch(() => 0)'), 60);
   if (!is('the counters are blocked in this trial', await js('fetch("https://evpark-count.vardan.systems/", { mode: "no-cors" }).then(r => r.status === 204 ? 1 : 0, () => 1)') === 1)) return;
-  await send('Page.reload'); await wait(5000); at(HOME);
+  at(HOME);
   // 2. welcome: car, year, location, the nearest stations
   await until(() => seen('.onb-s[data-s="0"] .onb-b'), 30); await click('.onb-s[data-s="0"] .onb-b'); await wait(900);
   await find('model y'); await click('#onb-res .onb-row'); await wait(700); if (await seen('.onb-yr')) { await click('.onb-yr'); await wait(700); }
   is('the location step', await seen('#onb-loc')); shot('location'); at(HOME); await click('#onb-loc');
   const rows = await until(async () => { at(HOME); await wait(1200); return (await js('document.querySelectorAll("#st-list .st-row").length')) >= 5 && 1; }, 60); is('the nearest stations', rows, await text('#st-list'));
-  await wait(6000); shot('map'); is('the map is drawn', await js('!!document.querySelector(".mapbox.live canvas")'));
+  await wait(6000); shot('map'); is('the map is drawn, without a restart since the network came back', await js('!!document.querySelector(".mapbox.live canvas")'));
+  await go('#community'); is('the news load', await until(() => js('document.querySelectorAll("#community article, #community li").length > 3'), 20)); await wait(1500); shot('community'); await go('#locations');
   // 3. a station's card and the back key
   await js('document.querySelector("#st-list .st-row b").click()'); await wait(1500); is('a station card opens', await js('document.getElementById("site").open'), await text('#si-name')); shot('station');
   await back(); is('back closes the card and stays in the app', front() === APP && !await js('document.getElementById("site").open'), front());
@@ -88,23 +90,22 @@ async function trial() {
   await back(); is('back goes to the map', front() === APP && await js('location.hash') === '#locations', await js('location.hash'));
   await js('window.__mark = 1'); await back(); is('back on the map leaves the app', front() !== APP, front()); start(); await wait(1500); is('and the page is still there', await js('window.__mark') === 1);
   await js('location.href = "privacy.html"'); await wait(3000); is('the privacy page opens', /privacy/.test(await js('location.pathname'))); await back(); await wait(2500); is('back returns from it to the app', front() === APP && !/privacy/.test(await js('location.pathname')), await js('location.pathname'));
-  await go('#community'); await until(() => js('document.querySelectorAll("#community article, #community li").length > 3'), 20); await wait(1500); shot('community');
   // 4. a route and Evpark's own navigation, also with the screen locked
-  let film = null; at(HOME); await go('#trip'); if (process.env.VIDEO) { film = spawn('adb', ['shell', 'screenrecord', '--size', '720x1600', '--bit-rate', '2000000', '--time-limit', '175', '/sdcard/navigation.mp4'], { stdio: 'ignore' }); await wait(2000); }
+  let film = null; at(HOME); await go('#trip'); if (process.env.VIDEO) { sh('settings', 'put', 'system', 'show_touches', '1'); film = spawn('adb', ['shell', 'screenrecord', '--size', '720x1600', '--bit-rate', '2000000', '--time-limit', '175', '/sdcard/navigation.mp4'], { stdio: 'ignore' }); await wait(2000); }
   await js('(() => { const q = document.getElementById("rp-b"); q.closest("details") && (q.closest("details").open = true); q.scrollIntoView({ block: "center" }); q.value = "Utrecht Centraal"; q.dispatchEvent(new Event("input", { bubbles: true })); })()'); await wait(1800);
-  await js('(() => { document.activeElement?.blur(); const f = document.getElementById("rp"); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); })()');
+  await js('document.activeElement?.blur()'); await tap('#rp [type="submit"]');
   is('a route', await until(async () => /·/.test(await text('#rt-m')), 40), await text('#rt-m')); await wait(3500); shot('route'); is('the button starts Evpark\'s navigation', /Evpark/.test(await text('#rt-go')), await text('#rt-go'));
-  await click('#rt-go'); await until(() => seen('#nav'), 30); const url = [...replies.keys()].filter(u => u.startsWith('https://route.vardan.systems/route')).at(-1); let co = null;
+  await tap('#rt-go'); await until(() => seen('#nav'), 30); const url = [...replies.keys()].filter(u => u.startsWith('https://route.vardan.systems/route')).at(-1); let co = null;
   if (url) { const r = await send('Network.getResponseBody', { requestId: replies.get(url) }).catch(() => null); const g = r && JSON.parse(r.base64Encoded ? Buffer.from(r.body, 'base64').toString() : r.body).routes?.[0]?.geometry; co = typeof g === 'string' ? decode(g) : g?.coordinates; }
   if (!is('the navigation starts', co && await seen('#nav'), url)) return; let d = 0; const drive = async (n, v = 14) => { for (let i = 0; i < n; i++) { at(along(co, d += v)); await wait(850); } };
   await drive(14); shot('navigation'); const r1 = await text('#nav-rem'), note = () => quiet(() => sh('dumpsys', 'notification')).split('NotificationRecord').some(x => x.includes('pkg=' + APP));
   is('a notice while it runs', await until(note, 10)); is('the location service runs in the foreground', /isForeground=true/.test(quiet(() => sh('dumpsys', 'activity', 'services', APP))), (quiet(() => sh('dumpsys', 'activity', 'services', APP)).match(/foregroundServiceType=\S+|types=\S+/) || [''])[0]);
   sh('cmd', 'statusbar', 'expand-notifications'); await drive(3); shot('notice'); sh('cmd', 'statusbar', 'collapse'); await drive(3);
   await back(); is('back leaves the app and the navigation goes on', front() !== APP && !await js('document.getElementById("nav").hidden'), front()); await drive(3); start(); await drive(3); is('the app shows the navigation again', front() === APP && await seen('#nav'));
+  if (film) { quiet(() => sh('pkill', '-INT', 'screenrecord')); await wait(4000); quiet(() => adb('pull', '/sdcard/navigation.mp4', OUT + '/navigation.mp4')); sh('settings', 'put', 'system', 'show_touches', '0'); }
   const r2 = await text('#nav-rem'); key(223); await drive(16); const r3 = await text('#nav-rem'); is('with the screen locked the way left goes on', r3 !== r2, [r1, r2, r3]); key(224); await wait(1500); await drive(2); shot('lock-screen'); sh('wm', 'dismiss-keyguard'); await drive(5); shot('navigation-after');
-  is('unlocked, the navigation is still there', front() === APP && await seen('#nav')); await click('#nav-x'); await wait(2500); is('End closes it, the notice goes', !await seen('#nav') && !note()); shot('after-end');
+  is('unlocked, the navigation is still there', front() === APP && await seen('#nav')); await click('#nav-x'); await wait(2500); is('End closes it, the notice goes', !await seen('#nav') && await until(() => !note(), 10)); shot('after-end');
   is('the location service has stopped', !/isForeground=true/.test(quiet(() => sh('dumpsys', 'activity', 'services', APP))));
-  if (film) { quiet(() => sh('pkill', '-INT', 'screenrecord')); await wait(4000); quiet(() => adb('pull', '/sdcard/navigation.mp4', OUT + '/navigation.mp4')); }
   // 5. dark mode, landscape, large text
   sh('cmd', 'uimode', 'night', 'yes'); await go('#locations'); await wait(1500); shot('dark'); sh('cmd', 'uimode', 'night', 'no'); await wait(1200);
   sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', '1'); await wait(3000); shot('landscape'); is('nothing wider than the screen in landscape', await js('document.documentElement.scrollWidth <= innerWidth + 1')); sh('settings', 'put', 'system', 'user_rotation', '0'); await wait(2500);
@@ -115,7 +116,8 @@ async function trial() {
     quiet(() => sh('pm', 'grant', APP, 'android.permission.CAMERA')); await click('#fmc-ph'); is('with the permission it opens the camera', await until(() => /camera/i.test(front()), 10), front()); await wait(1500); shot('camera'); for (let i = 0; i < 3 && front() !== APP; i++) await back(); start(); await wait(1500); }
   // 7. large text; Android starts the page again for it
   plane(true); sh('settings', 'put', 'system', 'font_scale', '1.5'); await wait(3500); await connect(); await wait(1500);
-  for (const h of ['#locations', '#trip', '#mycar']) { await go(h); is('large text fits: ' + h, await js('document.documentElement.scrollWidth <= innerWidth + 1'), await js('[document.documentElement.scrollWidth, innerWidth]')); if (h !== '#trip') shot('large-text' + h.replace('#', '-')); } sh('settings', 'put', 'system', 'font_scale', '1.0'); }
+  for (const h of ['#locations', '#trip', '#mycar']) { await go(h); is('large text fits: ' + h, await js('document.documentElement.scrollWidth <= innerWidth + 1'), await js('[document.documentElement.scrollWidth, innerWidth]')); if (h !== '#trip') shot('large-text' + h.replace('#', '-')); }
+  await go('#locations'); is('without a network the map says so', await seen('#map-off'), await text('#map-off')); plane(false); is('and comes by itself when the network is back', await until(() => js('!!document.querySelector(".mapbox.live canvas")'), 40)); await wait(2500); shot('map-back'); sh('settings', 'put', 'system', 'font_scale', '1.0'); }
 
 try { await trial(); } catch (e) { is('the trial ran to its end', false, String(e.stack || e)); shot('stopped'); }
 const crash = quiet(() => adb('logcat', '-d', '-b', 'crash')), all = quiet(() => adb('logcat', '-d', '-v', 'brief'));

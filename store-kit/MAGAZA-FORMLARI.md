@@ -99,7 +99,7 @@ Bayraklar: rep, nav, design, comm, car, rwx, push = 1 (yapı 9'dan itibaren; met
 | Identifiers → Device ID (**yeni**) | her yorumun IP adresi ve dakikası, 400 gün (5651). Apple saklanan IP'nin kullanıldığı türde beyanını istiyor | Other Purposes | Evet |
 | Usage Data → Product Interaction | altı kimliksiz sayaç | Analytics | Hayır |
 | Purchases → Purchase History | Evpark Plus (RevenueCat) | App Functionality, Analytics | Hayır |
-| Location → Coarse Location (**yeni**, push) | don bildiriminin yeri, ~10 km'ye yuvarlanmış; ayrıca Device ID'nin amacına App Functionality eklenir (Firebase kurulum kimliği, APNs jetonu) | App Functionality | Hayır |
+| Location → Coarse Location (**yeni**, push) | don bildiriminin yeri, ~10 km'ye yuvarlanmış; RevenueCat'in IP adresinden çıkardığı ülke (revenuecat.com/docs, "Apple App Privacy"); ayrıca Device ID'nin amacına App Functionality eklenir (Firebase kurulum kimliği, APNs jetonu) | App Functionality, Analytics | Hayır |
 | bq açıksa | ortak şarj sayfasındaki takma ad, blok ve girdiler: Other User Content ile User ID'nin içinde | App Functionality | Evet |
 
 `PrivacyInfo.xcprivacy` aynı cevapları taşır (yapı 9'dan itibaren).
@@ -125,10 +125,10 @@ Play 1.0.0 onaylanmadan hiçbir şey gönderilmez. Bayraklar App Store'daki gibi
 | Tür | Ne | Toplanıyor | Paylaşılıyor | Amaç | İsteğe bağlı |
 |---|---|---|---|---|---|
 | Location → Precise location | istasyon ve kamera bildiriminin yeri (~11 m, 30 gün); rota ve kamera rehberi için dış servisler | Evet | Evet | App functionality | Evet |
-| Location → Approximate location | hava (~1 km ve ~10 km'ye yuvarlanmış), don bildiriminin yeri (~10 km) | Evet | Evet | App functionality | Evet |
+| Location → Approximate location | hava (~1 km ve ~10 km'ye yuvarlanmış), don bildiriminin yeri (~10 km); RevenueCat'in IP adresinden çıkardığı ülke | Evet | Evet | App functionality, Analytics | Hayır |
 | Personal info → User IDs | hesabın tek yönlü kodu, rastgele genel kimlik, takma ad | Evet | Hayır | App functionality, Account management | Evet |
 | Personal info → Name, Email address | Google girişinin jetonunda gelir, okunmaz ve saklanmaz: "processed ephemerally" = Evet | Evet | Hayır | Account management | Evet |
-| Financial info → Purchase history | Evpark Plus (RevenueCat hizmet sağlayıcı) | Evet | Hayır | App functionality, Analytics | Evet |
+| Financial info → Purchase history | Evpark Plus (RevenueCat hizmet sağlayıcı; RevenueCat "kullanıcı kapatamaz" denmesini istiyor) | Evet | Hayır | App functionality, Analytics | Hayır |
 | App activity → App interactions | altı kimliksiz sayaç | Evet | Hayır | Analytics | Hayır |
 | App activity → Other user-generated content | yorum, yanıt, tepki, istasyon bildirimi | Evet | Hayır | App functionality | Evet |
 | Device or other IDs | Firebase kurulum kimliği ve bildirim jetonu; her yorumun IP adresi (400 gün, 5651) | Evet | Hayır | App functionality, Fraud prevention, security, and compliance | Evet |

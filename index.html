@@ -1564,7 +1564,7 @@ footer{padding:36px 0 120px}
 .mapbox{position:relative;margin:18px 0 20px;border-radius:24px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);height:clamp(300px,52vh,460px)}
 #map3d{cursor:pointer;position:absolute;inset:0}
 .map-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);margin:0}
-.mapbox.live .map-off{display:none}
+.map-off[hidden],.mapbox.live .map-off{display:none}
 .map-cap{position:absolute;inset-inline-start:14px;top:12px;padding:7px 11px;border-radius:999px;background:rgba(11,13,16,.78);color:#fff;z-index:2}
 .mk{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;background:#F5B800;color:#0B0D10;font:700 .8rem/1 var(--body);box-shadow:0 8px 18px -6px rgba(0,0,0,.6),0 0 0 2px #0B0D10}
 .mk i{width:18px;height:18px;border-radius:50%;background:#0B0D10;display:grid;place-items:center}
@@ -2658,8 +2658,15 @@ function stHere(l){ stShown = l; stMeta(); stLayer(); pkGet(l, function(){ if (l
   lvGet(l, function(){ if (l !== stShown) return; stMeta(); stLayer(); if ($('site').open) siteDraw(); }); }
 function loadStations(){ var l = ctry; pkGet(l, function(){ if (l !== stShown) return; stMeta(); pkLayer(); layApply(); }); stGet(l, function(){ if (l !== ctry) return; stShown = l; stMeta(); stLayer(); $('st-list').hidden = true;
   lvGet(l, function(){ if (l !== ctry) return; stMeta(); stLayer(); feat(); if ($('site').open) siteDraw(); }); }); }
-setInterval(function(){ if (document.visibilityState === 'visible' && ST[stShown]) pkGet(stShown, function(){ stMeta(); pkLayer(); }); }, 300000);
-setInterval(function(){ if (document.visibilityState === 'visible' && LVC[stShown] && ST[stShown]) lvGet(stShown, function(){ stMeta(); stLayer(); if ($('site').open) siteDraw(); }); }, 300000);
+function liveAgain(){ if (document.visibilityState !== 'visible' || !ST[stShown]) return; pkGet(stShown, function(){ stMeta(); pkLayer(); });
+  if (LVC[stShown]) lvGet(stShown, function(){ stMeta(); stLayer(); if ($('site').open) siteDraw(); }); }
+setInterval(liveAgain, 300000);
+/* An app stays open in the background for hours: back in it, or back online, what was read before is read again. The live status and
+   the car parks after four minutes (lvGet, pkGet), the weather after half an hour, the news after an hour and not under an open sheet. */
+function freshen(){ if (document.visibilityState !== 'visible') return; liveAgain(); var t = Date.now();
+  if (wx.live){ if (t - wx.at > 18e5) loadWx(true); } else if (wx.fail) loadWx();
+  if (liveNews[lang] && t - (newsAt[lang] || 0) > 36e5 && !document.querySelector('dialog[open]')) loadNews(true); }
+document.addEventListener('visibilitychange', freshen); window.addEventListener('online', freshen);
 var meMk = null;
 $('st-list').addEventListener('click', function(e){ if (e.target.closest('a')) return; var r = e.target.closest('.st-row'); if (r) siteOpen(+r.dataset.i); });
 // Home: one tap from "where am I" to the map app's route to the nearest charger.
@@ -4004,7 +4011,7 @@ var WXC = {en:CITIES,
  zh:[{n:'臺北',la:25.03,lo:121.56,t:17,c:61},{n:'臺中',la:24.15,lo:120.67,t:19,c:0},{n:'高雄',la:22.63,lo:120.3,t:22,c:0},{n:'臺南',la:22.99,lo:120.21,t:21,c:0}],
  ja:[{n:'東京',la:35.68,lo:139.69,t:8,c:0},{n:'大阪',la:34.69,lo:135.5,t:9,c:3},{n:'名古屋',la:35.18,lo:136.91,t:7,c:0},{n:'福岡',la:33.59,lo:130.4,t:10,c:3}],
  ar:[{n:'دبي',la:25.2,lo:55.27,t:24,c:0},{n:'أبو ظبي',la:24.45,lo:54.38,t:24,c:0},{n:'الشارقة',la:25.35,lo:55.39,t:23,c:0},{n:'العين',la:24.21,lo:55.74,t:22,c:0}]};
-var city = CITIES[0], wx = null;
+var city = CITIES[0], wx = null, wxTm = 0;
 /* Cities whose own name is written in another script: English name for the translations, so that nobody has to read a script they do not know */
 var CYE = {'東京':'Tokyo','大阪':'Osaka','名古屋':'Nagoya','福岡':'Fukuoka','서울':'Seoul','부산':'Busan','인천':'Incheon','대구':'Daegu','臺北':'Taipei','臺中':'Taichung','高雄':'Kaohsiung','臺南':'Tainan','Москва':'Moscow','Санкт-Петербург':'Saint Petersburg','Казань':'Kazan','Сочи':'Sochi','دبي':'Dubai','أبو ظبي':'Abu Dhabi','الشارقة':'Sharjah','العين':'Al Ain'};
 function cyE(n){ return CYE[n] || n; }
@@ -4033,13 +4040,14 @@ function drawWx(){
   $('wx-tip').textContent = wx.t < 5 ? 'Cold day. Warm the cabin while still plugged in and you keep that energy for the road.' : wx.t > 30 ? 'Hot day. Park covered and cool the cabin on the charger before you leave.' : 'Good battery weather. You should see close to the rated figure.';
   $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today'; if (NATIVE) $('pl-km').hidden = !myCar; if (PUSHON) pushWx();
 }
-function loadWx(){
-  wx = sample(city); drawWx();
+/* again: a newer reading for the place already shown (freshen); without an answer the last one stays */
+function loadWx(again){
+  if (!again){ wx = sample(city); drawWx(); }
   var c = city;
   fetch(WXU+'/w?la='+(+c.la).toFixed(2)+'&lo='+(+c.lo).toFixed(2))
     .then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ if (c !== city) return; var h = wxAt(j, Date.now() / 1000); if (!h) throw 0;
-      wx = {live:true, t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
-    .catch(function(){ if (c !== city) return; wx.fail = true; drawWx(); setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
+      wx = {live:true, at:Date.now(), t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
+    .catch(function(){ if (c !== city || again) return; wx.fail = true; drawWx(); clearTimeout(wxTm); wxTm = setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
 function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+cyE(c.n)+'</button>'; }).join(''); }
 function cityKeep(l){ try { localStorage.setItem('evpark-city', JSON.stringify({c:l, n:city.n, la:city.la, lo:city.lo})); } catch (e) {} }
@@ -4072,7 +4080,7 @@ window.addEventListener('resize', tkSpeed);
 function drawTicker(){ tkSpeed(); $('tk').innerHTML = [0,1].map(function(){ return feed.map(function(r){ return '<span class="tk" data-c="'+r.c+'"><i></i><b>'+CAT[r.c]+'</b><span'+(r.live ? ' data-raw' : '')+'>'+r.t+'</span></span>'; }).join(''); }).join(''); }
 drawTicker();
 /* Live headlines per country: news/<lang>.json is refreshed by the repository workflow; sample entries stay when it is missing */
-var sampleFeed = feed, liveNews = {};
+var sampleFeed = feed, liveNews = {}, newsAt = {};
 var TPT = [], TOPICS = ['Future','Battery','Charging','Energy','Cars'];
 function drawTopics(live){ TPT.forEach(clearInterval); TPT = []; var box = $('topics'); if (!box) return; if (!live){ box.innerHTML = ''; return; }
   box.innerHTML = TOPICS.map(function(c){ return '<div class="topic" data-t="'+c+'"><h3><span>'+hesc(Tf(c === 'Future' ? 'Where EVs are heading' : CAT[c]))+'</span><small data-raw></small></h3><a class="tp-now" target="_blank" rel="noopener" data-raw></a><div class="tp-dots"></div></div>'; }).join('');
@@ -4091,12 +4099,13 @@ function useFeed(rows){ var live = !!rows; feed = rows || sampleFeed; drawTicker
   box.innerHTML = live ? feed.map(function(r, i){ return '<article class="post" data-c="'+r.c+'"><img class="post-img" src="img/'+NIMG[r.c]+'.jpg" alt="" loading="lazy"><span class="code">'+CAT[r.c]+'</span><h3 data-raw><a '+nhref(r)+'>'+r.t+'</a></h3><p data-raw>'+r.p+' · '+nwhen(r, i)+'</p></article>'; }).join('') : '';
   [].forEach.call($('news-filters').children, function(b){ b.hidden = live && b.dataset.c !== 'all' && !has[b.dataset.c]; b.setAttribute('aria-pressed', b.dataset.c === 'all'); });
   [].forEach.call($('posts').children, function(p){ p.style.display = ''; }); if (COMMON) cmFeed(); }
-function loadNews(){ var l = lang; if (liveNews[l] !== undefined) return useFeed(liveNews[l]);
-  useFeed(null);
-  dfetch('news/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ var seen = {};
+/* again: today's headlines in place of the ones from an earlier visit (freshen); never the older copy inside the app */
+function loadNews(again){ var l = lang, own = 0; if (!again){ if (liveNews[l] !== undefined) return useFeed(liveNews[l]);
+  useFeed(null); }
+  (again && NATIVE ? fetch('https://evpark.si/news/'+l+'.json', {cache:'no-cache'}) : dfetch('news/'+l+'.json')).then(function(r){ if (!r.ok) throw 0; own = NATIVE && !/^https:\/\/evpark\.si\//.test(r.url); return r.json(); }).then(function(j){ var seen = {};
     var rows = (j.items || []).filter(function(x){ return x && x.t && /^https:\/\//.test(x.u) && NIMG[x.c]; }).map(function(x){ seen[x.c] = (seen[x.c] || 0) + 1; return {c:x.c, t:esc(x.t), p:esc(x.s || ''), u:x.u, d:x.d, r:seen[x.c], live:true}; })
       .sort(function(x,y){ return x.r - y.r || PRI.indexOf(x.c) - PRI.indexOf(y.c); });
-    liveNews[l] = rows.length >= 5 ? rows : null; if (l === lang) useFeed(liveNews[l]); }).catch(function(){ liveNews[l] = null; }); }
+    if (again && rows.length < 5) return; liveNews[l] = rows.length >= 5 ? rows : null; newsAt[l] = own ? 0 : Date.now(); if (l === lang) useFeed(liveNews[l]); }).catch(function(){ if (!again) liveNews[l] = null; }); }
 [].forEach.call($('posts').children, function(p){ var im = document.createElement('img'); im.src = 'img/'+NIMG[p.dataset.c]+'.jpg'; im.alt = ''; im.loading = 'lazy'; im.className = 'post-img'; p.insertBefore(im, p.firstChild); });
 chips($('hn-filters'), function(b){ [].forEach.call($('hn-filters').children, function(x){ x.setAttribute('aria-pressed', x === b); }); hcat = b.dataset.c; drawFeed(); }); drawFeed();
 /* ---------- Community (the Topluluk tab): reactions and comments under today's news. App only, off until a build turns it on
