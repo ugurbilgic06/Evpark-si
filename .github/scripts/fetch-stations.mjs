@@ -270,6 +270,8 @@ async function overpass(q, quiet) {
   throw last;
 }
 const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
+// No socket and no power on the map, but the name says it: "Salzburg AG Schnelllader Strobl", "Hypercharger", "Shell Recharge CCS (150kW)"
+const FASTNAME = /schnell-?\s?lad|lynlad|snabb?ladd|snel-?\s?laad|hyper-?\s?charg|\b(?:HPC|CCS|DC)\b|fast[\s-]?charg|ultra[\s-]?fast|charge(?:ur)? rapide|recharge rapide|ricarica (?:rapida|veloce|ultra)|carga r[aá]pida|szybk\S* ładow|быстр\S* заряд|急速充電|급속충전/i;
 // The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
 const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
 const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
@@ -294,6 +296,8 @@ function osmRow(e, lang) {
     if (one >= 50) dk = one; else if (dc) dk = one; else ak = Math.min(one, 22); }
   // A Supercharger without a power on the map: the slowest kind gives 150 kW, not 50
   if (!dk && !ak && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) dk = 150;
+  const say = [t.name, t.brand, t.operator, t.network].join(' | ');
+  if (!dk && !ak && !dc && FASTNAME.test(say)) dk = Math.min(400, Math.max(50, kw((say.match(/\d+\s?kW/i) || [])[0])));
   if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
   const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,

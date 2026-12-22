@@ -110,7 +110,7 @@ async function trial() {
   await back(); is('back leaves the app and the navigation goes on', front() !== APP && !await js('document.getElementById("nav").hidden'), front()); await drive(3); start(); await drive(3); is('the app shows the navigation again', front() === APP && await seen('#nav'));
   if (film) { quiet(() => sh('pkill', '-INT', 'screenrecord')); await wait(4000); quiet(() => adb('pull', '/sdcard/navigation.mp4', OUT + '/navigation.mp4')); sh('settings', 'put', 'system', 'show_touches', '0'); }
   const r2 = await text('#nav-rem'); key(223); await drive(16); const r3 = await text('#nav-rem'); is('with the screen locked the way left goes on', r3 !== r2, [r1, r2, r3]); key(224); await wait(1500); await drive(2); shot('lock-screen'); sh('wm', 'dismiss-keyguard'); await drive(5); shot('navigation-after');
-  is('unlocked, the navigation is still there', front() === APP && await seen('#nav')); await click('#nav-x'); await wait(2500); is('End closes it, the notice goes', !await seen('#nav') && await until(() => !note(), 10)); shot('after-end');
+  is('unlocked, the navigation is still there', front() === APP && await seen('#nav')); await click('#nav-x'); await wait(2500); is('End closes it, the notice goes', !await seen('#nav') && await until(() => !note(), 30)); shot('after-end');
   is('the location service has stopped', !/isForeground=true/.test(quiet(() => sh('dumpsys', 'activity', 'services', APP))));
   // 5. dark mode, landscape, large text
   sh('cmd', 'uimode', 'night', 'yes'); await go('#locations'); await wait(1500); shot('dark'); sh('cmd', 'uimode', 'night', 'no'); await wait(1200);

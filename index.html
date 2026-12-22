@@ -2249,11 +2249,14 @@ $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subt
 /* ---------- Every public charging station of the country (stations/<lang>.json, refreshed daily) ---------- */
 var ST = {}, stShown = '', CC = {};
 /* Which country a place is in: that of the nearest of these points (latitude, longitude). They are not cities: each set is placed so that
-   99.6% of all stations fall to their own country, also along the borders. The same line stands in CarPlay.swift and CarData.java, and
+   99.2% of all stations fall to their own country, also along the borders. The same line stands in CarPlay.swift and CarData.java, and
    store-kit/probe/countries.mjs checks all three. */
-'tr 36.8 32.5 37.3 39.3 41.1 26.7|en 51.9 0.9 59.3 -4.4 52.3 -3.4 60.3 -3.5|de 48.1 12.6 49.4 10.7 51.2 13.2 51.1 7 52.3 8 53.2 13.1 55.6 9.5 52.4 13.2 49.9 7.1 52.5 7.8 52.2 13.3 48.2 8.6 54.1 7.1 49.5 14.1|es 28.9 -17.9 41.6 0.5 37.6 -6.3 43.6 -7.8 41.9 -1.3 42.8 -3 40.4 -6.4 41 2.5|fr 42 8.8 46.8 -0.9 48.5 6.8 43.9 0 47.8 6.2 42.9 6 49.9 2 46 -2.2 43.8 2.3 48.7 -0.5 44.4 -1.9 49.7 5.4 45.1 5 -21.1 55.5 16.2 -61.5 14.6 -61|it 37.8 13.5 45 8.9 37.7 16.5 41 9.9 46.3 11.9 43.9 10.8 40.9 8.5|pt 32.2 -18.3 40.6 -7.5 37.5 -24.9 39.7 -26.7 37.7 -8.5 38.7 -8.8 36 -24.7|nl 51.2 5.2 53.3 4.5 54.2 4.4 52.7 6.4 53.3 5.7 53.4 5.7 51.3 5.3 53.8 5.7 52.6 6.1|pl 52.2 16.2 52.8 15.6 49.9 15.4 51.3 16.8 53.4 15.7 52 24|ru 47.5 136.4 57 25.7 50.5 113.4 48.3 40.4|ar 24.3 54.4|us 35.4 -104.5 46.4 -123.1 43 -72.1 35.9 -114.4 27.6 -98.6 39.4 -95.6 43.3 -123.4 46.8 -95.9 29.5 -81.2 44.2 -85.6 35.2 -106.1 42.1 -95.2 38.3 -109.1 40.7 -77.2 44.5 -118.1 32.3 -116.2 61.2 -149.9 21.3 -157.9 57.5 -134.5|ca 45.4 -81.1 52.4 -125.3 48.1 -51.9 48.4 -126.3 51.5 -123.4 47.1 -72.2 50.9 -95.2 47.3 -77.5 52.7 -130.8 52.5 -127.9 44.9 -61.1 55.9 -107.3 53.5 -118.6 60.7 -135 62.5 -114.4|au -33.87 151.21 -37.81 144.96 -27.47 153.03 -31.95 115.86 -34.93 138.6 -35.28 149.13 -42.88 147.33 -12.46 130.84 -23.7 133.88 -19.26 146.82|sg 1.35 103.82|ko 37.57 126.98 35.18 129.08 35.87 128.6 35.16 126.85 36.35 127.38 33.5 126.53 37.75 128.9|zh 25.03 121.56 24.15 120.67 22.63 120.3 22.99 120.21 23.98 121.6|ja 35.68 139.69 34.69 135.5 35.18 136.91 43.06 141.35 33.59 130.4 38.27 140.87 34.39 132.46 26.21 127.68 36.56 136.66'.split('|').forEach(function(s){ var a = s.split(' '), l = CC[a[0]] = []; for (var i = 1; i < a.length; i += 2) l.push([+a[i], +a[i + 1]]); });
+'tr 36.8 32.5 37.3 39.3 41.1 26.7|en 51.9 0.9 59.3 -4.4 52.3 -3.4 60.3 -3.5|de 53.25 8.65 47.8 11.05 47.7 9.5 47.55 10.1 51.1 14.7 47.8 7.7 51.1 6.4 50.85 6.4 49.6 6.75 53.95 6.75 50.05 6.55 51 6.25 48.5 12.9 48.95 13.35 51.05 14.8|es 28.9 -17.9 41.6 0.5 37.6 -6.3 43.6 -7.8 41.9 -1.3 42.8 -3 40.4 -6.4 41 2.5|fr 50.95 2.55 42 8.45 43.9 -0.45 50.45 3.05 47.95 7.1 46.2 6.35 43.8 2.35 49.4 6.15 48.5 6.55 46.9 6.35 49.35 5.9 45.55 6.25 46.3 5.95 43.55 5.6 48.9 6.45 49.6 5.15 47.8 7.4 48.1 -0.8 46.05 6.25 47.6 7.3 50.35 3.35 -21.1 55.5 16.2 -61.5 14.6 -61|it 41.1 8.1 42 11.3 45.55 7.7 46.55 12.45 46.85 11.5 44.75 8.9 45.85 8.6 46.45 10.8 46 9.25|pt 32.2 -18.3 40.6 -7.5 37.5 -24.9 39.7 -26.7 37.7 -8.5 38.7 -8.8 36 -24.7|nl 51.35 5.7 51 5.9 53.65 6.1 51.4 3.9|pl 51.15 15.2 50.65 22.2|ru 47.5 136.4 57 25.7 50.5 113.4 48.3 40.4|ar 24.3 54.4|us 35.4 -104.5 46.4 -123.1 43 -72.1 35.9 -114.4 27.6 -98.6 39.4 -95.6 43.3 -123.4 46.8 -95.9 29.5 -81.2 44.2 -85.6 35.2 -106.1 42.1 -95.2 38.3 -109.1 40.7 -77.2 44.5 -118.1 32.3 -116.2 61.2 -149.9 21.3 -157.9 57.5 -134.5|ca 45.4 -81.1 52.4 -125.3 48.1 -51.9 48.4 -126.3 51.5 -123.4 47.1 -72.2 50.9 -95.2 47.3 -77.5 52.7 -130.8 52.5 -127.9 44.9 -61.1 55.9 -107.3 53.5 -118.6 60.7 -135 62.5 -114.4|au -33.87 151.21 -37.81 144.96 -27.47 153.03 -31.95 115.86 -34.93 138.6 -35.28 149.13 -42.88 147.33 -12.46 130.84 -23.7 133.88 -19.26 146.82|sg 1.35 103.82|ko 37.57 126.98 35.18 129.08 35.87 128.6 35.16 126.85 36.35 127.38 33.5 126.53 37.75 128.9|zh 25.03 121.56 24.15 120.67 22.63 120.3 22.99 120.21 23.98 121.6|ja 35.68 139.69 34.69 135.5 35.18 136.91 43.06 141.35 33.59 130.4 38.27 140.87 34.39 132.46 26.21 127.68 36.56 136.66|be 51.1 4.1 51.05 3.55 51 2.75 50.5 5.8 51.05 5.55 49.7 5.55 51 5.25 51.05 3.85 50.65 4.6 50.7 3.65 49.95 5.65|lu 49.5 6.15 49.9 5.9 49.65 6.25|at 46.9 12.6 48.25 13.75 47.3 10 47.15 9.8 47.25 10.55 47.45 10 47.05 11.4|ch 47.3 8.15 46.25 6.2 46.05 9.05 47.5 9.4 46.35 7.25 47.45 7.5 46.8 6.55 46.5 7.65 46.65 9.85 47.05 9.6|dk 56.45 9.3'.split('|').forEach(function(s){ var a = s.split(' '), l = CC[a[0]] = []; for (var i = 1; i < a.length; i += 2) l.push([+a[i], +a[i + 1]]); });
 function ccKm(me, k){ return Math.min.apply(null, CC[k].map(function(p){ return km(me, p); })); }
-function ccAt(me){ var b = null, bd = 1e9; Object.keys(CC).forEach(function(k){ var d = ccKm(me, k); if (d < bd){ bd = d; b = k; } }); return b; }
+/* The last five are not among our countries: trips between them run through these, so their stations are there (all = 1: the list near you,
+   the map, the chargers and the plan on a route). The guide, the weather's cities and the news stay with the nearest of our countries. */
+var THRU = {be:1, lu:1, at:1, ch:1, dk:1};
+function ccAt(me, all){ var b = null, bd = 1e9; Object.keys(CC).forEach(function(k){ if (THRU[k] && !all) return; var d = ccKm(me, k); if (d < bd){ bd = d; b = k; } }); return b; }
 var MIK = .621371, UNIT = 'km';
 function mi(){ return ctry === 'us' || ctry === 'en'; }
 function dU(){ return mi() ? 'mi' : 'km'; }
@@ -2780,7 +2783,7 @@ function rtWxSay(w){ var p = Math.round((1 - w.F) * 100), u = function(t){ retur
    about 15 km (or a tenth of it) */
 function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid = {}, cell = function(la, lo){ return Math.floor(la * 20) + ',' + Math.floor(lo * 10); };
   for (var i = 0; i < co.length; i++){ if (i) km0 += km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]); if (!pts.length || km0 - pts[pts.length-1][2] > .8) pts.push([co[i][1], co[i][0], km0]); }
-  pts.forEach(function(p, j){ var g = cell(p[0], p[1]); (grid[g] = grid[g] || []).push(p); if (j % 6) return; var k = ccAt(p); by[k] = (by[k] || 0) + 1; all++; });
+  pts.forEach(function(p, j){ var g = cell(p[0], p[1]); (grid[g] = grid[g] || []).push(p); if (j % 6) return; var k = ccAt(p, 1); by[k] = (by[k] || 0) + 1; all++; });
   var ks = Object.keys(by).filter(function(k){ return by[k] > 3 || by[k] > all / 10; }), wait = ks.length;
   var draw = function(){ if (RT !== d || !ks.some(function(k){ return got[k]; })) return; var seen = {}, out = [];
     ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x){ if (x[2] < 50) return; var best = 9, at = 0;
@@ -2788,15 +2791,25 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
       if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return; out.push([at, x, op, tar]); }); });
-    out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
-    for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
+    out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
     rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d) + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : ''); };
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
+/* At most eight for the list, spread over the trip: from each eighth of the road the one that charges this car best (its power up to what the
+   car takes; fewer than four points, and a charger that nobody has given a name or an operator, count less), then the best of the rest, not
+   next to one already there. A network that is in the list already counts a little less, so that the list shows a choice; and Superchargers
+   for a car of another make, as not every one of them is open to it. */
+function rtPick(out, k){ if (out.length <= 8) return out; var max = myCar && carDc(myCar) || 400, nt = !/^tesla/i.test(myCar && myCar[0] || ''), had = {}, pick = [],
+    l = out.map(function(o, i){ var x = o[1], n = x[6] || x[3], op = o[2].split(' ')[0].toLowerCase(); return {i:i, at:o[0], op:op, b:Math.min(7, Math.floor(o[0] / k * 8)),
+      v:Math.min(x[2], max) * (n < 2 ? .7 : n < 4 ? .85 : 1) * (x[5] || op ? 1 : .6) * (nt && op === 'tesla' ? .93 : 1) * (1 + Math.min(n, 20) / 400)}; }),
+    best = function(ok){ var m = null, mv = 0; l.forEach(function(q){ if (pick.indexOf(q) > -1 || !ok(q)) return; var v = q.v * Math.pow(.9, q.op && had[q.op] || 0); if (v > mv){ mv = v; m = q; } }); if (m){ pick.push(m); had[m.op] = (had[m.op] || 0) + 1; } return m; };
+  for (var b = 0; b < 8; b++) best(function(q){ return q.b === b; });
+  [k / 20, 0].forEach(function(gap){ while (pick.length < 8 && best(function(q){ return pick.every(function(z){ return Math.abs(z.at - q.at) >= gap; }); })); });
+  return pick.sort(function(a, b){ return a.i - b.i; }).map(function(q){ return out[q.i]; }); }
 /* Charging plan: the stops that get you there soonest, each reached with at least 10% left. A stop costs its charging time (the charger's
    power, the car's charging curve, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop,
-   and a little more where only one to three points can be taken. A fuller battery charges slower, so the plan stops late and leaves early
+   a little more where only one to three points can be taken, and more where the map knows neither a name nor an operator. A fuller battery charges slower, so the plan stops late and leaves early
    by itself. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather:
    on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
@@ -2808,7 +2821,7 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || !(k > 0)) return 
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0)};
+  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0) + (x[5] || o[2] ? 0 : 12)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
@@ -2963,16 +2976,17 @@ var nearScroll = 0;
 function nearShow(){ var y = nearScroll - 1; nearScroll = 0; if (Math.abs(scrollY - y) > 40) return;
   var r = $('st-list').getBoundingClientRect(), need = Math.min(r.top - innerHeight * .58, r.bottom - (innerHeight - 96));
   if (need > 0) scrollBy({top: need, behavior: calm ? 'auto' : 'smooth'}); }
-function nearFrom(me, b){ var box = $('st-list'), best = ccAt(me); box.hidden = false; if (b) b.disabled = true;
+function nearFrom(me, b, home){ var box = $('st-list'), best = ccAt(me, !home); box.hidden = false; if (b) b.disabled = true;
     if (NATIVE && !nearFrom.ok){ nearFrom.ok = 1; try { localStorage.setItem('evpark-loc-ok', '1'); } catch(e){} }
-    /* the country on the map stays while you are in it, or right at its border */
-    var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < (best === stShown ? 60 : 3); }) ? stShown : best;
-    stGet(use, function(d){ if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
+    /* the country on the map stays while you are in it, or right at its border (some registers list a few chargers deep in the next country) */
+    var use = ST[stShown] && !((THRU[best] || THRU[stShown]) && ccKm(me, stShown) - ccKm(me, best) > 12) && ST[stShown].s.some(function(x){ return km(me, x) < (best === stShown ? 60 : 3); }) ? stShown : best;
+    stGet(use, function(d){ if (!d && THRU[use] && !home) return nearFrom(me, b, 1);
+      if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
       if (use !== stShown) stHere(use);
-      followMe(me, use);
+      followMe(me, THRU[use] ? ccAt(me) : use);
       var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
       box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '';
-        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
+        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([op && x[5] && op !== x[5] ? op : '', dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
           '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]], x[5] || op) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]], x[5] || op) ? '★' : '☆')+'</button></div>'; }).join('');
       meDot(me, !(b && b.__quiet)); if (nearScroll && !(b && b.__quiet)) nearShow(); }); }
 /* Your position on our map follows you while Find charger is open, as it does in the navigation app */
@@ -3680,8 +3694,8 @@ function camWeb(){ var box = $('g-cam-msg');
     CAM.st = st; CAM.on = true; CAM.hd = null; CAM.last = ''; $('cam-v').srcObject = st; $('cam').hidden = false; topTint(); $('cam-card').hidden = true; document.body.style.overflow = 'hidden'; loadGuide();
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', camHead); else window.addEventListener('deviceorientation', camHead);
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
-      var use = ccAt(CAM.me);
-      if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 3; }))) stGet(use, function(d){ if (d){ stHere(use); PL = use === ctry ? '' : use; loadGuide(); } });
+      var use = ccAt(CAM.me, 1);
+      if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 3; }))) stGet(use, function(d){ if (d){ stHere(use); if (THRU[use]) use = ccAt(CAM.me); PL = use === ctry ? '' : use; loadGuide(); } });
       camDraw(); }, function(e){ $('cam-msg').textContent = Tf(NATIVE ? (e && e.code !== 1 ? 'We could not find where you are. Make sure location is on, then try again in a moment.' : 'Location is off. Turn it on for Evpark in your phone settings to use the camera guide.') : 'Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf(NATIVE ? 'The camera is off. Turn it on for Evpark in your phone settings to use the camera guide.' : 'The camera is off. Allow it in your browser to use the camera guide.'); }); }
 /* ---------- Home charging and solar: free estimate; the priced report is a paid service ---------- */

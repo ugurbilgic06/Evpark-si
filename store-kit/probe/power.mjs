@@ -19,6 +19,9 @@ is('plain post', row({ 'socket:type2': '2', 'socket:type2:output': '7.4 kW' }, '
 is('dc without power', row({ 'socket:type2_combo': '2' }, 'en'), [50, 2, 2, 0]); is('60 kW as capacity', row({ capacity: '60 kW', 'socket:type2_combo': '10', 'socket:type2_combo:output': '60 kW / 70 A' }, 'it'), [60, 10, 10, 0]); is('350 as capacity', row({ capacity: '350', 'socket:type2_combo': '3;3', 'socket:type2_combo:output': '350;250' }, 'it'), [350, 3, 3, 0]);
 is('with a truck plug', row({ capacity: '3', 'socket:mcs': '1', 'socket:mcs:output': '1000 kW', 'socket:type2_combo': '3', 'socket:type2_combo:output': '600 kW' }, 'it'), [600, 3, 3, 0]); is('truck plug only', row({ 'socket:mcs': '1' }, 'it'), null); is('2 x 22', row({ capacity: '2', 'socket:type2': '2', 'socket:type2:output': '2x22kW' }, 'it'), [22, 2, 0, 22]);
 is('nothing known', row({}, 'en'), [0, 1, 0, 0]);
+is('the name says fast', row({ name: 'Salzburg AG Schnelllader Strobl', capacity: '2' }, 'at'), [50, 2, 2, 0]); is('the name says the power', row({ name: 'Shell Recharge CCS (150kW)' }, 'en'), [150, 1, 1, 0]);
+is('hypercharger', row({ name: 'Hypercharger', operator: 'Neogy' }, 'at'), [50, 1, 1, 0]); is('a slow plug stays slow', row({ name: 'Schnelllader', 'socket:type2': '2', 'socket:type2:output': '22 kW' }, 'at'), [22, 2, 0, 22]);
+is('DC inside a word', row({ name: 'ADCO Parkplatz' }, 'at'), [0, 1, 0, 0]); is('fast food', row({ name: 'Fast Food Drive' }, 'en'), [0, 1, 0, 0]);
 is('site of 800 kW, 8 points', row({ capacity: '8', 'charging_station:output': '800 kW' }, 'en'), [200, 8, 8, 0]);
 const site = l => M.oneSite(l.map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: x[4], n: x[5], dp: x[6] || 0, ak: x[7] || 0, pay: 0, at: x[8] || '' }))).map(v => [v.kw, v.p, v.dp, v.ak, v.op, v.n]);
 is('same name 100 m', site([[50, 7, 22, 2, 'A', 'Markt 1, X', 0, 22], [50.0009, 7, 150, 2, 'A', 'A, Markt 1, X', 2, 0]].map((x, i) => [...x, 'markt 1, x'])), [[150, 4, 2, 22, 'A', 'A, Markt 1, X']]);
