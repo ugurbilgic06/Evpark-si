@@ -68,7 +68,7 @@ const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) ||
 const up = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
 // Mostly capitals ("RELAIS LAGARDE CLERMONT-FERRAND") -> normal case
 const ABBR = /^(?:[IVX]{2,}|ZA|ZI|ZAC|ZAE|RD|RN|TGV|SNCF|CNPE|PMR|DC|AC|SS|EDF|BMW|CHU|HLM|CCI|KFC|SDEY|NS|BV|OV)$/, SMALL = /^(?:DE|DU|DES|LA|LE|LES|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/;
-const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}(?![\p{Lu}\d])/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
+const low = s => /[\u3040-\u9fff\uac00-\ud7af]/.test(s) || (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}(?![\p{Lu}\d])/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
 // The street with the town behind it, once
 const inTown = (st, t) => up(!/[\p{L}\p{N}]/u.test(st) || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
 // "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none, and 45333 is a date that a spreadsheet made of "2-10"
@@ -138,7 +138,7 @@ function pack(rows, lang) {
   for (const v of by.values()) { const m = say.get(v.op.toLowerCase()); if (m.size > 1) v.op = [...m].sort((a, b) => b[1] - a[1])[0][0]; }
   // "Heerlen, Netherlands": the list is one country's
   // and "Bump - Leroy Merlin -", "Hôtel Le Madrigal Hôtel Le Madrigal"
-  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,;|–-]+(?=\p{L})|[\s,;|–-]+$/gu, '').replace(/^(.{6,}?)[\s,-]+\1$/u, '$1');
+  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland|Austria|Belgium|Denmark|Switzerland|Poland|Portugal|Japan)$/i, '').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,;|–-]+(?=\p{L})|[\s,;|–-]+$/gu, '').replace(/^(.{6,}?)[\s,-]+\1$/u, '$1');
   // "Shell Recharge Shell Pettelaar", "Eneco eMobility Eneco Staven": the brand once
   for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
   calm([...by.values()], lang);
@@ -269,12 +269,46 @@ async function overpass(q, quiet) {
     await sleep(20000 * (round + 1)); }
   throw last;
 }
+// Places that charge something else: bicycles, telephones, the exchange batteries of Taiwan's scooters, buses, or sell hydrogen and LPG
+const NOTCAR = /\b(?:e-?bikes?|bikes?|bike-energy|bici\p{L}*|fahrr[aä]d\p{L}*|v[eé]los?|fiets\p{L}*|cyk(?:el|ler)\p{L}*|elcyk\p{L}*|rower\p{L}*|e?-?scooters?|gogoro|gostation|ionex|phones?|magsafe|usb|handy|e-?bus\p{L}*|autobus\p{L}*|lpg)\b|換電|電池交換|手機|телефон|велосипед|самокат|수소|전기버스|전기자전거/iu;
 const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
 // No socket and no power on the map, but the name says it: "Salzburg AG Schnelllader Strobl", "Hypercharger", "Shell Recharge CCS (150kW)"
 const FASTNAME = /schnell-?\s?lad|lynlad|snabb?ladd|snel-?\s?laad|hyper-?\s?charg|\b(?:HPC|CCS|DC)\b|fast[\s-]?charg|ultra[\s-]?fast|charge(?:ur)? rapide|recharge rapide|ricarica (?:rapida|veloce|ultra)|carga r[aá]pida|szybk\S* ładow|быстр\S* заряд|急速充電|급속충전/i;
 // The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
 const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
 const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
+// ---------- Where a station of the map stands ----------
+// From half to nine tenths of a country's stations have no name on the map, so five rows of "near me" read "GreenWay". The pieces that osm-cut.sh
+// makes give the site around the station ("Strensham Services") or the street next to it, and the town.
+function* features(f) { const b = readFileSync(f); for (let a = 0, i; a < b.length; a = i + 1) { i = b.indexOf(10, a); if (i < 0) i = b.length; const t = b.toString('utf8', a, i).replace(/^\x1e/, '').trim(); if (t) yield JSON.parse(t); } }
+const DRIVE = { motorway: 40, trunk: 15, primary: 0, secondary: 0, tertiary: 0, unclassified: 0, residential: 0, living_street: 0, road: 0, pedestrian: 15, service: 70, motorway_link: 40, trunk_link: 15, primary_link: 5, secondary_link: 5, tertiary_link: 5 };
+const LAT = 111200, inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+// How far a place reaches in km: from its people (1,400 on a square kilometre), without a number what its kind usually has. The weights are
+// tried against the towns that mappers wrote on 2,000 stations.
+const REACH = { city: 9, town: 4, village: .7 }, reach = p => { const n = parseInt(String(p.population || '').replace(/[\s.,]/g, ''), 10); return n > 100 ? Math.min(28, Math.max(REACH[p.place] / 2, Math.sqrt(n / 4500))) : REACH[p.place]; };
+function around(rows, lang) {
+  const near = process.env.OSM_NEAR, towns = process.env.OSM_PLACES; if (!near || !towns || !existsSync(near) || !existsSync(towns)) return false;
+  const G = .002, cell = new Map(), say = p => tidy((lang === 'ar' && p['name:en']) || p.name || ''), put = (m, k, v) => (m.get(k) || m.set(k, []).get(k)).push(v);
+  for (const r of rows) { r.cos = Math.cos(r.la * Math.PI / 180); r.road = null; r.site = null; put(cell, Math.floor(r.la / G) + ',' + Math.floor(r.lo / G), r); }
+  const within = (w, s, e, n, f) => { for (let i = Math.floor(s / G); i <= Math.floor(n / G); i++) for (let j = Math.floor(w / G); j <= Math.floor(e / G); j++) for (const r of cell.get(i + ',' + j) || []) f(r); };
+  const dist = (r, a, b) => { const kx = LAT * r.cos, x1 = (a[0] - r.lo) * kx, y1 = (a[1] - r.la) * LAT, x2 = (b[0] - r.lo) * kx, y2 = (b[1] - r.la) * LAT, dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / l)) : 0; return Math.hypot(x1 + t * dx, y1 + t * dy); };
+  for (const g of features(near)) { const p = g.properties || {}, h = p.highway, c = g.geometry.coordinates, poly = /Polygon/.test(g.geometry.type);
+    if (h && h in DRIVE) { if (poly) continue; const n = say(p) || (/^[A-Z]{1,3}[\s-]?\d/.test(p.ref || '') ? p.ref.split(';')[0].trim() : ''); if (!n) continue; const extra = DRIVE[h] + (p.name ? 0 : 30);
+      for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i]; within(Math.min(a[0], b[0]) - G, Math.min(a[1], b[1]) - G * .7, Math.max(a[0], b[0]) + G, Math.max(a[1], b[1]) + G * .7, r => { const d = dist(r, a, b); if (d < 150 && (!r.road || d + extra < r.road.d)) r.road = { d: d + extra, n }; }); } continue; }
+    if (h && !/^(services|rest_area)$/.test(h)) continue; if (p.amenity === 'fuel') continue; const n = say(p); if (!n) continue;
+    const rest = !!h, far = rest ? 250 : 0;
+    for (const ring of poly ? (g.geometry.type === 'Polygon' ? [c[0]] : c.map(x => x[0])) : rest && g.geometry.type === 'Point' ? [[c, c]] : []) { let w = 180, s = 90, e = -180, N = -90; for (const q of ring) { w = Math.min(w, q[0]); e = Math.max(e, q[0]); s = Math.min(s, q[1]); N = Math.max(N, q[1]); }
+      const m = far ? .004 : 0, size = rest ? 0 : (e - w) * (N - s); // a service area says the most, then the smallest site
+      within(w - m, s - m, e + m, N + m, r => { if (r.site && r.site.size <= size) return; if (inRing(r.lo, r.la, ring) || (far && ring.some((q, i) => i && dist(r, ring[i - 1], q) < far))) r.site = { size, n, rest }; }); } }
+  const big = [], small = new Map(), sub = new Map(), K = .05, at = (la, lo) => Math.floor(la / K) + ',' + Math.floor(lo / K);
+  for (const g of features(towns)) { const p = g.properties || {}, n = say(p), [lo, la] = g.geometry.coordinates; if (!n) continue; const v = { la, lo, n, p: p.place };
+    if (p.place in REACH) { v.r = reach(p); if (v.r > 2.5) big.push(v); else put(small, at(la, lo), v); } else if (p.place === 'suburb' || p.place === 'quarter') put(sub, at(la, lo), v); }
+  const km = (r, v) => Math.hypot((v.la - r.la) * 111.2, (v.lo - r.lo) * 111.2 * r.cos);
+  for (const r of rows) { let best = null; const see = v => { const k = km(r, v), d = k / v.r; if (k < Math.max(8, v.r * 2) && (!best || d < best.d)) best = { d, v }; }; for (const v of big) see(v);
+    const ring = (m, f) => { for (const i of [-1, 0, 1]) for (const j of [-2, -1, 0, 1, 2]) for (const v of m.get((Math.floor(r.la / K) + i) + ',' + (Math.floor(r.lo / K) + j)) || []) f(v); }; ring(small, see);
+    r.town = best ? best.v.n : ''; r.part = ''; if (best && best.v.r > 7) { let q = 1.8; ring(sub, v => { const d = km(r, v); if (d < q) { q = d; r.part = v.n; } }); } }
+  return true;
+}
 // "GMR-00009" says more with the operator in front, "OLH-?????" nothing; where the name is only the operator's, the street says more
 function osmName(t, op, w) {
   const n = /\?{3}/.test(t.name || '') ? '' : t.name || '', st = t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : '';
@@ -284,6 +318,7 @@ function osmRow(e, lang) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
   if (/^(private|no|customers)$/.test(t.access || '')) return null;
   if (t.motorcar === 'no' || ((t.bicycle === 'yes' || t.scooter === 'yes' || t.motorcycle === 'yes') && t.motorcar !== 'yes')) return null;
+  if (NOTCAR.test([t.name, t.brand, t.operator, t.network].join(' | ')) && t.motorcar !== 'yes' && !Object.keys(t).some(k => /^socket:(type[12]|chademo|ccs|tesla|gb_)/.test(k))) return null;
   const list = (v, m) => Math.max(0, ...String(v || '').split(/[;|]/).map(x => kw(x.replace(/^\s*\d+\s*[x×*]\s*/, ''), m))); // "60000;150000" (watts), "2 x 22 kW"
   let p = 0, dc = false, dp = 0, ak = 0, dk = 0;
   for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m || m[1] === 'mcs') continue; const isD = SOCKDC.test(m[1]);
@@ -299,9 +334,9 @@ function osmRow(e, lang) {
   const say = [t.name, t.brand, t.operator, t.network].join(' | ');
   if (!dk && !ak && !dc && FASTNAME.test(say)) dk = Math.min(400, Math.max(50, kw((say.match(/\d+\s?kW/i) || [])[0])));
   if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
-  const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
+  const op = clip([lang === 'pt' && t.brand, t.operator, t.brand, t.network, /supercharger|\btesla\b|テスラ|特斯拉|테슬라/i.test(t.name) && 'Tesla'].map(x => tidy(String(x || '').split(';')[0]).replace(/,?\s+(?:Inc\.?|Ltd\.?|Limited|plc|g?GmbH(?:\s*&\s*Co\.?\s*KG)?|S\.?\s?[pr]\.?\s?[AlL]\.?|B\.?V\.?|N\.?V\.?|OÜ|Sp\.\s?z\s?o\.\s?o\.?|A\/S|ApS)$/, '').replace(/^(?:ПАО|ОАО|ЗАО|АО|ООО|ИП)\s+(?=[«"\p{L}])/u, '').replace(/^[«"]([^«»"]+)[»"]$/, '$1')).find(x => /[\p{L}\p{N}]{2}/u.test(x)) || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
-    n: osmName(t, op, Math.max(dk, ak)), dp: Math.min(dp, p), ak };
+    n: osmName(t, op, Math.max(dk, ak)), dp: Math.min(dp, p), ak, own: tidy((lang === 'ar' && t['name:en']) || t.name), ad: { st: t['addr:street'] || t['addr:place'] || '', no: t['addr:housenumber'] || '', town: t['addr:city'] || '' } };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
@@ -323,8 +358,38 @@ function fromFile(f, lang) {
     const r = osmRow({ type, id: n, lat: pt[1], lon: pt[0], tags: g.properties || {} }, lang); if (r) rows.push(r); }
   return rows;
 }
+// The words for a charger itself: a name of only these, the operator and numbers says nothing about the place
+const MERE = new Set(('charge charger chargers charging point points station stations post posts electric electrical vehicle vehicles car cars ev evs evse rapid fast quick slow ultra high speed hpc public supercharger superchargers destination network hub power dc ac ccs chademo type kw kwh the for of and only free e kfz ' +
+  'park parking carpark multi storey yard customer customers visitor visitors staff permit garage parkhaus tiefgarage parkdeck parkplatz kundenparkplatz besucherparkplatz gästeparkplatz parkeerplaats parkeergarage parkering parkeringshus clientèle parcheggio clienti settore aparcamiento aparcament estacionamiento estacionamento parque clientes sector parter ' +
+  'stazione stazioni di ricarica ricariche rapida veloce colonnina colonnine punto punti per auto veicoli veicolo elettrici elettrico elettrica elettriche presa ' +
+  'stacja stacje ładowania ładowarka ładowarki punkt punkty pojazdów samochodów elektrycznych elektryczne aut dla szybka szybkiego ' +
+  'ladestation ladestationen ladesäule ladesäulen schnellladestation schnelllader schnellladesäule ladepunkt tankstelle elektrotankstelle stromtankstelle hypercharger elektroauto elektroautos elektrofahrzeuge für autos pkw öffentliche ' +
+  'laadpaal laadpalen laadpunt laadstation snellader oplaadpunt oplaadpaal elektrische voor borne bornes de recharge rapide véhicules électriques électrique voiture voitures pour ' +
+  'ladestander ladestandere lynlader lynladere hurtiglader hurtigladere lynladestation elbil elbiler opladning til og posto postos carregador carregamento rápido elétrico veículos recarga cargador ' +
+  'эзс электрозарядная электрозаправка зарядная зарядки зарядка станция для электромобилей электромобиля быстрая محطة شحن السيارات الكهربائية سيارات كهربائية').split(' '));
+const ASIAN = /電気自動車用?|電動車|電動汽車|急速|普通|超級|快充|慢充|充電(?:器|スタンド|スポット|設備|ステーション|クイック|站|樁)?|給電スタンド|クイック|전기(?:자동)?차|급속|완속|충전(?:소|기)?|슈퍼차저|수퍼차저|테슬라|(?:공영|제\d)?주차장|(?:お客様)?(?:専用)?駐車場|停車場|ｅｖ|ev/giu;
+const flat = s => words(s).join('');
+const mere = (n, op) => { if (!n || /\?{3}/.test(n) || CODE.test(n) || /^[A-Z]{3}-\d{5}\b/.test(n)) return true; const o = new Set(words(op));
+  const rest = words(n.replace(ASIAN, ' ')).filter(w => !o.has(w) && !MERE.has(w) && !/^\d+\p{L}{0,2}$|^\p{L}\d+$/u.test(w) && (w.length > 1 || /[\u3040-\u9fff\uac00-\ud7af]/.test(w))).join('');
+  return !rest || (rest.length > 3 && flat(op).startsWith(rest)); }; // "Green Way" of GreenWay, "ecar" of ecarNI
+// A station's own name where it says a place; one that several share gets the address behind it ("Tesco Extra, Bath Road, Slough"). Otherwise the
+// address, with the operator in front of a fast one, as in the registers above. A list row holds 56 characters.
+const fits = l => { const t = l.filter(Boolean).reduce((a, b) => inTown(a, b), ''); return t.length <= 56 ? t : ''; }, half = x => x.split(' - ')[0]; // "Kalterer Straße - Via Caldaro"
+const inRow = (front, st, part, town) => { const f = l => { const t = fits(l); return !front || !t ? t : (front + ', ' + t).length <= 56 ? front + ', ' + t : ''; }; return f([st, part, town]) || f([st, town]) || f([half(st), half(town)]) || fits([st, town]) || fits([half(st), half(town)]) || tidy([st, town].filter(Boolean).join(', ')); };
+function placed(rows, lang) {
+  if (!around(rows, lang)) return rows;
+  const ops = new Map(), key = r => words(r.own).join(' '), shared = new Map(), said = new Map(); for (const r of rows) if (r.op) said.set(r.op, (said.get(r.op) || 0) + 1);
+  for (const [o] of [...said].sort((a, b) => a[1] - b[1])) ops.set(words(o).join(' '), o); // the more frequent spelling: "mer" is Mer
+  for (const r of rows) { r.op = r.op ? ops.get(words(r.op).join(' ')) || r.op : ops.get(key(r)) || ''; // "GreenWay" as the name and no operator
+    const site = r.site && !mere(r.site.n, '') ? r.site.n : '', st = site || (r.ad.st ? place(r.ad.st, r.ad.no, '') : r.road ? r.road.n : ''), town = tidy(r.ad.town) || r.town;
+    r.w = [st, site ? '' : r.part, town]; r.at = inRow('', ...r.w); r.mere = mere(r.own, r.op); if (!r.mere) (shared.get(key(r)) || shared.set(key(r), new Set()).get(key(r))).add(r.at); }
+  const all = s => ' ' + words(s).join(' ') + ' ';
+  for (const r of rows) if (r.mere) { if (r.at) r.n = inRow(r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op : '', ...r.w); }
+    else r.n = shared.get(key(r)).size > 2 ? inRow(r.own, ...r.w) : r.own;
+  return rows;
+}
 async function osm(lang) {
-  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE, lang); console.log('  file rows', rows.length);
+  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = placed(fromFile(process.env.OSM_FILE, lang), lang); console.log('  file rows', rows.length);
     if (rows.length >= 50) return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) }; }
   const [S, W, N, E, d] = BOX[lang], seen = new Map(); let boxes = 0;
   for (let a = S; a < N; a += d) for (let o = W; o < E; o += d) {
@@ -426,7 +491,7 @@ async function es() {
 const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
 // Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
 // "Ford Truck Center" sells cars
-const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
+const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|uno-x|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
 const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
 
 // The ground around the stations, as rectangles that do not overlap: the workflow cuts these out of the country file to find the streets
@@ -450,7 +515,7 @@ async function main() {
     const file = 'stations/' + lang + '.json';
     try { const t0 = Date.now(), d = forCars(lang, await (SRC[lang] || osm)(lang));
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-      const had = prev ? oneSite(prev.s.map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
+      const had = prev ? oneSite(prev.s.filter(x => !OSM[lang] || SRC[lang] || !NOTCAR.test(x[5] + ' | ' + prev.ops[x[4]])).map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
       if (had > 500 && d.s.length < had * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + had + '; keeping it');
       if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
       writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ops: d.ops, s: d.s }));

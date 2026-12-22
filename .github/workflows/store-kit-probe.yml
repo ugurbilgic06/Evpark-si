@@ -50,7 +50,7 @@ jobs:
           curl -sSfL --retry 2 --max-time 560 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/b.pbf https://download.openstreetmap.fr/extracts/${f//-/_}-latest.osm.pbf & Q=$!
           wait -n $P $Q && { kill -0 $P 2>/dev/null && { kill $P; mv /tmp/b.pbf /tmp/c.osm.pbf; echo mirror; } || { kill $Q; mv /tmp/a.pbf /tmp/c.osm.pbf; echo geofabrik; }; } || { wait $P && mv /tmp/a.pbf /tmp/c.osm.pbf || { wait $Q; mv /tmp/b.pbf /tmp/c.osm.pbf; }; }; wait $A; ls -la /tmp/*.pbf
           bash .github/scripts/osm-cut.sh $L /tmp/c.osm.pbf /tmp
-          rm -f /tmp/c.osm.pbf; echo "OSM_FILE=/tmp/st.geojsonseq" >> "$GITHUB_ENV"; echo "MAP=1" >> "$GITHUB_ENV"
+          rm -f /tmp/c.osm.pbf; printf '%s\n' OSM_FILE=/tmp/st.geojsonseq OSM_NEAR=/tmp/near.geojsonseq OSM_PLACES=/tmp/places.geojsonseq MAP=1 >> "$GITHUB_ENV"
       - name: The cut pieces, to work on the names without the country file
         if: ${{ env.RAW == '1' }}
         run: mkdir -p /tmp/raw/$L && gzip -9 -c /tmp/st.geojsonseq > /tmp/raw/$L/st.gz && node store-kit/probe/osm-thin.mjs /tmp/near.geojsonseq /tmp/places.geojsonseq /tmp/raw/$L
