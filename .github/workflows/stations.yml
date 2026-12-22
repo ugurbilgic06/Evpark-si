@@ -33,10 +33,11 @@ jobs:
             nl) f=europe/netherlands ;; pl) f=europe/poland ;; ru) f=russia ;; ar) f=asia/gcc-states ;;
             au) f=australia-oceania/australia ;; sg) f=asia/malaysia-singapore-brunei ;; ko) f=asia/south-korea ;; zh) f=asia/taiwan ;; ja) f=asia/japan ;;
           esac
+          m=${f//-/_}; m=${m/australia_oceania/oceania} # the French mirror writes united_kingdom, oceania/australia
           sudo apt-get install -y -qq osmium-tool >/dev/null
           ok=0
           # Large countries (Poland is about 2 GB) can take longer than one try: keep the part already downloaded and resume.
-          for u in "https://download.geofabrik.de/$f-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/$f-latest.osm.pbf"; do
+          for u in "https://download.geofabrik.de/$f-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/$m-latest.osm.pbf"; do
             rm -f /tmp/c.osm.pbf
             for t in 1 2 3 4; do
               if curl -sSfL -C - --retry 2 --speed-limit 300000 --speed-time 90 --max-time 1500 -A "evpark-stations/1.0 (https://evpark.si)" -o /tmp/c.osm.pbf "$u"; then ok=1; break 2; fi

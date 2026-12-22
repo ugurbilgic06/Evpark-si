@@ -505,7 +505,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <p id="car-note" style="font-size:.8rem;color:var(--muted);margin-top:10px"></p>
         </div>
       </div>
-      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: OpenEV Data. Figures are estimates from rated values and today's weather.</p>
+      <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: the makers and OpenEV Data. Figures are estimates from rated values and today's weather.</p>
     </div>
     </div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
@@ -1603,7 +1603,7 @@ function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ 
   document.querySelectorAll('[data-plus]').forEach(function(e){ e.textContent = (PLUSP[ctry] || PLUSP.eu)[+e.dataset.plus]; });
   document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), t = Math.round(fixP(+w[1])) + (dSym() === '€' ? ' EUR' : isTL() ? ' TL' : ' USD');
     e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + w[0] + ' raporu (' + t + ')'); }); }
-function eur(v){ return isTL() ? dmon(conv(v)) : dSym() + fx(conv(v), 2); }
+function eur(v){ return isTL() ? dmon(conv(v)) : cur(fx(conv(v), 2)); }
 /* ---------- Languages: English source text is the key, numbers are kept as they are ---------- */
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar','ko','zh','ja'], lang = 'en';
 /* Country of the data (stations, places, prices, weather): the language, or an English-speaking country picked in the same menu */
@@ -1619,10 +1619,12 @@ var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98
 function dSym(){ return EZ[lang] ? '€' : lang === 'tr' ? '₺' : '$'; }
 function isTL(){ return dSym() === '₺'; }
 function conv(v, from){ var a = FX[from || '€'], b = FX[dSym()]; return a && b ? v / a * b : v; }
-function dmon(v){ var t = isTL() ? nf(Math.floor(v)) : v >= 100 ? nf(Math.round(v)) : fx(v, 2); return dSym() + t; }
+function dmon(v){ var t = isTL() ? nf(Math.floor(v)) : v >= 100 ? nf(Math.round(v)) : fx(v, 2); return cur(t); }
+/* The euro sign stands where the language writes it: "0,54 €" in German, "€ 0,54" in Dutch */
+function cur(t){ return !EZ[lang] ? dSym() + t : lang === 'nl' ? '€\u00a0' + t : t + '\u00a0€'; }
 /* A fixed price set in dollars and euros (the same number); in Turkey it is the dollar price in lira, rounded down */
 function fixP(v){ if (isTL()) return Math.floor(v / FX['$'] * FX['₺']); return v; }
-function fixS(v){ var x = fixP(v); return dSym() + (x % 1 ? fx(x, 2) : nf(x)); }
+function fixS(v){ var x = fixP(v); return cur(x % 1 ? fx(x, 2) : nf(x)); }
 function usd(s){ if (dSym() === '$' || s.indexOf('$') < 0) return s; var c = CUR[lang] || ['€',1,0];
   return s.replace(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)/g, function(m, a){ var v = parseFloat(a.replace(/[.,]/g, '')) / USD * c[1], step = c[0] === '₺' ? 1 : v < 10000 ? 5 : v < 100000 ? 50 : 1000,
     out = String(Math.round(v / step) * step).replace(/\B(?=(\d{3})+$)/g, ','); return c[2] ? out + ' ' + c[0] : c[0] + out; }); }
@@ -1790,14 +1792,13 @@ $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subt
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
   [].forEach.call(d.querySelectorAll('.pane'), function(p,i){ p.classList.toggle('on', i == b.dataset.p); }); });
 /* ---------- Every public charging station of the country (stations/<lang>.json, refreshed daily) ---------- */
-var ST = {}, stShown = '', CC = {tr:[39,35], en:[54,-2.5], de:[51,10], es:[40,-3.7], fr:[46.6,2.4], it:[42.8,12.5], pt:[39.6,-8], nl:[52.2,5.3], pl:[52,19.4], ru:[56,38], ar:[24.3,54.4],
-  us:[[40.7,-74],[42.4,-71.1],[38.9,-77],[33.7,-84.4],[25.8,-80.2],[41.9,-87.6],[42.3,-83],[44.98,-93.3],[29.8,-95.4],[32.8,-96.8],[39.7,-105],[33.4,-112],[36.2,-115.1],[34.05,-118.2],[37.8,-122.4],[45.5,-122.7],[47.6,-122.3],[61.2,-149.9],[21.3,-157.9],[39.5,-98.5]],
-  au:[[-33.87,151.21],[-37.81,144.96],[-27.47,153.03],[-31.95,115.86],[-34.93,138.6],[-35.28,149.13],[-42.88,147.33],[-12.46,130.84],[-23.7,133.88],[-19.26,146.82]],
-  sg:[1.35,103.82], ko:[[37.57,126.98],[35.18,129.08],[35.87,128.6],[35.16,126.85],[36.35,127.38],[33.5,126.53],[37.75,128.9]], zh:[[25.03,121.56],[24.15,120.67],[22.63,120.3],[22.99,120.21],[23.98,121.6]],
-  ja:[[35.68,139.69],[34.69,135.5],[35.18,136.91],[43.06,141.35],[33.59,130.4],[38.27,140.87],[34.39,132.46],[26.21,127.68],[36.56,136.66]],
-  ca:[[43.7,-79.4],[45.4,-75.7],[45.5,-73.6],[46.8,-71.2],[44.6,-63.6],[47.6,-52.7],[49.9,-97.1],[50.4,-104.6],[52.1,-106.7],[51,-114],[53.5,-113.5],[49.3,-123.1],[48.4,-123.4],[60.7,-135],[62.5,-114.4]]};
-/* A country is one centre, or several cities for the wide ones */
-function ccKm(me, k){ var c = CC[k]; return Array.isArray(c[0]) ? Math.min.apply(null, c.map(function(p){ return km(me, p); })) : km(me, c); }
+var ST = {}, stShown = '', CC = {};
+/* Which country a place is in: that of the nearest of these points (latitude, longitude). They are not cities: each set is placed so that
+   99.6% of all stations fall to their own country, also along the borders. The same line stands in CarPlay.swift and CarData.java, and
+   store-kit/probe/countries.mjs checks all three. */
+'tr 36.8 32.5 37.3 39.3 41.1 26.7|en 51.9 0.9 59.3 -4.4 52.3 -3.4 60.3 -3.5|de 48.1 12.6 49.4 10.7 51.2 13.2 51.1 7 52.3 8 53.2 13.1 55.6 9.5 52.4 13.2 49.9 7.1 52.5 7.8 52.2 13.3 48.2 8.6 54.1 7.1 49.5 14.1|es 28.9 -17.9 41.6 0.5 37.6 -6.3 43.6 -7.8 41.9 -1.3 42.8 -3 40.4 -6.4 41 2.5|fr 42 8.8 46.8 -0.9 48.5 6.8 43.9 0 47.8 6.2 42.9 6 49.9 2 46 -2.2 43.8 2.3 48.7 -0.5 44.4 -1.9 49.7 5.4 45.1 5 -21.1 55.5 16.2 -61.5 14.6 -61|it 37.8 13.5 45 8.9 37.7 16.5 41 9.9 46.3 11.9 43.9 10.8 40.9 8.5|pt 32.2 -18.3 40.6 -7.5 37.5 -24.9 39.7 -26.7 37.7 -8.5 38.7 -8.8 36 -24.7|nl 51.2 5.2 53.3 4.5 54.2 4.4 52.7 6.4 53.3 5.7 53.4 5.7 51.3 5.3 53.8 5.7 52.6 6.1|pl 52.2 16.2 52.8 15.6 49.9 15.4 51.3 16.8 53.4 15.7 52 24|ru 47.5 136.4 57 25.7 50.5 113.4 48.3 40.4|ar 24.3 54.4|us 35.4 -104.5 46.4 -123.1 43 -72.1 35.9 -114.4 27.6 -98.6 39.4 -95.6 43.3 -123.4 46.8 -95.9 29.5 -81.2 44.2 -85.6 35.2 -106.1 42.1 -95.2 38.3 -109.1 40.7 -77.2 44.5 -118.1 32.3 -116.2 61.2 -149.9 21.3 -157.9 57.5 -134.5|ca 45.4 -81.1 52.4 -125.3 48.1 -51.9 48.4 -126.3 51.5 -123.4 47.1 -72.2 50.9 -95.2 47.3 -77.5 52.7 -130.8 52.5 -127.9 44.9 -61.1 55.9 -107.3 53.5 -118.6 60.7 -135 62.5 -114.4|au -33.87 151.21 -37.81 144.96 -27.47 153.03 -31.95 115.86 -34.93 138.6 -35.28 149.13 -42.88 147.33 -12.46 130.84 -23.7 133.88 -19.26 146.82|sg 1.35 103.82|ko 37.57 126.98 35.18 129.08 35.87 128.6 35.16 126.85 36.35 127.38 33.5 126.53 37.75 128.9|zh 25.03 121.56 24.15 120.67 22.63 120.3 22.99 120.21 23.98 121.6|ja 35.68 139.69 34.69 135.5 35.18 136.91 43.06 141.35 33.59 130.4 38.27 140.87 34.39 132.46 26.21 127.68 36.56 136.66'.split('|').forEach(function(s){ var a = s.split(' '), l = CC[a[0]] = []; for (var i = 1; i < a.length; i += 2) l.push([+a[i], +a[i + 1]]); });
+function ccKm(me, k){ return Math.min.apply(null, CC[k].map(function(p){ return km(me, p); })); }
+function ccAt(me){ var b = null, bd = 1e9; Object.keys(CC).forEach(function(k){ var d = ccKm(me, k); if (d < bd){ bd = d; b = k; } }); return b; }
 var MIK = .621371, UNIT = 'km';
 function mi(){ return ctry === 'us' || ctry === 'en'; }
 function dU(){ return mi() ? 'mi' : 'km'; }
@@ -1935,21 +1936,25 @@ function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d) return; 
   if (rtMk) rtMk.remove(); var el = document.createElement('div'); el.className = 'rt-pin'; rtMk = new maplibregl.Marker({element:el}).setLngLat([d.lo, d.la]).addTo(MAP);
   var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [180, 90, -180, -90]);
   if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
-function rtInfo(k, min){ var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
+function rtInfo(k, min){ if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line'));
   if (myCar){ var f = wx && wx.live ? factor(wx.t) : 1, st = +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
   $('rt-m').textContent = s; }
+/* The open route's sentence once more, after a change of the car or its charge */
+function rtAgain(){ if (RT && RT.inf) rtInfo(RT.inf[0], RT.inf[1]); }
 /* Fast chargers within about 1.5 km of a longer route, in the order you reach them */
-function rtAlong(co, d){ var l = null; Object.keys(CC).forEach(function(k){ if (!l || ccKm([co[0][1], co[0][0]], k) < ccKm([co[0][1], co[0][0]], l)) l = k; });
+function rtAlong(co, d){ var l = ccAt([co[0][1], co[0][0]]);
   var pts = [], km0 = 0; for (var i = 0; i < co.length; i++){ if (i) km0 += km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]); if (!pts.length || km0 - pts[pts.length-1][2] > .8) pts.push([co[i][1], co[i][0], km0]); }
   var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [90, 180, -90, -180]);
   stGet(l, function(dd){ if (!dd || RT !== d) return; var seen = {}, out = [];
     dd.s.forEach(function(x){ if (x[2] < 50 || x[0] < b[0] - .02 || x[0] > b[2] + .02 || x[1] < b[1] - .02 || x[1] > b[3] + .02) return;
       var best = 9, at = 0; pts.forEach(function(p){ var k = km(p, x); if (k < best){ best = k; at = p[2]; } }); if (best > 1.5) return;
-      var key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1; out.push([at, x]); });
+      var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
+      /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
+      if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(l))) return; out.push([at, x]); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var step = out.length > 8 ? out.length / 8 : 1, pick = [];
     for (var j = 0; j < out.length && pick.length < 8; j += step) pick.push(out[Math.floor(j)]);
-    $('rt-al').innerHTML = pick.length ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
+    $('rt-al').innerHTML = pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1];
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || dd.ops[x[4]] || '')+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || dd.ops[x[4]] || Tf('Charging station'))+'</span><small data-raw>'+x[2]+' kW · '+(o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU())+'</small></a>'; }).join('') : ''; }); }
 function rtClear(){ RT = null; $('rt').hidden = true; $('rt-al').innerHTML = ''; if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ RT = d; if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
@@ -2046,9 +2051,8 @@ function nearAuto(){ if (nearAuto.done || !navigator.permissions || !navigator.p
 /* Weather, guide and places start from where you are, on every page, when location is already allowed (nothing is asked here) */
 function meStart(){ if (!navigator.permissions || !navigator.permissions.query || !navigator.geolocation) return;
   navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state !== 'granted' || NEARME) return;
-    navigator.geolocation.getCurrentPosition(function(p){ if (NEARME) return; var me = [p.coords.latitude, p.coords.longitude], best = null;
-      Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
-      if (location.hash === '#locations') return; followMe(me, best); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:600000}); }).catch(function(){}); }
+    navigator.geolocation.getCurrentPosition(function(p){ if (NEARME) return; var me = [p.coords.latitude, p.coords.longitude];
+      if (location.hash === '#locations') return; followMe(me, ccAt(me)); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:600000}); }).catch(function(){}); }
 setTimeout(meStart, 900);
 window.addEventListener('hashchange', function(){ if (location.hash === '#locations') setTimeout(nearAuto, 300); }); setTimeout(function(){ if (location.hash === '#locations') nearAuto(); }, 1200);
 $('st-near').addEventListener('click', function(){ var b = this, box = $('st-list');
@@ -2056,9 +2060,8 @@ $('st-near').addEventListener('click', function(){ var b = this, box = $('st-lis
   b.disabled = true; box.hidden = false; box.textContent = Tf('Finding where you are…');
   navigator.geolocation.getCurrentPosition(function(p){ nearFrom([p.coords.latitude, p.coords.longitude], b); },
   function(){ b.disabled = false; box.textContent = Tf('Location is off. Allow it in your browser to see the stations near you.'); }, {enableHighAccuracy:false, timeout:8000, maximumAge:120000}); meTrack(); });
-function nearFrom(me, b){ var box = $('st-list'), best = null; box.hidden = false; if (b) b.disabled = true;
-    Object.keys(CC).forEach(function(k){ if (!best || ccKm(me, k) < ccKm(me, best)) best = k; });
-    var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < 60; }) ? stShown : best;
+function nearFrom(me, b){ var box = $('st-list'), best = ccAt(me); box.hidden = false; if (b) b.disabled = true;
+    var use = ST[stShown] && ST[stShown].s.some(function(x){ return km(me, x) < (best === stShown ? 60 : 3); }) ? stShown : best;
     stGet(use, function(d){ if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
       if (use !== stShown) stHere(use);
       followMe(me, use);
@@ -2110,9 +2113,16 @@ function idleFee(r, m, dc){ if (!r) return null; if (r.app) return 'app';
   var t = r.t || (dc ? r.dc : r.ac) || [], f = 0; t.forEach(function(x){ if (m >= x[0]) f = x[1]; });
   if (r.more && m > r.more[0]) f += Math.ceil((m - r.more[0]) / r.more[1]) * r.more[2];
   if (r.cap) f = Math.min(f, dc ? r.cap.dc : r.cap.ac); return f; }
-function chargeMin(kwh, from, to, peak, dc){ if (!peak) return 0; var lo = Math.min(to, 80) - from, hi = to - Math.max(from, 80), h = 0;
-  if (!dc) return kwh * (to - from) / 100 / (peak * .95) * 60;
-  if (lo > 0) h += kwh * lo / 100 / (peak * .6); if (hi > 0) h += kwh * hi / 100 / (peak * .25); return h * 60; }
+/* Minutes from one charge to another. AC: the power, less 5%. DC: the car takes its peak up to 30%, then less and less (40% of it at 80%, an
+   eighth when full), and never more than 92% of what the charger's sign says (kw). Within about 7% of the measured curves of eight cars
+   (store-kit/probe/curve.mjs). dcTab: the minutes from 0 to each percent. */
+function dcTab(kwh, peak, kw){ var k = kwh + '|' + peak + '|' + kw, c = dcTab.c || (dcTab.c = {}), T = c[k]; if (T) return T; T = [0];
+  for (var s = 0; s < 100; s++){ var x = s + .5, g = x < 30 ? 1 : x < 80 ? 1 - .012 * (x - 30) : .4 - .014 * (x - 80); T.push(T[s] + kwh * .6 / Math.min(kw * .92, peak * g)); } return c[k] = T; }
+function dcAt(T, s){ var i = Math.max(0, Math.min(99, Math.floor(s))); return T[i] + (T[i + 1] - T[i]) * (s - i); }
+/* The most a car takes on DC; where the data has no figure, a usual one for its battery */
+function carDc(car){ return car[4] || car[1] * 1.6; }
+function chargeMin(kwh, from, to, peak, dc, kw){ if (!peak || !(to > from)) return 0; if (!dc) return kwh * (to - from) / 100 / (peak * .95) * 60;
+  var T = dcTab(kwh, peak, kw || Infinity); return dcAt(T, to) - dcAt(T, from); }
 function fmtMin(m){ return m < 60 ? Math.max(1, Math.round(m)) + ' ' + Tf('min') : Math.floor(m / 60) + ' ' + Tf('h') + ' ' + (Math.round(m % 60) ? Math.round(m % 60) + ' ' + Tf('min') : ''); }
 function siteOf(i){ var d = ST[stShown], c = d.s[i], out = [];
   d.s.forEach(function(x, j){ if (Math.abs(x[0] - c[0]) < .002 && Math.abs(x[1] - c[1]) < .003 && km(c, x) <= .15) out.push(j); }); return out; }
@@ -2195,11 +2205,13 @@ function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && 
   if ($('si-from')){ $('si-from').previousElementSibling.lastChild.textContent = pct(siFrom); $('si-to').previousElementSibling.lastChild.textContent = pct(siTo); }
   if (car && $('si-rows')){ var batt = car[1], rows = '', kwh = batt * Math.max(0, siTo - siFrom) / 100;
     gs.forEach(function(g){ var n = netFor(g.op);
-      [['dc', g.dc, g.dkw, car[4]], ['ac', g.ac, g.akw || 22, car[5] || 11]].forEach(function(k){ if (!k[1]) return; var dc = k[0] === 'dc', peak = Math.min(k[2], k[3] || k[2]) * (dc ? slow : 1), mins = chargeMin(batt, siFrom, siTo, peak, dc),
+      [['dc', g.dc, g.dkw, car[4]], ['ac', g.ac, g.akw || 22, car[5] || 11]].forEach(function(k){ if (!k[1]) return; var dc = k[0] === 'dc';
+        if (dc && car[6] === 1){ rows += '<tr><td data-raw><b>'+hesc(g.op)+'</b><small>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></td><td data-raw>–</td><td data-raw>–</td></tr>'; return; }
+        var most = dc ? carDc(car) * slow : k[3], peak = Math.min(k[2], most), mins = chargeMin(batt, siFrom, siTo, dc ? most : peak, dc, k[2]),
         price = n && (dc ? n[2] : n[1]), bill = kwh * (dc ? 1.03 : 1.08);
         rows += '<tr><td data-raw><b>'+hesc(g.op)+'</b><small>'+(dc ? 'DC' : 'AC')+' · '+hesc(Tf('your car draws up to %s', Math.round(peak)+' kW'))+'</small></td><td data-raw>'+(siTo > siFrom ? fmtMin(mins) : '–')+'</td><td data-raw>'+(price ? cfmt(bill * price, t) : '–')+'</td></tr>'; }); });
     $('si-rows').innerHTML = rows;
-    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, Math.min(o.kw, o.dc ? car[4] || o.kw : car[5] || 11) * (o.dc ? slow : 1), o.dc))) || ''; } }
+    if ($('si-rem-m') && !remEdited){ var o = remOpt(); if (o) $('si-rem-m').value = o.dc && car[6] === 1 ? '' : Math.max(1, Math.round(chargeMin(batt, siFrom, siTo, o.dc ? carDc(car) * slow : Math.min(o.kw, car[5] || 11), o.dc, o.kw))) || ''; } }
   if (!$('si-idles')) return; $('si-idle-v').textContent = siIdle ? fmtMin(siIdle) : '0 ' + Tf('min'); var h = '';
   gs.forEach(function(g){ var n = netFor(g.op), r = n && n[3], dc = g.dc > 0, f = idleFee(r, siIdle, dc), txt, rule = '';
     if (f === null) txt = Tf('not in our list'); else if (f === 'app') txt = Tf('not published, see the app'); else txt = cfmt(f, t);
@@ -2351,7 +2363,7 @@ function chgKwh(s, t1){ var h = (t1 - s.t0) / 3600e3, cap = s.bat ? s.bat * Math
 function chgState(s){ var now = Date.now();
   if (!s.t1) return s.bat && chgKwh(s, now) >= s.bat * Math.max(0, (s.to || 100) - (s.from || 0)) / 100 - .05 ? 'wait' : 'on';
   return s.g != null && mins(now - s.t1) < s.g ? 'wait' : 'off'; }
-function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.price ? ' · ' + Tf('about %s', s.cur ? (s.suf ? fx(k * s.price, 2) + ' ' + s.cur : s.cur + fx(k * s.price, 2)) : fx(k * s.price, 2)) : '';
+function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.price ? ' · ' + Tf('about %s', s.cur ? (s.suf ? fx(k * s.price, 2) + ' ' + s.cur : s.cur === dSym() ? cur(fx(k * s.price, 2)) : s.cur + fx(k * s.price, 2)) : fx(k * s.price, 2)) : '';
   if (!s.t1 && chgState(s) === 'wait') return '<b>' + hesc(Tf('Target reached: stop and move the car')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh (estimate)', fx(k, 1))) + hesc(cost);
   if (!s.t1) return '<b>' + hesc(Tf('Charging')) + '</b> · ' + hesc(s.op) + ' · ' + hm(mins(end - s.t0)) + ' · ' + hesc(Tf('%s kWh so far (estimate)', fx(k, 1))) + hesc(cost);
   var since = mins(Date.now() - s.t1), idle = s.g != null ? (since < s.g ? ' · ' + Tf('Idle fee starts in %s min', s.g - since) : ' · ' + Tf('Idle fee running')) : '';
@@ -2485,7 +2497,7 @@ function camWeb(){ var box = $('g-cam-msg');
     CAM.st = st; CAM.on = true; CAM.hd = null; CAM.last = ''; $('cam-v').srcObject = st; $('cam').hidden = false; $('cam-card').hidden = true; document.body.style.overflow = 'hidden'; loadGuide();
     if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', camHead); else window.addEventListener('deviceorientation', camHead);
     CAM.wid = navigator.geolocation.watchPosition(function(g){ CAM.me = [g.coords.latitude, g.coords.longitude];
-      var use = null; Object.keys(CC).forEach(function(k){ if (!use || ccKm(CAM.me, k) < ccKm(CAM.me, use)) use = k; });
+      var use = ccAt(CAM.me);
       if (use && use !== stShown && !(ST[stShown] && ST[stShown].s.some(function(x){ return km(CAM.me, x) < 30; }))) stGet(use, function(d){ if (d){ stHere(use); PL = use === ctry ? '' : use; loadGuide(); } });
       camDraw(); }, function(){ $('cam-msg').textContent = Tf('Location is off. Allow it in your browser to use the camera guide.'); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     camDraw(); }).catch(function(){ box.hidden = false; box.textContent = Tf('The camera is off. Allow it in your browser to use the camera guide.'); }); }
@@ -2972,14 +2984,15 @@ try {
 
 /* ---------- Your myCar: factory figures (OpenEV Data), trip check, charging cost ---------- */
 var CARS = null, myCar = null, CARDATE = '', TAR = {}, TARDAY = 0;
-function cfmt(v, tar){ if (tar) v = conv(v, tar.cur); var t = isTL() && v >= 20 ? nf(Math.floor(v)) : v >= 100 ? String(Math.round(v)) : fx(v, 2); return dSym()+t; }
+function cfmt(v, tar){ if (tar) v = conv(v, tar.cur); var t = isTL() && v >= 20 ? nf(Math.floor(v)) : v >= 100 ? String(Math.round(v)) : fx(v, 2); return cur(t); }
 function pct(n){ return lang === 'tr' ? '%'+n : n+'%'; }
 /* Motorway energy per metre at a speed, relative: rolling resistance + air drag + a small constant load (heating, electronics) */
 function spd(kmh){ var v = kmh / 3.6, f = .009 * 2000 * 9.81 + .5 * 1.2 * .62 * v * v; return (f * v / .88 + 600) / v; }
 function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he = 1; heCar(); } $('wx-car').textContent = Tf('Your car: %s', $('hw-car').textContent);
   var f = wx && wx.live ? factor(wx.t) : 1, start = +$('car-start').value, trip = dk(+$('car-trip').value || 0), from = +$('car-from').value, to = +$('car-to').value;
   var usable = myCar[2]*f*start/100, kwh = Math.max(0, myCar[1]*(to-from)/100), per100 = myCar[1]/(myCar[2]*f)*100, tar = TAR[ctry], nets = tar && tar.nets;
-  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar.rated || myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+(myCar.rated ? ' (≈'+Math.round(dv(myCar[2]))+' '+dU()+' WLTP)' : '')+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : '');
+  $('car-spec').innerHTML = '<span>Battery <b data-raw>'+nf(myCar[1])+' kWh</b></span><span>Rated range <b data-raw>'+Math.round(dv(myCar.rated || myCar[2]))+' '+dU()+' '+myCar[3].toUpperCase()+(myCar.rated ? ' (≈'+Math.round(dv(myCar[2]))+' '+dU()+' WLTP)' : '')+'</b></span>'+(myCar[4] ? '<span>Fast charging up to <b data-raw>'+myCar[4]+' kW</b></span>' : myCar[6] === 1 ? '<span data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</span>' : '');
+  rtAgain();
   $('car-start-v').textContent = pct(start); $('car-from-v').textContent = pct(from); $('car-to-v').textContent = pct(to);
   $('car-range').textContent = Math.round(dv(usable))+' '+dU();
   $('car-trip-out').textContent = trip <= usable ? Tf('You arrive with about %s left.', pct(Math.round(start*(1 - trip/usable)))) : Tf('You need a charging stop after about %s.', Math.round(dv(usable*.9))+' '+dU());
@@ -3004,7 +3017,7 @@ function carYears(want){ var m = CARS[$('car-make').value], e = m && (m[1][$('ca
 function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m[1][$('car-model').value] || m[1][0], y = $('car-year').value;
   myCar = e[6] && e[6][y] ? [e[0]].concat(e[6][y]) : e.slice(0, 6);
   /* China's CLTC and the old NEDC promise far more than a car drives: plan with a WLTP-like range, keep the rated one to show */
-  var cyf = {cltc:.8, nedc:.85}[myCar[3]]; if (cyf){ myCar.rated = myCar[2]; myCar[2] = Math.round(myCar[2] * cyf); }
+  var cyf = {cltc:.8, nedc:.77}[myCar[3]]; if (cyf){ myCar.rated = myCar[2]; myCar[2] = Math.round(myCar[2] * cyf); }
   try { localStorage.setItem('evpark-car', m[0]+'|'+myCar[0]+'|'+y); } catch(e2){}
   $('hw-car').textContent = m[0]+' '+myCar[0]+(y ? ' · '+y : ''); $('wx-car').hidden = false;
   var r = Math.max(200, Math.min(900, Math.round(myCar[2]/10)*10)); $('wx-rated').value = r; $('c-batt').value = Math.round(myCar[1]); calc(); drawWx(); carDraw(); }

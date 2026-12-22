@@ -19,7 +19,7 @@ const OSM = { en: 'GB', es: 'ES', it: 'IT', pt: 'PT', nl: 'NL', pl: 'PL', ru: 'R
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
-function kw(v) { const m = String(v || '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kw|kva|w)?/i); if (!m) return 0; let n = parseFloat(m[1]); if ((m[2] || '').toLowerCase() === 'w' || n > 1000) n /= 1000; return n > 0 && n <= 1000 ? n : 0; }
+function kw(v, most = 1000) { const m = String(v || '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kw|kva|w)?/i); if (!m) return 0; let n = parseFloat(m[1]); if ((m[2] || '').toLowerCase() === 'w' || (!m[2] && n > 1000)) n /= 1000; return n > 0 && n <= most ? n : 0; }
 
 async function get(url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(opt.timeout || 300000) });
@@ -36,8 +36,10 @@ function text(buf) {
 }
 // Repairs text that was UTF-8 read as Windows-1252 at the source ("PhocÃ©ens" -> "Phocéens").
 const CP = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+// ... or read as Mac Roman ("R√©publique" -> "République").
+const MAC = { '©': 'é', '®': 'è', '™': 'ê', '´': 'ë', '†': 'à', '¢': 'â', '\u00a0': 'à', 'ß': 'ç', 'Æ': 'î', 'Ø': 'ï', '¥': 'ô', 'π': 'ù', '∫': 'ú', 'ª': 'û', 'º': 'ü', '¶': 'ö' };
 function unmoji(s) {
-  s = String(s || '').replace(/Ã(?=\s)/g, 'à').replace(/^Â\s+/, ''); if (!/[ÃÂ]/.test(s)) return s;
+  s = String(s || '').replace(/√(.)/gu, (m, c) => MAC[c] || m).replace(/Ã(?=\s)/g, 'à').replace(/^Â\s+/, ''); if (!/[ÃÂ]/.test(s)) return s;
   const b = []; for (const ch of s) { const c = ch.codePointAt(0); if (c < 256) b.push(c); else if (CP[c]) b.push(CP[c]); else return s; }
   try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b)); } catch (e) { return s; }
 }
@@ -53,15 +55,80 @@ function csv(s, sep) {
 const num = v => parseFloat(String(v || '').replace(',', '.'));
 const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
 
+// ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
+const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ \|(?=,)| (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
+const FORM = /,?\s+(?:g?GmbH|GMBH|gmbh|mbH|SASU?|SARL|EURL|AG|SE|KG|KGaA|OHG|GbR|UG|Ltd\.?|Limited|eG|eK|AöR|e\.\s?[GKV]\.|&\s*Co\.?\s*KG|(?:Aktieng|G)esellschaft(?: für)?|Anstalt des|B\.?V\.?|N\.?V\.?|S\.?r\.?l\.?|S\.?p\.?A\.?)(?=$|[\s,.&+/-]).*$/;
+const firm = s => { s = tidy(s).replace(/(\p{L})- (?=\p{Lu})/gu, '$1-'); const t = s.replace(FORM, '').replace(/(..)\s+(?:Deutschland|Germany|France|Nederland|Netherlands|Benelux)$/i, '$1'); return t.length > 2 ? t : s; };
+// A code ("Ecotap 744", "LFR3606EVCP02", "Freshmile France/GMKXTSAABQ", "OST23P0005_0122_1", "LP 3 DAE-NL-2000010"), only the operator again, or only the word for a charger
+const CODE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-|[A-Z]{2}\*|[^/]+\/(?:[A-Z0-9*-]{5,}|[0-9a-f-]{8,})$)/;
+const PLAIN = /^(?:laad\p{L}+|oplaad\p{L}+|lader|locatie|location|station|ladestation|charger|charging|borne|bornes|recharge|parking|parkeerplaats)$/u;
+const isCode = (n, op) => { const o = new Set(words(op)); return CODE.test(n) || (o.has(words(n)[0]) && firm(n) !== tidy(n)) || !(tidy(n).match(/[\p{L}\p{N}]+/gu) || []).some(w => /^\p{L}{3,}$/u.test(w) && (w.length > 3 || /\p{Ll}/u.test(w)) && !o.has(w.toLowerCase()) && !PLAIN.test(w.toLowerCase())); };
+const up = s => s.replace(/^\p{Ll}/u, c => c.toUpperCase());
+// Mostly capitals ("RELAIS LAGARDE CLERMONT-FERRAND") -> normal case
+const ABBR = /^(?:[IVX]{2,}|ZA|ZI|ZAC|ZAE|RD|RN|TGV|SNCF|CNPE|PMR|DC|AC|SS|EDF|BMW|CHU|HLM|CCI|KFC|SDEY|NS|BV|OV)$/, SMALL = /^(?:DE|DU|DES|LA|LE|LES|ET|EN|AU|AUX|SUR|SOUS|LÈS|VAN|HET|AAN)$/;
+const low = s => (s.match(/\p{Lu}/gu) || []).length <= (s.match(/\p{Ll}/gu) || []).length ? s : up(s.replace(/\p{Lu}{2,}(?![\p{Lu}\d])/gu, (w, i) => ABBR.test(w) ? w : i && SMALL.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()));
+// The street with the town behind it, once
+const inTown = (st, t) => up(!/[\p{L}\p{N}]/u.test(st) || st.toLowerCase() === t.toLowerCase() ? t : t && !(' ' + words(st).join(' ') + ' ').includes(' ' + words(t).join(' ') + ' ') ? st + ', ' + up(t) : st);
+// "2 Mallorcastraat" -> "Mallorcastraat 2" (Germany and the Netherlands write the number behind the street); a house number 0 or "-" means none, and 45333 is a date that a spreadsheet made of "2-10"
+const place = (street, no, town) => { const st = low(tidy(street).replace(/[,;\s]+$/, '')).replace(/^(\d+\s?[a-z]?)\s+(\D.*)$/i, '$2 $1'), h = tidy(no).replace(/^\d{5}$/, '');
+  return inTown(st + (st && /[1-9a-z]/i.test(h) && !(' ' + st).endsWith(' ' + h) ? ' ' + h : ''), low(tidy(town))); };
+// The better name of a row: its own (n), or its address (at) where the own one is a code, only a part of the address ("Norbartlaan", "Den Haag"),
+// or shared by several addresses ("Gemeente Rotterdam - Openbare grond"). The address of a fast charger has a short operator name in
+// front, because the list and the plan of a route show the name alone: "EnBW mobility+, Butzweilerstraße 49, Köln".
+// An address given for places far apart is the company's office, not the station's.
+const named = rows => { const m = new Map(), wide = new Map(), all = s => ' ' + words(s).join(' ') + ' ', addr = r => (r.kw >= 50 && r.op && r.op.length < 21 && !all(r.at).includes(' ' + words(r.op)[0] + ' ') ? r.op + ', ' : '') + r.at;
+  for (const r of rows) if (r.at) (wide.get(r.at) || wide.set(r.at, new Set()).get(r.at)).add(Math.round(r.la * 10) + ',' + Math.round(r.lo * 10));
+  for (const r of rows) if (r.at && r.at.includes(',') && wide.get(r.at).size > 4) r.at = '';
+  for (const r of rows) { const code = isCode(r.n, r.op); r.n = up(low(tidy(r.n))); if (!/\p{L}{3}/u.test(r.at || '')) { r.at = ''; if (code) r.n = ''; continue; }
+    if (code || all(r.at).includes(all(r.n))) r.n = addr(r); else (m.get(r.n) || m.set(r.n, new Set()).get(r.n)).add(r.at); }
+  for (const r of rows) if (r.at && m.has(r.n) && m.get(r.n).size > 3) r.n = addr(r); return rows; };
+
+// Names in capitals, as a third of Turkey's and more than half of America's are, are hard to read in a list: "PALEMON OTEL" -> "Palemon Otel".
+// The names written normally in the same list tell which words stay as they are (AVM, OSB, UCLA) and how a capital I is meant in Turkish
+// ("CITY" -> "City", "IHLAMUR" -> "Ihlamur"); a word without a vowel (GSM, BP) or with a digit stays.
+function calm(list, lang) {
+  const letters = s => s.replace(/[^\p{L}]/gu, ''), loc = lang === 'tr' ? 'tr' : 'en', shout = n => { const l = letters(n); return l.length > 4 && l === l.toLocaleUpperCase(loc) && l !== l.toLocaleLowerCase(loc); };
+  const loud = list.filter(v => shout(v.n)), seen = new Map(), at = w => seen.get(w) || 0, W = /\p{L}[\p{L}'’]*/gu; if (loud.length < 20) return;
+  const quiet = new Set(loud); for (const v of list) if (!quiet.has(v)) for (const w of v.n.match(W) || []) seen.set(w, at(w) + 1);
+  const cap = w => w[0].toLocaleUpperCase(loc) + w.slice(1);
+  for (const v of loud) v.n = v.n.replace(/[\p{L}\p{N}'’]+/gu, (w, i) => { if (/\d|^[IVX]{2,}$/.test(w) || w.length < 2) return w;
+    const a = w[0] + w.slice(1).toLocaleLowerCase(loc), b = w[0] + w.slice(1).replace(/I/g, 'i').toLocaleLowerCase(loc), forms = [a, b].map(x => at(x) + at(x.toLocaleLowerCase(loc))), best = forms[1] > forms[0] ? 1 : 0;
+    if (at(w) > forms[best] || (!forms[best] && !/[AEIİOÖUÜY]/.test(w))) return w;
+    return i && /^(?:VE|İLE|OF|THE|AND|AT)$/.test(w) ? w.toLocaleLowerCase(loc) : cap([a, b][best]); }); }
+
+// The registers list every device: "Ludwigstr. 6, Köln" stood in the list three times. For a driver the chargers of one operator with
+// the same name or address, up to 150 m apart, are one station; without a name only what stands within 40 m. The strongest charger gives
+// the place and the name.
+function oneSite(list) {
+  const cell = new Map(), out = [], f = x => Math.floor(x * 500), nm = v => v.n && v.n !== v.op ? v.n.toLowerCase() : '', far = (a, b) => Math.hypot((a.la - b.la) * 111200, (a.lo - b.lo) * 111200 * Math.cos(a.la * Math.PI / 180));
+  for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
+    for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) : v.at && g.at === v.at, d = far(g, v);
+      if (d <= (same ? 150 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
+    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; if (!to.n) to.n = v.n; continue; }
+    const g = { ...v }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
+  return out;
+}
 // Merge rows that share a place and operator into one station.
-function pack(rows) {
+function pack(rows, lang) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0 }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, at: (r.at || '').toLowerCase() }); }
+  // An AC socket gives 22 kW, a cable 43 at most: 44 and 47 are the sum of two sockets
+  for (const v of by.values()) { if (v.ak > 43) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
+  // "ELECTRA" and "Electra": the more frequent spelling
+  const say = new Map(); for (const v of by.values()) { const k = v.op.toLowerCase(), m = say.get(k) || say.set(k, new Map()).get(k); m.set(v.op, (m.get(v.op) || 0) + 1); }
+  for (const v of by.values()) { const m = say.get(v.op.toLowerCase()); if (m.size > 1) v.op = [...m].sort((a, b) => b[1] - a[1])[0][0]; }
+  // "Heerlen, Netherlands": the list is one country's
+  // and "Bump - Leroy Merlin -", "Hôtel Le Madrigal Hôtel Le Madrigal"
+  for (const v of by.values()) v.n = v.n.replace(/,\s*(?:Netherlands|Nederland|Spain|España|Italy|Italia|France|Germany|Deutschland)$/i, '').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,;|–-]+(?=\p{L})|[\s,;|–-]+$/gu, '').replace(/^(.{6,}?)[\s,-]+\1$/u, '$1');
+  // "Shell Recharge Shell Pettelaar", "Eneco eMobility Eneco Staven": the brand once
+  for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
+  calm([...by.values()], lang);
   const ops = [], oi = new Map(), s = [];
-  for (const v of by.values()) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
-    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 36), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
+  for (const v of oneSite([...by.values()])) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
+    const row = [+v.la.toFixed(5), +v.lo.toFixed(5), Math.round(v.kw), Math.min(v.p, 99), i, clip(v.n, 56), Math.min(v.dp, 99), Math.round(v.ak)]; if (v.pay) row.push(v.pay); s.push(row); }
   s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { ops, s };
 }
@@ -87,7 +154,7 @@ async function tr() {
     rows.push({ id: r.sarjIstasyonuNo, la: r.enlem, lo: r.boylam, kw: Math.max(0, ...so.map(x => kw(x.soketGucu))), p: so.length || 1, op: brand(r.marka), n: r.sarjIstasyonuAdi,
       dp: so.filter(isDc).length, ak: Math.max(0, ...so.filter(x => !isDc(x)).map(x => kw(x.soketGucu))) }); }
   if (rows.length < 1000) throw new Error('EPDK: only ' + rows.length + ' rows');
-  return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows) };
+  return { src: 'EPDK Şarj@TR', url: 'https://www.epdk.gov.tr', lic: 'EPDK, kamuya açık veri', ...pack(rows, 'tr') };
 }
 
 // ---------- Germany: Bundesnetzagentur register (CSV link scraped from the download page) ----------
@@ -99,18 +166,31 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
   // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
   const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
-  const rows = [];
-  for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue;
+  // One row is a device with up to six charge points; each point lists its plugs and their power ("DC CHAdeMO; AC Typ 2 Steckdose", "50; 43").
+  // What a car gets is the plug's power: a device of 44 kW with two points gives 22 kW. An AC socket gives 22 kW at most, an AC cable 43.
+  // Megawatt plugs (MCS) are for trucks; a car's plug (CCS) gives 600 kW at most, more is the whole device.
+  let lorry = 0; const rows = [], dcOf = (x, w) => /MCS|Megawatt/i.test(x) ? 0 : w > 600 ? 400 : w;
+  for (const r of all.slice(h + 1)) { if (r.length < H.length - 2) continue; if (cSt > -1 && r[cSt] && !/betrieb/i.test(r[cSt])) continue; if (cSite.some(c => c > -1 && TRUCK.test(r[c]) && !/\bpkw\b/i.test(r[c]))) { lorry++; continue; }
     const k = num(r[cKw]) || 0, p = parseInt(r[cP], 10) || 1, fast = cArt > -1 ? /schnell/i.test(r[cArt]) : k >= 50;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), kw: k, p, op: clip(r[cOp], 40), n: cN > -1 ? r[cN] : '', dp: fast ? p : 0, ak: fast ? 0 : k, pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
-  if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
-  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(rows) };
+    const pts = plugs.map(([t, w]) => { const kws = String((w > -1 && r[w]) || '').split(';'); return String((t > -1 && r[t]) || '').split(';').map((x, i) => ({ dc: /^\s*DC/i.test(x), w: /^\s*DC/i.test(x) ? dcOf(x, num(kws[i]) || 0) : Math.min(num(kws[i]) || 0, /Steckdose/i.test(x) ? 22 : 43) })).filter(x => x.w); }).filter(l => l.length);
+    const mcs = plugs.filter(([t]) => t > -1 && /MCS|Megawatt/i.test(r[t]) && !/\(CCS\)|Typ 2|CHAdeMO/i.test(r[t])).length; if (mcs && !pts.length) { lorry++; continue; }
+    const top = dc => Math.max(0, ...pts.flat().filter(x => x.dc === dc).map(x => x.w)), one = pts.length ? { kw: Math.max(top(true), top(false)), dp: pts.filter(l => l.some(x => x.dc)).length, ak: top(false) } : fast ? { kw: k, dp: p, ak: 0 } : { kw: k / p, dp: 0, ak: k / p }, n = p - mcs;
+    // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
+    // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
+    const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
+  console.log('  de rows', rows.length, 'for trucks only', lorry); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
+  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows)) };
 }
 
 // ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
+// Commune code -> name (Paris, Lyon and Marseille count their districts); without it a few addresses stay without a town
+async function communes() { const m = new Map();
+  try { for (const c of await (await get('https://geo.api.gouv.fr/communes?fields=nom,code&type=commune-actuelle,arrondissement-municipal')).json()) m.set(c.code, c.nom.replace(/ \d+e?r? Arrondissement$/i, '')); } catch (e) { console.log('  communes', String(e.message || e)); }
+  console.log('  communes', m.size); return m; }
 async function fr() {
   let res = [];
   for (const id of ['685965d0ab901919e14a4a1b', '5448d3e0c751df01f85d0572']) {
@@ -123,17 +203,42 @@ async function fr() {
   const buf = new Uint8Array(await (await get(res[0].url)).arrayBuffer()); console.log('  fr bytes', buf.length);
   const all = csv(text(buf), ','); console.log('  fr rows', all.length);
   const H = all[0].map(c => c.trim()), col = n => H.indexOf(n);
-  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station'), cCb = col('paiement_cb'), cActe = col('paiement_acte');
+  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station'), cAd = col('adresse_station'), cCb = col('paiement_cb'), cActe = col('paiement_acte');
   // paiement_cb: bank card at the charger; paiement_acte: pay per session without a subscription (QR code, website or card).
   const yes = v => /^(true|1|oui|vrai)$/i.test(String(v || '').trim());
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
+  // "74 Corniche Sainte Rosalie 06000 Nice", "Rue Louis Renault, Balma 31130 France" -> the street and the town; the commune code gives the town where the address has none
+  const cTown = col('code_insee_commune'), towns = cTown > -1 ? await communes() : new Map(), com = c => tidy(c).replace(/^\d{4}$/, '0$&'); // 1238 is 01238
+  // A spreadsheet took the zero away ("177 Rue Lavoisier 1600 Massieux")
+  const zero = (s, code) => { const c = com(code), t = towns.get(c); return t && c[0] === '0' ? s.replace(/([\p{L}\d][\s,]+)(\d{4})\s+(\p{L}.*)$/u, (x, a, z, rest) => z[0] === c[1] && key(rest).split(' ')[0] === key(t).split(' ')[0] ? a + '0' + z + ' ' + rest : x) : s; };
+  // "Rn 6, Cc Bouchardes", "Rue Du 19 Mars", and the town as the state writes it: "Creches Sur Saone", "St Priest" -> "Crêches-sur-Saône", "Saint-Priest"
+  const french = (s, code) => { let n = s.replace(/(?<![\p{L}\d])(?:(?:Rn|Rd|Cd)(?=\s?\d)|(?:Cc|Zi|Za|Zac|Zae)(?![\p{L}\d.'’]))/gu, w => w.toUpperCase()).replace(/(?<=\p{L}[\p{L}.'’-]* )(?:(?:Du|Des|De|Sur|Et|Aux)(?: (?:La|Les?)(?= )| L(?=['’]))?|D(?=['’]))(?=[ '’])/gu, w => w.toLowerCase());
+    const t = towns.get(com(code)); if (!t || !key(t)) return n; const flat = [...n].map(c => c.length > 1 ? '__' : c.normalize('NFD')[0]).join('');
+    const m = flat.match(new RegExp('(?<![\\p{L}\\d])' + key(t).split(' ').map(w => w === 'saint' ? '(?:saint|st\\.?)' : w === 'sainte' ? '(?:sainte|ste\\.?)' : w).join("[\\s'’-]+") + '(?![\\p{L}\\d])', 'iu'));
+    return m ? n.slice(0, m.index) + t + n.slice(m.index + m[0].length) : n; };
+  const at = (a, code) => { const s = zero(tidy(unmoji(a)), code).replace(/,\s*France(?=,)/gi, '').replace(/(?<!\ben)(?:\s*,\s*|\s+)France$/i, '').replace(/^(?:\d{5}|0+)[,\s]+(?=\p{L})/u, ''), k = s.match(/^(.+?)[,\s]+\d{5}[,\s]+(\D.*)$/) || s.match(/^(.+),\s*(.+?)[,\s]+\d{5}$/);
+    return inTown(low(k ? k[1] : s.replace(/[,\s]*\d{5}$/, '')).replace(/[,\s]+$/, ''), low(k ? tidy(k[2]).replace(/[,\s]+\d{5}\b.*$/, '') : towns.get(com(code)) || '')); },
+    key = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // A sign that stands at one or two stations only is the station's name ("Electra Troyes - Intermarché"), not the operator's.
+  // TotalEnergies Marketing runs chargers of hotels and shops, which have other prices than TotalEnergies' own: the sign stays there.
+  const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
+  // Some write the latitude first: a hundred chargers of Guadeloupe lay in the Southern Ocean
+  const low0 = new Map(), inFr = (a, o) => (a > 41 && a < 51.6 && o > -5.6 && o < 9.9) || [[14, 18.6, -63.5, -60.5], [2, 6, -55, -51], [-21.6, -20.7, 55, 56], [-13.2, -12.5, 44.9, 45.4], [-23, -19, 163, 169], [-28, -7, -155, -134], [46.5, 47.3, -56.6, -56]].some(b => a > b[0] && a < b[1] && o > b[2] && o < b[3]);
   const rows = [];
-  for (const r of all.slice(1)) { const m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) continue;
-    let k = num(r[cKw]); if (k > 1000) k /= 1000;
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(unmoji(r[cEn] || r[cOp]), 40), n: unmoji(r[cN]), dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
+  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2] || /(?:^|[_\s-])TEST(?:[_\s-]|$)/.test(r[cEn] + ' ' + r[cN])) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
+    let k = num(r[cKw]); if (k > 1000) k /= 1000; if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
+    const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '') && !/^TotalEnergies Marketing/i.test(co)))) ? co || en : en).replace(/^50five\b.*$/i, '50five');
+    let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}[A-Z]?\s-\s*(?=[\p{L}\d])|\d{5}(?:-[A-Z]\d{2})?\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); n = zero(n, r[cTown]); if (/\s\d{5}(?:\s+\p{L}|$)/u.test(n)) n = at(n, r[cTown]);
+    if (/^50five-/i.test(n)) n = ''; // "50five-S FR Agen, Av. Du General De Gaulle": the address says the same
+    if (n.toLowerCase().startsWith((op + ' ' + op.split(' ')[0] + ' ').toLowerCase())) n = n.slice(op.length + 1); // "Modulo Energies MODULO - SENONCHES"
+    const tn = towns.get(com(r[cTown])); if (tn && n.includes(' - ')) n = n.split(' - ').map(x => x === x.toUpperCase() && key(x) === key(tn) ? tn : x).join(' - '); // "DEOLS - Place Lafayette" -> "Déols - Place Lafayette"
+    if (low(n) === n) n = french(n, r[cTown]);
+    if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', c: r[cTown], la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? french(at(r[cAd], r[cTown]), r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
+  console.log('  fr without a power', [...low0].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x.join(' x ')).join(' | '));
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
-  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(rows) };
+  return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows).map(r => ({ ...r, n: french(r.n, r.c) }))) };
 }
 
 // ---------- Everywhere else: OpenStreetMap, the whole country ----------
@@ -148,16 +253,35 @@ async function overpass(q, quiet) {
     await sleep(20000 * (round + 1)); }
   throw last;
 }
-const SOCKDC = /^(type2_combo|chademo|tesla_supercharger|tesla_supercharger_ccs|ccs|type1_combo|gb_dc)$/;
-function osmRow(e) {
+const SOCKDC = /^(type[12]_combo|chademo|tesla_supercharger|ccs|gb_dc)/;
+// The power of a whole site or device ("93 kW" for 50 DC and 43 AC) -> what its strongest plug gives
+const DCKW = [50, 60, 75, 80, 90, 100, 120, 125, 150, 160, 175, 180, 200, 225, 240, 250, 300, 320, 350, 360, 400];
+const plugOf = w => w <= 50 ? w : [0, 22, 43, 44].map(a => w - a).find(x => DCKW.includes(x)) || DCKW.filter(x => x <= w).pop();
+// "GMR-00009" says more with the operator in front, "OLH-?????" nothing; where the name is only the operator's, the street says more
+function osmName(t, op, w) {
+  const n = /\?{3}/.test(t.name || '') ? '' : t.name || '', st = t['addr:street'] ? tidy(t['addr:street'] + ' ' + (t['addr:housenumber'] || '')) + (t['addr:city'] ? ', ' + t['addr:city'] : '') : '';
+  if (n && words(n).join(' ') !== words(op).join(' ')) return op && op.length < 24 && /^[A-Z]{3}-\d{5}\b/.test(n) ? op + ' ' + n : n;
+  return st ? (n && w >= 50 && op.length < 21 ? op + ', ' : '') + st : n; }
+function osmRow(e, lang) {
   const t = e.tags || {}, la = e.lat ?? (e.center && e.center.lat), lo = e.lon ?? (e.center && e.center.lon);
   if (/^(private|no|customers)$/.test(t.access || '')) return null;
   if (t.motorcar === 'no' || ((t.bicycle === 'yes' || t.scooter === 'yes' || t.motorcycle === 'yes') && t.motorcar !== 'yes')) return null;
-  let top = Math.max(kw(t['charging_station:output']), kw(t.maxpower), kw(t.output)), p = 0, dc = false, dp = 0, ak = 0;
-  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m) continue; const isD = SOCKDC.test(m[1]);
-    if (m[2]) { top = Math.max(top, kw(t[k])); if (!isD) ak = Math.max(ak, kw(t[k])); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
-  if (dc && !top) top = 50; if (!dc && !ak) ak = top;
-  return { id: 'o' + e.type[0] + e.id, la, lo, kw: top, p: parseInt(t.capacity, 10) || p || 1, op: clip(t.operator || t.brand || t.network || '', 40), n: t.name || '', dp, ak };
+  const list = (v, m) => Math.max(0, ...String(v || '').split(/[;|]/).map(x => kw(x.replace(/^\s*\d+\s*[x×*]\s*/, ''), m))); // "60000;150000" (watts), "2 x 22 kW"
+  let p = 0, dc = false, dp = 0, ak = 0, dk = 0;
+  for (const k of Object.keys(t)) { const m = k.match(/^socket:([a-z0-9_]+)(:output)?$/); if (!m || m[1] === 'mcs') continue; const isD = SOCKDC.test(m[1]);
+    if (m[2]) { const w = list(t[k]); if (isD || w >= 50) dk = Math.max(dk, w > 600 ? 400 : w); else ak = Math.max(ak, w); } else { const n = parseInt(t[k], 10); p += n > 0 ? n : 0; if (isD) { dc = true; dp += n > 0 ? n : 1; } } }
+  let cap = parseInt(t.capacity, 10) || 0; if (/kw/i.test(t.capacity) || ((cap >= 120 || (p && cap >= 50)) && p < cap / 4)) cap = 0; // a power written as the number of points
+  if (!p && t['socket:mcs']) return null; // trucks only
+  p = cap || p || 1;
+  // The station's own power is the sum of its devices, so it counts only where the sockets have none
+  if (!dk && !ak) { const all = Math.max(...['charging_station:output', 'maxpower', 'output'].map(k => list(t[k], 9999))), refs = String(t.ref || '').split(';').filter(Boolean).length, one = plugOf(refs > 1 ? all / refs : all > 400 ? all / Math.ceil(p / 2) : all);
+    if (one >= 50) dk = one; else if (dc) dk = one; else ak = Math.min(one, 22); }
+  // A Supercharger without a power on the map: the slowest kind gives 150 kW, not 50
+  if (!dk && !ak && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) dk = 150;
+  if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
+  const op = clip((lang === 'pt' && t.brand) || t.operator || t.brand || t.network || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
+  return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
+    n: osmName(t, op, Math.max(dk, ak)), dp: Math.min(dp, p), ak };
 }
 // A whole country in one query times out on the public servers, so the country is read in boxes.
 // [south, west, north, east, box size in degrees]
@@ -166,18 +290,20 @@ const BOX = { en: [49.8, -8.7, 60.9, 1.8, 2.5], es: [27.5, -18.3, 43.9, 4.4, 2.5
   us: [24.4, -125, 49.5, -66.9, 3], ca: [41.6, -141, 70, -52.6, 5],
   au: [-43.7, 113, -10.6, 153.7, 4], sg: [1.15, 103.6, 1.48, 104.1, .5], ko: [33.1, 124.6, 38.7, 131, 2], zh: [21.8, 119.3, 25.4, 122.1, 1.5], ja: [24, 122.9, 45.6, 146, 3] };
 // Preferred: the country file from Geofabrik, filtered with osmium in the workflow (OSM_FILE, GeoJSON lines).
-function fromFile(f) {
-  const rows = [];
+// osmium writes a closed way twice, as a line (w12) and as an area (a24, twice the way's number): a fifth of Portugal and Britain stood in the list twice.
+function fromFile(f, lang) {
+  const rows = [], seen = new Set();
   for (const line of readFileSync(f, 'utf8').split('\n')) { const t = line.replace(/^\x1e/, '').trim(); if (!t) continue;
     let g; try { g = JSON.parse(t); } catch (e) { continue; }
     const c = g.geometry && g.geometry.coordinates; if (!c) continue;
     let pt = c; while (Array.isArray(pt[0])) pt = pt[0]; // first point of a way or area is close enough
-    const id = String(g.id || (g.properties && g.properties['@id']) || ''), type = { n: 'node', w: 'way', r: 'relation', a: 'way' }[id[0]] || 'node';
-    const r = osmRow({ type, id: id.slice(1), lat: pt[1], lon: pt[0], tags: g.properties || {} }); if (r) rows.push(r); }
+    const id = String(g.id || (g.properties && g.properties['@id']) || ''), n = id[0] === 'a' ? Math.floor(+id.slice(1) / 2) : +id.slice(1), type = id[0] === 'a' ? (+id.slice(1) % 2 ? 'relation' : 'way') : { n: 'node', w: 'way', r: 'relation' }[id[0]] || 'node';
+    if (seen.has(type + n)) continue; seen.add(type + n);
+    const r = osmRow({ type, id: n, lat: pt[1], lon: pt[0], tags: g.properties || {} }, lang); if (r) rows.push(r); }
   return rows;
 }
 async function osm(lang) {
-  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE); console.log('  file rows', rows.length);
+  if (process.env.OSM_FILE && existsSync(process.env.OSM_FILE)) { const rows = fromFile(process.env.OSM_FILE, lang); console.log('  file rows', rows.length);
     if (rows.length >= 50) return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) }; }
   const [S, W, N, E, d] = BOX[lang], seen = new Map(); let boxes = 0;
   for (let a = S; a < N; a += d) for (let o = W; o < E; o += d) {
@@ -185,7 +311,7 @@ async function osm(lang) {
     const els = await overpass('[out:json][timeout:180];area["ISO3166-1"="' + OSM[lang] + '"][admin_level=2]->.a;nwr["amenity"="charging_station"](' + bb + ')(area.a);out center tags;', true);
     for (const e of els) seen.set(e.type + e.id, e); boxes++; await sleep(1200); }
   console.log('  ' + boxes + ' boxes, ' + seen.size + ' elements');
-  const rows = [...seen.values()].map(osmRow).filter(Boolean);
+  const rows = [...seen.values()].map(e => osmRow(e, lang)).filter(Boolean);
   if (rows.length < 50) throw new Error('OSM: only ' + rows.length + ' stations');
   return { src: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', lic: 'ODbL, © OpenStreetMap contributors', ...pack(rows) };
 }
@@ -201,10 +327,13 @@ async function nl() {
     const con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(x => { const k = (x.max_electric_power || 0) / 1000; return k > 2000 ? k / 1000 : k; })), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50; return { w, dc }; });
     // OCPI capabilities: only some operators report card terminals, so a missing one does not mean "no card".
     const card = ev.some(e => (e.capabilities || []).some(x => /^(CREDIT_CARD_PAYABLE|DEBIT_CARD_PAYABLE|CONTACTLESS_CARD_SUPPORT|PED_TERMINAL)$/.test(x)));
-    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip((l.operator && l.operator.name) || l.party_id, 40), n: l.name,
+    // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
+    const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
+      n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,8}-?\d{3,}[A-Z]?(?:\s*[-,]\s*(?=[\p{L}'\d])|\s+(?=[\p{L}']))/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
+    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0 }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
-  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(rows) };
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows)) };
 }
 
 // ---------- United States and Canada: NREL Alternative Fuels Data Center (public domain, U.S. DOE) ----------
@@ -228,15 +357,66 @@ async function nrel(lang) {
   } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }
 }
 
-const SRC = { tr, de, fr, nl, us: nrel, ca: nrel };
+// ---------- Spain: the ministry's register of public charging points, on the traffic authority's access point (DATEX II, once a day) ----------
+// It lacks some places (a third of Zunder's, for example), so OpenStreetMap fills in where the register has nothing within 200 m.
+const ESURL = ['nap', 'infocar'].map(h => 'https://' + h + '.dgt.es/datex2/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml');
+// The brand on the charger instead of the company in the register
+const ESBRAND = [[/^charging together/i, 'Iberdrola | bp pulse'], [/^iberdrola/i, 'Iberdrola'], [/^endesa/i, 'Endesa X Way'], [/^repsol/i, 'Repsol'], [/easychargar/i, 'Zunder'], [/^cepsa/i, 'Moeve'], [/^plenoil/i, 'Plenergy'],
+  [/^edp\b/i, 'EDP'], [/^etecnic/i, 'Etecnic'], [/^wenea/i, 'Wenea'], [/^totalenergies/i, 'TotalEnergies'], [/^fen[ií]e/i, 'Feníe Energía'], [/^barcelona de serveis/i, 'Endolla Barcelona'], [/^galp/i, 'Galp'], [/^acciona/i, 'ACCIONA'],
+  [/^centros comerciales carrefour/i, 'Carrefour'], [/^ionity/i, 'IONITY'], [/electra spain/i, 'Electra'], [/^eranovum/i, 'Eranovum'], [/^remo\b/i, 'Remo'], [/^emovili/i, 'Emovili'], [/^prio\b/i, 'Prio'], [/^instavolt/i, 'InstaVolt'], [/^apk\b/i, 'APK Electric'], [/^powergo/i, 'PowerGo']];
+const esOp = o => { const b = ESBRAND.find(x => x[0].test(o)); if (b) return b[1];
+  let s = tidy(o), t; do { t = s; s = s.replace(/[\s,]+(?:S\.?\s?(?:[LA]\.?\s?(?:[UPL]\.?)?|C\.?(?:\s?C?\.?L\.?)?|R\.?L\.?|M\.?E\.?)|España|Espana|Spain|Iberia)$/i, ''); } while (s !== t); return low(s); };
+// "Eliana, l'" -> "L'Eliana", "Coruña, A" -> "A Coruña", "Elx/Elche" -> "Elche" (in Navarre the Spanish name stands first)
+const esTown = (t, prov) => { const k = tidy(t).split('/'); return tidy(k.length > 1 && !/navarra/i.test(prov) ? k[1] : k[0]).replace(/^(.+), (\p{L}{1,3}'?)$/u, (x, n, a) => up(a) + (a.endsWith("'") ? '' : ' ') + n); };
+// "C. Jerónimo Sta. Fe, 41, 30800 Lorca, Murcia" -> "C. Jerónimo Sta. Fe 41, Lorca"; "Cr N-Ii , P.K. 21" -> "Ctra. N-II, P.K. 21"; no house number is written "0", "S/N" or "null"
+const ESSMALL = /(?<=\s)(?:De|Del|Dels|Des|Do|Da|Dos|Das|Y|(?<=\sDe\s)(?:La|Las|Los|El|Les|Els)(?!\s(?:Palmas|Rioja|Habana|Mancha|Laguna|Línea|Coruña)))(?=\s)/gi;
+const esAt = (a, town, prov) => { const is = (x, y) => words(x).join(' ') === words(y).join(' '); let t = esTown(town, prov), s = tidy(a).replace(/^[\s.,\-–]+(?=\p{L})/u, '').replace(/(?<=\p{L})-\.-(?=,)|\s*\|(?=\s*(?:,|$))/gu, '').replace(/^(?:[0-9A-Z]{4}\+[0-9A-Z]{2,3}|\d{5})[\s,]+/i, '').replace(/\([^)]*\)?|"/g, ' ').replace(/\bN[º°]\s?(?=\d)|,\s*s\/n(?=,)/gi, '');
+  const z = s.match(/^(.*?\p{L}.*?)[,\s]+\d{5}(?:[,\s]+(\p{L}[^,]*))?(?:,.*)?$/u); if (z) { s = z[1]; if (z[2] && z[2].length > 3 && !is(z[2], prov) && !(words(t).join(' ') + ' ').startsWith(words(z[2]).join(' ') + ' ') && !/\s(?:de|del|la|las|los|el)$/i.test(z[2])) t = esTown(z[2], ''); } // Endesa cuts it: "35010 Las Palmas De"
+  for (let o; o !== s;) { o = s; s = tidy(s).replace(/[,.|\s-]+(?:s[/.\s]{0,2}n[º°.]?|n\/a|null|0)?$|,\s*(?:España|Spain)$/i, ''); // then the province and the town at the end
+    for (const x of [prov, town, t, ...tidy(town).split('/')]) { const h = s.slice(0, -x.length); if (x && h.length > 3 && is(s.slice(-x.length), x) && /[\s,]$/.test(h) && !/\b(?:de|del|a|la|el)\s$/i.test(h)) s = h; } }
+  s = low(s).replace(/^(?:Cl|C)\b[./]?\s*(?=\p{L})/u, 'C/ ').replace(/^(?:Cr|Ctra|Carr)\b\.?\s*/, 'Ctra. ').replace(ESSMALL, w => w.toLowerCase()).replace(/\b(?:\p{L}{1,2}-(?:\d+\p{L}?|[ivx]+)|[IVX][ivx]+)\b/gu, w => w.toUpperCase()).replace(/^((?:Nacional |Ctra\. )?(?:\p{L}{1,3}-)?\d+\p{L}?)\s*,\s*(?=\d+(?:$|,))/u, '$1 km ')
+    .replace(/(?<=\p{L})\s*,\s*(?=\d+\s?\p{L}?(?:\s?[-/]\s?\d+)?(?:$|,))/u, ' ');
+  return inTown(s, low(t).replace(ESSMALL, w => w.toLowerCase())); };
+// The register's own codes and prefixes: "VRS-00015/16", "NA-MurilloElCuende-001", "Repsol ES, CRED El Marin", "US_003_Arganda_del_Rey", "9078-Igualada", "Cunit - SELBA EdRSR 3 Biblioteca"
+const esName = n => tidy(n).replace(/^[A-Z]{2,4}-(?:\d{5}(?:\/\d+)?|\?+)$/, '').replace(/^(?:E-)?\p{Lu}\p{L}{0,2}-.+-\d{2,3}(?:-\d)?$/u, '').replace(/^Repsol(?: ES)?, (?:CRED |DA |DC - )?/i, 'Repsol ').replace(/^ES BP /i, 'BP ').replace(/^(?:JV|SMAP|PR|US \d{3}|PUNTO DE RECARGA(?: DE)?) /i, '').replace(/^\d{4}\s?-\s?(?=\p{L})/u, '')
+  .replace(/[\s-]*(?:(?:SELBA|INGETEAM|CIRCUTOR) )?EdRS?R \d+/i, '').replace(/[,\s]+\d{5}\s\D+\sESP$|[,\s]+Spain$/i, '').replace(/(?:\s-\s?\d|\s?-\s?0\d|[\s-]+0\d{1,2})$/, '').replace(ESSMALL, w => w.toLowerCase());
+// Endesa's names are codes, but its addresses begin with the place: "5 - Sercotel Plaza Feria - Av. De La Diag." -> "Sercotel Plaza Feria", "Av. De La Diag."
+const ESPLACE = /^(?:\d+ - )?(.*\p{L}{3}.*?)(?:\s+-\s+|,\s+)((?:c|cl|calle|carrer|av|avd|avda|avenida|avinguda|pl|pla?za|plaça|ctra|cr|carretera|pg|pº|paseo|passeig|rda|ronda|r[uú]a|cam[ií]|camino|urb|pol|pol[ií]gono|n|a|ap|km|\p{L}{1,3}-\d+)(?=[.,/\s-]).*)$/iu;
+const esWhere = (nm, a, town, prov) => { const n = esName(nm), q = /\p{Ll}{3}|\s/u.test(n) ? null : tidy(a).match(ESPLACE); return q ? { n: inTown(low(q[1]).replace(ESSMALL, w => w.toLowerCase()), low(esTown(town, prov))), at: esAt(q[2], town, prov) } : { n, at: esAt(a, town, prov) }; };
+async function es() {
+  let x = ''; for (const u of ESURL) try { x = await (await get(u)).text(); if (x.includes('energyInfrastructureSite ')) break; } catch (e) { console.log('  es', String(e.message || e)); }
+  const ent = s => s.replace(/&(?:amp|lt|gt|quot|apos|#(\d+));/g, (m, d) => d ? String.fromCodePoint(+d) : { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" }[m]), one = (b, re) => ent((b.match(re) || [])[1] || ''), rows = [];
+  for (const b of x.split('<egi:energyInfrastructureSite ').slice(1)) { const line = l => one(b, new RegExp('>' + l + ': ?([^<]*)<')), nm = one(b.split('<egi:energyInfrastructureStation ')[0], /<fac:name>\s*<com:values>\s*<com:value [^>]*>([^<]*)</);
+    if (/pr[oó]ximamente/i.test(nm)) continue; // not open yet
+    const pts = b.split('<egi:refillPoint ').slice(1).map(p => p.split('<egi:connector>').slice(1).map(c => ({ w: Math.min(num(one(c, /<egi:maxPowerAtSocket>([^<]*)</)) / 1000 || 0, 500), dc: /<egi:chargingMode>mode4DC|COMBO<|chademo</.test(c) })).map(c => ({ w: c.w, dc: c.dc || c.w >= 50 }))); if (!pts.length) continue;
+    const max = f => Math.max(0, ...pts.flat().filter(f).map(c => c.w));
+    rows.push({ la: num(one(b, /<loc:latitude>([^<]*)</)), lo: num(one(b, /<loc:longitude>([^<]*)</)), kw: max(() => 1), p: pts.length, op: clip(esOp(one(b, /<fac:operator[\s\S]*?<com:value [^>]*>([^<]*)</)), 40), ...esWhere(nm, line('Dirección'), line('Municipio'), line('Provincia')),
+      dp: pts.filter(p => p.some(c => c.dc)).length, ak: max(c => !c.dc), pay: /Methods>(?:creditCard|debitCard|pinpad)</.test(b) ? 1 : 0 }); }
+  if (rows.length < 5000) throw new Error('MITECO: only ' + rows.length + ' sites');
+  const d = pack(named(rows)), m = await osm('es'), cell = new Map(), at = (a, b) => Math.floor(a * 100) + ',' + Math.floor(b * 100); let more = 0;
+  for (const r of d.s) (cell.get(at(r[0], r[1])) || cell.set(at(r[0], r[1]), []).get(at(r[0], r[1]))).push(r);
+  for (const r of m.s) { const k = Math.cos(r[0] * Math.PI / 180); let near = false;
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const q of cell.get(at(r[0] + i / 100, r[1] + j / 100)) || []) near ||= Math.hypot((q[0] - r[0]) * 111200, (q[1] - r[1]) * 111200 * k) < 200;
+    if (near) continue; const op = m.ops[r[4]]; let i = d.ops.indexOf(op); if (i < 0) i = d.ops.push(op) - 1; d.s.push([...r.slice(0, 4), i, ...r.slice(5)]); more++; }
+  console.log('  es register', d.s.length - more, 'and OpenStreetMap', more); d.s.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { src: 'MITECO, OpenStreetMap', url: 'https://nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos', lic: 'ODbL, © OpenStreetMap contributors; MITECO data CC BY 4.0', pay: 1, ...d };
+}
+
+const SRC = { tr, de, fr, nl, es, us: nrel, ca: nrel };
+// Places for trucks only (Milence, "Trucks Only" on the motorway, truck makers' yards): no car is sent there. Not in North America, where a
+// "Ford Truck Center" sells cars
+const TRUCK = /^milence\b|\be-?trucks?\b|\btrucks? (?:only|charge|charging|parking|& bus)\b|\s-\s*trucks?\s*-\s|\bładowania autobus|\b(?:best|ford|volvo|daimler|man|scania|iveco|renault) trucks?\b|\bpark your truck\b|\b(?:e-)?lkw\b|\bpoids.?lourds?\b|\bvrachtwagens?\b/i;
+const forCars = (lang, d) => { if (lang !== 'us' && lang !== 'ca') d.s = d.s.filter(x => ![x[5], d.ops[x[4]]].some(t => TRUCK.test(t || '') && !/\bpkw\b/i.test(t))); return d; };
+
 async function main() {
   mkdirSync('stations', { recursive: true });
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);
   for (const lang of langs.length ? langs : ['tr', 'de', 'fr', ...Object.keys(OSM)]) {
     const file = 'stations/' + lang + '.json';
-    try { const t0 = Date.now(), d = await (SRC[lang] || osm)(lang);
+    try { const t0 = Date.now(), d = forCars(lang, await (SRC[lang] || osm)(lang));
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-      if (prev && prev.s.length > 500 && d.s.length < prev.s.length * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + prev.s.length + '; keeping it');
+      const had = prev ? oneSite(prev.s.map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
+      if (had > 500 && d.s.length < had * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + had + '; keeping it');
       if (prev && JSON.stringify(prev.s) === JSON.stringify(d.s) && JSON.stringify(prev.ops) === JSON.stringify(d.ops)) { console.log(lang, 'unchanged', d.s.length); continue; }
       writeFileSync(file, JSON.stringify({ d: new Date().toISOString(), src: d.src, url: d.url, lic: d.lic, n: d.s.length, ...(d.pay ? { pay: d.pay } : {}), ops: d.ops, s: d.s }));
       console.log(lang, d.s.length, 'stations', ((Date.now() - t0) / 1000).toFixed(0) + 's');
