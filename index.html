@@ -4028,6 +4028,24 @@ drawLocs();
 /* ---------- Live 3D map (MapLibre + OpenFreeMap). Needs the network: opened in a garage or with a weak signal, the map says so and
    comes by itself as soon as there is a connection. ---------- */
 var mapStarted = false, MAPSTYLE = 'https://tiles.openfreemap.org/styles/liberty';
+/* With the phone in dark mode the map turns dark too, in the car screen's night colours (night-map.json). Only the base map's own layers are repainted, and the light colours come back with light mode */
+var NIGHTMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function mapNight(map, ids){ var T = null, undo = [];
+  function set(id, prop, v){ try { var old = map.getPaintProperty(id, prop); map.setPaintProperty(id, prop, v); undo.push([id, prop, old]); } catch(e){} }
+  function apply(){ var t = document.documentElement.getAttribute('data-theme'), on = t ? t === 'dark' : !!(NIGHTMQ && NIGHTMQ.matches);
+    if (!on){ while (undo.length){ var u = undo.pop(); try { map.setPaintProperty(u[0], u[1], u[2]); } catch(e){} } return; }
+    if (undo.length || !T) return;
+    var road = new RegExp(T.roadPattern), minor = new RegExp(T.excludePattern);
+    ids.forEach(function(id){ var l = map.getLayer(id); if (!l) return; var k = (id + ' ' + (l.sourceLayer || '')).toLowerCase(), wet = /water/.test(k);
+      if (l.type === 'background') set(id, 'background-color', T.land);
+      else if (l.type === 'raster') set(id, 'raster-opacity', 0);
+      else if (l.type === 'fill-extrusion') set(id, 'fill-extrusion-color', '#2A3442');
+      else if (l.type === 'fill'){ if (map.getPaintProperty(id, 'fill-pattern')) return set(id, 'fill-opacity', 0);
+        set(id, 'fill-color', wet ? T.water : /park|wood|grass|forest|green|golf|cemetery|pitch/.test(k) ? '#18282A' : '#1C2430'); if (map.getPaintProperty(id, 'fill-outline-color')) set(id, 'fill-outline-color', T.land); }
+      else if (l.type === 'line') set(id, 'line-color', /casing|outline/.test(k) ? T.halo : wet ? T.water : road.test(k) && !minor.test(k) ? T.roadColor : '#4A586C');
+      else if (l.type === 'symbol' && !/shield/.test(k)){ set(id, 'text-color', T.text); set(id, 'text-halo-color', T.halo); set(id, 'text-halo-width', 1.5); } }); }
+  fetch('night-map.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ T = j; apply(); }).catch(function(){});
+  if (NIGHTMQ && NIGHTMQ.addEventListener) NIGHTMQ.addEventListener('change', apply); }
 function mapOff(){ $('map-off').hidden = false; }
 function startMap(){ if (mapStarted) return; mapStarted = true;
   var box = document.querySelector('.mapbox'), css = document.createElement('link'), sc = document.createElement('script');
@@ -4042,9 +4060,10 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
     map.on('error', function(){ if (retry || map.getStyle()) return; mapOff(); retry = setTimeout(again, 5000); });
     window.addEventListener('online', function(){ if (retry) again(); });
     map.on('load', function(){ box.classList.add('live');
+      var base = map.getStyle().layers.map(function(l){ return l.id; }).concat('ev-buildings');
       try { var ls = map.getStyle().layers, has3d = ls.some(function(l){ return l.type === 'fill-extrusion'; }), src = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type === 'vector'; })[0];
         if (!has3d && src) map.addLayer({id:'ev-buildings', type:'fill-extrusion', source:src, 'source-layer':'building', minzoom:13, paint:{'fill-extrusion-color':'#cfd4da', 'fill-extrusion-height':['coalesce',['get','render_height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0], 'fill-extrusion-opacity':.85}}); } catch (e) {}
-      MAP = map; setMarkers(); stLayer(); if (NATIVE){ ['movestart', 'click'].forEach(function(t){ map.on(t, function(e){ if (e.originalEvent) meHand = 1; }); }); var go = map.flyTo; map.flyTo = function(){ meHand = 1; return go.apply(map, arguments); }; if (NEARME) meDot(NEARME, false); } });
+      MAP = map; setMarkers(); stLayer(); mapNight(map, base); if (NATIVE){ ['movestart', 'click'].forEach(function(t){ map.on(t, function(e){ if (e.originalEvent) meHand = 1; }); }); var go = map.flyTo; map.flyTo = function(){ meHand = 1; return go.apply(map, arguments); }; if (NEARME) meDot(NEARME, false); } });
   } catch (e) {} };
   document.head.appendChild(sc); }
 function mapMaybe(){ if ((location.hash || '') !== '#locations' || mapStarted) return; if (navigator.onLine === false) mapOff(); else startMap(); }
