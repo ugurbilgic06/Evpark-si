@@ -1049,7 +1049,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
                     guard let self = self, self.searchRevision == revision else { done([]); return }
                     var items: [CPListItem] = []
                     var seen: [CLLocationCoordinate2D] = []
-                    func add(_ places: [NavPlace], _ group: String, max count: Int) {
+                    @MainActor func add(_ places: [NavPlace], _ group: String, max count: Int) {
                         let limit = items.count + count
                         for p in places where items.count < limit {
                             if seen.contains(where: { NavRoute.m($0, p.c) < 5 }) { continue }
