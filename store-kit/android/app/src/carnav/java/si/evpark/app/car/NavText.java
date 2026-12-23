@@ -18,6 +18,13 @@ final class NavText {
     // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     private static final Map<String, String[]> T = new HashMap<>();
     static {
+        T.put("Search places", new String[]{"Yer ara", "Ort suchen", "Buscar lugar", "Rechercher un lieu", "Cerca luogo", "Procurar lugar", "Plaats zoeken", "Szukaj miejsca", "Поиск мест", "ابحث عن مكان", "장소 검색", "搜尋地點", "場所を検索"});
+        T.put("Recent places", new String[]{"Son yerler", "Letzte Orte", "Lugares recientes", "Lieux récents", "Luoghi recenti", "Locais recentes", "Recente plaatsen", "Ostatnie miejsca", "Недавние места", "الأماكن الأخيرة", "최근 장소", "最近地點", "最近の場所"});
+        T.put("Add stop", new String[]{"Durak ekle", "Zwischenstopp hinzufügen", "Añadir parada", "Ajouter un arrêt", "Aggiungi tappa", "Adicionar paragem", "Stop toevoegen", "Dodaj przystanek", "Добавить остановку", "إضافة محطة", "경유지 추가", "新增停靠點", "経由地を追加"});
+        T.put("Go here", new String[]{"Buraya git", "Hierhin fahren", "Ir aquí", "Y aller", "Vai qui", "Ir para aqui", "Hierheen rijden", "Jedź tutaj", "Ехать сюда", "الذهاب إلى هنا", "여기로 이동", "前往這裡", "ここへ行く"});
+        T.put("Remove stop", new String[]{"Durağı kaldır", "Stopp entfernen", "Quitar parada", "Supprimer l’arrêt", "Rimuovi tappa", "Remover paragem", "Stop verwijderen", "Usuń przystanek", "Убрать остановку", "إزالة المحطة", "경유지 삭제", "移除停靠點", "経由地を削除"});
+        T.put("Stop", new String[]{"Durak", "Zwischenstopp", "Parada", "Arrêt", "Tappa", "Paragem", "Stop", "Przystanek", "Остановка", "محطة", "경유지", "停靠點", "経由地"});
+        T.put("You have reached the stop", new String[]{"Durağa vardınız", "Sie haben den Zwischenstopp erreicht", "Has llegado a la parada", "Vous êtes à l’arrêt prévu", "Hai raggiunto la tappa", "Chegou à paragem", "Je bent bij de tussenstop", "Jesteś na przystanku", "Вы прибыли на остановку", "وصلت إلى المحطة", "경유지에 도착했습니다", "已抵達停靠點", "経由地に到着しました"});
         T.put("Your destination is on the left", new String[]{"Varış noktanız solda", "Ihr Ziel ist links", "Tu destino está a la izquierda", "Votre destination est à gauche", "La destinazione è a sinistra", "O destino fica à esquerda", "Je bestemming ligt links", "Cel jest po lewej stronie", "Пункт назначения слева", "وجهتك على اليسار", "목적지는 왼쪽에 있습니다", "目的地在左側", "目的地は左側です"});
         T.put("Your destination is on the right", new String[]{"Varış noktanız sağda", "Ihr Ziel ist rechts", "Tu destino está a la derecha", "Votre destination est à droite", "La destinazione è a destra", "O destino fica à direita", "Je bestemming ligt rechts", "Cel jest po prawej stronie", "Пункт назначения справа", "وجهتك على اليمين", "목적지는 오른쪽에 있습니다", "目的地在右側", "目的地は右側です"});
         T.put("You have arrived", new String[]{"Varış noktasına ulaştınız", "Sie haben Ihr Ziel erreicht", "Has llegado a tu destino", "Vous êtes à destination", "Hai raggiunto la destinazione", "Chegou ao destino", "Je bent op je bestemming", "Jesteś na miejscu", "Вы прибыли", "لقد وصلت إلى وجهتك", "목적지에 도착했습니다", "你已抵達目的地", "目的地に到着しました"});
@@ -140,6 +147,7 @@ final class NavText {
         String t = s.type, m = s.mod;
         boolean L = m.contains("left"), R = m.contains("right");
         switch (t) {
+            case "stop":
             case "arrive": return L ? Maneuver.TYPE_DESTINATION_LEFT : R ? Maneuver.TYPE_DESTINATION_RIGHT : Maneuver.TYPE_DESTINATION;
             case "depart": return Maneuver.TYPE_DEPART;
             case "roundabout":

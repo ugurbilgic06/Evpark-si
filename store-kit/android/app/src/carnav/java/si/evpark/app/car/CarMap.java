@@ -28,6 +28,10 @@ import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.maps.MapLibreMapOptions;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.Style;
+import org.json.JSONObject;
+import org.maplibre.android.style.expressions.Expression;
+import org.maplibre.android.style.layers.BackgroundLayer;
+import org.maplibre.android.style.layers.FillLayer;
 import org.maplibre.android.style.layers.CircleLayer;
 import org.maplibre.android.style.layers.Layer;
 import org.maplibre.android.style.layers.LineLayer;
@@ -37,6 +41,8 @@ import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Evpark's own map on the car screen (the same OpenFreeMap tiles as the phone): the host hands over a surface, a virtual
@@ -227,17 +233,52 @@ final class CarMap implements SurfaceCallback {
         });
     }
 
+    // The same MapLibre expressions are read by CarNav.swift and scripts/night-preview.mjs.
+    private void night(Style st, LineLayer casing, LineLayer route) {
+        try {
+            JSONObject t = new JSONObject(NavRouter.read(ctx.getAssets().open("public/night-map.json")));
+            Pattern water = Pattern.compile(t.getString("waterPattern")), road = Pattern.compile(t.getString("roadPattern"));
+            Pattern place = Pattern.compile(t.getString("placePattern")), exclude = Pattern.compile(t.getString("excludePattern"));
+            Expression color = Expression.raw(t.getJSONArray("roadColor").toString()), width = Expression.raw(t.getJSONArray("roadWidth").toString());
+            casing.setProperties(PropertyFactory.lineColor(Expression.raw(t.getJSONArray("casing").toString())), PropertyFactory.lineWidth((float) t.getDouble("casingWidth")));
+            route.setProperties(PropertyFactory.lineColor(Expression.raw(t.getJSONArray("route").toString())), PropertyFactory.lineWidth((float) t.getDouble("routeWidth")));
+            for (Layer layer : st.getLayers()) {
+                String source = layer instanceof LineLayer ? ((LineLayer) layer).getSourceLayer()
+                        : layer instanceof SymbolLayer ? ((SymbolLayer) layer).getSourceLayer()
+                        : layer instanceof FillLayer ? ((FillLayer) layer).getSourceLayer() : "";
+                String key = (layer.getId() + " " + (source == null ? "" : source)).toLowerCase(Locale.ROOT);
+                boolean roads = road.matcher(key).find() && !exclude.matcher(key).find();
+                if (layer instanceof BackgroundLayer) {
+                    layer.setProperties(PropertyFactory.backgroundColor(Expression.raw(t.getJSONArray("land").toString())));
+                } else if (layer instanceof FillLayer && water.matcher(key).find()) {
+                    layer.setProperties(PropertyFactory.fillColor(Expression.raw(t.getJSONArray("water").toString())), PropertyFactory.fillOpacity(1f));
+                } else if (layer instanceof LineLayer && roads) {
+                    layer.setProperties(PropertyFactory.lineColor(color), PropertyFactory.lineWidth(width), PropertyFactory.lineOpacity(1f));
+                } else if (layer instanceof SymbolLayer && (roads || place.matcher(key).find())) {
+                    layer.setProperties(PropertyFactory.textColor(Expression.raw(t.getJSONArray("text").toString())), PropertyFactory.textOpacity(1f),
+                            PropertyFactory.textHaloColor(Expression.raw(t.getJSONArray("halo").toString())), PropertyFactory.textHaloWidth((float) t.getDouble("haloWidth")),
+                            PropertyFactory.textSize((float) t.getDouble(place.matcher(key).find() ? "placeSize" : "roadSize")));
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.w("CarMap", "Night map overrides unavailable", e);
+        }
+    }
+
     private void layers(Style st) {
         st.addImage("evp-puck", NavIcons.puck());
-        // The dark style fills woods with a pattern its own icon file does not have, and they came out purple: left out (iPhone does not draw them either)
-        if (dark && !darkFailed) st.removeLayer("landcover_wood");
         st.addSource(new GeoJsonSource("evp-rt"));
         st.addSource(new GeoJsonSource("evp-cam"));
         st.addSource(new GeoJsonSource("evp-me"));
-        st.addLayer(new LineLayer("evp-rt-cs", "evp-rt").withProperties(PropertyFactory.lineColor(Color.WHITE), PropertyFactory.lineWidth(12f),
-                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
-        st.addLayer(new LineLayer("evp-rt-ln", "evp-rt").withProperties(PropertyFactory.lineColor(Color.rgb(0x2F, 0x6B, 0xFF)), PropertyFactory.lineWidth(7f),
-                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
+        LineLayer casing = new LineLayer("evp-rt-cs", "evp-rt").withProperties(PropertyFactory.lineColor(Color.WHITE), PropertyFactory.lineWidth(12f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND));
+        LineLayer line = new LineLayer("evp-rt-ln", "evp-rt").withProperties(PropertyFactory.lineColor(Color.rgb(0x2F, 0x6B, 0xFF)), PropertyFactory.lineWidth(7f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND));
+        // The dark style references a missing sprite even if the overrides cannot be loaded.
+        if (dark && st.getLayer("landcover_wood") != null) st.removeLayer("landcover_wood");
+        if (dark && !darkFailed) night(st, casing, line);
+        st.addLayer(casing);
+        st.addLayer(line);
         st.addLayer(new CircleLayer("evp-cam-pt", "evp-cam").withProperties(PropertyFactory.circleColor(Color.rgb(0xDC, 0x26, 0x26)),
                 PropertyFactory.circleRadius(7f), PropertyFactory.circleStrokeColor(Color.WHITE), PropertyFactory.circleStrokeWidth(2f)));
         st.addLayer(new SymbolLayer("evp-me-ic", "evp-me").withProperties(PropertyFactory.iconImage("evp-puck"),

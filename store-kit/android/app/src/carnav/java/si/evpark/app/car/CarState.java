@@ -20,13 +20,25 @@ final class CarState {
     static final class Fav {
         final String name, op;
         final double lat, lon;
+        final long at;
 
         Fav(String name, String op, double lat, double lon) {
+            this(name, op, lat, lon, 0);
+        }
+
+        Fav(String name, String op, double lat, double lon, long at) {
+            this.at = at;
             this.name = name;
             this.op = op;
             this.lat = lat;
             this.lon = lon;
         }
+    }
+
+    static Fav place(JSONObject o) {
+        if (o == null) return null;
+        double la = o.optDouble("la", Double.NaN), lo = o.optDouble("lo", Double.NaN);
+        return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? new Fav(cut(o.optString("n", ""), 60), "", la, lo) : null;
     }
 
     private CarState() { }
@@ -66,6 +78,8 @@ final class CarState {
             }
             e.putString("favs", out.toString());
         }
+        JSONArray recent = o.optJSONArray("recent");
+        if (recent != null) e.putString("recent", recent.toString());
         e.apply();
         if (!lang.isEmpty()) CarText.app = lang(c);
     }
@@ -97,6 +111,11 @@ final class CarState {
 
     private static boolean going(double la, double lo) {
         return free != null && NavRoute.m(free[0], free[1], la, lo) < 50 && SystemClock.elapsedRealtime() - freeAt < 3 * 3600000L;
+    }
+
+    // A destination edit also moves the reconnect point, keeping the original trip clock.
+    static void retarget(double oldLat, double oldLon, double la, double lo) {
+        if (going(oldLat, oldLon)) free = new double[]{la, lo};
     }
 
     static void freeOver() { free = null; }
@@ -134,14 +153,28 @@ final class CarState {
 
     static void setMuted(Context c, boolean on) { p(c).edit().putBoolean("mute", on).apply(); }
 
-    static List<Fav> favs(Context c) {
+    static void remember(Context c, Fav x) {
+        JSONArray a = new JSONArray();
+        try {
+            a.put(new JSONObject().put("n", x.name).put("la", x.lat).put("lo", x.lon).put("at", System.currentTimeMillis()));
+            for (Fav f : places(c, "carRecent")) {
+                if (a.length() >= 6) break;
+                if (f.lat != x.lat || f.lon != x.lon) a.put(new JSONObject().put("n", f.name).put("la", f.lat).put("lo", f.lon).put("at", f.at));
+            }
+            p(c).edit().putString("carRecent", a.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    static List<Fav> favs(Context c) { return places(c, "favs"); }
+
+    static List<Fav> places(Context c, String key) {
         List<Fav> out = new ArrayList<>();
         try {
-            JSONArray a = new JSONArray(p(c).getString("favs", "[]"));
+            JSONArray a = new JSONArray(p(c).getString(key, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject f = a.optJSONObject(i);
                 if (f == null) continue;
-                out.add(new Fav(f.optString("n", ""), f.optString("op", ""), f.optDouble("la"), f.optDouble("lo")));
+                out.add(new Fav(f.optString("n", ""), f.optString("op", ""), f.optDouble("la"), f.optDouble("lo"), f.optLong("at", 0)));
             }
         } catch (Exception ignored) { }
         return out;

@@ -86,12 +86,14 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         final double dla, dlo;
         final String name;
         final boolean fromPhone;
+        CarState.Fav via;
         NavRoute r;
-        int si, step = 1, off, wrong;
+        int si, legStart, step = 1, off, wrong;
         double along, v;
         Double hd, hdm;
         Location last;
-        long req = -100000;
+        long req = -100000, holdUntil;
+        boolean freeTrip;
         boolean busy, noRoute, arrived, guiding;
         final Set<String> said = new HashSet<>();
         List<NavRoute.Cam> cams = new ArrayList<>();
@@ -119,7 +121,11 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     private double[] pending;
     private String pendingName, pendingRoute;
     private double pendingAt;
-    private boolean pendingStart, pendingPhone;
+    private CarState.Fav pendingVia;
+    private boolean pendingStart, pendingPhone, pendingEdit;
+    private int planId;
+    String phoneTrip;
+    NavSearchScreen waitingSearch;
 
     NavScreen(@NonNull CarContext c) {
         super(c);
@@ -137,6 +143,10 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     @Override
     public void onDestroy(@NonNull LifecycleOwner owner) {
+        planId++;
+        g = null;
+        pending = null;
+        waitingSearch = null;
         stopDrive();
         stopLocation();
         voice.shutdown();
@@ -147,8 +157,10 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         try { nm.clearNavigationManagerCallback(); } catch (RuntimeException ignored) { }
         cancelNote();
         try { map.close(); } catch (RuntimeException ignored) { }
-        if (CarLink.nav == this) CarLink.nav = null;
-        CarLink.setGuiding(false);
+        if (CarLink.nav == this) {
+            CarLink.nav = null;
+            CarLink.setGuiding(false);
+        }
         io.shutdown();
         main.removeCallbacksAndMessages(null);
     }
@@ -283,10 +295,14 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     public void onLocationChanged(@NonNull Location l) {
         if (drive != null && !"evp-drive".equals(l.getProvider())) return;
         here = l;
+        if (waitingSearch != null) {
+            waitingSearch.loadChargers(l);
+            waitingSearch = null;
+        }
         if (pending != null) {
             double[] p = pending;
             pending = null;
-            go(p[0], p[1], pendingName, pendingStart, pendingPhone, pendingRoute, pendingAt);
+            go(p[0], p[1], pendingName, pendingStart, pendingPhone, pendingRoute, pendingAt, pendingVia, pendingEdit);
         }
         fix(l);
     }
@@ -330,6 +346,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     /** The card's text. On the way there with the side not known it would say "You have arrived": the destination's name instead */
     private static String cue(Guide gd, NavRoute.Step s) {
+        if (s.type.equals("stop")) return gd.via != null && !gd.via.name.isEmpty() ? gd.via.name : NavText.t("Stop");
         boolean side = s.mod.contains("left") || s.mod.contains("right");
         return s.type.equals("arrive") && !side && !gd.name.isEmpty() ? gd.name : NavText.instruction(s);
     }
@@ -355,9 +372,9 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         NavigationTemplate.Builder b = new NavigationTemplate.Builder();
         ActionStrip.Builder strip = new ActionStrip.Builder();
         Guide gd = g;
-        if (gd != null && gd.guiding && gd.r != null) {
+        if (gd != null && gd.guiding) {
             NavRoute r = gd.r;
-            if (gd.busy) {
+            if (r == null || gd.busy) {
                 b.setNavigationInfo(new RoutingInfo.Builder().setLoading(true).build());
             } else {
                 int i = current(gd);
@@ -366,7 +383,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 if (i + 1 < r.st.size()) ri.setNextStep(step(gd, r.st.get(i + 1)));
                 b.setNavigationInfo(ri.build());
             }
-            b.setDestinationTravelEstimate(estimate(r.dist - gd.along, r.time(gd.along, r.dist)));
+            if (r != null) b.setDestinationTravelEstimate(estimate(r.dist - gd.along, r.time(gd.along, r.dist)));
             strip.addAction(titled(NavText.t("End"), this::endHere));
             strip.addAction(mute());
         } else if (gd != null && gd.arrived) {
@@ -391,6 +408,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             strip.addAction(titled(NavText.t("Chargers"), this::openChargers));
             strip.addAction(mute());
         }
+        strip.addAction(icon(NavIcons.search(), () -> getScreenManager().push(new NavSearchScreen(getCarContext(), this, here))));
         b.setActionStrip(strip.build());
         ActionStrip.Builder ms = new ActionStrip.Builder().addAction(Action.PAN);
         if (!map.follow) ms.addAction(icon(NavIcons.locate(), this::recenter));
@@ -537,14 +555,29 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         getScreenManager().push(new ChargersScreen(getCarContext(), this, here.getLatitude(), here.getLongitude()));
     }
 
-    void go(double la, double lo, String name, boolean start, boolean fromPhone) { go(la, lo, name, start, fromPhone, null, 0); }
+    boolean guiding() { return g != null && g.guiding; }
+    boolean hasStop() { return guiding() && g.via != null; }
+
+    void change(CarState.Fav place, boolean asStop) {
+        if (!guiding()) {
+            if (!asStop) go(place.lat, place.lon, place.name, false, false);
+            return;
+        }
+        go(asStop ? g.dla : place.lat, asStop ? g.dlo : place.lon, asStop ? g.name : place.name,
+                true, false, null, 0, asStop ? place : null, true);
+    }
+
+    void go(double la, double lo, String name, boolean start, boolean fromPhone) { go(la, lo, name, start, fromPhone, null, 0, null, false); }
 
     /**
      * Plans the route and shows it; start: straight into guidance (a trip handed over by the phone), when Plus is on.
      * route: the phone's own, and at metres along it, as the driver may have chosen another way there than the fastest
      */
-    void go(double la, double lo, String name, boolean start, boolean fromPhone, String route, double at) {
-        if (g != null) end();
+    void go(double la, double lo, String name, boolean start, boolean fromPhone, String route, double at, CarState.Fav via, boolean edit) {
+        Guide previous = edit && guiding() ? g : null;
+        if (!fromPhone && previous == null) phoneTrip = null;
+        if (previous == null && g != null) end();
+        int id = ++planId;
         getScreenManager().popToRoot();
         if (here == null) {
             pending = new double[]{la, lo};
@@ -553,28 +586,54 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             pendingPhone = fromPhone;
             pendingRoute = route;
             pendingAt = at;
+            pendingVia = via;
+            pendingEdit = edit;
             invalidate();
             return;
         }
-        Guide gd = new Guide(la, lo, name, fromPhone);
-        g = gd;
+        Guide gd = new Guide(la, lo, name, fromPhone || (previous != null && previous.fromPhone));
+        gd.via = via;
+        if (previous != null) gd.freeTrip = previous.freeTrip;
+        // A phone edit is already committed. Stop matching the old route even if the handoff needs a retry.
+        if (previous == null || fromPhone) g = gd;
+        if (previous != null && fromPhone) {
+            gd.guiding = true;
+            if (gd.freeTrip) CarState.retarget(previous.dla, previous.dlo, la, lo);
+            voice.hush();
+            cancelNote();
+            map.setRoute(null);
+            map.setCams(null);
+            try { nm.updateTrip(new Trip.Builder().setLoading(true).build()); } catch (RuntimeException ignored) { }
+        }
+        Guide expected = g;
         gd.busy = true;
         gd.req = SystemClock.elapsedRealtime();
         Double heading = here.hasBearing() && here.hasSpeed() && here.getSpeed() > 2 ? Double.valueOf(here.getBearing()) : null;
         double hla = here.getLatitude(), hlo = here.getLongitude();
         invalidate();
         NavRouter.Done got = (r, err) -> {
-            if (g != gd) return;
+            if (id != planId || g != expected || (previous != null && !expected.guiding)) return;
             gd.busy = false;
             if (r == null) {
-                g = null;
+                if (previous == null) g = null;
+                else if (fromPhone) gd.req = -100000; // Retry on the next fix.
                 invalidate();
-                noRoute(la, lo, err);
+                noRoute(la, lo, gd.guiding ? NavRouter.FAILED : err);
                 return;
             }
+            g = gd;
             gd.r = r;
             map.setRoute(r);
             loadCams(gd);
+            if (previous != null) {
+                if (!fromPhone && gd.freeTrip) CarState.retarget(previous.dla, previous.dlo, la, lo);
+                CarState.Fav dest = new CarState.Fav(name, "", la, lo);
+                CarState.remember(getCarContext(), via != null ? via : dest);
+                if (!fromPhone && gd.fromPhone && CarLink.edited != null) CarLink.edited.changed(dest, via);
+                voice.hush();
+                resume(gd);
+                return;
+            }
             if (start && CarState.mayGuide(getCarContext(), la, lo)) {
                 startGuidance();
                 return;
@@ -582,18 +641,19 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             map.overview();
             invalidate();
         };
-        Runnable ask = () -> NavRouter.request(getCarContext(), hla, hlo, la, lo, heading, got);
+        Runnable ask = () -> NavRouter.request(getCarContext(), hla, hlo, la, lo, heading, via, got);
         if (route == null || route.isEmpty()) {
             ask.run();
             return;
         }
-        NavRouter.handed(getCarContext(), route, (r, err) -> {
+        NavRouter.handed(getCarContext(), route, via, (r, err) -> {
+            if (id != planId || g != expected || (previous != null && !expected.guiding)) return;
             if (r == null) {
                 ask.run();
                 return;
             }
-            gd.along = at;
-            while (gd.si < r.cum.length - 2 && r.cum[gd.si + 1] <= at) gd.si++;
+            gd.along = via == null ? at : Math.min(at, r.cum[r.stopIndex]);
+            while (gd.si < r.cum.length - 2 && r.cum[gd.si + 1] <= gd.along) gd.si++;
             got.done(r, err);
         });
     }
@@ -617,8 +677,14 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
         }
-        int trip = CarState.plus(getCarContext()) ? 0 : CarState.useFree(getCarContext(), gd.dla, gd.dlo);
+        gd.freeTrip = !CarState.plus(getCarContext());
+        int trip = gd.freeTrip ? CarState.useFree(getCarContext(), gd.dla, gd.dlo) : 0;
         if (trip > 0) toast(NavText.t(NavText.FREE, trip, CarState.FREE_TRIPS));
+        CarState.remember(getCarContext(), new CarState.Fav(gd.name, "", gd.dla, gd.dlo));
+        resume(gd);
+    }
+
+    private void resume(Guide gd) {
         gd.guiding = true;
         gd.step = 1;
         gd.said.clear();
@@ -655,6 +721,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     /** The phone ended the trip it handed over */
     void phoneEnded() {
+        if (pendingPhone) pending = null;
         if (g != null && g.fromPhone) end();
     }
 
@@ -714,13 +781,13 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             map.show(la, lo, gd.hd != null ? gd.hd : map.course(), gd.v);
             return;
         }
-        NavRoute.Snap s = r.snap(la, lo, gd.si, gd.along + Math.max(1000, gd.v * 60));
+        NavRoute.Snap s = r.snap(la, lo, gd.si, gd.legStart, gd.via != null, gd.along + Math.max(1000, gd.v * 60));
         boolean on = s.d <= Math.max(30, Math.min(80, acc * 1.5));
         gd.off = on ? 0 : gd.off + 1;
         if (on && gd.v > 4 && gd.hd != null && Math.abs((gd.hd - s.b + 540) % 360 - 180) > 150) gd.wrong++;
         else gd.wrong = 0;
         if ((gd.off >= 3 || gd.wrong >= 4) && !gd.busy && !gd.arrived && !gd.noRoute && now - gd.req > 10000) {
-            voice.say(NavText.t("Rerouting…"));
+            if (now >= gd.holdUntil) voice.say(NavText.t("Rerouting…"));
             reroute(gd, l);
         }
         if (on) {
@@ -740,12 +807,15 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         gd.busy = true;
         gd.req = SystemClock.elapsedRealtime();
         refresh(true);
-        NavRouter.request(getCarContext(), l.getLatitude(), l.getLongitude(), gd.dla, gd.dlo, gd.hd, (r, err) -> {
-            if (g != gd || gd.arrived) return;
+        CarState.Fav via = gd.via;
+        int id = planId;
+        NavRouter.request(getCarContext(), l.getLatitude(), l.getLongitude(), gd.dla, gd.dlo, gd.hd, via, (r, err) -> {
+            if (g != gd || !gd.guiding || gd.arrived) return;
             gd.busy = false;
+            if (id != planId || via != gd.via) return;
             if (r != null) {
                 gd.r = r;
-                gd.si = 0;
+                gd.si = gd.legStart = 0;
                 gd.along = 0;
                 gd.step = 1;
                 gd.said.clear();
@@ -756,6 +826,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 map.setRoute(r);
                 loadCams(gd);
                 if (gd.last != null) fix(gd.last);
+            } else if (gd.r == null || (via != null && err == NavRouter.FAILED)) {
+                noRoute(gd.dla, gd.dlo, NavRouter.FAILED);
             } else if (err == NavRouter.NO_ROUTE && !gd.noRoute) {
                 // Off our map: say so once and offer the car's map app. A failed connection tries again with a later position.
                 gd.noRoute = true;
@@ -769,14 +841,34 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     private boolean step(Guide gd, NavRoute r) {
         List<NavRoute.Step> st = r.st;
         int i = Math.max(1, gd.step);
-        while (i < st.size() - 1 && st.get(i).at <= gd.along + 3) i++;
+        while (i < st.size() - 1) {
+            NavRoute.Step next = st.get(i);
+            if (next.type.equals("stop")) {
+                if (gd.off != 0 || gd.along > next.at || next.at - gd.along >= 30) break;
+                // Do not snap back onto the inbound leg after a U-turn at the stop.
+                gd.legStart = Math.min(r.stopIndex, r.cum.length - 2);
+                i++;
+                if (st.get(i).type.equals("depart")) i++;
+                if (gd.via != null) {
+                    gd.via = null;
+                    gd.holdUntil = SystemClock.elapsedRealtime() + 3000;
+                    String text = NavText.t("You have reached the stop");
+                    toast(text);
+                    voice.say(text);
+                    break;
+                }
+            } else if (next.at <= gd.along + 3) i++;
+            else break;
+        }
         i = Math.min(i, st.size() - 1);
         gd.step = i;
         NavRoute.Step s = st.get(i);
         double dd = s.at - gd.along, v = Math.max(gd.v, 8);
         double far = v > 25 ? 2000 : v > 14 ? 1000 : 400, near = v > 25 ? 500 : v > 14 ? 300 : 120;
         String k = i + ":";
-        if (s.type.equals("arrive")) {
+        if (SystemClock.elapsedRealtime() < gd.holdUntil || s.type.equals("stop")) {
+            // Keep the trip and its destination estimate active.
+        } else if (s.type.equals("arrive")) {
             if (dd < 30 && !gd.arrived) {
                 voice.say(NavText.t("You have arrived"));
                 arrive(gd);
@@ -802,7 +894,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         CarContext c = getCarContext();
         NavRoute.Step s = r.st.get(i);
         String t = NavText.instruction(s), then = "";
-        if (i + 1 < r.st.size() && !r.st.get(i + 1).type.equals("arrive") && r.st.get(i + 1).at - s.at < 150) {
+        if (i + 1 < r.st.size() && !r.st.get(i + 1).type.equals("arrive") && !r.st.get(i + 1).type.equals("stop") && r.st.get(i + 1).at - s.at < 150) {
             then = NavText.t("Then %s", NavText.lc(c, NavText.instruction(r.st.get(i + 1))));
         }
         String head = d >= 0 ? NavText.t("In %s, %s", NavText.spoken(c, d), NavText.lc(c, t)) : t;

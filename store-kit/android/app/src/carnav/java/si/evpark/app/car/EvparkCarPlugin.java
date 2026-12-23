@@ -20,12 +20,28 @@ public class EvparkCarPlugin extends Plugin {
 
     @Override
     public void load() {
+        main.post(() -> CarLink.edited = (dest, via) -> {
+            JSObject o = new JSObject();
+            o.put("why", "edited");
+            o.put("guiding", true);
+            o.put("d", place(dest));
+            if (via != null) o.put("v", place(via));
+            notifyListeners("car", o);
+        });
         main.post(() -> CarLink.listener = (on, why) -> {
             JSObject o = new JSObject();
             o.put("guiding", on);
             o.put("why", why);
             notifyListeners("car", o);
         });
+    }
+
+    private static JSObject place(CarState.Fav x) {
+        JSObject o = new JSObject();
+        o.put("n", x.name);
+        o.put("la", x.lat);
+        o.put("lo", x.lon);
+        return o;
     }
 
     @PluginMethod
@@ -41,7 +57,7 @@ public class EvparkCarPlugin extends Plugin {
     }
 
     /**
-     * {la, lo, n, r, at}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
+     * {la, lo, n, r, at, v?}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
      * car: false when no car screen shows Evpark.
      */
     @PluginMethod
@@ -50,9 +66,12 @@ public class EvparkCarPlugin extends Plugin {
         Double la = call.getDouble("la"), lo = call.getDouble("lo");
         String n = call.getString("n", ""), route = call.getString("r");
         double at = call.getDouble("at", 0.0);
+        CarState.Fav via = CarState.place(call.getObject("v"));
+        String trip = call.getString("trip");
+        boolean edit = Boolean.TRUE.equals(call.getBoolean("edit", false));
         String name = n == null ? "" : n.length() > 60 ? n.substring(0, 60) : n;
         main.post(() -> {
-            boolean car = CarLink.navigate(stop ? null : la, stop ? null : lo, name, route, at);
+            boolean car = CarLink.navigate(stop ? null : la, stop ? null : lo, name, route, at, via, edit, trip);
             JSObject r = new JSObject();
             r.put("car", car);
             r.put("guiding", CarLink.guiding);

@@ -45,12 +45,14 @@ final class NavRoute {
     final double[] la, lo, cum;
     final List<Step> st;
     final double dist;
+    final int stopIndex;
 
-    private NavRoute(double[] la, double[] lo, double[] cum, List<Step> st) {
+    private NavRoute(double[] la, double[] lo, double[] cum, List<Step> st, int stopIndex) {
         this.la = la;
         this.lo = lo;
         this.cum = cum;
         this.st = st;
+        this.stopIndex = stopIndex;
         dist = cum[cum.length - 1];
     }
 
@@ -92,7 +94,7 @@ final class NavRoute {
     }
 
     /** st.get(i).at is how far along the route maneuver i is */
-    static NavRoute parse(JSONObject o, String kind) {
+    static NavRoute parse(JSONObject o, String kind, CarState.Fav via) {
         JSONArray routes = o.optJSONArray("routes");
         JSONObject r = routes == null ? null : routes.optJSONObject(0);
         if (r == null) return null;
@@ -118,7 +120,7 @@ final class NavRoute {
             if (i > 0) cum[i] = cum[i - 1] + m(la[i - 1], lo[i - 1], la[i], lo[i]);
         }
         double tot = cum[n - 1], rd = r.optDouble("distance", 0), sc = rd > 0 ? tot / rd : 1, S = 0;
-        int p = 0;
+        int p = 0, stopIndex = -1;
         List<Step> st = new ArrayList<>();
         JSONArray legs = r.optJSONArray("legs");
         for (int g = 0; legs != null && g < legs.length(); g++) {
@@ -137,7 +139,7 @@ final class NavRoute {
                 double lla = hasLoc ? l.optDouble(1) : 0, llo = hasLoc ? l.optDouble(0) : 0;
                 for (int k = p; k < n && cum[k] <= e + 400; k++) {
                     double d = hasLoc ? m(la[k], lo[k], lla, llo) : Math.abs(cum[k] - e);
-                    if (d < bd) {
+                    if (d < bd || (d == bd && bi >= 0 && Math.abs(cum[k] - e) < Math.abs(cum[bi] - e))) {
                         bd = d;
                         bi = k;
                     }
@@ -145,29 +147,44 @@ final class NavRoute {
                 double a = bi < 0 ? Math.min(e, tot) : cum[bi];
                 if (!st.isEmpty() && a < st.get(st.size() - 1).at) a = st.get(st.size() - 1).at;
                 S += s.optDouble("distance", 0);
-                st.add(new Step(a, mv.optString("type", "turn"), mv.optString("modifier", ""), mv.optInt("exit", 0),
+                String type = mv.optString("type", "turn");
+                if (type.equals("arrive") && g + 1 < legs.length()) {
+                    if (g != 0 || via == null || bi < 0 || !hasLoc
+                            || !(m(lla, llo, via.lat, via.lon) <= 500 && m(la[bi], lo[bi], via.lat, via.lon) <= 500)) return null;
+                    stopIndex = bi;
+                    type = "stop";
+                }
+                st.add(new Step(a, type, mv.optString("modifier", ""), mv.optInt("exit", 0),
                         s.optString("name", ""), s.optString("ref", ""), s.optDouble("duration", 0)));
             }
         }
         // Always a start and an arrival, so the step before the current one exists
         if (st.isEmpty() || st.size() == 1 && st.get(0).type.equals("arrive")) st.add(0, new Step(0, "depart", "", 0, "", "", r.optDouble("duration", 0)));
         if (!st.get(st.size() - 1).type.equals("arrive")) st.add(new Step(tot, "arrive", "", 0, "", "", 0));
-        return new NavRoute(la, lo, cum, st);
+        if (via != null && stopIndex < 0) return null;
+        return new NavRoute(la, lo, cum, st, stopIndex);
     }
 
     /** Where you are on the route: the nearest point of the line just around the last one, or anywhere when you have left it */
-    Snap snap(double pla, double plo, int si, double lim) {
+    Snap snap(double pla, double plo, int si, int legStart, boolean pending, double lim) {
         Snap best = new Snap();
         best.la = pla;
         best.lo = plo;
-        scan(best, pla, plo, Math.max(0, si - 2), lim);
-        if (best.d > 100) scan(best, pla, plo, 0, Double.POSITIVE_INFINITY);
+        int end = pending ? stopIndex : size() - 1;
+        if (end == 0) {
+            best.la = la[0];
+            best.lo = lo[0];
+            best.d = m(pla, plo, la[0], lo[0]);
+            return best;
+        }
+        scan(best, pla, plo, Math.max(legStart, si - 2), end, lim);
+        if (best.d > 100) scan(best, pla, plo, legStart, end, Double.POSITIVE_INFINITY);
         return best;
     }
 
-    private void scan(Snap best, double pla, double plo, int a, double lim) {
+    private void scan(Snap best, double pla, double plo, int a, int end, double lim) {
         double kx = Math.cos(pla * Math.PI / 180) * 111195;
-        for (int i = a; i < la.length - 1 && cum[i] <= lim; i++) {
+        for (int i = a; i < end && cum[i] <= lim; i++) {
             double ax = (lo[i] - plo) * kx, ay = (la[i] - pla) * 111195;
             double dx = (lo[i + 1] - lo[i]) * kx, dy = (la[i + 1] - la[i]) * 111195;
             double L = dx * dx + dy * dy, t = L > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;

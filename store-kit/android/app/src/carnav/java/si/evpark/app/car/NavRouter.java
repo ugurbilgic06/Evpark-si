@@ -17,8 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * A route from our server. The request carries only the start, the destination and, when the route is worked out again,
- * the heading. NO_ROUTE: the server's map does not cover this trip (a 4xx answer, or a route that ends more than 500 m short).
+ * A route from our server with an optional stop. NO_ROUTE: the server's map does not cover this trip (a 4xx answer, or a route that ends more than 500 m short).
  */
 final class NavRouter {
     static final int OK = 0, NO_ROUTE = 1, FAILED = 2;
@@ -30,7 +29,11 @@ final class NavRouter {
 
     private NavRouter() { }
 
-    static void request(Context c, double fla, double flo, double tla, double tlo, Double heading, Done done) {
+    static void request(Context c, double fla, double flo, double tla, double tlo, Double heading, CarState.Fav via, Done done) {
+        request(c, fla, flo, tla, tlo, heading, via, false, done);
+    }
+
+    private static void request(Context c, double fla, double flo, double tla, double tlo, Double heading, CarState.Fav via, boolean wide, Done done) {
         String base = CarState.routeURL(c), kind = CarState.routeKind(c);
         IO.execute(() -> {
             NavRoute route = null;
@@ -39,13 +42,17 @@ final class NavRouter {
             try {
                 String url;
                 if (kind.equals("osrm")) {
-                    url = base + "/route/v1/driving/" + flo + "," + fla + ";" + tlo + "," + tla + "?overview=full&geometries=geojson&steps=true"
-                            + (heading != null ? "&bearings=" + Math.round(heading) + ",60;" : "");
+                    url = base + "/route/v1/driving/" + flo + "," + fla + ";" + (via == null ? "" : via.lon + "," + via.lat + ";") + tlo + "," + tla + "?overview=full&geometries=geojson&steps=true"
+                            + (heading != null ? "&bearings=" + Math.round(heading) + (via == null ? ",60;" : ",60;;") : "");
                 } else {
                     JSONObject a = new JSONObject().put("lat", fla).put("lon", flo).put("search_cutoff", 2000);
                     if (heading != null) a.put("heading", Math.round(heading)).put("heading_tolerance", 60);
                     JSONObject b = new JSONObject().put("lat", tla).put("lon", tlo).put("search_cutoff", 2000);
-                    JSONObject q = new JSONObject().put("locations", new JSONArray().put(a).put(b)).put("costing", "auto")
+                    JSONArray locations = new JSONArray().put(a);
+                    if (via != null) locations.put(new JSONObject().put("lat", via.lat).put("lon", via.lon).put("search_cutoff", 2000));
+                    locations.put(b);
+                    if (wide) for (int i = 0; i < locations.length(); i++) locations.getJSONObject(i).put("radius", 60);
+                    JSONObject q = new JSONObject().put("locations", locations).put("costing", "auto")
                             .put("format", "osrm").put("shape_format", "geojson").put("units", "kilometers");
                     url = base + "/route?json=" + URLEncoder.encode(q.toString(), "UTF-8");
                 }
@@ -56,8 +63,16 @@ final class NavRouter {
                 int code = h.getResponseCode();
                 if (code >= 400 && code < 500 && code != 429) {
                     err = NO_ROUTE;
+                    if (!wide && code == 400 && kind.equals("valhalla") && h.getErrorStream() != null) {
+                        try {
+                            if ("NoRoute".equals(new JSONObject(read(h.getErrorStream())).optString("code"))) {
+                                request(c, fla, flo, tla, tlo, heading, via, true, done);
+                                return;
+                            }
+                        } catch (Exception ignored) { }
+                    }
                 } else if (code == 200) {
-                    NavRoute r = NavRoute.parse(new JSONObject(read(h.getInputStream())), kind);
+                    NavRoute r = NavRoute.parse(new JSONObject(read(h.getInputStream())), kind, via);
                     if (r != null) {
                         int last = r.size() - 1;
                         if (NavRoute.m(r.la[last], r.lo[last], tla, tlo) > 500) err = NO_ROUTE;
@@ -79,19 +94,19 @@ final class NavRouter {
     }
 
     /** The phone's route, handed over with its trip (null: it cannot be read) */
-    static void handed(Context c, String s, Done done) {
+    static void handed(Context c, String s, CarState.Fav via, Done done) {
         String kind = CarState.routeKind(c);
         IO.execute(() -> {
             NavRoute r = null;
             try {
-                r = NavRoute.parse(new JSONObject(s), kind);
+                r = NavRoute.parse(new JSONObject(s), kind, via);
             } catch (Exception ignored) { }
             final NavRoute fr = r;
             MAIN.post(() -> done.done(fr, fr == null ? FAILED : OK));
         });
     }
 
-    private static String read(InputStream in) throws Exception {
+    static String read(InputStream in) throws Exception {
         try (InputStream i = in) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] buf = new byte[65536];

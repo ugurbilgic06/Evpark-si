@@ -121,7 +121,7 @@ final class NavIcons {
     /** The maneuver's picture on the guidance card, in the notification and on the car's instrument cluster */
     static synchronized Bitmap maneuver(NavRoute.Step s) {
         String t = s.type, m = s.mod, key;
-        if (t.equals("arrive")) key = "pin";
+        if (t.equals("arrive") || t.equals("stop")) key = "pin";
         else if (t.startsWith("roundabout") || t.startsWith("rotary") || t.startsWith("exit r")) key = "ring";
         else if (m.equals("uturn")) key = "u";
         else if (m.equals("sharp left")) key = "-135";
@@ -148,6 +148,14 @@ final class NavIcons {
 
     private static synchronized Bitmap keep(String key, Bitmap b) {
         CACHE.put(key, b);
+        return b;
+    }
+
+    static Bitmap search() {
+        Bitmap b = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawCircle(54, 54, 32, stroke(12));
+        c.drawLine(78, 78, 106, 106, stroke(12));
         return b;
     }
 

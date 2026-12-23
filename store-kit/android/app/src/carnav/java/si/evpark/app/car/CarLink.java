@@ -11,6 +11,8 @@ final class CarLink {
      */
     interface Listener { void guiding(boolean on, String why); }
 
+    interface Edited { void changed(CarState.Fav dest, CarState.Fav via); }
+    static Edited edited;
     static NavScreen nav;
     static Listener listener;
     static boolean guiding;
@@ -32,12 +34,15 @@ final class CarLink {
     }
 
     /** A trip started on the phone (lat null: the phone ended its trip). False when no car screen shows Evpark's navigation. */
-    static boolean navigate(Double lat, Double lon, String name, String route, double at) {
+    static boolean navigate(Double lat, Double lon, String name, String route, double at, CarState.Fav via, boolean edit, String trip) {
         if (lat == null || lon == null) CarState.freeOver();
         NavScreen n = nav;
         if (n == null) return false;
-        if (lat != null && lon != null) n.go(lat, lon, name, true, true, route, at);
-        else n.phoneEnded();
+        if (lat != null && lon != null) {
+            if (edit && (trip == null || !trip.equals(n.phoneTrip))) return true;
+            n.phoneTrip = trip;
+            n.go(lat, lon, name, true, true, route, at, via, edit);
+        } else n.phoneEnded();
         return true;
     }
 }

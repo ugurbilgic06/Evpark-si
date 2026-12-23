@@ -4,6 +4,7 @@
   "private": true,
   "description": "evpark.si iOS and Android app (Capacitor wrapper of the evpark.si website)",
   "scripts": {
+    "test:nav": "node scripts/nav-search-test.mjs",
     "web": "bash scripts/sync-web.sh",
     "sync": "bash scripts/sync-web.sh && npx cap sync",
     "assets": "capacitor-assets generate --iconBackgroundColor '#0B0D10' --iconBackgroundColorDark '#0B0D10' --splashBackgroundColor '#0B0D10' --splashBackgroundColorDark '#0B0D10'",

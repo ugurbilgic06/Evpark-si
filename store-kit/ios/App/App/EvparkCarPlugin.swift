@@ -16,6 +16,11 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
 
     override public func load() {
         DispatchQueue.main.async {
+            CarLink.shared.edited = { [weak self] dest, via in
+                var data: [String: Any] = ["why": "edited", "guiding": true, "d": dest.fields]
+                if let v = via { data["v"] = v.fields }
+                self?.notifyListeners("car", data: data)
+            }
             CarLink.shared.listener = { [weak self] guiding, why in self?.notifyListeners("car", data: ["guiding": guiding, "why": why]) }
         }
     }
@@ -28,15 +33,16 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         }
     }
 
-    /// {la, lo, n, r, at}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
+    /// {la, lo, n, r, at, v?}: the phone started a trip there, on its route r and at metres along it; {stop: true}: the phone ended it.
     /// car: false when no car screen shows Evpark.
     @objc func navigate(_ call: CAPPluginCall) {
         let stop = call.getBool("stop") ?? false, la = call.getDouble("la"), lo = call.getDouble("lo"), name = call.getString("n") ?? ""
-        let route = call.getString("r"), at = call.getDouble("at") ?? 0
+        let via = call.getObject("v").flatMap { NavPlace($0) }, edit = call.getBool("edit") ?? false
+        let route = call.getString("r"), at = call.getDouble("at") ?? 0, trip = call.getString("trip")
         DispatchQueue.main.async {
             var c: CLLocationCoordinate2D?
             if !stop, let la = la, let lo = lo { c = CLLocationCoordinate2D(latitude: la, longitude: lo) }
-            let car = CarLink.shared.navigate(c, name: String(name.prefix(60)), route: route, at: at)
+            let car = CarLink.shared.navigate(c, name: String(name.prefix(60)), route: route, at: at, via: via, edit: edit, trip: trip)
             call.resolve(["car": car, "guiding": CarLink.shared.guiding])
         }
     }
