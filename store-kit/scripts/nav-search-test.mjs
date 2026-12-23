@@ -1,7 +1,9 @@
+import './nav-core-test.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { run, deadline, report } from './check-browser.mjs';
+import { designTests } from './nav-design-test.mjs';
 
 const root = new URL('../../', import.meta.url);
 const css = await readFile(new URL('store-kit/app-design.css', root), 'utf8');
@@ -123,9 +125,10 @@ async function drive(browser, kind) {
     Object.defineProperty(navigator,'geolocation',{value:{watchPosition:()=>1,clearWatch(){},getCurrentPosition(){}}});
   },kind);
   let retried = false, fail = false, farStop = false;
-  await page.route('**/*', route => {
+  await page.context().routeWebSocket('**/*',socket=>socket.close());
+  await page.context().route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.hostname === '127.0.0.1') return route.continue();
+    if (url.origin === 'http://127.0.0.1:'+server.address().port) return route.continue();
     const headers = {'access-control-allow-origin':'*'};
     if (url.pathname === '/stations/tr.json') return route.fulfill({headers,json:{
       n:1, d:'2026-12-20', src:'Fixture', ops:['Volt'], s:[[37.88,32.49,100,1,0,'Volt']]
@@ -277,11 +280,16 @@ async function drive(browser, kind) {
   console.log(kind, 'passed');
 }
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
-try {
-  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
-  for (const kind of ['valhalla','osrm']) await drive(browser,kind);
-} finally {
-  server.close();
-  await browser.close();
-}
+await run(async browser=>{
+  try {
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+    for (const kind of ['valhalla','osrm']){
+      for (const test of [drive, designTests]){
+        const label='sürüş/tr/'+kind+'/'+test.name;
+        try { await deadline(test(browser,kind),90000); report(label,true,1); }
+        catch(e){ report(label,false,1,e.stack); }
+        finally { for(const c of browser.contexts()) await deadline(c.close(),5000).catch(()=>{}); }
+      }
+    }
+  } finally {server.close();server.closeAllConnections();}
+});

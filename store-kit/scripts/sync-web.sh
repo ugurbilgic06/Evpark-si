@@ -14,7 +14,7 @@ done
 rm -rf www/guide/t # city guide texts in other languages, 2.4 MB: the app reads them from evpark.si
 # Feature flags for this build, from app-flags.json: new features ship off and a build turns them on there
 # (rep: station and speed camera reports; nav: navigation inside the app; navu/navk: route server address and kind;
-# design: the app's own look from app-design.css, direction B "map first" chosen by Mirac on 20 Dec 2026;
+# design: the app's own look from app-design.css, Kokpit controls from app-design.js;
 # comm: the Community tab, news with reactions and comments, server store-kit/community; gid: the Google web client id for
 # Sign in with Google on Android, set when it exists; car: the phone talks to Evpark's navigation on the car screen, CarPlay
 # builds signed with ios/App/App/CarPlayNav.entitlements; rwx: the weather on the way on the route card, from our weather server
@@ -25,11 +25,11 @@ rm -rf www/guide/t # city guide texts in other languages, 2.4 MB: the app reads 
 # can be signed only after Associated Domains is on for the App ID).
 # The design goes in as a <style> right before i18n.js: after every style block of the page, so it wins where it should,
 # and only in the app copy, so the website does not carry it. Every selector in it starts with html.native.
-node -e '
-const fs = require("fs"), f = JSON.parse(fs.readFileSync("app-flags.json", "utf8")), p = "www/index.html", a = "<script src=\"i18n.js\"></script>";
-const h = fs.readFileSync(p, "utf8"); if (h.split(a).length !== 2) throw new Error("i18n.js script tag not found once in index.html");
-const d = f.design ? "<style id=\"app-design\">\n" + fs.readFileSync("app-design.css", "utf8") + "</style>\n" : "";
-if (h.lastIndexOf("</style>") > h.indexOf(a)) throw new Error("a style block comes after i18n.js: the design would not be last");
-fs.writeFileSync(p, h.replace(a, () => d + "<script>window.EVP_FLAGS = " + JSON.stringify(f) + ";</script>\n" + a)); console.log("flags: " + JSON.stringify(f) + (d ? ", design " + d.length + " bytes" : ""));'
+node --input-type=module -e '
+import fs from "node:fs";
+import {appHtml} from "./scripts/app-html.mjs";
+const flags = JSON.parse(fs.readFileSync("app-flags.json", "utf8"));
+fs.writeFileSync("www/index.html", appHtml(flags));
+console.log("flags", flags);'
 # No service worker inside the app: the app shell is already on the device.
 echo "www ready: $(du -sh www | cut -f1)"

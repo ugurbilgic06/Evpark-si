@@ -1,0 +1,169 @@
+// In-memory origins only. No server, disk profile, service worker or real device plugin.
+import { chromium } from 'playwright';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { appHtml } from './app-html.mjs';
+
+export const root=fileURLToPath(new URL('../../',import.meta.url));
+const workspace=resolve(root,'..');
+export const base=resolve(process.env.TABAN || resolve(workspace,'taban'));
+export const approved=resolve(process.env.ONAYLI || resolve(workspace,'onayli'));
+export const out=resolve(workspace,'cikti');
+export const sizes=[[360,640],[390,844],[820,1180]];
+export const themes=['gun','gece'];
+export const languages='tr de es fr it pt nl pl ru ar ko zh ja'.split(' ');
+export const origin=[29.0068,41.0611], stop=[29.0148,41.0651], end=[29.0328,41.0741];
+export const flags={rep:1,nav:1,design:1,comm:1,car:1,rwx:1,bq:1,push:1};
+const host='http://127.0.0.1:8127';
+const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json',
+  '.woff2':'font/woff2','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4','.webp':'image/webp'};
+const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*'};
+let count=0, failures=0;
+export function report(label,ok,value,detail=''){
+  count++;
+  if (!ok){ failures++; process.exitCode=1; }
+  console.log(ok?'geçti':'kaldı',value,label,detail);
+}
+export function deadline(p,ms=12000){
+  let timer;
+  return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('zaman aşımı '+ms+' ms')),ms);})]).finally(()=>clearTimeout(timer));
+}
+export async function run(task){
+  let browser;
+  try {
+    browser=await chromium.launch({timeout:20000,args:['--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic','--disable-features=MediaRouter','--enable-unsafe-swiftshader',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost, EXCLUDE tiles.openfreemap.org']});
+    await task(browser);
+  } catch(e){ report('tarayıcı',false,1,e.stack); }
+  finally {
+    if (browser) await deadline(browser.close(),10000).catch(e=>report('kapatma',false,1,e.message));
+    console.log('Toplam',count,'geçti',count-failures,'kaldı',failures);
+  }
+}
+export async function save(path,bytes){
+  const file=resolve(out,path);
+  if (!file.startsWith(out+sep)) throw Error('çıktı yolu');
+  await mkdir(dirname(file),{recursive:true}); await writeFile(file,bytes);
+}
+export function response(points){
+  const coordinates=[points[0]];
+  const legs=points.slice(1).map((b,i)=>{
+    const a=points[i], distance=111195*Math.hypot((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1]);
+    const duration=distance/15+35;
+    const mid=[a[0]+(b[0]-a[0])*.42,a[1]+(b[1]-a[1])*.42];
+    const steps=[a,mid,b].map((location,j)=>{
+      const fraction=[.42,.58,0][j];
+      return {distance:distance*fraction,duration:duration*fraction,name:j===1?'Barbaros Bulvarı':'',
+        maneuver:{type:['depart','turn','arrive'][j],modifier:j===1?'right':undefined,location}};
+    });
+    for(const [from,to] of [[a,mid],[mid,b]]){
+      const n=Math.max(1,Math.ceil(distance/300));
+      for(let j=1;j<=n;j++) coordinates.push(from.map((v,k)=>v+(to[k]-v)*j/n));
+    }
+    return {distance,duration,steps};
+  });
+  return {routes:[{geometry:{type:'LineString',coordinates},legs,distance:legs.reduce((sum,l)=>sum+l.distance,0)}]};
+}
+const hooks = `window.fixture={
+  get state(){return NV},get plan(){return RT},get map(){return MAP},get ui(){return cockpit},
+  ready(){return !!(cockpit && myCar && ST.tr && TAR.tr && liveNews[lang])},
+  language(l){ setLang(null,l); applyLang(); },
+  routeTo, rtClear, navEnd, navStart, siteOpen, navEdit, navSearchClose, nearFrom, applyLang,
+  plus(){
+    const dlg=plusDlg();
+    PLUS.off={availablePackages:['MONTHLY','ANNUAL'].map((packageType,i)=>({packageType,product:{identifier:'test'+i,priceString:PLUSP.tr[i]}}))};
+    plusBody(); dlg.showModal();
+  },
+  camera(on){LAY.cam=1; NAVCAM.tr=[]; NV.cams=on?[{at:NV.along+180,ms:'50'}]:[]; navCamCheck();},
+  fix([longitude,latitude],delta=0){ navFix({timestamp:Date.now()+delta,coords:{latitude,longitude,heading:55,speed:14,accuracy:4}}); },
+  view(id){ history.replaceState(null,'','#'+id); route(); },
+  reset(){ if(NV){ NV.arrived=1;navEnd(); } rtClear(); for(const d of document.querySelectorAll('dialog[open]')) d.close();
+    if (!$('onb').hidden) $('ev-start').click();
+    this.view('locations'); },
+  target([lo,la],n){return {la,lo,n}},
+  firstStation(){return +document.querySelector('#st-list .st-row').dataset.i}
+};`;
+async function intercept(route,dir,html,net,tiles){
+  const req=route.request(), url=new URL(req.url()), path=url.pathname;
+  const json=data=>route.fulfill({headers,json:data});
+  if(req.method()==='OPTIONS') return route.fulfill({headers,status:204});
+  if(url.origin===host || url.origin==='https://evpark.si'){
+    if (url.origin===host && path==='/') return route.fulfill({headers,contentType:mime['.html'],body:html});
+    const file=resolve(dir,'.'+path);
+    if(!file.startsWith(resolve(dir)+sep) || !mime[extname(file)]) return route.fulfill({headers,status:204});
+    try { const body=await readFile(file); return route.fulfill({headers,contentType:mime[extname(file)],body}); }
+    catch { return route.fulfill({headers,status:404}); }
+  }
+  if (url.origin==='https://route.vardan.systems'){
+    const locations=JSON.parse(url.searchParams.get('json'))?.locations;
+    const points=locations?locations.map(p=>[p.lon,p.lat]):path.split('/').pop().split(';').map(x=>x.split(',').map(Number));
+    net.routes.push({points,bearings:url.searchParams.get('bearings')});
+    return json(response(points));
+  }
+  if (url.origin==='https://overpass-api.de'){
+    net.queries.push(new URLSearchParams(req.postData()).get('data'));
+    return json({elements:[
+      {lat:stop[1],lon:stop[0],tags:{name:'Koru'}},{center:{lat:41.0696,lon:29.0238},tags:{name:'Ada'}},
+      {lat:40,lon:28,tags:{name:'Uzak'}},{lat:41.0511,lon:28.9868,tags:{name:'Geride'}}]});
+  }
+  if (url.origin==='https://photon.komoot.io') return json({features:[{properties:{name:'Beşiktaş',city:'İstanbul'},geometry:{coordinates:end}}]});
+  if (url.origin==='https://evpark-wx.vardan.systems') return json({h:[[1797933600,15,2,160,0,1]],d:[]});
+  if (url.origin==='https://tiles.openfreemap.org'){
+    if (!tiles){
+      if (path.startsWith('/styles/')) return json({version:8,glyphs:host+'/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'land',type:'background',paint:{'background-color':'#d6dedf'}}]});
+      return route.fulfill({headers,status:204});
+    }
+    // No redirects, cookies or client-supplied headers to another origin.
+    if(req.method()==='GET' && /^\/(styles\/liberty|planet(?:[/.]|$)|fonts\/|sprites\/)/.test(path)){
+      try {
+        const r=await route.fetch({timeout:6000,maxRedirects:0,headers:{accept:'*/*'}});
+        if(r.ok()) return route.fulfill({response:r,headers:{...r.headers(),...headers}});
+      } catch {}
+    }
+    net.tileErrors++; return route.fulfill({headers,status:503});
+  }
+  // Mock counter, reports, queue, push, community, public routing, etc.
+  return json({c:[],r:{},k:{},now:0});
+}
+
+export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla'}={}){
+  const [width,height]=size,night=theme==='gece';
+  let html=await readFile(resolve(dir,'index.html'),'utf8');
+  if (kind==='app') html=appHtml({...flags,navk},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'tr-TR',timezoneId:'Europe/Istanbul',serviceWorkers:'block',
+    reducedMotion:'reduce',colorScheme:night?'dark':'light',permissions:['geolocation'],geolocation:{latitude:origin[1],longitude:origin[0]}});
+  const net={routes:[],queries:[],tileErrors:0},errors=[];
+  try {
+    await context.routeWebSocket('**/*',socket=>socket.close());
+    await context.route('**/*',route=>intercept(route,dir,html,net,tiles).catch(async e=>{
+      errors.push(e.message); await route.abort().catch(()=>{});
+    }));
+    const page=await context.newPage();
+    page.setDefaultTimeout(6000);
+    page.on('pageerror',e=>errors.push(e.stack||e.message));
+    page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()+' '+m.location().url.slice(0,140)); });
+    if(kind==='app') await page.addInitScript(()=>{
+      localStorage.setItem('evpark-lang','tr'); localStorage.setItem('evpark-car','BMW|i5 eDrive40|2025');
+      localStorage.setItem('evpark-level','80'); localStorage.setItem('evpark-onb','1');
+      Object.defineProperty(navigator,'geolocation',{value:{
+        getCurrentPosition(fn){fn({coords:{latitude:41.0611,longitude:29.0068,accuracy:5},timestamp:Date.now()});},
+        watchPosition:()=>1,clearWatch(){}
+      }});
+      window.handoffs=[];
+      const Plugins={FirebaseMessaging:{addListener(){},checkPermissions:async()=>({receive:'denied'})},
+        EvparkCar:{state:async()=>({}),navigate:async o=>{handoffs.push(o);return {};},addListener(){}}};
+      window.Capacitor={Plugins,isNativePlatform:()=>true,getPlatform:()=>'ios',isPluginAvailable:key=>!!Plugins[key]};
+    });
+    await page.clock.setFixedTime(new Date('2026-12-22T'+(night?'21':'10')+':00:00Z'));
+    await page.goto(host+'/',{waitUntil:'domcontentloaded',timeout:12000});
+    if(kind==='app'){
+      await page.waitForFunction(()=>window.fixture?.ready(),null,{timeout:10000});
+      await page.evaluate(p=>fixture.nearFrom([p[1],p[0]],{__quiet:1}),origin);
+      await page.waitForSelector('#st-list .st-row',{state:'attached'});
+    }
+    return {page,context,net,errors};
+  } catch(e){
+    await context.close().catch(()=>{}); throw Error([e.message,...errors.slice(0,3)].join(' '));
+  }
+}
