@@ -222,6 +222,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return cards=>{
       rail.replaceChildren(); dots.replaceChildren();
       box.hidden=!cards.length;
+      // Tabs only when every card can have one; the country-wide set keeps plain dots.
+      const tabbed=parent===deck && cards.length>1 && cards.every(c=>c.tab);
       for (const {kind,label,tab,value,detail,caption,criterion,iconId,i,target} of cards){
         const station=i!=null;
         const card=add(rail,'div','ev-highlight');
@@ -240,7 +242,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
             routeTo({...target});
           },'ev-directions'));
         }
-        if (cards.length>1 && parent===deck && tab){
+        if (tabbed){
           const n=dots.children.length;
           const key=add(dots,'button','',hesc(Tf(tab)));
           key.type='button';
@@ -250,7 +252,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           };
         } else if (cards.length>1) add(dots,'i','');
       }
-      box.classList.toggle('ev-tabbed',!!dots.querySelector('button'));
+      box.classList.toggle('ev-tabbed',tabbed);
       rail.scrollLeft=0; active(); schedule();
     };
   }

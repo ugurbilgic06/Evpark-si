@@ -449,6 +449,8 @@ export async function gorev6Tests(browser){
   await screen('harita/tr konum kapalı, ülke geneli ve kayıt uyarısı',async({page})=>{
     await page.waitForSelector('.ev-near [data-kind="count"]');
     assert.deepEqual(await page.locator('.ev-near .ev-highlight').evaluateAll(es=>es.map(e=>e.dataset.kind)),['count','power','network']);
+    assert.equal(await page.locator('.ev-near .ev-dots button').count(),0);
+    assert.equal(await page.locator('.ev-near .ev-dots i').count(),3);
     await page.click('.ev-place-pills [data-place="home"]');
     await page.click('.ev-place-dialog .ev-here');
     assert.match(await page.innerText('.ev-addresses'),/Konum alınamadı/);
