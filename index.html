@@ -1718,6 +1718,8 @@ html.native .rt-plan small.rt-op{color:inherit;font-weight:600}
 html.native .rt-plus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,#F5B800 14%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#F5B800 50%,transparent);cursor:pointer}
 html.native .rt-plus .code{grid-column:1}
 html.native .rt-plus b{grid-column:1;margin-top:2px;font-weight:700}
+html.native .rt-plus small{grid-column:1;margin-top:2px}
+.rt-exp{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.rt-exp .btn{min-height:48px}#ev-charging .rt-exp{display:none}
 html.native .rt-plus i{grid-column:2;grid-row:1 / span 2;padding:7px 12px;border-radius:999px;background:#F5B800;color:#0B0D10;font:800 .78rem/1 var(--body);font-style:normal}
 html.native .rt-plus:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
 html.native .mc-list > [hidden]{display:none!important}
@@ -3053,7 +3055,10 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
   var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
-  if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>'+(plug ? '<div class="rt-plan">'+plug+'</div>' : '');
+  /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus */
+  if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
+    return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b>'+
+      '<small data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small>'+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
@@ -3061,7 +3066,15 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
         (cockpit ? cockpit.chargeRow(s, pay ? cfmt(pay, tar) : '') : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈\u00a0'+cfmt(pay, tar) : '')))+'</small>'+
         (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.incomplete ? Tf('Add a suggested charging stop to complete the plan.') : p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
-      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'; }
+      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'+planLinks(p, d); }
+/* The whole plan, stops and destination, in the phone's map app. Not offered when the trip has a stop of the driver's own that is not one of the plan's: its place in the order is not known here */
+function planUrl(p, d, app){ var w = p.stops.map(function(s){ return s.o[1][0]+','+s.o[1][1]; }), from = d.me && !d.gps ? d.me[0]+','+d.me[1] : '', to = d.la+','+d.lo;
+  if (app === 'a') return 'https://maps.apple.com/directions?'+(from ? 'source='+from+'&' : '')+'destination='+to+w.map(function(x){ return '&waypoint='+x; }).join('')+'&mode=driving';
+  return 'https://www.google.com/maps/dir/?api=1&'+(from ? 'origin='+from+'&' : '')+'destination='+to+'&travelmode=driving&waypoints='+encodeURIComponent(w.join('|')); }
+/* Apple's links with stops work from iOS 18.4; an older iPhone gets Google's only */
+function appleStops(ua){ var v = /(?:iPhone|iPad).*? OS (\d+)_(\d+)/.exec(ua); return v ? +v[1] > 18 || +v[1] === 18 && +v[2] >= 4 : /Macintosh/.test(ua); }
+function planLinks(p, d){ if (p.fail && !p.incomplete || !p.stops.length || (d.stops || []).some(function(u){ return !p.stops.some(function(s){ return s.o[1][0] === u.la && s.o[1][1] === u.lo; }); })) return '';
+  return '<div class="rt-exp">'+(appleStops(navigator.userAgent) ? ['a','g'] : ['g']).map(function(a){ return '<a class="btn" target="_blank" rel="noopener" href="'+hesc(planUrl(p, d, a))+'">'+hesc(Tf(a === 'a' ? 'Whole plan in Apple Maps' : 'Whole plan in Google Maps'))+'</a>'; }).join('')+'</div>'; }
 function rtClear(){ RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };

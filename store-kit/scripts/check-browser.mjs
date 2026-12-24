@@ -71,6 +71,7 @@ const hooks = `window.fixture={
   ready(fresh){return !!(cockpit && (fresh ? CARS : myCar) && ST.tr && TAR.tr && liveNews[lang])},
   language(l){ setLang(null,l); applyLang(); },
   routeTo, rtClear, navUrl, carState, navEnd, navStart, siteOpen, navEdit, navSearchClose, nearFrom, applyLang,
+  lockPlus(){ PLUS.ready=true; PLUS.on=false; },
   plus(){
     const dlg=plusDlg();
     PLUS.off={availablePackages:['MONTHLY','ANNUAL'].map((packageType,i)=>({packageType,product:{identifier:'test'+i,priceString:PLUSP.tr[i]}}))};
