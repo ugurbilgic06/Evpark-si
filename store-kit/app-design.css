@@ -1,54 +1,49 @@
-/* Kokpit. Only embedded in the native design build. */
-@font-face{font-family:EvGeist;font-weight:400;src:url(fonts/geist-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
-@font-face{font-family:EvGeist;font-weight:500;src:url(fonts/geist-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
-@font-face{font-family:EvGeist;font-weight:600;src:url(fonts/geist-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
-@font-face{font-family:EvGeist;font-weight:700;src:url(fonts/geist-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113}
-@font-face{font-family:EvGeist;font-weight:400;src:url(fonts/geist-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:EvGeist;font-weight:500;src:url(fonts/geist-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:EvGeist;font-weight:600;src:url(fonts/geist-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:EvGeist;font-weight:700;src:url(fonts/geist-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+/* Sinema. Only embedded in the native design build. */
+@font-face{font-family:Onest;src:url(fonts/onest/onest-latin.woff2) format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F}
+@font-face{font-family:Onest;src:url(fonts/onest/onest-latin-ext.woff2) format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
 html.native{
- --din:Bahnschrift,"DIN Alternate","DIN Condensed","Roboto Condensed",EvGeist,system-ui,sans-serif;
- --ink:#141c23;--sub:#394855;--muted:#43525d;--brass:#754700;--gold:#f5b800;
- --bg:#dce1e5;--sky:#e9edf1;--panel:linear-gradient(153deg,#fff 0%,#eff2f5 34%,#d8dfe5);
- --metal:linear-gradient(110deg,#fafbfc,#e9edf0 82%);--base:#c4ccd4;--edge:#939ea6;--line:#b4bec6;--lit:#fff;
- --key:linear-gradient(166deg,#fff,#f2f5f7 43%,#cfd6dd);--floor:#919ca6;--lip:#b5bfc8;
- --well:linear-gradient(#dbe1e6,#fafbfc);--shade:#1b2c4133;--gauge:radial-gradient(#fff,#e5ebef 64%,#c0c9d1);
- --tint:linear-gradient(95deg,#ffedaf,#fff6d7 55%,#f6f0dd);--danger:#a12a20;
-
- --body:EvGeist,system-ui,sans-serif;--display:var(--body);--mono:var(--body);
- --surface:#f2f5f7;--accent:var(--gold);--on-accent:#14181c;--free:#006132;--bad:#9c2319;--wait:#394855;
- --sh:inset 0 1px var(--lit),0 3px 8px var(--shade);--r:18px;
+ --body:Onest,Geist,system-ui,sans-serif;--display:var(--body);--mono:var(--body);--din:var(--body);
  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--tabs:calc(86px + var(--b));
  --g:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
- --active:linear-gradient(#ffda56,#f5b800);--selected:#14181c;--active-shadow:inset 0 1px #fff9,inset 0 -2px #d49c00;
+ --ink:#211d18;--sub:#504940;--muted:#5e554b;--brass:#7c4404;--gold:#ffab24;
+ --bg:#f6f0e6;--sky:#fffaf0;--surface:#fffaf3;--base:#e7dccd;--line:#dbcebd;--edge:#d5c6b3;--lit:#fffe;
+ --panel:linear-gradient(160deg,#fffdf8,#f4eadb);--metal:linear-gradient(180deg,#fffefaed,#fff8eeeb);
+ --key:linear-gradient(#fffdf9,#fcf1df);--well:linear-gradient(#eee3d4,#fffaf3);
+ --gauge:radial-gradient(circle,#fffef9 58%,#e5d7c3);--shade:#5f42221a;--floor:#ab9270;--lip:#d8cbb9;
+ --tint:linear-gradient(120deg,#ffe3ad,#fff7e7);--danger:#972d22;--free:#005734;--bad:var(--danger);--wait:var(--sub);
+ --primary:linear-gradient(180deg,#ffca69,#ffab24 58%,#ffbf4b);--primary-ink:#311b06;--rim:#e7951a;
+ --active:radial-gradient(ellipse at 50% 0,#ffab2466,#ffab2412 75%);--selected:var(--brass);
+ --glass:#fffbf3f5;--scene:none;--pier:none;--plug:none;--horizon:#fff9e7;
+ --accent:var(--gold);--on-accent:#16110b;--r:18px;
+ --sh:inset 0 1px var(--lit),0 8px 24px var(--shade);
+ --glow:inset 0 -3px 7px -1px #ffcd6ef2,inset 0 0 16px #ffab244d,0 4px 21px #ffa01e47;
  scroll-padding-block:calc(var(--t) + 14px) calc(var(--tabs) + 18px);color-scheme:light;
  -webkit-text-size-adjust:100%;
 }
 html.native[data-theme=dark]{
-color-scheme:dark;--ink:#fcfdff;--sub:#d1d7df;--muted:#b4bec6;--brass:#ffca27;
- --bg:#0e1012;--sky:#040506;--panel:linear-gradient(158deg,#32373c,#212529 40%,#141619 95%);
- --metal:linear-gradient(112deg,#2f3439,#1b1e21);--base:#090b0d;--edge:#080a0c;--line:#484e54;--lit:#ffffff35;
- --key:linear-gradient(153deg,#41464c,#2c3035 38%,#24272b 82%,#1a1d20);
- --lip:#15171a;--floor:#080a0c;--well:linear-gradient(#0b0d0f,#1a1d21);--shade:#0009;
- --gauge:radial-gradient(ellipse at 48% 42%,#292d31,#131518 63%,#080a0c);
- --tint:linear-gradient(95deg,#342b14,#171815);--danger:#ff9886;
- --surface:#22262a;--free:#76e8aa;--bad:#ff9886;--wait:#d1d7df;--active:var(--well);
- --selected:var(--brass);--active-shadow:inset 0 3px 7px #000b;
+ color-scheme:dark;--ink:#f2f4f7;--sub:#d6dce5;--muted:#b8c1ce;--brass:#ffbf54;
+ --bg:#0a0e14;--sky:#131e2b;--surface:#151c27;--base:#101722;--edge:#ffffff24;--line:#3b4655;--lit:#ffffff12;
+ --panel:linear-gradient(165deg,#222e3c,#101620 70%);--metal:linear-gradient(180deg,rgba(62,72,88,.50),rgba(20,26,36,.60));
+ --key:linear-gradient(180deg,#303b4b,#1b2330);--well:linear-gradient(#0e141e,#171f2c);
+ --gauge:radial-gradient(circle,#10151e 58%,#303a4a);--shade:#0005;--floor:#657183;--lip:#141b25;
+ --tint:linear-gradient(120deg,#45321e,#201d1c);--danger:#ffa99c;--free:#84edbd;
+ --primary:linear-gradient(180deg,#935712,#724214 55%,#854e0f);--primary-ink:#fff4da;--rim:#ffc466;
+ --active:radial-gradient(ellipse at 50% 0,#ffab2452,#ffab2412 75%);--selected:#ffd080;
+ --glass:#111822f5;--horizon:#182332;--scene:url(img/sinema/sarj-zemin.webp);--pier:url(img/sinema/gecmis-zemin.webp);--plug:url(img/sinema/oturum-zemin.webp);
 }
 @media(prefers-color-scheme:dark){
 html.native:not([data-theme=light]){
-color-scheme:dark;--ink:#fcfdff;--sub:#d1d7df;--muted:#b4bec6;--brass:#ffca27;
- --bg:#0e1012;--sky:#040506;--panel:linear-gradient(158deg,#32373c,#212529 40%,#141619 95%);
- --metal:linear-gradient(112deg,#2f3439,#1b1e21);--base:#090b0d;--edge:#080a0c;--line:#484e54;--lit:#ffffff35;
- --key:linear-gradient(153deg,#41464c,#2c3035 38%,#24272b 82%,#1a1d20);
- --lip:#15171a;--floor:#080a0c;--well:linear-gradient(#0b0d0f,#1a1d21);--shade:#0009;
- --gauge:radial-gradient(ellipse at 48% 42%,#292d31,#131518 63%,#080a0c);
- --tint:linear-gradient(95deg,#342b14,#171815);--danger:#ff9886;
- --surface:#22262a;--free:#76e8aa;--bad:#ff9886;--wait:#d1d7df;--active:var(--well);
- --selected:var(--brass);--active-shadow:inset 0 3px 7px #000b;
+ color-scheme:dark;--ink:#f2f4f7;--sub:#d6dce5;--muted:#b8c1ce;--brass:#ffbf54;
+ --bg:#0a0e14;--sky:#131e2b;--surface:#151c27;--base:#101722;--edge:#ffffff24;--line:#3b4655;--lit:#ffffff12;
+ --panel:linear-gradient(165deg,#222e3c,#101620 70%);--metal:linear-gradient(180deg,rgba(62,72,88,.50),rgba(20,26,36,.60));
+ --key:linear-gradient(180deg,#303b4b,#1b2330);--well:linear-gradient(#0e141e,#171f2c);
+ --gauge:radial-gradient(circle,#10151e 58%,#303a4a);--shade:#0005;--floor:#657183;--lip:#141b25;
+ --tint:linear-gradient(120deg,#45321e,#201d1c);--danger:#ffa99c;--free:#84edbd;
+ --primary:linear-gradient(180deg,#935712,#724214 55%,#854e0f);--primary-ink:#fff4da;--rim:#ffc466;
+ --active:radial-gradient(ellipse at 50% 0,#ffab2452,#ffab2412 75%);--selected:#ffd080;
+ --glass:#111822f5;--horizon:#182332;--scene:url(img/sinema/sarj-zemin.webp);--pier:url(img/sinema/gecmis-zemin.webp);--plug:url(img/sinema/oturum-zemin.webp);
 }}
-html.native body{background:var(--bg);font:500 16px/1.3 var(--body);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink);padding:0}
+html.native body{background:var(--bg);font:420 16px/1.3 var(--body);letter-spacing:-.012em;font-variant-numeric:tabular-nums;color:var(--ink);padding:0}
 html.native[dir=rtl] body{letter-spacing:normal}
 html.native :is(button,select,input,textarea){font-family:var(--body);min-width:0;color:inherit}
 html.native input[type=range]{margin-inline:0;box-sizing:border-box;max-width:100%;accent-color:var(--gold)}
@@ -68,17 +63,17 @@ html.native :is(footer,header.top>.wrap,nav.tabs .ind,#loc-code,#loc-lead,#map-c
 html.native header.top{position:static;box-shadow:none;border:none;padding:0;background:var(--bg);height:0;backdrop-filter:none}
 html.native header.top::before{display:none}
 html.native #chg:not([hidden]){position:fixed;inset:var(--t) 0 auto;z-index:12}
-html.native:has(#chg:not([hidden])) .ev-search{top:calc(var(--t) + 64px)}
 html.native .view>section{padding:calc(var(--t) + 14px) 0 24px}
 html.native .view .wrap{position:relative;max-width:720px;margin:auto;padding-inline:var(--g);overflow-wrap:anywhere}
-html.native .view .wrap>h2{font:700 28px/1.2 var(--display);letter-spacing:-.04em;margin:8px 0 16px}
+html.native .view .wrap>h2{font:490 28px/1.2 var(--display);letter-spacing:-.04em;margin:8px 0 16px}
 html.native .view .wrap>h2:has(+.ev-brand){padding-inline-end:110px}
 html.native .wrap>.ev-brand{position:absolute;inset-block-start:7px;inset-inline-end:18px}
 /* the brand itself is left to right: in a right-to-left language it goes to the left, away from the title */
 html.native[dir=rtl] .wrap>.ev-brand{inset-inline:18px auto}
-html.native .ev-brand{display:inline-flex;align-items:center;gap:5px;font:700 17px var(--body);letter-spacing:-.65px}
-html.native .ev-brand svg{color:var(--gold);filter:drop-shadow(0 1px #916900)}
-html.native .ev-brand b{transform:skewX(-7deg)}
+html.native .ev-brand{display:inline-flex;align-items:center;gap:5px;font:500 19px var(--body);letter-spacing:-.55px}
+html.native .ev-brand svg{color:var(--gold);filter:drop-shadow(0 0 6px #ffab2480)}
+html.native .ev-brand b::first-letter{text-transform:uppercase}
+html.native .ev-brand b{font-weight:500;text-transform:lowercase}
 html.native :is(.note,.lead,.code){color:var(--sub);font-family:var(--body)}
 html.native .lead{font-size:15px;line-height:1.4;margin:6px 0 14px}
 html.native .card,html.native .mc-list,html.native dialog.sheet{background:var(--metal) var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--sh);min-width:0}
@@ -87,28 +82,32 @@ html.native .mc-list>*{overflow-wrap:anywhere;min-width:0}
 html.native :is(.btn,.ev-key,.ev-yellow,.onb-b,.chip,.ev-add,.nav-b,.nav-3d,.nav-cmp){
  min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;
  padding:8px 12px;background:var(--surface) var(--key);color:var(--ink);border:1px solid var(--edge);
- box-shadow:inset 0 1px var(--lit),inset 0 -2px var(--lip),0 2px var(--floor),0 4px 8px var(--shade);
- font:600 16px/1.2 var(--body);white-space:normal;overflow-wrap:anywhere;text-align:center;letter-spacing:inherit
+ box-shadow:inset 0 1px var(--lit),0 2px 6px var(--shade);
+ font:510 16px/1.2 var(--body);white-space:normal;overflow-wrap:anywhere;text-align:center;letter-spacing:inherit
 }
-html.native :is(.btn.primary,.ev-yellow,.onb-b,.chip[aria-pressed=true],:where(#nav-k)[aria-pressed=true]){
- color:#14181c;background:#ffca2d linear-gradient(170deg,#ffe177,#ffca2d 34%,#f5b800 90%,#e1a500);
- border-color:#daa400;box-shadow:inset 0 1px #fff9,inset 0 -2px #cd9300,0 2px var(--floor),0 4px 8px var(--shade);font-weight:700
+html.native :is(.btn.primary,.ev-yellow,.onb-b,.cm-btn.cm-pri),html.native #plus .plus-go,html.native #nav-results button.ev-yellow{
+ color:var(--primary-ink);background:var(--primary);border:1px solid var(--rim);border-radius:999px;
+ box-shadow:var(--glow);font-weight:550
 }
+html.native :is(.chip[aria-pressed=true],:where(#nav-k)[aria-pressed=true]){
+ background:var(--tint);border-color:var(--brass);color:var(--brass);box-shadow:none
+}
+html.native :is(.btn.primary,.ev-yellow,.onb-b):active{transform:scale(.98)}
 html.native :is(.ev-key,.btn,.chip,.onb-b,.ev-yellow)[hidden]{display:none!important}
 html.native :is(.hx-tags i.ok,.bl .ok b){color:var(--free);background:var(--surface)}
 html.native .bl .warn b{color:var(--brass)}
 html.native :is(.bl .bad b,.fmc-left.late){color:var(--bad)}
 html.native :is(.btn.go,.chg.on){color:white;background:#086435}
-html.native :is(.ev-well,.field input:not([type=range]),.field select,.ev-settings select,.onb-q,#ev-level){
+html.native :is(.ev-well,.field input:not([type=range]),.field select,.onb-q,#ev-level){
  background:var(--well);color:var(--ink);border:1px solid var(--edge);border-radius:13px;padding:10px 12px;
  box-shadow:inset 0 2px 4px var(--shade),0 1px var(--lit);min-height:48px;max-width:100%
 }
 html.native input::placeholder{color:var(--muted);opacity:1}
 html.native :is(.ev-deck,dialog#site,#nav .nav-bot){
  background:var(--bg) var(--panel);border-radius:27px 27px 0 0;
- box-shadow:0 -5px 18px var(--shade),inset 0 1px var(--line),inset 0 3px var(--lit),inset 0 4px var(--base)
+ box-shadow:0 -8px 26px var(--shade),inset 0 1px var(--edge)
 }
-html.native dialog::backdrop{background:#060b1199}
+html.native dialog::backdrop{background:#060b1199;backdrop-filter:none;-webkit-backdrop-filter:none}
 html.native dialog.ev-modal,html.native dialog#site{width:min(100%,620px);max-width:100%;max-height:calc(93dvh - var(--t));margin:auto auto 0;color:var(--ink);padding:22px 16px calc(var(--b) + 18px);border:none;overflow:auto;overflow-wrap:anywhere}
 html.native dialog#site{max-height:min(65dvh,680px)}
 html.native #site .si-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
@@ -123,29 +122,31 @@ html.native .ev-dialog-head{display:flex;justify-content:space-between;align-ite
 html.native .ev-modal form small{color:var(--sub)}
 html.native #ev-level{font:700 50px/1.2 var(--din);text-align:center;width:100%;appearance:textfield}
 html.native #ev-level::-webkit-inner-spin-button,html.native #ev-level::-webkit-outer-spin-button{appearance:none;margin:0}
-html.native #ev-slide{width:100%;height:40px}
+html.native #ev-slide{width:100%;height:44px}
 html.native .ev-modal form:has(#car-make){gap:8px}
-html.native .ev-modal form:has(#car-make) :is(#ev-slide,#ev-slide+output,small){display:none}
+html.native .ev-modal form:has(#car-make) :is(output,small):empty{display:none}
+html.native .ev-modal form:has(#car-make) #ev-slide+output{font-size:20px;min-height:24px;margin:0}
 html.native .ev-modal form:has(#car-make) #ev-level{font-size:30px}
 html.native .ev-modal form:has(#car-make) .field{margin:0}
 html.native .ev-modal form:has(#car-make)>.ev-yellow{position:sticky;bottom:0}
 html.native #ev-slide+output{font:700 32px/1.2 var(--din);min-height:40px;margin-bottom:16px}
-html.native .ev-modal form>.ev-yellow{min-height:58px;font-size:18px}
+html.native .ev-modal form>.ev-yellow{min-height:58px;font-size:19px}
 html.native nav.tabs{
- position:fixed;inset:auto 0 0;z-index:10;width:100%;max-width:none;transform:none;border:none;border-radius:0;
- height:var(--tabs);padding:8px 10px calc(var(--b) + 8px);background:var(--bg) linear-gradient(var(--base),var(--bg));
- box-shadow:inset 0 1px var(--line),0 -4px 14px var(--shade)
+ position:fixed;inset:auto 0 0;z-index:10;width:100%;max-width:none;transform:none;border:0;border-radius:0;
+ height:var(--tabs);padding:7px var(--g) calc(var(--b) + 7px);background:linear-gradient(transparent,var(--bg) 72%);
+ box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
-html.native nav.tabs>div{display:flex;gap:3px;max-width:680px;margin:auto;border-radius:16px;background:var(--floor);padding:3px;box-shadow:inset 0 2px 5px var(--shade),0 1px var(--lit)}
+html.native nav.tabs>div{
+ display:flex;gap:2px;max-width:680px;margin:auto;height:72px;padding:6px;border-radius:28px;
+ background:var(--glass) var(--metal);border:1px solid var(--edge);box-shadow:var(--sh)
+}
 html.native nav.tabs a,html.native nav.tabs a:is(.on,:hover){
- display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;height:64px;flex:1 1 0;min-width:min-content;
- background:var(--key);color:var(--sub);border-radius:6px;box-shadow:inset 0 1px var(--lit),inset 0 -2px var(--lip);
- padding:0 1px;opacity:1;font:600 clamp(11px,3.1vw,13px)/1.1 var(--body);letter-spacing:-.03em
+ position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;
+ height:100%;flex:1 1 0;min-width:min-content;background:none;color:var(--sub);border-radius:21px;box-shadow:none;
+ padding:0 1px;opacity:1;font:450 clamp(11px,3.1vw,13px)/1.1 var(--body);letter-spacing:-.02em
 }
-html.native nav.tabs a:first-of-type{border-start-start-radius:12px;border-end-start-radius:12px}
-html.native nav.tabs a[href="#home"]{border-start-end-radius:12px;border-end-end-radius:12px}
-html.native nav.tabs a.on,html.native nav.tabs a.on:hover{background:var(--active);color:var(--selected);font-weight:700;box-shadow:var(--active-shadow)}
-html.native nav.tabs a.on:before{content:"";position:absolute;top:0;height:3px;width:28px;background:var(--brass);border-radius:0 0 4px 4px}
+html.native nav.tabs a.on,html.native nav.tabs a.on:hover{background:var(--active);color:var(--selected);font-weight:560}
+html.native nav.tabs a.on:before{content:"";position:absolute;top:0;left:26%;right:26%;height:2px;background:var(--gold);border-radius:4px;box-shadow:0 0 10px 1px var(--gold)}
 html.native nav.tabs a svg{stroke:none;fill:none;transform:none;filter:none}
 /* A tab name is never cut in two: a long one takes room from its neighbours, then tabFit() makes all smaller (.tight: the last resort) */
 html.native nav.tabs a span{font-size:calc(1em * var(--tabk,1));white-space:nowrap;opacity:1;margin:0}
@@ -157,15 +158,29 @@ html.native #onb .onb-s{padding:14px var(--g) max(12px,var(--b))}
 html.native #onb [data-s="0"]{max-width:600px;padding:0}
 html.native #onb .onb-lw{margin:8px 17px;justify-content:space-between;align-items:center}
 html.native #onb .onb-lang{min-height:48px;background:var(--key);border:1px solid var(--edge);box-shadow:var(--sh);border-radius:13px}
-html.native .ev-art{flex:1;min-height:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr)}
-html.native .ev-art svg{width:min(100%,450px);height:100%;max-height:340px}
+/* The two transparent crops share the same coordinate system in both themes. */
+html.native #onb:has([data-s="0"]:not([hidden])){
+ background-image:linear-gradient(var(--bg),transparent 16% 31%,var(--bg) 51%),var(--scene),radial-gradient(ellipse at 45% 24%,var(--horizon),var(--bg) 60%);
+ background-position:50% 0,50% 24%,center;background-size:100% 100%,cover,cover
+}
+html.native .ev-art{flex:1;min-height:0;display:grid;grid-template-columns:100%;place-items:center;container-type:size}
+html.native .ev-scene{
+ position:relative;width:100%;width:min(100%,190cqh);aspect-ratio:2;filter:drop-shadow(0 10px 7px #0006);
+ background:radial-gradient(ellipse 48% 7% at 49% 92%,#000b,transparent)
+}
+html.native .ev-scene:before,html.native .ev-scene:after{content:"";position:absolute;top:4%;background:center/contain no-repeat}
+html.native .ev-scene:before{left:7%;width:67%;aspect-ratio:923/657;background-image:url(img/sinema/arac-kirpik.webp)}
+html.native .ev-scene:after{left:69%;width:30%;aspect-ratio:411/547;background-image:url(img/sinema/sarj-unitesi-kirpik.webp)}
+html.native #onb .ev-brand{font-size:23px;text-shadow:0 1px 5px var(--bg)}
+html.native #onb .onb-lw{gap:12px}
+html.native #onb .onb-lang{min-width:0;border-radius:24px}
 html.native .ev-intro{text-align:center;margin:12px 18px 20px}
-html.native #onb .ev-intro h2{font:700 28px/1.12 var(--body);letter-spacing:-.04em;margin:0}
+html.native #onb .ev-intro h2{font:460 28px/1.12 var(--body);letter-spacing:-.04em;margin:0}
 html.native .ev-intro p{display:grid;place-items:center;height:92px;color:var(--sub);font-size:16px;line-height:1.25;margin:10px auto 0;max-width:330px}
 html.native .ev-intro:has(.ev-carousel:not([hidden])) p{display:none}
 html.native .ev-intro .ev-carousel{margin-top:10px}
 html.native .ev-intro{flex:none;min-width:0}
-html.native #onb .ev-setup{background:linear-gradient(transparent 75%,var(--bg)),var(--panel);padding:10px 16px max(18px,var(--b));flex:none}
+html.native #onb .ev-setup{background:linear-gradient(transparent 70%,var(--bg)),var(--metal),var(--bg);padding:10px 16px max(18px,var(--b));flex:none}
 html.native .ev-setup button:not(.ev-yellow){display:flex;width:100%;align-items:center;text-align:start;gap:12px;padding:8px 0;min-height:clamp(68px,10dvh,96px);background:none;border:0;font:500 18px var(--body)}
 html.native .ev-setup button+button:not(.ev-yellow){border-top:1px solid var(--line);box-shadow:inset 0 1px var(--lit)}
 html.native .ev-setup button>svg:first-child{color:var(--brass)}
@@ -174,7 +189,7 @@ html.native #onb .ev-location-info{margin:0 0 12px;font:500 13px/1.35 var(--body
 html.native .ev-setup small{display:block;font-size:14px;color:var(--sub);margin-top:4px}
 html.native .ev-setup .ev-key{width:30%;font-size:15px;padding:6px}
 html.native #ev-start,html.native #rt-go{width:100%;min-height:58px;font-size:18px}
-html.native #ev-start{margin-top:0}
+html.native #ev-start{margin-top:0;position:sticky;bottom:0}
 html.native #ev-start>span:first-of-type{flex:none}
 html.native[dir=rtl] :is(#ev-start,.ev-transition) svg{transform:scaleX(-1)}
 html.native #locations>section{padding:0}
@@ -188,24 +203,34 @@ html.native .ev-route-kw{display:flex;align-items:center;gap:3px;color:#14181c;b
 html.native #locations .maplibregl-ctrl-bottom-left{bottom:12px}
 html.native #locations .maplibregl-ctrl-bottom-right{bottom:14px}
 html.native #locations .mapbox{container-type:size}
-@container (max-height:300px){
+@container (max-height:344px){
  html.native #locations .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex}
- html.native #locations .maplibregl-ctrl-top-right{top:auto;bottom:24px;right:154px}
+ html.native #locations .maplibregl-ctrl-top-right{top:calc(var(--t) + 78px);bottom:auto;right:0}
  html.native #locations .maplibregl-ctrl-top-right .maplibregl-ctrl-group{margin-top:0}
 }
+@container (max-height:208px){
+ html.native #locations .maplibregl-ctrl-top-right{top:auto;bottom:24px;right:154px}
+}
 html.native #locations .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px)}
-html.native #locations .maplibregl-ctrl-attrib a{color:#16191c}
+html.native #locations .maplibregl-ctrl-attrib a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:#16191c}
+html.native #locations .mapbox button.mk{box-sizing:border-box;min-height:44px;min-width:44px}
 html.native .rt-pin{background:#16191c;border-color:var(--gold)}
 html.native #rt .rt-ways [aria-checked=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
-html.native #locations .maplibregl-ctrl-attrib-button{background-repeat:no-repeat;background-position:center}
 html.native .ev-search{position:absolute;top:calc(var(--t) + 10px);inset-inline:var(--g);margin:auto;max-width:590px;height:56px;z-index:4;padding:5px 6px 5px 12px;gap:12px;border-radius:16px}
 html.native .ev-search .ev-well{flex:1;display:flex;min-width:0;align-items:center;gap:7px;font-weight:500;min-height:44px;padding:4px 9px;text-align:start}
 html.native .ev-search .ev-well svg,html.native .ev-range svg,html.native .ev-add svg{color:var(--brass)}
 html.native .ev-search .ev-well span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html.native .ev-tag{white-space:nowrap;border-radius:10px;color:#fff;background:linear-gradient(155deg,#383e44,#1d2024 63%,#121416);border:1px solid white;font:700 15px var(--body);padding:6px;box-shadow:0 3px 6px #10172252}
-html.native .ev-tag:after{content:"";height:12px;width:2px;background:#15181c;position:absolute;top:100%;left:50%}
-html.native .ev-tag small{color:#e0e4e8;font-weight:500}
-html.native .ev-tag svg{color:var(--gold)}
+html.native .ev-tag{
+ display:flex;align-items:center;flex-direction:column;gap:1px;white-space:nowrap;color:#fff;
+ background:none;border:none;padding:0;min-width:44px;font:530 14px/16px var(--body)
+}
+html.native .ev-tag span{
+ padding:2px 9px;border-radius:999px;background:#0e121af5;border:1px solid #ffbe5aab;
+ box-shadow:0 2px 8px #0007
+}
+html.native .ev-tag small{color:#e2e6ec;line-height:1}
+html.native .ev-tag svg{width:20px;height:24px;filter:drop-shadow(0 0 4px #ffab24c9)}
+html.native .ev-tag:after{content:"";position:absolute;bottom:-5px;width:36px;height:10px;border:1px solid #ffbe5aa6;border-radius:50%;background:radial-gradient(ellipse,#ffab2470,transparent 70%)}
 html.native .ev-near{height:clamp(206px,32dvh,257px);z-index:2;display:flex;flex-direction:column;margin-top:-12px}
 html.native .ev-near[hidden]{display:none}
 html.native .ev-near:before,html.native #rt:before{content:"";width:44px;height:4px;align-self:center;border-radius:5px;background:var(--floor);margin:8px auto 0;flex:none}
@@ -220,27 +245,33 @@ html.native .ev-name small,html.native .ev-range small{font-size:13px;color:var(
 html.native .ev-range{text-align:end;max-width:42%}
 html.native .ev-range strong{display:block;font:700 36px/1.1 var(--din);letter-spacing:-1.5px}
 html.native .ev-range em{font:600 18px var(--body)}
-html.native .ev-dial{position:relative;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--surface) var(--gauge);border:3px solid var(--line);box-shadow:inset 0 0 0 1px var(--edge),inset 0 2px 5px var(--shade),0 2px 5px var(--shade),0 0 0 1px var(--lit)}
+html.native .ev-dial{position:relative;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--gauge);border:1px solid var(--edge);box-shadow:0 0 0 1px var(--edge),0 8px 20px var(--shade)}
 html.native .ev-cell{width:76px;height:76px;gap:1px;font:700 20px/1 var(--din);letter-spacing:-1px;padding:10px 0 0}
 html.native .ev-arc,html.native .ev-dial>svg:first-child:not(:only-child){position:absolute;inset:0;width:100%;height:100%}
-html.native .ev-list{overflow:auto;background:var(--metal);padding:0 var(--g) 18px;overscroll-behavior:contain}
+html.native .ev-list{overflow:auto;background:none;padding:0 var(--g) 18px;overscroll-behavior:contain}
 html.native .ev-list:has(.st-row){display:flex;flex-direction:column}
 html.native .ev-list>*{flex:none}
-html.native .ev-list #st-list{order:-1;gap:0;margin:0 calc(-1 * var(--g))}
-html.native #st-list>.code{display:none}
-html.native .ev-list .st-row{grid-template-columns:78px minmax(0,1fr) auto;gap:9px;border:0;border-top:1px solid var(--line);box-shadow:inset 0 1px var(--lit);background:none;padding:6px 12px;border-radius:0;min-height:54px}
-html.native .ev-list .st-row:first-of-type{background:var(--tint);box-shadow:inset 4px 0 var(--gold)}
-html.native .ev-list .st-row a{display:none}
+html.native .ev-list #st-list{order:-1;gap:7px;margin:0}
+html.native .ev-near:not(.ev-expanded) #st-list>.code{display:none}
+html.native .ev-list .st-row{
+ grid-template-columns:68px minmax(0,1fr) auto 44px;gap:5px;padding:6px 7px;min-height:56px;
+ background:var(--metal) var(--surface);border:1px solid var(--edge);border-radius:16px;box-shadow:inset 0 1px var(--lit)
+}
+html.native .ev-list .st-row:first-of-type{border-color:color-mix(in srgb,var(--brass) 56%,transparent)}
+html.native .ev-list .st-row a{
+ display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:76px;
+ white-space:normal;overflow-wrap:anywhere;text-align:center;color:var(--brass);font-size:13px;line-height:1.15
+}
 html.native .ev-list .st-row b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;font-size:15px}
 html.native .ev-list .st-row small{font-size:12px;color:var(--sub)}
-html.native .ev-list .st-row .kw{color:var(--ink);background:var(--well);padding:4px 6px;border-radius:7px}
-html.native .ev-list .st-row:first-of-type .kw{background:var(--gold);color:#14181c}
+html.native .ev-list .st-row .kw{padding:4px 6px;border:1px solid var(--edge);border-radius:999px;background:var(--tint);color:var(--brass)}
 html.native #st-near{margin:0}
 html.native #rt:not([hidden]){margin:-14px auto 0;position:relative;width:min(100%,710px);padding:0 15px 12px;display:flex;flex-direction:column;height:min(54dvh,480px);border-radius:27px 27px 0 0;background:var(--panel);flex:none;min-height:0}
 html.native #rt .rt-hd{align-items:center}
 html.native #rt #rt-n{display:none}
 html.native #rt .cta{margin:4px 0 0}
-html.native #rt.ev-expanded:not([hidden]){height:calc(100% - var(--t) - 146px)}
+/* Reserve a usable map above the independently scrolling itinerary. */
+html.native #rt.ev-expanded:not([hidden]){height:calc(100% - var(--t) - clamp(192px,28dvh,340px))}
 html.native #rt .ev-expand{width:44px;height:44px;color:var(--brass);background:none;border:0}
 html.native #rt .ev-expand svg{transform:rotate(-90deg)}
 html.native #rt.ev-expanded .ev-expand svg{transform:rotate(90deg)}
@@ -264,7 +295,8 @@ html.native #rt-al .ev-merged>.code{display:none}
 html.native .ev-transition{display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:4px;font:600 15px/1.3 var(--body);padding:9px 6px;color:var(--ink);background:var(--well);box-shadow:inset 0 2px 5px var(--shade),0 1px var(--lit);border-radius:12px;margin:6px 0}
 html.native .ev-transition svg{color:var(--brass)}
 html.native .ev-duration{display:flex;gap:6px;align-items:center;font-size:13px}
-html.native .ev-point:has(.ev-transition)>div>b{color:var(--brass)}
+html.native .ev-point a.go-rt{display:block;min-height:44px;color:inherit}
+html.native .ev-point a.go-rt b{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
 html.native #rt .ev-line .ev-point{padding-block:5px}
 html.native #rt .rt-hd{flex:none}
 html.native .ev-plan-scroll #rt-app{width:100%;min-height:44px;margin:10px 0}
@@ -287,7 +319,12 @@ html.native [data-move="1"] svg{transform:rotate(90deg)}
 html.native [data-move="0"] svg{color:var(--danger)}
 html.native #trip .lead,html.native #pricing .wrap>.lead{display:none}
 html.native #trip .rp{margin:12px 0;gap:8px}
+html.native #trip .rp-in{grid-template-columns:minmax(0,1fr)}
 html.native #trip .rp-in input{width:100%;min-width:0}
+html.native #trip .rp-sug{position:static;margin-top:6px;max-height:min(34dvh,280px);overscroll-behavior:contain}
+html.native #trip .rp-sug button{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+html.native #trip .rp-f:has(#rp-sb:not([hidden])) .rp-dots{align-self:start;height:108px}
+html.native #trip .rp-f:has(#rp-sb:not([hidden])) .rp-sw{align-self:start;margin-top:32px}
 
 /* Search, driving and camera warning */
 html.native dialog.ev-search-page[open]{display:flex;flex-direction:column;gap:14px;inset:0;margin:auto;height:100dvh;max-height:none;background:var(--panel);padding:calc(var(--t) + 14px) 14px max(12px,var(--b))}
@@ -343,6 +380,9 @@ html.native #nav-x{color:white;background:#801b17 linear-gradient(#a13126,#801b1
 /* The visible icon stays small inside a 56px driving target. Keep the
    credits in their own corner above the measured bottom controls. */
 html.native #nav .maplibregl-ctrl-bottom-left{bottom:calc(var(--footer-height,var(--dash)) + 82px);left:var(--g)}
+html.native #nav:has(#nav-panel[data-mode]:not([hidden])) .maplibregl-ctrl-bottom-left{
+ top:var(--panel-top);bottom:auto;transform:translateY(-100%);left:auto;right:var(--g)
+}
 html.native #nav .maplibregl-ctrl-attrib.maplibregl-compact{margin:0;padding:0;width:56px;height:56px;background:none;color:var(--ink);box-sizing:border-box}
 html.native #nav .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button{
  width:56px;height:56px;box-sizing:border-box;padding:15px;inset:auto auto 0 0;border-radius:50%;
@@ -392,7 +432,7 @@ html.native #nav-panel #nav-results{gap:9px;padding:4px 2px 10px;max-width:700px
 html.native #nav-panel[data-mode=quick] #nav-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;height:min(40dvh,350px);padding:5px;border-radius:18px;background:var(--floor)}
 html.native #nav-results button{font:600 18px/1.16 var(--body);padding:6px;text-align:center;border-radius:12px}
 html.native #nav-results button.ev-key{background:var(--key)}
-html.native #nav-results button.ev-yellow{background:linear-gradient(170deg,#ffe177,#ffca2d 34%,#f5b800 90%,#e1a500);color:#14181c}
+
 html.native #nav-results [data-category]{flex-direction:column;gap:12px}
 html.native #nav-results .ev-key svg{color:var(--brass)}
 html.native #nav-results .ev-result small{font-size:17px}
@@ -401,7 +441,7 @@ html.native #nav-results .ev-point>div{min-width:86px}
 html.native #nav-panel.compact #nav-results [data-category]{flex-direction:row}
 
 /* The three dials and dense community feed */
-html.native .ev-instrument{display:flex;width:100%;text-align:start;background:var(--metal);border:1px solid var(--edge);border-radius:24px;min-height:141px;margin-bottom:12px;padding:6px 12px 6px 9px;gap:13px;box-shadow:inset 0 1px var(--lit),0 4px var(--floor),0 6px 12px var(--shade);align-items:center}
+html.native .ev-instrument{display:flex;width:100%;text-align:start;background:var(--metal) var(--glass);border:1px solid var(--edge);border-radius:24px;min-height:141px;margin-bottom:12px;padding:6px 12px 6px 9px;gap:13px;box-shadow:var(--sh);align-items:center}
 html.native .ev-instrument .ev-dial{width:clamp(110px,33vw,130px);aspect-ratio:1;gap:3px;font-size:14px;color:var(--brass)}
 html.native .ev-instrument .ev-dial strong{font:700 clamp(17px,5.3vw,25px)/1.1 var(--din);letter-spacing:-.04em;color:var(--ink);max-width:90%;overflow-wrap:anywhere}
 html.native .ev-instrument>span+span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
@@ -412,7 +452,7 @@ html.native .ev-instrument small{display:block;color:var(--sub);font-weight:500;
 html.native .ev-instrument .ev-fee{display:flex;justify-content:space-between;gap:4px;font-size:14px}
 html.native .ev-instrument .ev-fee b{flex:none}
 html.native #pricing .ev-linked:not([open]){display:none}
-html.native .ev-shortcuts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--floor);border-radius:14px}
+html.native .ev-shortcuts{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px;background:none;border-radius:14px}
 html.native .ev-shortcuts button{border-radius:8px;gap:12px;text-align:start;min-height:44px;box-shadow:inset 0 1px var(--lit),inset 0 -2px var(--lip)}
 html.native .ev-shortcuts button>span{flex:1}
 html.native .ev-shortcuts button>svg:first-child{color:var(--brass)}
@@ -430,13 +470,13 @@ html.native #pricing .acc-list:not(:has(details[open],details:not(.ev-linked,[hi
 }
 html.native #pricing summary{min-height:46px}
 html.native #pricing summary h2,html.native #pricing summary h3{font-size:17px}
-html.native #cm-feed{gap:0;margin-top:12px}
-html.native .cm-card{background:var(--metal);border-bottom:1px solid var(--line);border-radius:0;box-shadow:inset 0 1px var(--lit)}
-html.native .cm-card:first-child{border-radius:18px 18px 0 0}
+html.native #cm-feed{gap:12px;margin-top:12px}
+html.native .cm-card{background:var(--metal) var(--surface);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--sh)}
+
 html.native .cm-hd{grid-template-columns:minmax(0,1fr) 58px;align-items:center;padding:9px 12px 5px;gap:10px}
 html.native .cm-hd img{width:58px;height:58px;box-shadow:0 0 0 2px var(--edge)}
 html.native .cm-hd .tag{color:var(--brass);background:none;padding:0;font-size:12px}
-html.native .cm-hd h3{font:600 16px/1.25 var(--body);margin-top:4px}
+html.native .cm-hd h3{font:530 17px/1.25 var(--body);margin-top:4px}
 html.native .cm-hd small{margin-top:4px;color:var(--sub)}
 html.native .cm-bar{padding:4px 10px 9px;flex-wrap:wrap}
 html.native .cm-bar:not(.ev-expanded) .cm-r{display:none}
@@ -460,7 +500,6 @@ html.native .ev-profile :is(.ev-kicker,.ev-full){width:100%}
 html.native .ev-profile .ev-full{margin-bottom:6px}
 html.native .ev-profile .ev-yellow{width:100%;min-height:58px}
 html.native .ev-settings{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:16px 0}
-html.native .ev-settings select{margin:0 6px;font-size:16px;width:auto}
 html.native .ev-settings details{width:100%}
 html.native #mycar .wrap .wrap{padding:0}
 html.native .ev-no-weather :is(.now,.days,#wx-tip,#wx-pct,.rangebar,.out){display:none}
@@ -471,10 +510,20 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
  html.native #onb .ev-setup button:not(.ev-yellow){font-size:16px;gap:8px;padding-block:5px}
  html.native #onb .ev-intro h2{font-size:24px}
  html.native #onb .ev-intro p{font-size:14px}
- html.native #locations .ev-routing .ev-search{left:10px;right:auto;width:48px;height:48px;padding:0}
+ /* Put all six targets in the left gutter used by fitPreview. */
+ html.native #locations .ev-routing .ev-search{left:60px;right:auto;width:44px;height:44px;min-height:44px;padding:0}
+ html.native #locations .ev-routing .maplibregl-ctrl-group button{width:44px;height:44px}
+ html.native #locations .ev-routing .maplibregl-ctrl-bottom-right{inset:calc(var(--t) + 10px) auto auto 8px}
+ html.native #locations .ev-routing .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex;flex-direction:column;margin:0}
+ html.native #locations .ev-routing .maplibregl-ctrl-top-right{inset:calc(var(--t) + 58px) auto auto 60px}
+ html.native #locations .ev-routing .maplibregl-ctrl-top-right .maplibregl-ctrl-group{margin:0}
+ html.native #locations .ev-routing .maplibregl-ctrl-bottom-left{bottom:18px;left:60px}
+ html.native #locations .ev-routing .maplibregl-ctrl-attrib{margin:0}
+ html.native #rt.ev-expanded:not([hidden]){height:calc(100% - var(--t) - 154px)}
+ html.native #rt:not([hidden]){max-height:calc(100% - var(--t) - 154px);overflow:auto}
+ html.native #rt .ev-plan-scroll{min-height:66px}
  html.native #locations .ev-routing .ev-search .ev-well{justify-content:center;padding:0}
- html.native #locations .ev-routing .ev-search :is(.ev-brand,.ev-well span),
- html.native #locations .ev-routing :is(.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right){display:none}
+ html.native #locations .ev-routing .ev-search :is(.ev-brand,.ev-well span){display:none}
  html.native #rt .ev-line .ev-point{min-height:40px;padding-block:3px}
  html.native #rt .ev-line .ev-point small{font-size:12px}
  html.native #rt .ev-line .ev-point b{font-size:15px}
@@ -488,12 +537,14 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
 }
 
 html.native .ev-near{position:relative;flex:none}
-html.native .ev-near:has(.ev-carousel:not([hidden])):not(.ev-expanded){height:clamp(292px,39dvh,366px)}
+html.native .ev-near:has(.ev-carousel:not([hidden])):not(.ev-expanded){height:clamp(306px,40dvh,366px)}
 html.native .ev-near:before{display:none}
-html.native .ev-near.ev-expanded{height:calc(100% - var(--t) - 145px)}
+html.native .ev-near.ev-expanded{height:calc(100% - var(--t) - clamp(166px,25dvh,320px))}
 html.native .ev-grip{position:absolute;inset:-12px 0 auto;margin:auto;width:76px;height:44px;padding:20px 16px;background:none;border:none;z-index:1}
 html.native .ev-grip i{display:block;background:var(--floor);height:4px;border-radius:4px;box-shadow:0 1px var(--lit)}
 html.native .ev-summary{padding-top:12px;min-height:94px}
+html.native .ev-summary .ev-name{align-self:flex-end}
+html.native .ev-summary :is(.ev-range,.ev-yellow){max-width:calc(50% - 40px)}
 html.native #rt-al .ev-merged li:not(.end){display:none}
 html.native .ev-suggestion{padding-block:6px;padding-inline-end:5px;background:var(--tint);border-radius:12px}
 html.native .ev-suggestion .ev-key{width:46px;padding:0}
@@ -521,7 +572,7 @@ html.native #ev-next small{color:var(--brass);font-weight:700}
 html.native #ev-next b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 html.native #nav #ev-next[hidden],html.native #nav:has(#nav-c:not([hidden])) #ev-next{display:none}
 html.native #plus .plus-s{background:var(--bg) var(--panel);color:var(--ink)}
-html.native #plus .plus-go{background:var(--gold);color:#14181c}
+
 html.native #plus .plus-p{color:var(--ink);background:var(--surface)}
 html.native #plus .plus-p[aria-checked=true]{border-color:var(--brass)}
 html.native #plus :is(.plus-d,.plus-sub,.plus-p small,.plus-f a){color:var(--sub)}
@@ -574,8 +625,7 @@ html.native #ev-assumed span{flex:1}
 html.native #ev-assumed button{padding:4px;font-size:22px}
 html.native #nav-msg:has(.ev-actions){max-width:100%;width:100%}
 
-html.native .ev-settings .ev-ask{display:flex;align-items:center;gap:12px;min-height:48px;flex-basis:100%}
-html.native .ev-ask input{width:24px;height:24px;flex:none;accent-color:var(--brass)}
+html.native .ev-settings .ev-ask{display:flex;align-items:center;gap:6px;min-height:48px;flex-basis:100%}
 html.native .ev-favourites{padding:16px;margin-block:14px}
 html.native .ev-favourites h3,html.native .ev-question h3{margin:0 0 12px}
 html.native .ev-favourites .ev-key{display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;text-align:start;min-height:52px;margin-top:8px}
@@ -585,12 +635,11 @@ html.native .ev-question[open]{display:grid;grid-template-columns:repeat(2,minma
 html.native .ev-question :is(p,h3){grid-column:1/-1;margin:0}
 html.native .ev-question p{color:var(--sub)}
 html.native .ev-question button{min-height:56px;overflow-wrap:anywhere}
-html.native #nav #nav-c{background:#ffcf39;color:#16191e;font-weight:750;min-height:52px;padding-inline:22px}
+html.native #nav #nav-c{background:var(--gold);color:#16191e;font-weight:750;min-height:56px;padding-inline:22px}
 html.native .ev-way-time{min-width:52px;min-height:44px;max-width:120px;padding:5px 10px;border:2px solid white;border-radius:13px;color:white;background:#4a515c;box-shadow:var(--sh);font:700 16px/1.15 var(--body);overflow-wrap:anywhere;cursor:pointer}
 
 /* Leave the right-hand edge of the map free for MapLibre's location control. */
 html.native .ev-place-pills{pointer-events:none;position:absolute;z-index:3;top:calc(var(--t) + 74px);left:var(--g);right:74px;max-width:528px;margin:auto;display:flex;gap:7px}
-html.native:has(#chg:not([hidden])) .ev-place-pills{top:calc(var(--t) + 128px)}
 html.native :is(.ev-routing,.wrap:has(.ev-expanded))>.ev-place-pills,
 html.native.nav-on .ev-place-pills{display:none}
 html.native.onb-open .ev-place-pills,html.native:has(dialog[open]) .ev-place-pills{visibility:hidden}
@@ -600,8 +649,7 @@ html.native .ev-place-pills svg,html.native .ev-places-search svg,html.native #e
 html.native .ev-places-search{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
 html.native #nav-panel[data-mode=quick] #nav-results:has(.ev-places-search){grid-template-rows:auto 1fr 1fr}
 html.native #nav-results .ev-places-search{grid-column:1/-1;margin:0}
-html.native .ev-place-row{display:flex;gap:6px}
-html.native .ev-place-row{gap:10px}
+html.native .ev-place-row{display:flex;gap:10px}
 html.native .ev-place-row .ev-key{width:auto;min-width:56px;justify-content:center;padding:7px;font-size:14px;max-width:33%}
 html.native .ev-place-row [data-place]{flex:1;max-width:none;justify-content:start;font-size:16px}
 html.native .ev-place-row span{min-width:0}
@@ -616,17 +664,17 @@ html.native .ev-addresses{display:grid;gap:8px;margin-top:10px}
 html.native .ev-addresses .ev-key{justify-content:start;text-align:start}
 
 /* One snap point per card. Keep the caption and the dots out of the number column. */
-html.native .ev-carousel{position:relative;min-width:0;height:92px;flex:none;border-radius:16px;color:#fff;background:#15191e linear-gradient(115deg,#30363e,#121518 64%,#22272b);box-shadow:inset 0 1px 2px #000b,0 1px var(--lit)}
+html.native .ev-carousel{position:relative;min-width:0;height:92px;flex:none;border-radius:16px;color:#fff;background-color:#141c28;background-image:radial-gradient(ellipse at top left,#3a3329,transparent 64%),linear-gradient(130deg,#222e3d,#101620);box-shadow:inset 0 0 0 1px #ffffff29,0 4px 10px var(--shade)}
 html.native .ev-near .ev-carousel{margin:0 var(--g) 8px}
 html.native .ev-rail{height:100%;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:inherit}
 html.native .ev-rail::-webkit-scrollbar{display:none}
 html.native .ev-highlight{position:relative;scroll-snap-align:start;flex:0 0 100%;min-width:0;--metric:31%}
 html.native .ev-card-info{width:100%;height:100%;padding:4px 10px 12px;padding-inline-start:calc(var(--metric) + 12px);border:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;background:none;color:#fff;text-align:start;font:600 14px/1.15 var(--body)}
-html.native .ev-highlight strong{position:absolute;inset-inline-start:5px;top:0;bottom:8px;width:var(--metric);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:2px;color:#ffce3f;font:700 clamp(19px,5.8vw,30px)/1.08 var(--din);letter-spacing:-.035em;text-align:center;overflow-wrap:anywhere}
+html.native .ev-highlight strong{position:absolute;inset-inline-start:5px;top:0;bottom:8px;width:var(--metric);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:2px;color:#ffbd53;font:570 clamp(19px,5.8vw,30px)/1.08 var(--din);letter-spacing:-.035em;text-align:center;overflow-wrap:anywhere}
 html.native .ev-highlight[data-station] strong{bottom:50px}
 html.native[dir=rtl] .ev-highlight strong{left:auto;right:5px}
 html.native .ev-highlight em{font:500 11px/1 var(--body);letter-spacing:0;color:#e2e7eb}
-html.native .ev-highlight .ev-directions{position:absolute;inset-inline-start:8px;bottom:7px;width:calc(var(--metric) - 6px);height:44px;padding:2px;border:none;border-radius:12px;background:#ffcd39;color:#16191e;font:700 13px/1.1 var(--body);overflow-wrap:anywhere}
+html.native .ev-highlight .ev-directions{position:absolute;inset-inline-start:8px;bottom:7px;width:calc(var(--metric) - 10px);height:44px;padding:2px;border:none;border-radius:12px;background:var(--gold);color:#16191e;font:700 13px/1.1 var(--body);overflow-wrap:anywhere}
 html.native .ev-highlight span{display:flex;align-items:center;gap:5px;letter-spacing:-.02em;color:#ffdb72;font-size:13px}
 html.native .ev-highlight svg{flex:none}
 html.native .ev-highlight b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;text-align:match-parent}
@@ -636,14 +684,14 @@ html.native .ev-dots{display:flex;gap:4px;position:absolute;inset:auto 0 6px;jus
 html.native .ev-dots i{width:5px;height:5px;background:#89919a;border-radius:5px}
 html.native .ev-dots .on{background:#ffce3f;width:17px}
 html.native .ev-near .ev-summary{flex:none}
-html.native .ev-carousel.ev-tabbed{height:124px}
-html.native .ev-tabbed .ev-rail{height:calc(100% - 32px);margin-top:32px}
-html.native .ev-tabbed .ev-highlight[data-station] strong{bottom:42px}
-html.native .ev-tabbed .ev-highlight .ev-directions{height:38px;bottom:6px}
+html.native .ev-carousel.ev-tabbed{height:140px}
+html.native .ev-tabbed .ev-rail{height:92px;margin-top:48px}
+html.native .ev-tabbed .ev-highlight[data-station] strong{bottom:46px}
+html.native .ev-tabbed .ev-highlight .ev-directions{height:44px;bottom:4px}
 html.native .ev-tabbed .ev-card-info{padding-block:0 4px}
 html.native .ev-tabbed .ev-dots{inset:4px 4px auto;gap:4px;pointer-events:auto}
-html.native .ev-tabbed .ev-dots button{flex:1;min-width:0;height:30px;padding:0 4px;border:0;border-radius:11px;background:#ffffff12;color:#dfe4e8;font:700 13px/1 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.native .ev-tabbed .ev-dots button.on{background:#ffce3f;color:#16191e}
+html.native .ev-tabbed .ev-dots button{flex:1;min-width:0;height:44px;padding:0 4px;border:0;border-radius:11px;background:#ffffff12;color:#dfe4e8;font:700 13px/1 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.native .ev-tabbed .ev-dots button.on{background:var(--gold);color:#16191e}
 html.native .ev-near .ev-list{flex:1;min-height:0}
 html.native #ev-form-level{width:100%;margin-block:8px;min-height:54px;overflow-wrap:normal;text-wrap:balance}
 @media(max-width:390px){
@@ -673,12 +721,14 @@ html.native #rt .ev-foot,html.native #rt .cta{flex:none}
 html.native #rt-m:not(:has(.ev-actions)){max-height:64px;overflow:auto}
 html.native #rt.ev-options:not(.ev-expanded){height:min(59dvh,510px)}
 /* The stations along the way open with the card (or their key), not as half a row. */
-html.native #rt.ev-options:not(.ev-expanded) #rt-al:has(.ev-fast){display:none}
+html.native #rt.ev-options:not(.ev-expanded) #rt-al .ev-fast{display:none}
 html.native #nav .nav-bot{flex-wrap:wrap;row-gap:6px}
 html.native #nav #ev-drive-energy{order:1;flex:0 0 100%;min-height:56px;font-size:16px}
 html.native #nav #ev-drive-energy bdi{font-size:19px}
 
 @media(max-height:690px){
+ /* Fit a wrapped station in the remaining 72px without lifting the map controls into the labels. */
+ html.native .ev-near:has(.ev-tabbed:not([hidden])):not(.ev-expanded) .st-row{padding-block:2px}
  html.native .ev-near .ev-summary{min-height:84px;padding-block:12px 4px}
  html.native .ev-summary .ev-cell{height:66px;width:66px;font-size:18px}
  html.native .ev-summary .ev-range strong{font-size:30px}
@@ -709,4 +759,237 @@ html.native #nav #ev-drive-energy bdi{font-size:19px}
  html.native #onb .ev-setup button:not(.ev-yellow){min-height:60px}
  html.native #onb .ev-setup small{font-size:13px}
  html.native #onb .ev-location-info{margin-bottom:8px;font-size:12px}
+}
+
+/* Sinema. Keep blur away from the moving map. */
+html.native :is(.view:not(#locations),dialog.ev-modal,.cm-dlg){background-color:var(--bg)}
+html.native .view:not(#locations){
+ background-image:radial-gradient(ellipse 100% 460px at 80% 0,var(--sky),transparent)
+}
+html.native :is(.ev-setup,.ev-instrument,#car-open){
+ -webkit-backdrop-filter:blur(14px) saturate(125%);backdrop-filter:blur(14px) saturate(125%)
+}
+html.native :is(.ev-key,.ev-well,.onb-row,.ev-instrument,.ev-result,.cm-card,.si-op,.fav-r,.mc-list,.card,details.acc){
+ border-color:var(--edge)
+}
+html.native :is(.ev-dialog-head,.ev-dialog-head b,#site #si-name,.card h3,.ev-range strong,.ev-instrument strong,#car-open .pl-car b){font-weight:520}
+html.native :is(.ev-kicker,#car-open .ev-kicker){font-weight:550;letter-spacing:.025em}
+html.native :is(.ev-brand,.ev-tabbed .ev-dots button,.tabs a){letter-spacing:normal}
+html.native :is(.ev-brand svg,.ev-instrument .ev-dial>svg:nth-child(2),.tabs a.on svg){filter:drop-shadow(0 0 5px #ffab246e)}
+html.native button:focus-visible,html.native a:focus-visible,html.native summary:focus-visible{outline:2px solid var(--brass)}
+html.native :is(input[type=range],.onb-row,.fav-b,.fav-r button,.si-remr select,.si-remr input,.rt-use,.cm-r,.cm-a button,.plus-f button,summary){min-height:44px}
+html.native :is(.cm-r,.fav-x,.bq-ic,.plus-x,.rt-x,.ev-shift,.rp-sw){min-width:44px;min-height:44px}
+
+html.native :is(.cm-chk,.tg){min-height:44px}
+html.native :is(.ev-list,.ev-plan-scroll,.cm-list,.ev-results,dialog,.ev-modal form){scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+
+/* The entire card remains interactive. Its metric and its directions action
+   occupy separate hit areas, even when the rail runs right to left. */
+html.native .ev-highlight[data-station] .ev-card-info{
+ margin-inline-start:var(--metric);width:calc(100% - var(--metric));padding-inline-start:12px
+}
+html.native .ev-highlight .ev-directions{border-radius:22px;box-shadow:inset 0 1px 2px #fff7}
+html.native .ev-tabbed .ev-dots button{border-radius:18px;font-weight:510}
+html.native .ev-highlight b{font-weight:550}
+html.native .ev-name,html.native .ev-range{min-height:44px}
+html.native .ev-search.ev-key{
+ background:var(--glass) var(--metal);box-shadow:var(--sh);padding-inline:14px;
+ justify-content:start;border-radius:18px
+}
+html.native #locations .ev-search .ev-well{
+ background:none;border:none;border-inline-start:1px solid var(--line);border-radius:0;
+ box-shadow:none;color:var(--sub);font-size:17px;font-weight:400
+}
+html.native #locations .ev-routing .ev-search .ev-well{border:0}
+html.native .ev-place-pills button{background:var(--glass) var(--metal);box-shadow:var(--sh)}
+html.native #locations .ev-near.ev-deck,html.native #locations #rt:not([hidden]){background:var(--glass) var(--metal)}
+html.native .ev-list .st-row .kw-c{gap:2px}
+html.native .ev-list .st-row small{line-height:1.12}
+html.native #locations .maplibregl-ctrl-group{
+ overflow:hidden;border-radius:18px;box-shadow:var(--sh);background:#fffaf1
+}
+html.native #locations .maplibregl-ctrl-attrib-button{
+ width:44px;height:44px;inset:auto auto 0 0;border-radius:50%;
+ background-repeat:no-repeat;background-position:center;background-size:22px
+}
+html.native #locations .maplibregl-ctrl-attrib.maplibregl-compact{
+ box-sizing:border-box;width:44px;height:44px;padding:0;border-radius:22px;background:#fffaf1;box-shadow:var(--sh)
+}
+html.native #locations .maplibregl-ctrl-attrib.maplibregl-compact-show{width:auto;height:auto;min-height:44px;padding:0 8px 0 48px;border-radius:15px;color:#16191c}
+html.native #locations .maplibregl-ctrl-attrib-inner{max-height:min(24dvh,45cqh);overflow:auto;overflow-wrap:anywhere}
+html.native #rt .rt-ways button{background:var(--key);border:1px solid var(--edge);border-radius:17px}
+html.native #rt .rt-ways button[aria-checked=true]{
+ background:var(--tint);border-color:var(--brass);box-shadow:0 2px 10px #ffab2429,inset 0 0 0 1px var(--brass)
+}
+html.native #rt .rt-ways button[aria-checked=true] b{color:var(--brass)}
+html.native :is(.rp-go,#ev-form-level){min-height:54px}
+html.native #ev-form-level{background:var(--tint);box-shadow:none}
+html.native .ev-energy:not([hidden]){border-color:var(--edge);border-radius:16px}
+html.native #rt .ev-add{min-height:44px}
+html.native #rt-go:disabled{opacity:1;background:var(--well);color:var(--muted);border-color:var(--edge);box-shadow:none}
+
+/* Charge level. Only the SVG circle represents a percentage. State rings
+   around the calculator values and tracker are deliberately unsegmented. */
+html.native .ev-cell{padding:3px 0 0;font-weight:500;gap:2px}
+html.native .ev-arc circle:last-child{stroke:var(--gold);stroke-linecap:round;filter:drop-shadow(0 0 2px #ffab24be)}
+html.native .ev-arc circle[stroke-dasharray="0 101"]{stroke-linecap:butt}
+html.native .ev-cell>svg:last-child{color:var(--brass)}
+html.native .ev-profile .ev-cell{width:clamp(108px,30vw,144px);height:auto;aspect-ratio:1;font-size:clamp(25px,7vw,34px)}
+html.native .ev-profile .ev-range{max-width:53%}
+html.native .ev-profile .ev-range strong{font-size:clamp(33px,10vw,48px)}
+html.native .ev-modal form:not(:has(#car-make)) #ev-level{
+ justify-self:center;width:clamp(120px,20dvh,168px);aspect-ratio:1;padding:0;border-radius:50%;
+ font-weight:420;font-size:clamp(40px,6dvh,52px);background:var(--gauge);
+ border:4px solid var(--gold);box-shadow:0 0 14px #ffab245c,inset 0 0 12px #ffab2433
+}
+html.native .ev-modal form:has(#ev-level) :is(small,output){text-align:center;font-weight:500}
+html.native dialog#site.sheet{
+ background:linear-gradient(90deg,var(--bg),color-mix(in srgb,var(--bg) 70%,transparent)),linear-gradient(transparent 64px,var(--bg) 225px),var(--plug) center 19%/100% auto no-repeat,var(--bg);
+ background-attachment:local;box-shadow:inset 0 1px var(--edge),0 -12px 36px #0004
+}
+html.native #site-x{position:absolute;top:14px;inset-inline-end:14px;border-radius:50%}
+html.native #site #si-name{padding-inline-end:56px;font-size:23px}
+html.native #site #si-sub{display:block;padding-inline-end:54px}
+html.native #site .ev-price{font-weight:420;color:var(--brass)}
+html.native #site .si-quick>*{white-space:normal;overflow-wrap:anywhere;padding-inline:8px}
+html.native #site .si-op,html.native #site .si-rem,html.native #site .si-chg{
+ background:var(--metal) var(--surface);border-radius:18px;padding:13px
+}
+html.native #site .si-chg .si-rem{background:none;padding:0}
+html.native .si-sl:has(#si-from,#si-to){background:var(--metal) var(--surface);border-radius:18px;padding:8px 14px 0}
+html.native .si-sl :is([for=si-from],[for=si-to]){align-items:center;gap:10px;font-weight:500;font-size:16px}
+html.native .si-sl :is([for=si-from],[for=si-to]) b{
+ display:grid;place-items:center;min-width:66px;aspect-ratio:1;flex:none;border-radius:50%;
+ background:var(--gauge);border:2px solid var(--gold);box-shadow:0 0 12px #ffab243d;
+ font-weight:520;font-size:18px
+}
+html.native .si-remr :is(input,select){background:var(--well);border-radius:12px}
+html.native #si-chg-st{line-height:1.55}
+html.native :is(#si-chg-box,#chg){--status:#61dfaa}
+html.native :is(#si-chg-box,#chg).wait{--status:#ffbf3e}
+html.native :is(#si-chg-box,#chg).off{--status:#ff867a}
+html.native #si-chg-box:has(#si-chg-st){border-color:var(--status)}
+html.native #si-chg-box :is(.go,.stop){width:100%;min-height:52px;border-radius:999px;color:white}
+html.native #si-chg-box .stop{background:#8b2720}
+html.native #si-chg-box .go{background:#086435}
+html.native #si-chg-box .note{margin-top:10px}
+html.native #chg:not([hidden]){background:#101722;color:#f2f4f7;box-shadow:inset 0 -1px #ffffff26}
+html.native #chg .wrap{height:66px;padding:6px var(--g);flex-wrap:nowrap;gap:9px}
+html.native #chg .chg-t{max-height:54px;overflow:auto;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+html.native #chg-b{min-height:44px;max-height:54px;overflow:auto;max-width:38%;background:#293342;border:1px solid #ffffff38;color:#fff;padding:5px 10px}
+html.native #chg .chg-dot{
+ width:30px;height:30px;border-radius:50%;background:none;animation:none;border:3px solid var(--status);
+ box-shadow:0 0 9px color-mix(in srgb,var(--status) 45%,transparent);display:grid;place-items:center
+}
+html.native #chg .chg-dot:after{content:"";width:10px;height:16px;background:var(--status);clip-path:polygon(61% 0,0 55%,42% 55%,32% 100%,100% 38%,58% 38%)}
+html.native:has(#chg:not([hidden])){scroll-padding-top:calc(var(--t) + 74px)}
+html.native:has(#chg:not([hidden])) main{padding-top:66px}
+html.native:has(#chg:not([hidden])) #locations .wrap{height:calc(100dvh - var(--tabs) - 66px)}
+
+/* A photo is limited to the top of the car card and the tools backdrop. */
+html.native #pricing.view{
+ background:linear-gradient(var(--glass),transparent 22%,var(--bg) 90%),var(--pier) center 24%/cover,var(--bg);
+ background-size:100% 100dvh;background-position:top center;background-repeat:no-repeat
+}
+html.native #pricing .ev-instrument{background:var(--glass) var(--metal)}
+html.native #pricing .ev-shortcuts button{border-radius:16px;box-shadow:var(--sh)}
+html.native #car-open{
+ background:linear-gradient(100deg,var(--bg) 15%,color-mix(in srgb,var(--bg) 70%,transparent)),var(--plug) center 23%/cover,var(--surface)
+}
+html.native #car-open .ev-key{border-radius:999px}
+html.native .ev-settings{padding-block:12px}
+html.native .ev-settings details{border-top:1px solid var(--line);padding-top:10px}
+html.native .ev-settings summary{padding-block:10px}
+html.native .ev-settings label:has(select){display:flex;flex:1 1 100%;align-items:center;justify-content:space-between;gap:12px}
+html.native .ev-settings select,html.native #rt-app{
+ appearance:none;margin:0;max-width:100%;min-width:96px;min-height:48px;padding-inline:14px 36px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23b87826' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center/16px no-repeat,var(--key);
+ color:var(--ink);border:1px solid var(--edge);border-radius:14px;box-shadow:inset 0 1px var(--lit);font:500 16px var(--body)
+}
+html.native[dir=rtl] :is(.ev-settings select,#rt-app){background-position:left 12px center,center}
+html.native .ev-settings #hdr-t{padding:8px 12px;border:1px solid var(--edge);border-radius:14px}
+html.native :is(.ev-ask,.tg,.cm-chk,.bchk) input[type=checkbox]{
+ appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;flex:none;
+ padding:0;margin:0;border:0;background:none;cursor:pointer
+}
+html.native :is(.ev-ask,.tg,.cm-chk,.bchk) input[type=checkbox]::before{
+ content:"";width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 2px var(--muted);background:var(--well)
+}
+html.native :is(.ev-ask,.tg,.cm-chk,.bchk) input[type=checkbox]:checked::before{
+ background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-9' fill='none' stroke='%23211d18' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat;
+ box-shadow:inset 0 0 0 1px #62360455
+}
+html.native .fmc label:has(#fmc-ph){
+ position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px;
+ background:var(--key);color:var(--ink);border-radius:14px;border:1px solid var(--edge);font-size:16px
+}
+html.native .fmc label:has(#fmc-ph:focus-visible){outline:2px solid var(--brass)}
+html.native .fmc #fmc-ph{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;cursor:pointer}
+html.native .mc-list svg{color:var(--brass)}
+html.native .fav-r{margin-top:9px;background:var(--metal) var(--surface);border:1px solid var(--edge);border-radius:15px;padding:7px 12px}
+html.native .fav-r button:first-child{flex:1;overflow-wrap:anywhere}
+html.native .fav-r .fav-x{border:1px solid var(--edge);border-radius:18px;padding:6px 10px;max-width:38%;text-align:center}
+html.native :is(.cm-dlg,.fav-dlg,.plus){color:var(--ink);background:var(--bg) var(--panel);box-shadow:0 -10px 30px #0004,inset 0 1px var(--edge)}
+html.native .cm-dlg :is(.cm-top,.cm-comp){background:var(--glass);border-color:var(--line)}
+html.native .cm-dlg :is(.cm-in,.cm-sec,.bq-u){background:var(--key);border-color:var(--edge);color:var(--ink)}
+html.native .cm-dlg .cm-to button{min-width:44px;min-height:44px}
+html.native .cm-bar :is(.ev-react,.cm-k,.cm-r){background:var(--well);border:1px solid var(--edge);border-radius:22px}
+html.native .cm-bar .cm-r[aria-pressed=true]{background:var(--tint);color:var(--brass)}
+html.native .cm-bar.ev-expanded .cm-r{min-width:44px;min-height:44px}
+html.native #plus .plus-p[aria-checked=true]{background:var(--tint);box-shadow:inset 0 0 0 1px var(--brass)}
+html.native #plus .plus-go{min-height:56px}
+
+/* Solid guidance panels. The existing theme still controls map colours. */
+html.native #nav{
+ --ink:#f6f8fc;--sub:#d6dce5;--muted:#c1c8d2;--brass:#ffc362;--danger:#ffb2a6;--bad:#ffb2a6;
+ --surface:#182232;--line:#3a485a;--edge:#465366;--key:linear-gradient(#232f3f,#232f3f);--well:#0c1420;--panel:linear-gradient(#111a27,#111a27);
+ --metal:linear-gradient(#182232,#182232);--gauge:#0e1520;--floor:#0c1420;--tint:#3e3023;--bg:#0b1019;
+ --primary:#ffb438;--primary-ink:#211608;--glow:none;--sh:none;color:var(--ink)
+}
+html.native #nav :is(.nav-hd,.nav-bot,#nav-panel[data-mode],#nav-ic){background:#111a27;box-shadow:0 2px 12px #0005}
+html.native #nav :is(button,input,select,summary,[role=button],a[href]),html.native.nav-on dialog :is(button,input,select,a[href]){
+ min-height:56px;min-width:56px
+}
+html.native #nav-ic svg{stroke:var(--gold)}
+html.native #nav #nav-x{background:#8d2923;box-shadow:none}
+html.native #nav #nav-search{box-shadow:none}
+html.native #nav .ev-speed{border:2px solid var(--line);box-shadow:none}
+html.native #nav .ev-energy{border:1px solid #615038;background:#181d24}
+html.native #nav :is(.ev-result,.ev-key){box-shadow:none}
+html.native.nav-on :is(dialog#site.sheet,#site .si-chg){background:var(--bg)}
+@media(max-height:690px){
+ html.native #onb .ev-setup{padding-bottom:max(10px,var(--b))}
+ html.native #onb .ev-setup button:not(.ev-yellow){min-height:56px}
+ html.native #onb .ev-intro{margin-block:4px 8px}
+ html.native .ev-near .ev-summary{min-height:86px}
+ html.native .ev-profile .ev-cell{width:96px}
+ html.native #rt .ev-foot{gap:3px}
+}
+
+html.native .ev-add,html.native .rp-sug button,html.native .fmc input,html.native #cam-x{min-height:44px}
+html.native :is(#si-chg,#trip-cc,.plus-f a,.cm-note a,.cm-small a,#rt-al .ev-fast a,.g-row a,.sight .sl a,.sight a.go-rt,#cam-card a,.netlnk):not([hidden]){
+ display:inline-flex;align-items:center;min-height:44px;min-width:44px
+}
+html.native #si-chg{color:var(--brass)}
+html.native #bill .bf :is(input,select){min-height:46px}
+html.native #bill .bchk{display:flex;align-items:center;gap:6px}
+html.native #bq-dlg :is(.bq-k .rt-x,.bq-ac .bq-ic){margin-inline-end:0}
+html.native .fav-st{color:var(--brass);min-width:44px;min-height:44px;padding:0;flex:none}
+html.native #plus .plus-p[aria-checked=true] i{border-color:var(--brass)}
+html.native #plus .plus-ben svg{stroke:var(--brass);background:var(--tint)}
+html.native .ev-settings #hdr-t{min-width:44px;min-height:44px}
+html.native .cm-dlg .cm-a button{min-width:44px}
+html.native #bq-dlg :is(.bq-ic,.bq-hs button){min-height:44px;min-width:44px}
+html.native .ev-list .loc.mini,html.native .g-row{background:var(--metal) var(--surface);border:1px solid var(--edge);border-radius:18px}
+html.native #nav #nav-cam{background:#251a21}
+html.native.nav-on dialog :is(#ev-slide,#ev-level){min-height:56px}
+html.native.nav-on #site #si-chg{min-height:56px;min-width:56px}
+@media(max-height:690px){
+ html.native #plus .plus-s{padding:8px 14px calc(10px + var(--b))}
+ html.native #plus h2{margin-top:8px;font-size:24px}
+ html.native #plus .plus-ben{margin-top:10px;gap:5px}
+ html.native #plus .plus-ben li{font-size:14px;line-height:1.15}
+ html.native #plus .plus-pl{margin-top:10px;gap:7px}
+ html.native #plus .plus-p{min-height:62px;padding-block:7px}
+ html.native #plus .plus-go{margin-top:10px}
 }

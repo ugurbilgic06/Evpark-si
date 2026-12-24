@@ -141,7 +141,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     privacy.append(one('[data-s="2"] .onb-p',ov));
     main.replaceChildren(languages);
     languages.insertAdjacentHTML('afterbegin',brand);
-    add(main,'div','ev-art',icon('hero',390));
+    add(main,'div','ev-art','<div class="ev-scene" aria-hidden="true"></div>');
     add(main,'div','ev-intro','<h2 id="onb-h">Welcome to Evpark</h2><p>Find nearby chargers, compare prices and plan your route.</p>');
     introSlides=carousel(one('.ev-intro',main));
     // Keep the welcome open when inspecting a station. Leave it on explicit directions.
@@ -406,8 +406,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const change=add(carOpen,'span','ev-key',icon('car')+'<span>Change car</span>');
   function rangeView(){
     const value = +$('car-start').value, show = fullRange()!=null && entered;
-    const arc = '<svg class="ev-arc" viewBox="0 0 80 80" fill="none">'+['3 1',(entered ? value : 0)+' 101'].map((dash,i)=>
-      '<path d="M15 65 A35.35 35.35 0 1 1 65 65" pathLength="100" stroke="var(--'+(i?'brass':'line')+')" stroke-width="6" stroke-dasharray="'+dash+'"/>').join('')+'</svg>';
+    const arc = '<svg class="ev-arc" aria-hidden="true" viewBox="0 0 80 80" fill="none">'+['100 100',(entered ? value : 0)+' 101'].map((dash,i)=>
+      '<circle cx="40" cy="40" r="35" transform="rotate(-90 40 40)" pathLength="100" stroke="var(--'+(i?'brass':'line')+')" stroke-width="6" stroke-dasharray="'+dash+'"/>').join('')+'</svg>';
     const dial = () => button('Enter battery level',arc+(entered ? pct(value)+icon('edit',16) : icon('battery',38)),changeLevel,'ev-dial ev-cell');
     const car = myCar ? $('hw-car').textContent : Tf('Choose your car');
     if ($('ev-choice')) $('ev-choice').textContent = car;
@@ -436,8 +436,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function palette(m, ids){
     function paint(){
       const dark=root.dataset.theme ? root.dataset.theme==='dark' : NIGHTMQ?.matches;
-      const land=dark?'#020304':'#cbd0d5', water=dark?'#071926':'#93afc2';
-      const halo=dark?'#08090a':'#eef1f4';
+      const land=dark?'#020304':'#cbd0d5', water=dark?'#081f33':'#a7cdda';
+      const halo=dark?'#090e16':'#fffaf1';
       for (const id of new Set(ids)){
         const layer=m.getLayer(id);
         if (!layer) continue;
@@ -449,19 +449,20 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           case 'raster': set('raster-opacity',0); break;
           case 'fill-extrusion':
             m.setLayoutProperty(id,'visibility','visible');
-            set('fill-extrusion-color',dark?'#1b1c1e':'#b7bcc2');
+            set('fill-extrusion-color',dark?'#202c3b':'#b7bcc2');
             set('fill-extrusion-opacity',.94);
             break;
           case 'fill':
             if (m.getPaintProperty(id,'fill-pattern')) { set('fill-opacity',0); break; }
-            set('fill-color',wet?water:/building/.test(key)?(dark?'#141517':'#aeb5bd'):
-              /park|forest|grass|wood|garden/.test(key)?(dark?'#060e09':'#b9c8bc'):land);
+            set('fill-color',wet?water:/building/.test(key)?(dark?'#172231':'#dfd2c2'):
+              /park|forest|grass|wood|garden/.test(key)?(dark?'#0d2024':'#cbdcc4'):(dark?'#0b111b':'#efe6d6'));
             if (m.getPaintProperty(id,'fill-outline-color')) set('fill-outline-color',land);
             break;
           case 'line': {
             const road=/transportation|highway|road|motorway|street|primary|bridge/.test(key);
-            set('line-color',wet?water:/cas(e|ing)|outline/.test(key)?(dark?'#111214':'#717880'):
-              road?(dark?'#77787b':'#f1f3f5'):(dark?'#383a3e':'#9ba2aa'));
+            set('line-color',wet?water:/cas(e|ing)|outline/.test(key)?(dark?'#171c26':'#b4a58e'):
+              /motorway|trunk|primary|secondary|major/.test(key)?(dark?'#d28a36':'#ecad59'):
+              road?(dark?'#77787b':'#f1f3f5'):(dark?'#323f50':'#afa996'));
             break;
           }
           case 'symbol':
@@ -550,7 +551,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         const ll = [x[1],x[0]], p = m.project(ll);
         if (p.x < 56 || p.x > mapBox.clientWidth-78 || p.y < 113 || p.y > mapBox.clientHeight-16 ||
           taken.some(a => Math.abs(a.x-p.x)<108 && Math.abs(a.y-p.y)<54)) continue;
-        const el = button('Charging station',price ? hesc(price.replace('/kWh',''))+'<small>/kWh</small>' : icon('bolt',14)+x[2]+' kW',
+        const el = button('Charging station','<span>'+(price ? hesc(price.replace('/kWh',''))+'<small>/kWh</small>' : x[2]+' kW')+'</span>'+
+          '<svg aria-hidden="true" width="24" height="30" viewBox="0 0 30 37"><path d="M15 35C9 27 3 21 3 14a12 12 0 0 1 24 0c0 7-6 13-12 21z" fill="#101218" stroke="#ffb53d" stroke-width="1.8"/><path d="M17.5 6.5 10.5 15.5H15L12.8 22 19.8 12.8H15.3z" fill="#ffd27a"/></svg>',
           e => { e.stopPropagation(); siteOpen(i); },'ev-tag');
         el.dataset.raw = ''; el.dir = 'ltr';
         const pin=new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-10]}).setLngLat(ll).addTo(m);
@@ -1270,13 +1272,14 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     charges.stops.forEach((s,i)=>{
       const a=rows[i]?.querySelector('a'); if (!a) return;
       const at=s.o[0]*1000, x=s.o[1];
-      const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+a.innerHTML+'</div>');
+      // Preserve the directions link in the merged row. Refreshes reuse the source plan.
+      const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+a.outerHTML+'</div>');
       item.dataset.charge=s.o[0];
       const target={la:x[0],lo:x[1],at,n:a.dataset.n};
       const existing=(d.stops||[]).findIndex(p=>same(p,target));
       if(existing!==-1){
         const stop=line.querySelectorAll('[data-at]')[existing];
-        stop.children[1].innerHTML=a.innerHTML; item.remove();
+        stop.children[1].innerHTML=a.outerHTML; item.remove();
       } else {
         const before=[...line.querySelectorAll('[data-at]')].find(row=>Number(row.dataset.at)>at);
         item.append(button('Add stop',icon('plus'),()=>addStop(target)));
@@ -1866,7 +1869,6 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
       const h=v?.height || innerHeight, y=v?.offsetTop || 0;
       const quick=panel.dataset.mode==='quick';
-      el.style.setProperty('--visible-top',y+'px');
       panel.classList.toggle('compact',h<520);
       if (speed.parentNode!==hd) hd.append(speed);
       const gap=h<520 ? 6 : speed.offsetWidth+18;
@@ -1875,6 +1877,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       // A turned phone with the keyboard up leaves too little: keep a usable list.
       const height=Math.max(Math.min(170,h-56),Math.min(target,available));
       panel.style.top=(y+h-height)+'px';
+      el.style.setProperty('--panel-top',panel.style.top);
+      el.style.setProperty('--visible-top',y+'px');
       panel.style.height=height+'px';
     };
     window.visualViewport?.addEventListener('resize',fit);
