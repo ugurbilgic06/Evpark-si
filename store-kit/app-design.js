@@ -586,13 +586,18 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     for (const f of saved){
       const p=navPlace(f);
       const b=button('Directions','<b dir="auto" data-raw>'+hesc(p.n)+'</b>'+icon('route'),
-        ()=>routeTo({...p,stops:[]}));
+        ()=>routeFavourite(f));
       b.setAttribute('aria-label',Tf('Directions')+' · '+p.n);
       favourites.append(b);
     }
   }
   routeFavourites();
 
+  function routeFavourite(f){
+    const go=()=>routeTo({...navPlace(f),c:f.c,stops:[]});
+    if (f.c && f.c!==stShown) stGet(f.c,d=>{ if (d) stHere(f.c); go(); });
+    else go();
+  }
   function canSave(p,list){
     return Math.abs(p.la)<=90 && Math.abs(p.lo)<=180 && list.length<(PLUS.on?50:3) &&
       !list.some(f=>favIs(f,[p.la,p.lo]));
@@ -600,7 +605,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function receiveFavourites(result){
     const list=favs(), before=list.length;
     for (const p of result?.pendingFavs||[]){
-      if (canSave(p,list)) list.unshift({...navPlace(p),op:'',c:stShown});
+      if (canSave(p,list)) list.unshift({...navPlace(p),op:'',c:ccAt([p.la,p.lo],true)});
     }
     if (list.length===before) return;
     favSave(list); favMarks();
@@ -633,6 +638,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     if (!n.offer) return;
     n.offer=false;
+    clearTimeout(n.closeArrival);
     one('p',question).textContent=navPlace(n.d).n;
     question.showModal();
     const arrived=n.arrived;
@@ -1008,6 +1014,25 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     else n.ways={alts,ai,until:alts.map((r,i)=>i===ai?null:forkDistance(n.r,r))};
     drawWays(n);
   }
+  // The indices and rounded distances used as voice keys can differ on the same road.
+  function sharedPrompts(n,old,limit){
+    const said={}, camSaid={};
+    const samePoint=(a,b)=>a.at<=limit && b.at<=limit && Math.abs(a.at-b.at)<=10 &&
+      nvM(rtAt(old.r.co,old.r.cum,a.at).reverse(),rtAt(n.r.co,n.r.cum,b.at).reverse())<=10;
+    for (const key of Object.keys(old.said||{})){
+      const [index,stage]=key.split(':'), s=old.r.st[index];
+      if (!s) continue;
+      const i=n.r.st.findIndex(t=>t.type===s.type && t.mod===s.mod && t.exit===s.exit && samePoint(s,t));
+      if (i>=0) said[i+':'+stage]=1;
+    }
+    for (const c of old.cams||[]){
+      if (!old.camSaid[Math.round(c.at)]) continue;
+      const match=n.cams.find(t=>samePoint(c,t));
+      if (match) camSaid[Math.round(match.at)]=1;
+    }
+    n.said=said;
+    n.camSaid=camSaid;
+  }
   function pickWay(i){
     const n=NV;
     if (!n?.ways || n.busy || n.arrived || n.off || n.stops.length || n.edited) return;
@@ -1015,13 +1040,14 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (n.ways?.until[i]==null) return;
     navHush();
     const old=n.ways, r=old.alts[i];
+    const prompts={r:n.r,said:n.said,cams:n.cams,camSaid:n.camSaid};
     n.d.ai=i; n.r=r; n.si=0;
     while (n.si+2<r.co.length && r.cum[n.si+1]<=n.along) n.si++;
-    n.step=1; n.wrong=0; n.lvUp=1; n.req=Date.now(); n.camTxt='';
-    n.said={}; n.camSaid={};
+    n.step=1; n.wrong=0; n.lvUp=1; n.camTxt='';
     n.ways={alts:old.alts,ai:i,until:old.alts.map((alt,k)=>
       k===i || (k!==old.ai && old.until[k]==null) ? null : forkDistance(r,alt))};
-    navCamsFit(); navDraw(); drawWays(n);
+    navCamsFit(); sharedPrompts(n,prompts,old.until[i]);
+    navDraw(); drawWays(n);
     if (n.last) navFix(n.last.g,true);
     remainingPlan(n,true);
     carGo(n.d,true);

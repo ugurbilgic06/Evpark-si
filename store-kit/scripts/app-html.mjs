@@ -29,8 +29,10 @@ export function appHtml(flags, html = read('../index.html')) {
     hook('ks.forEach(function(k){ stGet(k, function(dd){ got[k]', 'ks.forEach(function(k){ if(d.cachedOnly && ST[k]===undefined){ if(!--wait) draw(); return; } stGet(k, function(dd){ got[k]');
     hook("'line-color':'#8E98A6', 'line-width':5", "'line-color':'#707985', 'line-width':7");
     hook('navStep(); navCamCheck(); navShow();', 'navStep(); navCamCheck(); navShow(); cockpit?.progress(n);');
-    hook('if (NV === n && n.arrived === arrived) navEnd(); }, 15000);',
-      'if (NV === n && n.arrived === arrived) navEnd(); }, cockpit ? cockpit.arrivalDelay(n, quiet) : 15000);');
+    hook('navCred(); if (NV.last) navFix(NV.last.g, true);',
+      'navCred(); if (NV.mk) navFollow(NV.mk.getLngLat(), NV.mk.getRotation());');
+    hook('setTimeout(function(){ if (NV === n && n.arrived === arrived) navEnd(); }, 15000);',
+      'n.closeArrival = setTimeout(function(){ if (NV === n && n.arrived === arrived) navEnd(); }, cockpit ? cockpit.arrivalDelay(n, quiet) : 15000);');
     hook('navSearchClose(); NV = null; liveEnd();', 'navSearchClose(); cockpit?.leaveDrive(n); NV = null; liveEnd();');
   }
   const css = flags.design ? '<style id="app-design">\n' + read('app-design.css') + '</style>\n' : '';

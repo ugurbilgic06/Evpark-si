@@ -22,12 +22,15 @@ public class EvparkVoicePlugin extends Plugin {
             String text = call.getString("text", "");
             if (text == null || text.isEmpty()) {
                 if (voice != null) voice.hush();
+                call.resolve();
             } else {
                 if (voice == null) voice = new GuidanceVoice(getContext());
                 voice.speak(text, Locale.forLanguageTag(call.getString("lang", "en-GB")),
-                        Boolean.TRUE.equals(call.getBoolean("after", false)));
+                        Boolean.TRUE.equals(call.getBoolean("after", false)), ok -> {
+                            if (ok) call.resolve();
+                            else call.reject("Android TTS unavailable");
+                        });
             }
-            call.resolve();
         });
     }
 

@@ -631,6 +631,7 @@ enum NavRouter {
 final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     private let synth = AVSpeechSynthesizer()
     private var cue: AVAudioPlayer?
+    private var interrupted = false
     private var queue: [AVSpeechUtterance] = []
     private var active: AVSpeechUtterance?
     private static weak var owner: NavVoice?
@@ -638,6 +639,8 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
     override init() {
         super.init()
         synth.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(audioInterruption(_:)),
+            name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
     }
 
     // Only the phone supplies a language explicitly. It has its own mute switch.
@@ -658,7 +661,7 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
 
     private func next() {
         guard active == nil else { return }
-        guard !queue.isEmpty else { release(); return }
+        guard !interrupted, !queue.isEmpty else { release(); return }
         Self.owner = self
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
@@ -671,14 +674,38 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
         if cue?.play() != true { cue = nil; synth.speak(u) }
     }
 
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    @objc private func audioInterruption(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        if type == .began, let player = cue {
+            interrupted = true
+            finishCue(player)
+        } else if type == .ended, interrupted {
+            interrupted = false
+            next()
+        }
+    }
+
+    private func finishCue(_ player: AVAudioPlayer) {
         guard player === cue, let u = active else { return }
         cue = nil
-        synth.speak(u)
+        player.delegate = nil
+        player.stop()
+        if interrupted { finished(u) }
+        else { synth.speak(u) } // A broken earcon must not suppress the spoken instruction.
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        finishCue(player)
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        finishCue(player)
     }
 
     func hush() {
         queue.removeAll()
+        interrupted = false
         active = nil
         cue?.stop()
         cue = nil
@@ -711,6 +738,7 @@ final class NavGuide {
     var r: NavRoute?
     var options: [NavRoute] = []
     var stopped = false, offered = false
+    var stopFix: Date?
     var si = 0, legStart = 0, along = 0.0, step = 1, said = Set<String>(), off = 0, wrong = 0
     var req = Date.distantPast, busy = false, v = 0.0, hd: Double?, hdm: Double?, last: CLLocation?
     var noRoute = false, arrived = false, guiding = false, freeTrip = false
@@ -1451,9 +1479,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
             return
         }
         if start && CarState.mayGuide(to: gd.dest) { startGuidance(tr); return }
-        mapVC.setFollow(false)
         showChoice(gd, r)
-        setButtons()
         let config = CPTripPreviewTextConfiguration(startButtonTitle: CarText.t("Start"), additionalRoutesButtonTitle: nil, overviewButtonTitle: nil)
         if choices.count > 1 { mapT.showRouteChoicesPreview(for: tr, textConfiguration: config) }
         else { mapT.showTripPreviews([tr], textConfiguration: config) }
@@ -1462,8 +1488,10 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
     }
 
     private func showChoice(_ gd: NavGuide, _ r: NavRoute) {
+        mapVC.setFollow(false)
         mapVC.setRoute(r.co, others: gd.options.filter { $0.id != r.id }.map { $0.co })
         mapVC.overview(gd.options.flatMap { $0.co })
+        setButtons()
     }
 
     private func select(_ tr: CPTrip, _ choice: CPRouteChoice) -> Bool {
@@ -1760,7 +1788,15 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
     }
 
     private func checkStop(_ gd: NavGuide, _ l: CLLocation) {
-        let stopped = l.speed >= 0 && l.speed < 0.5 && NavRoute.m(l.coordinate, gd.dest) < 80
+        let age = -l.timestamp.timeIntervalSinceNow
+        guard age >= 0, age <= 10, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 50 else {
+            gd.stopFix = nil
+            return
+        }
+        if let previous = gd.stopFix, l.timestamp <= previous { return }
+        let still = l.speed >= 0 && l.speed < 0.5 && NavRoute.m(l.coordinate, gd.dest) < 80
+        let stopped = still && (gd.stopped || l.timestamp.timeIntervalSince(gd.stopFix ?? .distantPast) <= 10)
+        gd.stopFix = still ? l.timestamp : nil
         guard gd.stopped != stopped else { return }
         gd.stopped = stopped
         if !stopped { dismissArrival(); return }
@@ -1788,7 +1824,10 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
     // MARK: Speed cameras (navCamsLoad and navCamCheck in index.html)
 
     private func loadCams(_ gd: NavGuide) {
-        guard CarState.cams, let r = gd.r else { gd.cams = []; mapVC.setCams([]); return }
+        gd.cams = []
+        gd.camSaid.removeAll()
+        mapVC.setCams([])
+        guard CarState.cams, let r = gd.r else { return }
         let mid = r.co[r.co.count / 2], data = CarData.shared, ok = CarNav.camsOK
         data.queue.async { [weak self] in
             let l = data.country(near: mid.latitude, mid.longitude)

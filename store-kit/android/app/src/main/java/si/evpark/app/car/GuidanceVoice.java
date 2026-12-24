@@ -13,6 +13,7 @@ import android.speech.tts.Voice;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import si.evpark.app.R;
 
@@ -26,8 +27,8 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
     private final AudioFocusRequest focus;
     private TextToSpeech tts;
-    private boolean ready;
-    private final ArrayDeque<Runnable> pending = new ArrayDeque<>();
+    private boolean ready, failed;
+    private final ArrayDeque<Consumer<Boolean>> pending = new ArrayDeque<>();
     private Locale selected;
     private int n;
 
@@ -35,13 +36,19 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
         ctx = c.getApplicationContext();
         audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build();
-        tts = new TextToSpeech(ctx, this);
+        try { tts = new TextToSpeech(ctx, this); }
+        catch (RuntimeException e) { failed = true; }
     }
 
     @Override
     public void onInit(int status) {
         main.post(() -> {
-            if (tts == null || status != TextToSpeech.SUCCESS) return;
+            if (tts == null) return;
+            if (status != TextToSpeech.SUCCESS) {
+                failed = true;
+                drain(false);
+                return;
+            }
             ready = true;
             tts.setAudioAttributes(attrs);
             tts.addEarcon("evpark", ctx.getPackageName(), R.raw.evpark);
@@ -51,7 +58,7 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
                 @Override public void onStop(String id, boolean interrupted) { release(); }
                 @SuppressWarnings("deprecation") @Override public void onError(String id) { release(); }
             });
-            while (!pending.isEmpty()) pending.removeFirst().run();
+            drain(true);
         });
     }
 
@@ -76,21 +83,35 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
 
     /** after: waits for the sentence being said (a camera warning must not cut a turn short) */
     void speak(String text, Locale locale, boolean after) {
-        if (text == null || text.isEmpty()) return;
+        speak(text, locale, after, ok -> { });
+    }
+
+    private void drain(boolean play) {
+        while (!pending.isEmpty()) pending.removeFirst().accept(play);
+    }
+
+    void speak(String text, Locale locale, boolean after, Consumer<Boolean> done) {
+        if (text == null || text.isEmpty()) { done.accept(true); return; }
+        if (failed || tts == null) { done.accept(false); return; }
         if (!ready) {
-            if (!after) pending.clear();
-            pending.addLast(() -> speak(text, locale, after));
+            if (!after) drain(false);
+            pending.addLast(play -> {
+                if (play) speak(text, locale, after, done);
+                else done.accept(!failed); // A superseded or muted prompt must not trigger fallback.
+            });
             return;
         }
         choose(locale);
         audio.requestAudioFocus(focus);
         int mode = after ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
         if (tts.playEarcon("evpark", mode, null, "cue" + (++n)) == TextToSpeech.SUCCESS) mode = TextToSpeech.QUEUE_ADD;
-        if (tts.speak(text, mode, null, "evp" + n) != TextToSpeech.SUCCESS) release();
+        boolean accepted = tts.speak(text, mode, null, "evp" + n) == TextToSpeech.SUCCESS;
+        if (!accepted) release();
+        done.accept(accepted);
     }
 
     void hush() {
-        pending.clear();
+        drain(false);
         if (tts != null && ready) tts.stop();
         release();
     }

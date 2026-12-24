@@ -27,9 +27,31 @@ CarPlay satırları Xcode içindeki `iPhoneSimulator27.3.sdk/System/Library/Fram
 - `CPBarButtonProviding.h` 31–45 üstte soldan ve sağdan ikişer düğme kabul ediyor. `CPMapTemplate.h` 74–79, 120–128 ve 135–150 haritada dört, kaydırma sırasında yalnız ilk iki düğmeyi gösteriyor ve kaydırmayı kapatmak için üst çubukta düğme istiyor. Bu yüzden ilk iki harita düğmesi +/−, ardından kaydırma ve görünüm var. `CPMapButton.h` 39–43 simgeyi tanımlıyor. `CPMapTemplate.h` 382–406 iki parmak yakınlaştırmasını iOS 26 ve üstünde sunuyor. Önceki sistemlerde +/− kullanılabilir.
 - `CPTrip.h` 19–29, 81–84, 114–119, 144–151 ve `CPMapTemplate.h` 95–98, 490–498 rota seçeneklerini ve seçim/başlatma geri çağrılarını tanımlıyor. Üç rota sınırı görevden geliyor. `CPNavigationAlert.h` 26–31, 41–65 ile `CPMapTemplate.h` 161–185 varışta kullanılan başlık, birincil ve ikincil eylem ile aynı anda tek uyarı kuralını tanımlıyor.
 
+## 67c814a sonrası düzeltme turu
+
+1. **Android Auto ekranları.** AndroidX `Screen.java` 284–287 aynı türle dönülmesini istiyor. `ScreenManager.java` 348–380 geri dönüşte önceki kimliği kullanıyor. Kök hep `NavigationTemplate`. Ayrı önizleme ekranında tür oluşturulurken sabitleniyor. Tek rota için `NavigationTemplate`, birden fazla rota için `RoutePreviewNavigationTemplate` kullanılıyor. Aramadan geri dönünce seçim korunuyor. Başlat, yeni hedef ve telefondan gelen yolculuk önizlemeyi kaldırıyor. Kapat veya geri, önizlenen rotayı bitiriyor. Oturum kapanışında temizliği kök yapıyor. Ortala ve harita düğmeleri açık ekranı yeniliyor.
+2. **Kameralar.** İki araçta da rota değişince önce kamera listesi, işaretler ve kamera anons geçmişi temizleniyor. Gelen sonuç hâlâ aynı yolculuğa ve rotaya aitse uygulanıyor.
+3. **Telefonda Ortala.** Zamanlayıcı ve düğme haritadaki son araç konumunu ve açısını kullanıyor. GPS ölçümü tekrar işlenmiyor.
+4. **iOS sesi.** `AVAudioPlayer.h` 129–133 kesintide bitiş bildiriminin gelmediğini belirtiyor. Kesilince tını duruyor, aktif anons bırakılıyor ve oturum serbest kalabiliyor. Kesinti bittiğinde sıra bekleyen anonslara geçiyor. Tını çözümlenemezse konuşma tınısız sürüyor.
+5. **Android sesi.** TTS başlatılamadığında bekleyen ve yeni istekler hata ile sonuçlanıyor. Telefon yedek sese geçebiliyor. İptal edilenler yedek sesi başlatmıyor.
+6. **Ortak yol.** Telefonda alternatif değişince ayrılma noktasına kadarki manevra ve kameralar konum ve yol mesafesinde 10 m toleransla eşleniyor. Manevra türü, yönü, çıkışı ve uzak/yakın anons aşaması korunuyor.
+7. **Rota isteği.** Alternatif seçimi son istek zamanını değiştirmiyor. Sırf seçim nedeniyle yeniden hesaplamaya 10 saniye eklenmiyor.
+8. **Varış süresi.** Telefonda soru açıldığında bekleme zamanlayıcısı iptal ediliyor. 89. saniyede durulursa soru 104. saniyeye kadar açık kalıyor.
+9. **Araçta duruş.** Hedefe 80 m içinde, 0–0,5 m/s aralığında (üst sınır hariç) art arda iki ayrı ölçüm gerekiyor. Bu turda yatay doğruluk için 50 m altını, ölçüm yaşı ve iki ölçüm arası için en çok 10 saniyeyi seçtim. Geçersiz ölçüm teyit sayımını sıfırlıyor.
+10. **Favori ülkesi.** Araçtan gelen koordinat için geçiş ülkeleri dahil `ccAt` kullanılıyor. Favorilerim, kayıtlı ülke farklıysa eski ekran gibi `stGet` ile yükleyip başarılı olduğunda `stHere` ile geçiş yapıyor.
+11. **CarPlay.** Ortala sonrası başka bir rota seçildiğinde takip kapanıyor, tüm rotalar kadraja giriyor ve düğmeler yenileniyor.
+12. **AUTO_DRIVE.** Simülasyon varış kartı kapanana kadar hedef koordinatında saniyede bir sıfır hızlı ölçüm üretiyor.
+
+## Açık kalan (tabanda da var, bu turda değiştirilmedi)
+
+13. **CarPlay manevraları.** iOS 17.4 ve üstünde `CPNavigationSession.h` 105–109, `upcomingManeuvers` atamasından önce `addManeuvers:` çağrısı istiyor. Mevcut kod doğrudan atıyor. BMW’de reddedilme veya çökme doğrulanmadı.
+14. **Android Auto yüzeyi.** `SurfaceCallback.java` 31–37 her teslim edilen `Surface` için `release()` istiyor. `CarMap` sanal ekranı kapatırken bu çağrıyı yapmıyor. Tekrarlanan bağlantılarda kaynak birikebilir.
+15. **Android ses odağı.** `GuidanceVoice` odak isteğinin sonucunu denetlemiyor ve odak kaybında kuyruğu yönetmiyor. Odak reddinde anons duyulmayabilir.
+
 ## Denemeler ve kalanlar
 
-- `depo/store-kit` içinde `node scripts/nav-core-test.mjs` 50, `node scripts/arac-core-test.mjs` 7 kontrol grubu geçti. İkincisinde telefon işlevleri çalıştırıldı, araç kaynaklarında eşikler, geri çağrılar, metinler ve sınırlar denetlendi. Bu kaynak denetimi araçta çalıştırmanın yerini tutmaz.
-- Yerel SDK, MapLibre ve Capacitor ile `swiftc` üç Swift dosyasını arm64 iOS 16 benzetici hedefi için tek nesne dosyasına derledi. Swift 6 eşzamanlılık ve weak yakalama uyarıları var. NavRoute kodunun Mac üzerinde ayrı çalıştırılan 16 hesap kontrolü geçti. Tam uygulama bağlanmadı.
+- `depo/store-kit` içinde `node scripts/nav-core-test.mjs` 50, `node scripts/arac-core-test.mjs` 15 kontrol grubu geçti. Telefon işlevleri bellekte çalıştırıldı. Araç kontrolleri kaynak kodunu denetliyor.
+- Bu turda değişen üç Java dosyası yerel SDK ve önceki derlemenin bağımlılıklarıyla `javac` üzerinden derlendi. Geçici Java denemelerinde ekran yığını, varış, duruş, AUTO_DRIVE ve TTS kuyruğu için uygulama yöntemleri taklit servislerle çalıştırıldı. AndroidX ev sahibi ve gerçek ses motoru denenmedi.
+- Yerel SDK, MapLibre ve Capacitor ile `swiftc` üç Swift dosyasını arm64 iOS 16 benzetici hedefi için tek nesne dosyasına derledi. Swift 6 eşzamanlılık ve weak yakalama uyarıları var. Önceki turda Mac üzerinde ayrı çalıştırılan 16 NavRoute hesap kontrolü bu turda tekrarlanmadı. Tam uygulama bağlanmadı.
 - `taban-arac` ile `.git` ve `store-kit` dışındaki dosyalarda fark yok. Tarayıcı ve piksel karşılaştırması çalıştırılmadı. Dışarıda çalışma klasöründen tek komut `node depo/store-kit/scripts/arac-check.mjs`. Aynı Node sürecinde navigasyon, araç, köşe durumları, site ve tasarım denemelerini çalıştırır. TABAN otomatik olarak `taban-arac` olur. Görüntüler `cikti/arac/` altına yazılır. Ağ taklitleri ve süre sınırları ortak deneme altyapısında. Hata diğer kontrolleri durdurmaz, çıkış kodu sıfırdan farklı olur.
 - Gradle, xcodebuild, CarPlay benzeticisi ve gerçek iX / Fold7 denenmedi. Araç ekran görüntüsü yok. Son kararı vermeye kaynak denetimi yetmiyor. Cihazda özellikle yakınlık, şeritlerin görünürlüğü, gerçek rota seçenekleri, GPS duruşu ve ses geçişi doğrulanmalı. Commit ve yükleme yapılmadı. Daha sonra commit iletisinde `[skip ci]` kullanılmalı.
