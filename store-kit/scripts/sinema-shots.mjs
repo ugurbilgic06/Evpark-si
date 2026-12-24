@@ -15,12 +15,15 @@ const now=Date.parse('2026-12-22T21:00:00Z')/60000;
 const sample={id:'EVP2345',n:'Önizleme Sitesi',v:1,now,r:[[1,'Deneme','A'],[2,'Komşu','B']],q:[],u:[[11,0],[22,1,2,now-10,now+45]]};
 const thread={now,c:[[1,0,'a','Deneme','Bu güzergâhta mola veren var mı?',now-30,0,'ok',''],
   [2,1,'b','Örnek','Ben de aynı rotayı planlıyorum.',now-10,0,'ok','']]};
+const longRoutes=['rota-de','rota-plus','haritalarda-ac'];
 const groups=[
   ['welcome','karsilama arac arac-model arac-yil'],
   ['map','harita slayt-ucuz slayt-guclu liste katmanlar kamera-bildir filtreler yakin-yer yer-detay pil arama ev-ekle is-ekle harita-kayitli arama-kayitli'],
   ['map','istasyon istasyon-fiyat istasyon-uyari durum-bildir sarj-hesabi hatirlatici sarj-kaydi sarj-izleme izleme-cubugu izleme-durdu'],
   ['plain','hedef rota-oneri rota-favoriler'],
   ['map','rota rota-acik rota-durak sarj-plani rota-hata dis-navigasyon'],
+  // lockPlus lasts for the whole context. Start each long trip unlocked.
+  ...longRoutes.map(name=>['map',name]),
   ['missing','aracsiz-surus aracsiz-rota rota-arac-sec pilsiz-rota sarj-gerekli'],
   ['denied','ulke-geneli ulke-guclu ulke-ucuz ev-konumsuz konum-kapali'],
   ['map','surus kamera kategoriler yol-ustu yazarak-ara duraklar surus-pil hedef-degistir'],
@@ -36,13 +39,15 @@ const groups=[
   ['store','arabam-menu plus'],
   ['plain','site site-yeni site-katil site-noktalar site-sarj site-ayar']
 ];
-const day=['karsilama','harita','istasyon','rota','surus','topluluk','araclar','arabam'];
-const small=['karsilama','harita','istasyon','pil','hedef','rota-oneri','rota','rota-acik','surus','kamera','kategoriler','duraklar','araclar','arabam','plus'];
+const details=['harita','liste','rota','rota-acik','rota-durak',...longRoutes];
+const day=['karsilama','istasyon','surus','topluluk','araclar','arabam',...details];
+const small=['karsilama','istasyon','pil','hedef','rota-oneri','surus','kamera','kategoriler','duraklar','araclar','arabam','plus',...details];
 const main={
   'kamera-bildir':'#cam-rep','dis-navigasyon':'#rt-app','aracsiz-surus':'#ev-drive-energy',
   'ulke-guclu':'.ev-near [data-kind=power] .ev-directions','ulke-ucuz':'.ev-search','ev-konumsuz':'.ev-here',
   'arac-model':'#onb-res [data-car]','arac-yil':'.onb-yr','ev-ekle':'.ev-here','is-ekle':'.ev-here',
   'rota':'#rt-go','rota-acik':'#rt-go','rota-durak':'#rt-go','rota-hata':'#rt-m button',
+  'rota-de':'#rt-go','rota-plus':'#rt-al .rt-plus','haritalarda-ac':'#rt-al .rt-exp a',
   'rota-oneri':'#rp-sb button','rota-favoriler':'.ev-favourites [data-place]',
   'aracsiz-rota':'#ev-route-level','rota-arac-sec':'#car-make','pilsiz-rota':'#ev-route-level','sarj-gerekli':'#ev-route-level',
   'ulke-geneli':'.ev-search','arabam-menu':'#mc-fav','konum-kapali':'#rt-m button','surus-pil':'#ev-level','hedef-degistir':'.ev-target .ev-yellow','varis':'.ev-question .ev-yellow',
@@ -131,6 +136,24 @@ async function prepare({page:p,net,...rest},name){
     try{await preview({page:p,net,...rest});}finally{net.routeReply=null;}
     if(name==='rota-acik') await click('#rt .ev-expand');
   }else if(name==='rota-durak') await base('rota');
+  else if(longRoutes.includes(name)){
+    // Same Ankara trip as plan-teklif-test, without the manually added stop.
+    await scene(p,'sarj-plani',name==='rota-de'?'de':'tr');
+    await p.evaluate(name=>{
+      const {la,lo,n,me}=fixture.plan;
+      fixture.rtClear();
+      if(name!=='haritalarda-ac')fixture.lockPlus();
+      if(name==='rota-de'){
+        // Keep the range warning even before the weather estimate arrives.
+        const start=document.querySelector('#car-start');
+        start.value=50;
+        start.dispatchEvent(new Event('input'));
+      }
+      fixture.routeTo({la,lo,n,me});
+    },name);
+    await show('#rt-al '+(name==='haritalarda-ac'?'.rt-exp':'.rt-plus'));
+    await p.waitForFunction(()=>fixture.plan?.alts?.length && document.querySelector('#map3d .rt-pin'));
+  }
   else if(name==='dis-navigasyon'){
     await base('rota');
     await click('#rt .ev-expand');await scroll('#rt-app');
@@ -274,7 +297,7 @@ async function mockComments({page,net,errors},keys){
 // Measure only the active surface. Clip to scroll containers before hit tests,
 // so neighbouring slides, off-screen list items and controls behind a dialog
 // do not become apparent collisions. Size is the full CSS hit box.
-function inspect({name,selector}){
+function inspect({name,selector,longRoute}){
   const $=s=>document.querySelector(s);
   const driving=document.documentElement.classList.contains('nav-on');
   const scope=$('dialog:modal')||$('#onb:not([hidden])')||$('#cam:not([hidden])')||(driving?$('#nav'):document.body);
@@ -370,15 +393,79 @@ function inspect({name,selector}){
     const e=$(s), r=e?.getBoundingClientRect();
     if(!r || !area(r) || !area(clip(e,r)) || !hit(e,r))missing.push(s);
   };
+  // A visible centre does not guarantee the last line is readable. Measure
+  // each text fragment against its own clipping box AND the scroll ancestors.
+  // Only require complete rows where the frame promises them without scrolling.
+  const clipped=new Set();
+  const cut=(r,q)=>r.left<q.left-1||r.right>q.right+1||r.top<q.top-1||r.bottom>q.bottom+1;
+  function complete(e,singleLine=false){
+    const r=e.getBoundingClientRect();
+    if(!area(r)||cut(r,clip(e,r))||r.bottom>tabTop+1)clipped.add(label(e));
+    const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),range=document.createRange();
+    for(let node;node=walker.nextNode();){
+      if(!node.data.trim())continue;
+      const parent=node.parentElement;
+      if(parent.closest('svg'))continue;
+      range.selectNodeContents(node);
+      const lines=[...range.getClientRects()].filter(area);
+      if(!lines.length || (singleLine && lines.at(-1).top>lines[0].top+2) ||
+         lines.some(line=>cut(line,clip(node,line))))clipped.add(label(parent));
+    }
+  }
   if(name==='harita'||name==='liste'){
     for(const key of ['.go-rt','.fav-st'])requireHit('#st-list .st-row '+key);
+    const first=$('#st-list .st-row');
+    if(first){
+      complete(first);
+      complete(first.querySelector('.kw-c+span small'),true);
+    }
+    for(const price of document.querySelectorAll('#st-list .kw-c small')){
+      const r=price.getBoundingClientRect();
+      if(area(clip(price,r)) && !cut(r,clip(price,r)))complete(price,true);
+    }
+    const info=$('#map3d .maplibregl-ctrl-attrib-button')?.getBoundingClientRect();
+    if(info)for(const marker of document.querySelectorAll('#map3d .maplibregl-marker')){
+      if(area(intersect(info,marker.getBoundingClientRect())))overlap.push('atıf / '+label(marker));
+    }
   }
-  if(name==='rota'||name==='rota-acik'){
+  const preview=name==='rota'||name==='rota-acik'||name==='rota-durak';
+  if(preview||longRoute){
     for(const s of ['#rt-fav','#rt-x','#ev-route-level','#rt .ev-expand','.ev-search'])requireHit(s);
-    for(const key of ['geolocate','zoom-in','zoom-out','compass','attrib-button'])requireHit('#map3d .maplibregl-ctrl-'+key);
+    for(const s of ['#rt-m','#rt .ev-add','#rt-go']){
+      requireHit(s);
+      if($(s))complete($(s));
+    }
+    if(preview){
+      const points=document.querySelectorAll('#rt .ev-line .ev-point');
+      if(points.length!==(name==='rota-durak'?3:2))missing.push('rota noktaları');
+      for(const point of points)complete(point);
+      if(name==='rota-durak')requireHit('#rt .ev-line [data-at] .ev-shift');
+    }else if(name==='haritalarda-ac'){
+      const links=document.querySelectorAll('#rt-al .rt-exp a');
+      if(![...links].some(a=>new URL(a.href).searchParams.get('waypoints')))missing.push('harita bağlantısı');
+      for(const link of links)complete(link);
+    }else{
+      requireHit('#rt-al .rt-plus');
+      if($('#rt-al .rt-plus'))complete($('#rt-al .rt-plus'));
+      if(!/\d/.test($('#rt-al .rt-plus small')?.textContent||''))missing.push('şarj durağı sayısı');
+      if(name==='rota-de' && (!$('#rt-m').innerText.includes('einen Ladestopp') ||
+         !$('#rt .ev-add').innerText.includes('Zwischenstopp hinzufügen')))missing.push('Almanca şarj özeti');
+    }
     if(name==='rota-acik'){
       const mapHeight=$('#rt').getBoundingClientRect().top-$('#map3d').getBoundingClientRect().top;
       if(!$('#rt.ev-expanded') || mapHeight<Math.min(190,innerHeight*.23))missing.push('harita '+Math.round(mapHeight)+' px');
+    }
+  }
+  if(preview||longRoute||name==='harita'||name==='liste'){
+    for(const key of ['geolocate','zoom-in','zoom-out','compass','attrib-button']){
+      const s='#map3d .maplibregl-ctrl-'+key;
+      requireHit(s);
+      if($(s))complete($(s));
+    }
+    const bar=$('#map3d .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group');
+    if(bar){
+      complete(bar);
+      if(bar.getBoundingClientRect().right>$('#map3d').getBoundingClientRect().right-8)clipped.add('yakınlaştırma çubuğu');
     }
   }
   if(name==='rota-oneri')requireHit('#ev-form-level');
@@ -395,7 +482,7 @@ function inspect({name,selector}){
   const action=$(selector),r=action?.getBoundingClientRect();
   const cta=!!r && area(r) && r.left>=-.5 && r.top>=-.5 && r.right<=innerWidth+.5 && r.bottom<=innerHeight+.5 &&
     hit(action,r) && !action.disabled;
-  return {limit,targets:targets.length,small,overlap,covered,required,missing,overflow:[...overflow],cta,selector,
+  return {limit,targets:targets.length,small,overlap,covered,required,missing,overflow:[...overflow],clipped:[...clipped],cta,selector,
     scrollVerified:[...reachable].map(label),underMapUI:[...underMapUI]};
 }
 async function capture(app,name,folder,tiles){
@@ -413,13 +500,20 @@ async function capture(app,name,folder,tiles){
       return m.queryRenderedFeatures().filter(f=>sources[f.source]?.type==='vector' && f.sourceLayer).length;
     });
   }
-  await page.evaluate(async()=>{
+  await page.evaluate(async longRoute=>{
     await document.fonts.ready;
+    if(longRoute)document.querySelector('#rt-al :is(.rt-plus,.rt-exp)').scrollIntoView({block:'center',behavior:'instant'});
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-  });
+  },longRoutes.includes(name));
   const png=await page.screenshot({animations:'disabled',timeout:7000});
-  const m=await page.evaluate(inspect,{name,selector:main[name]||screens[name][0]});
+  const m=await page.evaluate(inspect,{name,selector:main[name]||screens[name][0],longRoute:longRoutes.includes(name)});
   await save('ekran/'+label+'.png',png);
+  if(name==='harita' && page.viewportSize().width===360){
+    const [power,price]=await page.evaluate(()=>fixture.collisionLabels());
+    report(label+' güç ve fiyat etiketi',power.length===1 && power[0]==='22 kW' &&
+      price.length===1 && /₺.*\/kWh/.test(price[0]),JSON.stringify([power,price]));
+    m.labels={power,price};
+  }
   if(name==='yukleniyor'){
     await page.locator('#cm-list > p.cm-empty').waitFor({state:'visible'});
     net.loading.release.resolve();
@@ -430,7 +524,7 @@ async function capture(app,name,folder,tiles){
   rows.push({label,features,tileErrors,errors:messages,...m});
   report(label+' PNG',png.length>0,png.length);
   if(map) report(label+' gerçek vektör harita',features>0&&!tileErrors,features,'karo hatası '+tileErrors);
-  for(const [title,list] of [['taşma',m.overflow],['çakışma',m.overlap],['örtülü',m.covered],['küçük hedef '+m.limit+' px / '+m.targets,m.small]]){
+  for(const [title,list] of [['taşma',m.overflow],['kesik metin veya kutu',m.clipped],['çakışma',m.overlap],['örtülü',m.covered],['küçük hedef '+m.limit+' px / '+m.targets,m.small]]){
     report(label+' '+title,!list.length,list.length,list.slice(0,4).join(' | '));
   }
   report(label+' ana eylem',m.cta,+m.cta,m.selector);
@@ -446,7 +540,7 @@ async function close(browser){
   for(const c of browser.contexts()) await deadline(c.close(),4000).catch(e=>report('kapatma',false,1,e.message));
 }
 await run(async browser=>{
-  for(const [size,theme,filter] of [[[390,844],'gece',null],[[390,844],'gun',day],[[360,640],'gece',small]]){
+  for(const [size,theme,filter] of [[[390,844],'gece',null],[[390,844],'gun',day],[[360,640],'gece',small],[[360,640],'gun',details]]){
     const folder=size.join('x')+'-'+theme;
     for(const [group,keys] of groups){
       const names=keys.split(' ').filter(n=>!filter||filter.includes(n));
