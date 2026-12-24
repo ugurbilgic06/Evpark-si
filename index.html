@@ -2904,9 +2904,9 @@ function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) re
     MAP.addLayer({id:'rt-ln', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':cockpit ? '#ffc400' : '#2F6BFF', 'line-width':cockpit ? 7 : 5}}); }
   rtAltLines(d);
   if (rtMk) rtMk.remove(); var el = document.createElement('div'); el.className = 'rt-pin'; rtMk = new maplibregl.Marker({element:el}).setLngLat([d.lo, d.la]).addTo(MAP); el.setAttribute('aria-hidden', 'true');
+  if (cockpit && me) return cockpit.fitPreview(pts, d, calm ? 0 : 900);
   var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [180, 90, -180, -90]);
-  if (cockpit && me){ MAP.resize(); MAP.setMinZoom(0); }
-  if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:cockpit ? {top:Math.min(88, MAP.getContainer().clientHeight * .4),right:68,bottom:Math.min(84, MAP.getContainer().clientHeight * .35),left:38} : 60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
+  if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
 /* The other ways the route server offered, in grey under the chosen one (the route card lists them too); a tap on one chooses it */
 function rtAltLines(d){ if (!MAP || !MAP.getLayer('rt-cs')) return; var fc = {type:'FeatureCollection', features:(d && !NV && d.alts || []).map(function(r, i){
     return i === (d.ai || 0) ? null : {type:'Feature', geometry:{type:'LineString', coordinates:r.co}, properties:{i:i}}; }).filter(Boolean)}, src = MAP.getSource('rt-alt');

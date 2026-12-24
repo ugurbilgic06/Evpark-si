@@ -426,8 +426,10 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
 @media(max-height:690px){
  html.native #onb .ev-intro h2{font-size:24px}
  html.native #onb .ev-intro p{font-size:14px}
- html.native #rt:not([hidden]){height:58dvh}
- html.native #rt:not([hidden]):has(.ev-transition):not(.ev-expanded){height:min(64dvh,calc(100% - var(--t) - 146px))}
+ html.native #locations .ev-routing .ev-search{left:10px;right:auto;width:48px;height:48px;padding:0}
+ html.native #locations .ev-routing .ev-search .ev-well{justify-content:center;padding:0}
+ html.native #locations .ev-routing .ev-search :is(.ev-brand,.ev-well span),
+ html.native #locations .ev-routing :is(.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right){display:none}
  html.native #rt .ev-line .ev-point{min-height:40px;padding-block:3px}
  html.native #rt .ev-line .ev-point small{font-size:12px}
  html.native #rt .ev-line .ev-point b{font-size:15px}

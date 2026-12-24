@@ -456,10 +456,30 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const expand=button('Route',icon('chev',20),()=>expandPlan(!planBox.classList.contains('ev-expanded')),'ev-expand');
   expand.setAttribute('aria-expanded','false');
   one('.rt-hd',planBox).prepend(expand);
+  const shortScreen=matchMedia('(max-height:690px)');
+  function fitPreview(points,d,duration){
+    MAP.resize();
+    MAP.setMinZoom(0);
+    const bounds=new maplibregl.LngLatBounds();
+    for (const p of points) bounds.extend(p);
+    const h=mapBox.clientHeight;
+    let padding={top:Math.min(88,h*.4),right:68,bottom:Math.min(84,h*.35),left:38};
+    if (shortScreen.matches){
+      for (const s of d.stops||[]) bounds.extend([s.lo,s.la]);
+      const map=mapBox.getBoundingClientRect(), key=search.getBoundingClientRect();
+      // Keep the 44px stop pins clear of the search key, credits and card lip.
+      const gap=28;
+      padding={left:key.right-map.left+gap,right:gap,top:Math.max(gap,key.top-map.top+18),
+        bottom:map.bottom-planBox.getBoundingClientRect().top+gap};
+    }
+    MAP.fitBounds(bounds,{padding,pitch:0,bearing:0,maxZoom:16,duration});
+  }
   function expandPlan(on){
     planBox.classList.toggle('ev-expanded',on);
     expand.setAttribute('aria-expanded',String(on));
-    MAP?.resize();
+    const route=RT?.alts?.[RT.ai];
+    if (shortScreen.matches && MAP && route && !NV) fitPreview(route.co,RT,0);
+    else MAP?.resize();
   }
   const cta = one('.cta',planBox);
   const scroll = add(planBox,'div','ev-plan-scroll');
@@ -540,7 +560,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   let markers = [], chargers=[];
   function fastPins(d){
     chargers.splice(0).forEach(p=>p.remove());
-    if (!MAP || NV || !d || myCar?.[6]===1) return;
+    if (!MAP || NV || !d || shortScreen.matches || myCar?.[6]===1) return;
     const selected=d.charges?.stops.map(s=>s.o)||[];
     const taken=[d,...(d.stops||[])].map(p=>MAP.project([p.lo,p.la]));
     for(const o of new Set([...selected,...(d.fast||[])])){
@@ -1156,5 +1176,5 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return false;
   }
   return {theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
-    decorateFeed,along,addStop,editStops,draft:()=>draft.slice(),entered:()=>entered};
+    decorateFeed,along,addStop,editStops,fitPreview,draft:()=>draft.slice(),entered:()=>entered};
 })();

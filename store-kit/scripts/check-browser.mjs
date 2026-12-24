@@ -134,7 +134,7 @@ async function intercept(route,dir,html,net,tiles){
       return route.fulfill({headers,status:204});
     }
     // No redirects, cookies or client-supplied headers to another origin.
-    if(req.method()==='GET' && /^\/(styles\/liberty|planet(?:[/.]|$)|fonts\/|sprites\/)/.test(path)){
+    if(req.method()==='GET' && /^\/(styles\/liberty|planet(?:[/.]|$)|fonts\/|sprites\/|natural_earth\/ne2sr\/\d+\/\d+\/\d+\.png$)/.test(path)){
       try {
         const r=await route.fetch({timeout:6000,maxRedirects:0,headers:{accept:'*/*'}});
         if(r.ok()) return route.fulfill({response:r,headers:{...r.headers(),...headers}});
