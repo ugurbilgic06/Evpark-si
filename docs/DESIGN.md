@@ -1,6 +1,6 @@
 # Evpark: tasarım ilkeleri
 
-Aşağıdakiler **hedef tasarımdır** (Mirac 23 Aralık 2026'da onayladı, kodlanıyor); `app-design.css`'teki eski görünüm onunla değişecek. Renk, ölçü ve yerleşimin kaynağı onaylanan tıklanabilir denemedir: https://claude.ai/artifact/L2gQYDeGJ5MnuuAbHeoY2t (yalnız Mirac'ın hesabında açılır). Kodlama görevi: `claude/project-thread-skjyzn` dalında `store-kit/tasarim/2312/GOREV4-KOD.md`. Denemedeki örnek sayı, yer ve haber uygulamaya taşınmaz.
+Aşağıdaki tasarım 23 Aralık 2026'da onaylandı ve kodlandı (`app-design.css`, `app-design.js`, `app-icons.svg`; 24 Aralık). Renk, ölçü ve yerleşimin kaynağı onaylanan tıklanabilir denemedir: https://claude.ai/artifact/L2gQYDeGJ5MnuuAbHeoY2t (yalnız Mirac'ın hesabında açılır). Kodlama görevi: `claude/project-thread-skjyzn` dalında `store-kit/tasarim/2312/GOREV4-KOD.md`. Denemedeki örnek sayı, yer ve haber uygulamaya taşınmaz.
 
 Kapsam yalnız uygulamadır (`html.native`, `design` bayrağı). evpark.si sitesi istenmedikçe değişmez.
 
@@ -12,7 +12,7 @@ Kapsam yalnız uygulamadır (`html.native`, `design` bayrağı). evpark.si sites
 - Vurgu `#f5b800` (gece `#ffca27`), metin `#141c23` (gece `#fcfdff`).
 - Beş sekme. Ana ekranda üstte arama, altta menzil ve liste; harita işaretlerinde kWh fiyatı.
 - Rota ve şarj planı sıralı çizgi; Araçlar üç kadran; Topluluk sık liste.
-- Sürüşte manevra, hız ya da kamera uyarısı gelince arama düğmeye küçülür; arama büyük düğmelerle açılır.
+- Sürüşte manevra, hız ya da kamera uyarısı gelince arama düğmeye küçülür; arama büyük düğmelerle açılır. Arama sonuçları ve durak listesi yarım sayfadır; manevra, kamera uyarısı ve hız üstte kalır.
 
 ## Ölçülen kurallar
 
