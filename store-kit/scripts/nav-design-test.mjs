@@ -61,9 +61,26 @@ export async function designTests(browser,navk){
       assert.equal(r.legs.length,2); assert.deepEqual(r.geometry.coordinates.at(-1),b);
     });
     await check('sırala ve süre',async()=>{
-      await set([a,b]); const before=await page.innerText('#nav-rem');
+      // The editor hides the driving footer. Verify what the driver sees
+      // here, then close it and check the footer too.
+      const duration=async()=>{
+        const shown=await page.innerText('#nav-results .ev-time');
+        const {rem,eta,seconds}=await page.evaluate(()=>({
+          rem:document.querySelector('#nav-rem').textContent,
+          eta:document.querySelector('#nav-eta').textContent,
+          seconds:fixture.state.r.st.reduce((sum,s)=>sum+s.dur,0)
+        }));
+        assert.ok(rem && eta && seconds>0);
+        assert.equal(shown,eta+' · '+rem);
+        return {rem,seconds};
+      };
+      await set([a,b]); const before=await duration();
       await commit('#nav-results [data-move="1"]'); request([origin,b,a,end]);
-      assert.notEqual(await page.innerText('#nav-rem'),before);
+      const after=await duration();
+      assert.ok(after.seconds>before.seconds);
+      assert.notEqual(after.rem.split(' · ')[0],before.rem.split(' · ')[0]);
+      await page.click('#ev-resume');
+      assert.equal(await page.innerText('#nav-rem'),after.rem);
       assert.equal(await page.evaluate(()=>fixture.state.plan.km),await page.evaluate(()=>fixture.state.r.dist/1000));
     });
     await check('sil',async()=>{

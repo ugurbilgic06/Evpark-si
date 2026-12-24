@@ -21,13 +21,67 @@ for(const [a,b] of [
   ['function navPlace(','function navRemember('],
   ['const same = (a,b)','let markers = []'],
   ['function nightAt(','const pref'],['function corridor(','const dialog = add(document.body'],
-  ['function navSnap(','/* Local choices'],['function navStep(','function navRemT(']
+  ['function navSnap(','/* Local choices'],['function navStep(','function navMsg('],
+  ['function palette(','function collapseCredits('],['function chargeRow(','function mergePlan('],['function fullRange(','  slide.oninput=']
 ])vm.runInContext(block(a,b),ctx);
 const labels=vm.runInContext('('+block('Object.assign(I18N, {','  const root =').split('I18N, ')[1].trim().slice(0,-2)+')',ctx);
 for(const [i,lang] of 'tr de es fr it pt nl pl ru ar ko zh ja'.split(' ').entries()){
   const missing=Object.keys(labels).filter(k=>labels[k].length!==13 || !labels[k][i]?.trim());
   report('metin/'+lang,!missing.length,Object.keys(labels).length,missing.join(', '));
 }
+function verify(label,fn){
+  try{report(label,true,fn());}
+  catch(e){report(label,false,1,e.stack);}
+}
+verify('harita/gündüz ve gece',()=>{
+  let toggle;
+  const paint={};
+  const layers={base:'background',road:'line',water:'fill',buildings:'fill-extrusion',label:'symbol'};
+  Object.assign(ctx,{root:{dataset:{theme:'light'}},NIGHTMQ:null,window:{addEventListener(_,fn){toggle=fn;}}});
+  ctx.palette({getLayer:id=>({type:layers[id]}),getPaintProperty(){},setLayoutProperty(){},setPaintProperty(id,k,v){paint[id+'/'+k]=v;}},Object.keys(layers));
+  assert.equal(paint['base/background-color'],'#cbd0d5');
+  assert.equal(paint['buildings/fill-extrusion-color'],'#b7bcc2');
+  ctx.root.dataset.theme='dark';toggle();
+  assert.equal(paint['base/background-color'],'#020304');
+  assert.equal(paint['road/line-color'],'#77787b');
+  ctx.root.dataset.theme='light';toggle();
+  assert.equal(paint['road/line-color'],'#f1f3f5');
+  return 5;
+});
+verify('rota/seçili sekme',()=>{
+  const selected=new Set();
+  const links=['locations','trip','home'].map(hash=>({hash:'#'+hash,dataset:{},
+    classList:{toggle(name,active){if(active)selected.add(hash);else selected.delete(hash);}},
+    setAttribute(){},removeAttribute(){}}));
+  ctx.document={querySelectorAll:()=>links};
+  for (const [view,route,expected] of [['locations',null,'locations'],['locations',{},'trip'],['home',{},'home'],['locations',null,'locations']]){
+    ctx.RT=route;ctx.tabs(view);assert.deepEqual([...selected],[expected]);
+  }
+  return 4;
+});
+verify('rota/şarj satırı',()=>{
+  const old=ctx.Tf;
+  try {
+    Object.assign(ctx,{hesc:String,icon:()=>'',pct:n=>'%'+n,fmtMin:n=>n+' dk',Tf:(k,v)=>k.replace('%s',v)});
+    const row=ctx.chargeRow({o:[250],arr:17.7,to:55,min:11},'');
+    assert.match(row,/Arrival %18/);
+    assert.match(row,/Departure %55/);
+    assert.match(row,/11 dk/);
+    assert.ok(!row.includes('undefined'));
+    return 4;
+  } finally {ctx.Tf=old;}
+});
+verify('pil/anlık menzil',()=>{
+  const level={validity:{valid:true},value:'0'},slide={},output={};
+  Object.assign(ctx,{myCar:['',70,500],wx:{live:true},factor:()=>.8,dv:x=>x,dU:()=>'km',level,slide,one:()=>output,battery:{}});
+  for(const v of ['0','34','100']){
+    level.value=v;ctx.preview();
+    assert.equal(slide.value,v);assert.equal(output.textContent,4*Number(v)+' km');
+  }
+  level.validity.valid=false;ctx.preview();assert.equal(output.textContent,'');
+  ctx.myCar=null;level.validity.valid=true;ctx.preview();assert.equal(output.textContent,'');
+  return 5;
+});
 const to=([lo,la])=>({lo,la}),via=[stop,[29.0238,41.0696]],pts=[origin,...via,end];
 ctx.ST.tr=JSON.parse(readFileSync(new URL('../../stations/tr.json',import.meta.url)));
 Object.assign(ctx,{$:()=>({}),carGo(){},navSay(){},navMsg(){},cockpit:{arrived(){}}});
@@ -47,6 +101,20 @@ for(const k of ['valhalla','osrm']){
     assert.throws(()=>ctx.navParse(response([origin,stop,end]),0,via.map(to)));
     assert.throws(()=>ctx.navParse(response(pts),0,via.slice().reverse().map(to)));
     return pts.length;
+  });
+  await test('sıralamaya göre kalan süre',()=>{
+    const reversed=[origin,via[1],via[0],end];
+    const times=[pts,reversed].map(points=>{
+      const mock=response(points);
+      const expected=mock.routes[0].legs.reduce((sum,l)=>sum+l.duration,0);
+      const parsed=ctx.navParse(mock,0,points.slice(1,-1).map(to));
+      ctx.NV={r:parsed,along:0};
+      const seconds=ctx.navRemT();
+      assert.ok(Math.abs(seconds-expected)<.01);
+      return Math.round(seconds/60);
+    });
+    assert.ok(times[1]>times[0]);
+    return times.join(' → ')+' dk';
   });
   await test('ekle, sırala, sil',()=>{
     const edit=[];

@@ -1,6 +1,15 @@
 // Inserted inside the app closure before the first language selection.
 if (NATIVE && NAVF.design) cockpit = (function(){
   Object.assign(I18N, {
+    "Battery level":["Pil yüzdesi","Akkustand","Nivel de batería","Niveau de batterie","Livello batteria","Nível da bateria","Accuniveau","Poziom baterii","Уровень заряда","مستوى البطارية","배터리 잔량","電量","バッテリー残量"],
+    "About %s today on a full charge":["Tam şarjla bugün yaklaşık %s","Heute etwa %s mit vollem Akku","Hoy unos %s con una carga completa","Environ %s aujourd’hui à pleine charge","Oggi circa %s a piena carica","Hoje cerca de %s com carga completa","Vandaag ongeveer %s met een volle accu","Dziś około %s przy pełnym naładowaniu","Сегодня около %s при полной зарядке","حوالي %s اليوم بشحن كامل","오늘 완전 충전 시 약 %s","今天充滿電約可行駛 %s","今日の満充電時の航続距離は約%s"],
+    "Next stop":["Sıradaki durak","Nächster Halt","Próxima parada","Prochain arrêt","Prossima sosta","Próxima paragem","Volgende stop","Następny przystanek","Следующая остановка","المحطة التالية","다음 경유지","下一站","次の経由地"],
+    "Departure %s":["Çıkış %s","Abfahrt %s","Salida %s","Départ %s","Partenza %s","Partida %s","Vertrek %s","Wyjazd %s","Отправление %s","المغادرة %s","출발 %s","出發 %s","出発時 %s"],
+    "Charge cost":["Maliyet","Ladekosten","Coste de carga","Coût de recharge","Costo di ricarica","Custo da carga","Laadkosten","Koszt ładowania","Стоимость зарядки","تكلفة الشحن","충전 비용","充電費用","充電費用"],
+    "Cheapest %s":["En ucuz %s","Günstigster Tarif %s","Más barato en %s","Tarif %s le plus bas","Tariffa %s più bassa","Mais barato em %s","Goedkoopste %s","Najtańsze %s","Минимум %s","أرخص %s","최저가 %s","最便宜的 %s","最安の%s"],
+    "%s idle fee":["%s işgaliye","Blockiergebühr für %s","Ocupación de %s","Occupation de %s","Sosta di %s","Ocupação de %s","Blokkeertarief voor %s","Postój przez %s","Простой %s","رسوم إشغال %s","%s 점유 요금","占用 %s 的費用","%sの超過料金"],
+    "After charging":["Şarj sonrası","Nach dem Laden","Después de cargar","Après la recharge","Dopo la ricarica","Após a carga","Na het laden","Po ładowaniu","После зарядки","بعد الشحن","충전 후","充電後","充電後"],
+    "Receipt check":["Fiş kontrolü","Beleg prüfen","Revisar recibo","Vérifier le reçu","Verifica ricevuta","Verificar recibo","Bon controleren","Sprawdź paragon","Проверка чека","التحقق من الإيصال","영수증 확인","核對收據","レシート確認"],
     "Welcome to Evpark":["Evpark’a hoş geldiniz","Willkommen bei Evpark","Bienvenido a Evpark","Bienvenue sur Evpark","Benvenuto in Evpark","Boas-vindas ao Evpark","Welkom bij Evpark","Witamy w Evpark","Добро пожаловать в Evpark","مرحبًا بك في Evpark","Evpark에 오신 것을 환영합니다","歡迎使用 Evpark","Evpark へようこそ"],
     "Find nearby chargers, compare prices and plan your route.":["Yakındaki şarj istasyonlarını bulun, fiyatları karşılaştırın ve rotanızı planlayın.","Finden Sie Ladesäulen in der Nähe, vergleichen Sie Preise und planen Sie Ihre Route.","Encuentra cargadores cercanos, compara precios y planifica tu ruta.","Trouvez des bornes à proximité, comparez les prix et planifiez votre trajet.","Trova le colonnine vicine, confronta i prezzi e pianifica il percorso.","Encontre postos próximos, compare preços e planeie o percurso.","Vind laadpunten in de buurt, vergelijk prijzen en plan je route.","Znajdź pobliskie ładowarki, porównaj ceny i zaplanuj trasę.","Найдите ближайшие зарядные станции, сравните цены и спланируйте маршрут.","اعثر على محطات الشحن القريبة وقارن الأسعار وخطط لمسارك.","주변 충전소를 찾고 요금을 비교하고 경로를 계획하세요.","尋找附近的充電站、比較價格並規劃路線。","近くの充電器を探し、料金を比較してルートを計画できます。"],
     "Location access":["Konum izni","Standortzugriff","Acceso a la ubicación","Accès à votre position","Accesso alla posizione","Acesso à localização","Locatietoegang","Dostęp do lokalizacji","Доступ к геопозиции","الوصول إلى الموقع","위치 권한","位置權限","位置情報の許可"],
@@ -127,8 +136,25 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   list.append($('st-list'),...extra);
   list.prepend(one('.st-bar',list));
   const battery = add(document.body,'dialog','ev-modal ev-deck');
-  battery.innerHTML = '<form method="dialog"><label><b>Enter battery level</b><input id="ev-level" type="number" inputmode="numeric" required min="0" max="100"></label><div class="ev-actions"><button type="button" class="ev-key">Close</button><button class="ev-yellow">Save</button></div></form>';
+  battery.setAttribute('aria-labelledby','ev-level-title');
+  battery.innerHTML = '<form method="dialog"><div class="ev-dialog-head"><label for="ev-level" id="ev-level-title">Battery level</label><button type="button" class="ev-key" aria-label="Close">×</button></div>'+
+    '<small data-raw></small><input id="ev-level" type="number" inputmode="numeric" required min="0" max="100">'+
+    '<input id="ev-slide" type="range" min="0" max="100" aria-labelledby="ev-level-title"><output data-raw for="ev-level ev-slide"></output><button class="ev-yellow">Save</button></form>';
+  const slide=$('ev-slide');
+  function fullRange(){
+    return myCar?.[2] ? dv(myCar[2]*(wx.live ? factor(wx.t) : 1)) : null;
+  }
+  function fullLabel(){
+    return wx.live && fullRange()!=null ? Tf('About %s today on a full charge',Math.round(fullRange())+' '+dU()) : '';
+  }
+  function preview(){
+    const ok=level.validity.valid && level.value!=='';
+    if (ok) slide.value=level.value;
+    one('output',battery).textContent=ok && fullRange()!=null ? Math.round(fullRange()*level.value/100)+' '+dU() : '';
+  }
+  slide.oninput=()=>{level.value=slide.value; preview();};
   const level = $('ev-level'), initial = cmGet('evpark-level', null);
+  level.oninput=preview;
   let entered = initial != null;
   $('car-start').min = 0;
   if (entered) $('car-start').value = initial;
@@ -138,7 +164,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('car-start').value = level.value; $('car-start').dispatchEvent(new Event('input')); rtAgain();
   };
   function changeLevel(){
-    level.value = entered ? $('car-start').value : ''; battery.showModal(); level.focus();
+    level.value = entered ? $('car-start').value : '';
+    slide.value = level.value || $('car-start').value;
+    one('small',battery).textContent=myCar ? [$('hw-car').textContent,fullLabel()].filter(Boolean).join(' · ') : '';
+    preview(); battery.showModal(); level.focus(); level.select();
   }
   function chooseCar(){
     location.hash = '#home';
@@ -151,25 +180,120 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   parking.setAttribute('data-tool','findcar'); toolsApply();
   const profileLoc = button('Location access',icon('map')+'<span>Location access</span>',()=>{ location.hash='#locations'; $('st-near').click(); });
   parking.before(profileLoc);
+  const carOpen=$('car-open');
+  const carTitle=one('.code',carOpen);
+  carTitle.className='ev-kicker';
+  carTitle.insertAdjacentHTML('afterbegin',icon('slashes',14));
+  const specs=add(one('.pl-car',carOpen),'small','ev-spec');
+  specs.dataset.raw='';
+  const change=add(carOpen,'span','ev-key',icon('car')+'<span>Change car</span>');
   function rangeView(){
-    const value = +$('car-start').value, show = myCar && entered;
+    const value = +$('car-start').value, show = fullRange()!=null && entered;
     const arc = '<svg class="ev-arc" viewBox="0 0 80 80" fill="none">'+['3 1',(entered ? value : 0)+' 101'].map((dash,i)=>
       '<path d="M15 65 A35.35 35.35 0 1 1 65 65" pathLength="100" stroke="var(--'+(i?'brass':'line')+')" stroke-width="6" stroke-dasharray="'+dash+'"/>').join('')+'</svg>';
     const dial = () => button('Enter battery level',arc+(entered ? pct(value)+icon('edit',16) : icon('battery',38)),changeLevel,'ev-dial ev-cell');
     const car = myCar ? $('hw-car').textContent : Tf('Choose your car');
     if ($('ev-choice')) $('ev-choice').textContent = car;
-    const range = show ? Math.round(dv(myCar[2]*(wx.live ? factor(wx.t) : 1)*value/100)) : null;
+    const range = show ? Math.round(fullRange()*value/100) : null;
     const name = button('Change car','<b>'+hesc(myCar ? car.split(' ').slice(0,2).join(' ') : Tf('Your car'))+'</b><small>'+hesc(myCar ? car.split(' ').slice(2).join(' ') || nf(myCar[1])+' kWh' : car)+'</small>',chooseCar,'ev-name');
     name.dataset.raw = '';
     const km = '<small>'+icon('slashes',14)+tr('Estimated range')+'</small><strong>' + range+' <em>'+dU()+'</em></strong>';
     summary.replaceChildren(dial(),name, show ? button('Estimated range',km,changeLevel,'ev-range') : button('Enter battery level','',changeLevel,'ev-yellow'));
     profile.hidden = !myCar;
+    specs.textContent = myCar ? [myCar[1] && nf(myCar[1])+' kWh',myCar[2] && (myCar[3].toUpperCase()+' '+Math.round(dv(myCar.rated || myCar[2]))+' '+dU())].filter(Boolean).join(' · ') : '';
+    one('span',change).textContent=Tf(myCar ? 'Change car' : 'Choose your car');
     if (myCar){
-      profile.innerHTML = '<div class="ev-range">'+ (show ? km : nf(myCar[1])+' kWh')+'</div>';
-      profile.append(dial(),button('Enter battery level',icon('edit')+tr('Enter battery level'),changeLevel,'ev-yellow'));
+      profile.innerHTML = '<div class="ev-kicker">'+icon('slashes',14)+tr('Estimated range')+'</div>'+
+        '<div class="ev-range">'+(show ? '<strong>'+range+' <em>'+dU()+'</em></strong>' : '')+'</div>';
+      profile.append(dial());
+      if (fullLabel()) add(profile,'small','ev-full',hesc(fullLabel())).dataset.raw='';
+      profile.append(button('Enter battery level',icon('edit')+tr('Enter battery level'),changeLevel,'ev-yellow'));
     }
   }
+  // Repaint only OpenFreeMap's original layers. Route, camera and live
+  // availability layers keep their own colours when the theme changes.
+  function palette(m, ids){
+    function paint(){
+      const dark=root.dataset.theme ? root.dataset.theme==='dark' : NIGHTMQ?.matches;
+      const land=dark?'#020304':'#cbd0d5', water=dark?'#071926':'#93afc2';
+      const halo=dark?'#08090a':'#eef1f4';
+      for (const id of new Set(ids)){
+        const layer=m.getLayer(id);
+        if (!layer) continue;
+        const key=(id+' '+(layer.sourceLayer||'')).toLowerCase();
+        const wet=/water|river|ocean/.test(key);
+        const set=(prop,value)=>m.setPaintProperty(id,prop,value);
+        switch (layer.type){
+          case 'background': set('background-color',land); break;
+          case 'raster': set('raster-opacity',0); break;
+          case 'fill-extrusion':
+            m.setLayoutProperty(id,'visibility','visible');
+            set('fill-extrusion-color',dark?'#1b1c1e':'#b7bcc2');
+            set('fill-extrusion-opacity',.94);
+            break;
+          case 'fill':
+            if (m.getPaintProperty(id,'fill-pattern')) { set('fill-opacity',0); break; }
+            set('fill-color',wet?water:/building/.test(key)?(dark?'#141517':'#aeb5bd'):
+              /park|forest|grass|wood|garden/.test(key)?(dark?'#060e09':'#b9c8bc'):land);
+            if (m.getPaintProperty(id,'fill-outline-color')) set('fill-outline-color',land);
+            break;
+          case 'line': {
+            const road=/transportation|highway|road|motorway|street|primary|bridge/.test(key);
+            set('line-color',wet?water:/cas(e|ing)|outline/.test(key)?(dark?'#111214':'#717880'):
+              road?(dark?'#77787b':'#f1f3f5'):(dark?'#383a3e':'#9ba2aa'));
+            break;
+          }
+          case 'symbol':
+            if (/poi|shield|housenumber|aeroway|transportation_name.*ref/.test(key)){
+              m.setLayoutProperty(id,'visibility','none');
+            } else {
+              set('text-color',dark?'#e6e8eb':'#2c343b');
+              set('text-halo-color',halo); set('text-halo-width',1.3);
+              set('icon-opacity',0);
+            }
+            break;
+        }
+      }
+    }
+    paint();
+    window.addEventListener('ev-theme',paint);
+    NIGHTMQ?.addEventListener?.('change',paint);
+  }
+  function tabs(view){
+    const active = RT && view==='locations' ? 'trip' : view;
+    for (const a of document.querySelectorAll('.tabs a')){
+      const current=a.hash==='#'+active || (a.dataset.v||'').split(' ').includes(active);
+      a.classList.toggle('on',current);
+      if (current) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    }
+  }
+  function collapseCredits(){
+    const attr=one('.maplibregl-ctrl-attrib',mapBox);
+    if (!attr) return;
+    attr.classList.remove('maplibregl-compact-show');
+    attr.open=false;
+  }
+  function credits(m){
+    m.addControl(new maplibregl.AttributionControl({compact:true}), 'bottom-left');
+    const attr=one('.maplibregl-ctrl-attrib',mapBox);
+    attr.dataset.raw='';
+    // MapLibre initially expands compact credits as soon as the first
+    // tile source supplies its licence. Leave subsequent toggles to MapLibre.
+    const initial=new MutationObserver(()=>{
+      if (!attr.classList.contains('maplibregl-compact')) return;
+      initial.disconnect(); collapseCredits();
+    });
+    initial.observe(attr,{attributes:true,attributeFilter:['class']});
+    if (attr.classList.contains('maplibregl-compact')){ initial.disconnect(); collapseCredits(); }
+  }
+  function mapMode(){
+    collapseCredits();
+    if (MAP) layApply();
+    if ($('locations').classList.contains('on')) tabs('locations');
+  }
+  one('.tabs a[href="#locations"]').addEventListener('click',()=>{ if (RT) rtClear(); });
   function map(m){
+    mapMode();
     const pins = [];
     function paint(){
       pins.splice(0).forEach(p => p.remove());
@@ -193,13 +317,25 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
     }
     m.on('idle',paint);
+    m.on('moveend',()=>fastPins(RT));
     m.on('movestart',()=>pins.splice(0).forEach(p => p.remove()));
-    if (NV) { m.resize(); if (NV.r) navDraw(); pinStops(NV.stops); }
-    else if (RT) pinStops(RT.stops||[]);
+    if (NV) {
+      m.resize(); if (NV.r) navDraw(); pinStops(NV.stops);
+      if (NV.last) navFix(NV.last.g,true);
+    }
+    else if (RT){ pinStops(RT.stops||[]); fastPins(RT); }
   }
-  function site(c, sn){
+  const closeSite=$('site-x');
+  closeSite.textContent='×'; closeSite.setAttribute('aria-label','Close');
+  // Announce the station on entry. The close key gets its ring on keyboard focus.
+  $('si-name').tabIndex=-1; $('si-name').setAttribute('autofocus','');
+  function site(c, sn, price){
     const row = one('#si-body .si-quick');
     $('si-body').prepend(row);
+    if (price){
+      const amount=add($('si-body'),'strong','ev-price',hesc(price));
+      amount.dataset.raw=''; row.before(amount);
+    }
     $('si-body').append(row.lastElementChild);
     row.append(button('Add stop',icon('plus',18)+tr('Add stop'),()=>{
       $('site').close(); addStop({la:c[0],lo:c[1],n:sn || Tf('Charging station')});
@@ -216,10 +352,28 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   // Route card and in-drive editor share a single ordered list. Never edit
   // an in-flight request's array in place, even when two actions race.
   let draft = [], pending = null;
+  const expand=button('Route',icon('chev',20),()=>expandPlan(!planBox.classList.contains('ev-expanded')),'ev-expand');
+  expand.setAttribute('aria-expanded','false');
+  one('.rt-hd',planBox).prepend(expand);
+  function expandPlan(on){
+    planBox.classList.toggle('ev-expanded',on);
+    expand.setAttribute('aria-expanded',String(on));
+    MAP?.resize();
+  }
   const cta = one('.cta',planBox);
   const scroll = add(planBox,'div','ev-plan-scroll');
   const line = add(scroll,'div','ev-line');
-  const arrival = add(planBox,'b','ev-arrival');
+  const arrival = add(one('.rt-hd>div',planBox),'b','ev-arrival');
+  arrival.dataset.raw='';
+  const fastKey=button('Fast chargers on the way',icon('bolt',17)+'<span>Fast chargers on the way</span>'+icon('chev',16),()=>{
+    const group=one('.ev-fast',scroll);
+    if (!group) return;
+    expandPlan(true);
+    group.scrollIntoView({block:'start'});
+    one('a',group)?.focus({preventScroll:true});
+  },'ev-fast-key');
+  fastKey.hidden=true;
+  planBox.append(fastKey);
   const addButton = button('Add stop',icon('plus')+'<span>Add stop</span>',openSearch,'ev-add');
   scroll.append($('rt-wx'),$('rt-ways'),$('rt-al'),$('rt-cam'),$('rt-app'));
   const foot = add(planBox,'div','ev-foot');
@@ -272,32 +426,57 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (dest) point(dest.n,icon('flag',18));
     else if (stops.length) add(box,'strong','ev-goal',tr('Choose a destination'));
   }
-  let markers = [];
+  let markers = [], chargers=[];
+  function fastPins(d){
+    chargers.splice(0).forEach(p=>p.remove());
+    if (!MAP || NV || !d || myCar?.[6]===1) return;
+    const selected=d.charges?.stops.map(s=>s.o)||[];
+    const taken=[d,...(d.stops||[])].map(p=>MAP.project([p.lo,p.la]));
+    for(const o of new Set([...selected,...(d.fast||[])])){
+      const x=o[1], ll=[x[1],x[0]], pt=MAP.project(ll);
+      if (pt.x<46 || pt.y<85 || pt.x>mapBox.clientWidth-46 || pt.y>mapBox.clientHeight-32 ||
+        taken.some(p=>Math.abs(pt.x-p.x)<75 && Math.abs(pt.y-p.y)<42)) continue;
+      taken.push(pt);
+      const el=button('Charging station',icon('bolt',16)+x[2]+' kW',e=>{
+        e.stopPropagation();
+        const row=[...scroll.querySelectorAll('a[data-la]')].find(a=>+a.dataset.la===x[0] && +a.dataset.lo===x[1]);
+        const suggestion=[...line.querySelectorAll('[data-charge]')].find(r=>+r.dataset.charge===o[0]);
+        if (suggestion) suggestion.scrollIntoView({block:'nearest'});
+        else if (row){ expandPlan(true); row.scrollIntoView({block:'nearest'}); row.focus({preventScroll:true}); }
+      },'ev-route-kw');
+      el.setAttribute('aria-label',(x[5]||o[2]||Tf('Charging station'))+', '+x[2]+' kW');
+      chargers.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP));
+      if (chargers.length===4) break;
+    }
+  }
   function pinStops(stops){
     markers.splice(0).forEach(m => m.remove());
+    if (NV) fastPins(null);
     const next = $('ev-next');
     if (next){
       next.hidden = !NV || !stops.length;
       if (!next.hidden){
-        next.textContent = cln(Tf('Stop')) + stops[0].n;
-        next.setAttribute('aria-label',next.textContent);
+        next.innerHTML = '<small>'+tr('Next stop')+'</small><b dir="auto">'+hesc(stops[0].n)+'</b>';
+        next.setAttribute('aria-label',cln(Tf('Next stop'))+stops[0].n);
       }
     }
     if (!MAP) return;
     stops.forEach((s,i)=>{
-      const el = button('Stop',String(i+1),e=>{ e.stopPropagation(); if (NV) editor(); else line.children[i+1]?.scrollIntoView({block:'nearest'}); },'ev-pin');
+      const el = button('Stop',String(i+1),e=>{ e.stopPropagation(); if (NV) editor(); else line.querySelectorAll('[data-at]')[i]?.scrollIntoView({block:'nearest'}); },'ev-pin');
       markers.push(new maplibregl.Marker({element:el}).setLngLat([s.lo,s.la]).addTo(MAP));
     });
   }
   function plan(d){
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
-    if (!d){ pending = null; pinStops([]); }
+    mapMode(); fastPins(d);
+    fastKey.hidden=true;
+    if (!d){ expandPlan(false); pending = null; pinStops([]); }
     else {
       const r = d.alts?.[d.ai];
       if (r){ pending=null; draft=[]; drawLine(draftLine,draft); }
       $('rt-go').disabled = !!(d.stops?.length && !r);
       arrival.textContent = '';
-      if (d.inf && d.charges) { eta(d.inf[1]); mergePlan(d); }
+      if (d.inf) { eta(d.inf[1]); mergePlan(d); }
       else drawLine(line,d.stops||[],d,r);
       pinStops(d.stops||[]); scroll.scrollTop = 0;
     }
@@ -315,8 +494,21 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   // Keep suggestions distinct from confirmed waypoints. The route service
   // only sees a suggested charger after the driver accepts it.
+  function chargeRow(s,price){
+    return '<span class="ev-transition"><span>'+hesc(Tf('Arrival %s',pct(Math.max(0,Math.round(s.arr)))))+
+      '</span>'+icon('arrow',19)+'<span>'+hesc(Tf('Departure %s',pct(s.to)))+'</span></span>'+
+      '<span class="ev-duration">'+icon('clock',16)+hesc([dist(s.o[0]),'≈ '+fmtMin(s.min),price].filter(Boolean).join(' · '))+'</span>';
+  }
   function mergePlan(d){
     drawLine(line,d.stops||[],d,d.alts?.[d.ai]);
+    fastPins(d);
+    const heading=one('#rt-al > .code');
+    if (heading){
+      const group=add($('rt-al'),'div','ev-fast');
+      heading.before(group); heading.remove();
+      group.append(...document.querySelectorAll('#rt-al > a.go-rt'));
+    }
+    fastKey.hidden=!one('#rt-al .ev-fast a');
     const charges=d.charges;
     if (!charges || !d.inf) return;
     const plan=one('#rt-al .rt-plan');
@@ -331,6 +523,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const a=rows[i]?.querySelector('a'); if (!a) return;
       const at=s.o[0]*1000, x=s.o[1];
       const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+a.innerHTML+'</div>');
+      item.dataset.charge=s.o[0];
       const target={la:x[0],lo:x[1],at,n:a.dataset.n};
       const existing=(d.stops||[]).findIndex(p=>same(p,target));
       if(existing!==-1){
@@ -343,6 +536,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
     });
     plan.classList.add('ev-merged');
+    if (!charges.fail && mins){
+      // Use the plan's final battery, not the no-stop range warning.
+      $('rt-m').textContent=dist(d.inf[0])+' · '+fmtMin(d.inf[1]+mins);
+      const end=line.lastElementChild;
+      add(end,'b','ev-end-charge',icon('battery',20)+pct(Math.max(0,Math.round(charges.left))));
+    }
   }
   function consume(n,at){
     if (!entered || !myCar || !n.plan) return;
@@ -528,6 +727,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function drive(el){
     const hd = one('.nav-hd',el), find=$('nav-search');
+    const bottom=one('.nav-bot',el);
+    new ResizeObserver(()=>el.style.setProperty('--footer-height',bottom.offsetHeight+'px')).observe(bottom);
     hd.append(find);
     find.innerHTML=icon('find',26)+'<span>Search along route</span>';
     find.setAttribute('aria-label','Search along route');
@@ -613,25 +814,59 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const prices = one('#pricing .acc-list');
   const dials = add(prices.parentNode,'div','ev-instruments');
   prices.before(dials);
+  function openTool(detail){
+    detail.open=true;
+    detail.scrollIntoView({block:'start'});
+    one('summary',detail).focus({preventScroll:true});
+  }
   function instruments(){
     dials.replaceChildren();
+    for (const linked of document.querySelectorAll('#pricing .ev-linked')) linked.classList.remove('ev-linked');
     const t=tarNow();
-    if (!t) return;
-    function dial(id,key,symbol,value,unit,caption,more){
+    function dial(id,title,symbol,value,unit,caption,body){
       const detail=$(id).closest('details');
-      const b=button(key,'<span class="ev-dial">'+icon('meter',124)+icon(symbol,19)+'<strong dir="auto">'+hesc(value)+'</strong><b>'+hesc(unit)+'</b></span>'+
-        '<span><strong>'+tr(key)+icon('chev')+'</strong><small>'+icon('slashes',14)+hesc(caption)+'</small><b>'+hesc(more)+'</b></span>',()=>{
-          detail.open=true; detail.scrollIntoView({block:'start'});
-        },'ev-instrument');
+      if (detail.hidden) return;
+      const b=button(title,'<span class="ev-dial">'+icon('meter',124)+icon(symbol,19)+'<strong dir="auto">'+hesc(value)+'</strong><b>'+hesc(unit)+'</b></span>'+
+        '<span><strong>'+hesc(title)+icon('chev')+'</strong><span class="ev-kicker">'+icon('slashes',14)+hesc(caption)+'</span>'+body+'</span>',
+        ()=>openTool(detail),'ev-instrument');
+      b.removeAttribute('aria-label');
       b.dataset.raw=''; b.dataset.detail=id; dials.append(b);
+      detail.classList.add('ev-linked');
     }
-    const cheapest = i=>t.nets.filter(n=>n[i]>0).sort((a,b)=>a[i]-b[i])[0];
-    const net = cheapest(2)||cheapest(1);
-    if (net) dial('pr-code','Prices','bolt',cfmt(net[2]||net[1],t),'/kWh',net[2]?'DC':'AC',net[0]);
-    const cost=$('c-total').textContent;
-    if (cost) dial('c-total','Cost','tools',cost,$('c-energy').textContent.split(' × ')[0],pct($('c-from').value)+' → '+pct($('c-to').value),$('c-net').selectedOptions[0]?.textContent||'');
-    const fees=t.nets.filter(n=>n[3] && !n[3].app).map(n=>[n[0],idleFee(n[3],piIdle,!n[1])]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]);
-    if (fees.length) dial('pi-idles','Idle fees','clock',cfmt(fees[0][1],t),fmtMin(piIdle),fees[0][0],fees.slice(1,3).map(([name,v])=>name+' '+cfmt(v,t)).join(' · '));
+    if (t){
+      const cheapest = i=>t.nets.filter(n=>n[i]>0).sort((a,b)=>a[i]-b[i])[0];
+      const ac=cheapest(1),dc=cheapest(2),net=dc||ac;
+      if (net){
+        const ties=ac && t.nets.filter(n=>n[1]===ac[1]).map(n=>n[0]);
+        dial('pr-code',Tf('Prices'),'bolt',cfmt(net[2]||net[1],t),'/kWh',Tf('Cheapest %s',dc?'DC':'AC'),
+          '<b>'+hesc(net[0])+'</b>'+(dc && ac ? '<small>AC '+hesc(cfmt(ac[1],t)+' · '+ties.join(', '))+'</small>' : ''));
+      }
+      const cost=$('c-total').textContent;
+      const selected=t.nets.slice().sort((a,b)=>netMin(a)-netMin(b))[+$('c-net').value];
+      if (cost && selected && +$('c-batt').value>0 && +$('c-to').value>+$('c-from').value){
+        const useDC=$('c-type').value==='dc' ? !!selected[2] : !selected[1];
+        const rate=selected[useDC?2:1];
+        const car=myCar && +$('c-batt').value===Math.round(myCar[1]) && $('hw-car').textContent.split(' · ')[0];
+        if(rate) dial('c-total',Tf('Charge cost'),'tools',cost,$('c-energy').textContent.split(' × ')[0],
+          pct($('c-from').value)+' → '+pct($('c-to').value),
+          (car ? '<b>'+hesc(car)+'</b>' : '')+'<small>'+hesc(selected[0]+(useDC?' DC':' AC')+' · '+cfmt(rate,t)+'/kWh')+'</small>');
+      }
+      const fees=t.nets.filter(n=>n[3] && !n[3].app).map(n=>[n[0],idleFee(n[3],piIdle,!!n[2])])
+        .filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]);
+      const time=piIdle ? fmtMin(piIdle) : '0 '+Tf('min');
+      if (fees.length) dial('pi-idles',Tf('%s idle fee',time),'clock',cfmt(fees[0][1],t),time,Tf('After charging'),
+        fees.slice(0,3).map(([name,v])=>'<span class="ev-fee">'+hesc(name)+'<b>'+hesc(cfmt(v,t))+'</b></span>').join(''));
+    }
+    const shortcuts=add(dials,'div','ev-shortcuts');
+    for(const [id,name,symbol] of [['ph-h','Cheapest network today','cheap'],['bill','Receipt check','receipt'],['invest','Home charging and solar','home']]){
+      const target=id==='invest' ? one('#pricing .mc-go') : $(id).closest('details');
+      if (!target || target.hidden) continue;
+      const link=button(name,icon(symbol,20)+'<span>'+tr(name)+'</span>'+icon('chev',18),
+        ()=>id==='invest' ? target.click() : openTool(target));
+      link.dataset.detail=id;
+      shortcuts.append(link);
+      target.classList.add('ev-linked');
+    }
   }
   function refresh(){
     rangeView(); instruments();
@@ -666,6 +901,6 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (deck.classList.contains('ev-expanded')){ grip.click(); return true; }
     return false;
   }
-  return {theme,nightAt,back,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
+  return {theme,nightAt,back,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
     decorateFeed,along,addStop,editStops,draft:()=>draft.slice(),entered:()=>entered};
 })();

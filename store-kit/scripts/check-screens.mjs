@@ -8,6 +8,7 @@ export const screens={
   pil:['#ev-level','pil'],
   arama:['.ev-results .ev-yellow','search'],
   istasyon:['.si-quick .go-rt','kart'],
+  'istasyon-fiyat':['.si-quick .go-rt'],
   hedef:['.rp-go'],
   rota:['#rt-go','rota'],
   'sarj-plani':['#rt-go','long'],
@@ -32,7 +33,7 @@ export const screens={
   bildirimler:['#push-c'],
   hesap:['#cm-acc button'],
   site:['#bq-dlg button:not([hidden])'],
-  yardim:['#fix-opts button'],
+  yardim:['#help .faq details:not(.web-only) > summary'], // #fix-opts lives in a permanently hidden site section.
   rehber:['#g-cats button'],
   hava:['#wx-cities button'],
   fis:['#b-net',null,'tr'],
@@ -66,6 +67,7 @@ export async function scene(page,name,lang){
     } else if(name==='pil') click('.ev-cell');
     else if(name==='arama') click('.ev-search');
     else if(name==='istasyon') f.siteOpen(f.firstStation());
+    else if(name==='istasyon-fiyat') f.siteOpen(f.pricedStation());
     else if(name==='hedef') f.view('trip');
     else if(name==='rota'||long) f.routeTo(trip);
     else if(['topluluk','tepki','yorumlar'].includes(name)) f.view('community');
@@ -74,12 +76,17 @@ export async function scene(page,name,lang){
       document.querySelectorAll('#pricing details').forEach(el=>el.open=false);
       const key={fiyatlar:'pr-code',maliyet:'c-total',isgaliye:'pi-idles'}[name];
       if (key) click('[data-detail="'+key+'"]');
-    } else if(name==='yardim') f.view('help');
+    } else if(name==='yardim'){
+      f.view('help');
+      const faq=$('#help .faq details:not(.web-only)');
+      faq.open=true;
+      if (!faq.querySelector('p')?.textContent.trim()) throw Error('Yardım yanıtı boş');
+    }
     else if(name==='rehber') f.view('weather');
     else if(name==='ev'||name==='duvar'){
       f.view('invest'); $(name==='ev'?'#inv-pv':'#inv-wb').scrollIntoView();
     }
-    else if(name==='fis'){ f.view('pricing'); $('#bill').open=true; $('#bill').scrollIntoView(); }
+    else if(name==='fis'){ f.view('pricing'); click('[data-detail="bill"]'); }
     else {
       home();
       if (name==='plus') f.plus();
@@ -106,7 +113,8 @@ export async function scene(page,name,lang){
       }
     },{name,origin});
   }
-  if (name==='rota'||name==='sarj-plani') await page.waitForFunction(()=>fixture.plan?.alts?.length);
+  // Route calculation can finish before MapLibre has fitted the new trip.
+  if (name==='rota'||name==='sarj-plani') await page.waitForFunction(()=>fixture.plan?.alts?.length && document.querySelector('#map3d .rt-pin'));
   if (name==='sarj-plani') await page.waitForFunction(()=>fixture.plan?.charges?.stops.length && document.querySelector('.ev-suggestion'));
   if (name==='tepki'||name==='yorumlar'){
     await page.locator(name==='tepki'?'.ev-react':'.cm-k').first().click();

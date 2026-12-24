@@ -82,7 +82,13 @@ const hooks = `window.fixture={
     if (!$('onb').hidden) $('ev-start').click();
     this.view('locations'); },
   target([lo,la],n){return {la,lo,n}},
-  firstStation(){return +document.querySelector('#st-list .st-row').dataset.i}
+  firstStation(){return +document.querySelector('#st-list .st-row').dataset.i},
+  pricedStation(){
+    const d=ST[stShown];
+    const id=d.s.findIndex(x=>prAt(d,x,stShown));
+    if(id<0) throw Error('Fiyatı bilinen istasyon bulunamadı');
+    return id;
+  }
 };`;
 async function intercept(route,dir,html,net,tiles){
   const req=route.request(), url=new URL(req.url()), path=url.pathname;

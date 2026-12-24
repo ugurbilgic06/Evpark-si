@@ -3,7 +3,7 @@ import {screens,matrix,driveNames} from './check-screens.mjs';
 
 // Run in the page so layout, fonts, occlusion and the active dictionary
 // are those of this WebView. Use the weakest stop of each CSS gradient.
-function inspect({main,lang,driving}){
+function inspect({name,main,lang,driving}){
   const $=s=>document.querySelector(s);
   const modal=$('dialog[open]'),panel=$('#nav-panel:not([hidden])');
   const scope=modal || panel || (driving?$('#nav'):$('#onb:not([hidden])')||document.body);
@@ -66,7 +66,9 @@ function inspect({main,lang,driving}){
     .map(k=>new RegExp('^'+k.split('%s').map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.+?')+'$'));
   function check(e,text,pseudo){
     const t=norm(text); if (!t) return;
-    if(/[a-z]/i.test(t) && !localized.has(t)){
+    const credit=t==='Data from' && e.closest('.maplibregl-ctrl-attrib-inner'); // Provider licence attribution must remain verbatim.
+    const unit=e.id==='c-type' && /^(AC|DC) # kW$/.test(t); // Current type and SI power unit, not English prose.
+    if(!credit && !unit && /[a-z]/i.test(t) && !localized.has(t)){
       const translated=I18N[t]?.[li];
       const original=!pseudo && e.localName!=='select' && e.closest('[data-raw]')===null;
       if ((translated && norm(translated)!==t) ||
@@ -95,7 +97,51 @@ function inspect({main,lang,driving}){
     const t=e.selectedOptions?.[0]?.textContent||e.value;
     if (t) check(e,t);else if(e.placeholder)check(e,e.placeholder,'::placeholder');
   }
-  return {over:[...new Set(over)],small,targets,cta,rect:bounds?.toJSON(),raw:[...new Set(raw)],low,min,checked,
+  const functional=[];
+  if(name==='surus'||name==='kamera'){
+    const attr=$('#nav .maplibregl-ctrl-attrib'),toggle=attr?.querySelector('summary'),inner=attr?.querySelector('.maplibregl-ctrl-attrib-inner');
+    const clear=()=>{
+      const r=attr.getBoundingClientRect();
+      return inside(r) && shown(toggle) && !Array.from(document.querySelectorAll('#nav .nav-hd button,#nav .nav-bot button,#nav-c')).some(b=>{
+        const q=b.getBoundingClientRect();
+        return shown(b,q) && r.left<q.right && r.right>q.left && r.top<q.bottom && r.bottom>q.top;
+      });
+    };
+    if(!toggle || !inner || !attr.classList.contains('maplibregl-compact') || inner.offsetHeight || !clear()) functional.push('atıf kapalı konum');
+    else {
+      toggle.click();
+      if(!inner.offsetHeight || !inner.querySelector('a[href]') || !clear()) functional.push('atıf açma');
+      toggle.click();
+      if(inner.offsetHeight) functional.push('atıf kapatma');
+    }
+    if(!(fixture.map?.getPitch()>0)) functional.push('sürüş eğimi');
+    if(!$('#ev-next') || !shown($('#ev-next')) || !$('#ev-next small') || !$('#ev-next b')) functional.push('sıradaki durak');
+  }
+  if(['rota','sarj-plani','surus','kamera'].includes(name)){
+    const route=fixture.map;
+    if(!route?.getLayer('rt-ln') || route.getPaintProperty('rt-ln','line-color')!=='#ffc400' ||
+      route.getPaintProperty('rt-cs','line-color')!=='#292c30') functional.push('rota rengi');
+  }
+  if(name==='rota'||name==='sarj-plani'){
+    if(!$('.tabs a.on[href="#trip"]') || $('.tabs a.on[href="#locations"]')) functional.push('rota sekmesi');
+    for(const id of ['st-cl','st-cn','st-pt']){
+      if(fixture.map?.getLayoutProperty(id,'visibility')!=='none') functional.push('katman '+id);
+    }
+    if(name==='sarj-plani' && !$('.ev-suggestion .ev-transition')) functional.push('şarj yüzdeleri');
+    const fast=$('#rt .ev-fast-key');
+    if($('#rt-al .ev-fast a') && (!fast || !inside(fast.getBoundingClientRect()) || !shown(fast))) functional.push('hızlı şarj listesi');
+  }
+  if(name==='istasyon-fiyat' && !$('#site .ev-price')?.textContent.includes('/kWh')) functional.push('istasyon fiyatı');
+  if(name==='pil'){
+    const field=$('#ev-level'),slider=$('#ev-slide'),output=$('#ev-slide+output'),old=field.value;
+    const change=(e,v)=>{e.value=v; e.dispatchEvent(new Event('input'));};
+    change(field,'35'); const range=output.textContent;
+    if(slider.value!=='35' || !range) functional.push('sayıdan kaydırıcıya');
+    change(slider,'65');
+    if(field.value!=='65' || !output.textContent || output.textContent===range) functional.push('kaydırıcıdan sayıya');
+    change(field,old);
+  }
+  return {functional,over:[...new Set(over)],small,targets,cta,rect:bounds?.toJSON(),raw:[...new Set(raw)],low,min,checked,
     dir:document.documentElement.dir,actual:document.documentElement.lang.split('-')[0]};
 }
 await run(browser=>matrix(browser,{sizes,themes,languages},async({app,name,label,folder,lang})=>{
@@ -104,9 +150,10 @@ await run(browser=>matrix(browser,{sizes,themes,languages},async({app,name,label
     const png=await app.page.screenshot({animations:'disabled'});
     await save('ekran/'+folder+'/'+name+'.png',png);report(label+' PNG',png.length>0,png.length,'bayt');
   }
-  const m=await app.page.evaluate(inspect,{main:screens[name][0],lang,driving});
+  const m=await app.page.evaluate(inspect,{name,main:screens[name][0],lang,driving});
   const list=(key,values)=>report(label+' '+key,!values.length,values.length,values.slice(0,6).join(' | '));
   list('taşma',m.over);
+  if(['surus','kamera','rota','sarj-plani','pil','istasyon-fiyat'].includes(name)) list('işlev',m.functional);
   report(label+' ana düğme',m.cta,Number(m.cta),m.cta?'':JSON.stringify(m.rect));
   if(driving)report(label+' dokunma',m.targets>0&&!m.small.length,m.targets,m.small.join(' | '));
   report(label+' kontrast',m.checked>0&&!m.low.length,m.min.toFixed(2),m.checked+' metin '+m.low.slice(0,6).join(' | '));

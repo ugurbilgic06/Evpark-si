@@ -51,6 +51,14 @@ color-scheme:dark;--ink:#fcfdff;--sub:#d1d7df;--muted:#b4bec6;--brass:#ffca27;
 html.native body{background:var(--bg);font:500 16px/1.3 var(--body);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink);padding:0}
 html.native[dir=rtl] body{letter-spacing:normal}
 html.native :is(button,select,input,textarea){font-family:var(--body);min-width:0;color:inherit}
+html.native input[type=range]{margin-inline:0;box-sizing:border-box;max-width:100%;accent-color:var(--gold)}
+html.native .cm-btn.cm-apple{background:#000;color:#fff}
+html.native .cm-btn.cm-google{background:#fff;color:#1f1f1f}
+html.native .cm-btn.cm-pri,html.native .mapbox button.mk{background:var(--gold);color:#14181c}
+html.native #weather .sights{margin-inline:0;padding-inline:0;scroll-padding-inline:0;min-width:0}
+html.native #weather .sight{min-width:0}
+html.native :is(#pi-idles,#si-idles) td:last-child{width:44%;white-space:normal;overflow-wrap:normal;hyphens:auto}
+html.native :is(#pi-idles,#si-idles) td:first-child{overflow-wrap:break-word}
 html.native button{cursor:pointer;touch-action:manipulation}
 html.native :is(svg,img){flex:none}
 html.native :is(button,a,summary):focus-visible{outline:3px solid #3689ff;outline-offset:-3px}
@@ -105,7 +113,17 @@ html.native #site .si-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;
 html.native #site .si-quick>*{min-height:56px;min-width:0}
 html.native #site #si-name{font-size:21px;line-height:1.25}
 html.native .ev-modal label{display:grid;gap:12px}
-html.native #ev-level{font:700 42px var(--din);text-align:center}
+html.native #site-x,.ev-dialog-head button{width:56px;height:56px;padding:0;font:500 32px/1 var(--body)}
+html.native #site-x:focus:not(:focus-visible),html.native #si-name:focus{outline:none}
+html.native #site .ev-price{display:block;margin-top:14px;font:700 32px/1.2 var(--din)}
+html.native .ev-modal form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+html.native .ev-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:21px;font-weight:700}
+html.native .ev-modal form small{color:var(--sub)}
+html.native #ev-level{font:700 50px/1.2 var(--din);text-align:center;width:100%;appearance:textfield}
+html.native #ev-level::-webkit-inner-spin-button,html.native #ev-level::-webkit-outer-spin-button{appearance:none;margin:0}
+html.native #ev-slide{width:100%;height:40px}
+html.native #ev-slide+output{font:700 32px/1.2 var(--din);min-height:40px;margin-bottom:16px}
+html.native .ev-modal form>.ev-yellow{min-height:58px;font-size:18px}
 html.native nav.tabs{
  position:fixed;inset:auto 0 0;z-index:10;width:100%;max-width:none;transform:none;border:none;border-radius:0;
  height:var(--tabs);padding:8px 10px calc(var(--b) + 8px);background:var(--bg) linear-gradient(var(--base),var(--bg));
@@ -143,11 +161,29 @@ html.native .ev-setup small{display:block;font-size:14px;color:var(--sub);margin
 html.native .ev-setup .ev-key{width:30%;font-size:15px;padding:6px}
 html.native #ev-start,html.native #rt-go{width:100%;min-height:58px;font-size:18px}
 html.native #ev-start{margin-top:16px}
+html.native #ev-start>span:first-of-type{flex:none}
+html.native[dir=rtl] :is(#ev-start,.ev-transition) svg{transform:scaleX(-1)}
 html.native #locations>section{padding:0}
 html.native #locations .wrap{height:calc(100dvh - var(--tabs));max-width:none;padding:0;display:flex;flex-direction:column}
 html.native #locations .mapbox{position:relative;flex:1;min-height:100px;margin:0;border-radius:0;width:100%;height:auto}
 html.native #locations .maplibregl-ctrl-top-right{top:calc(var(--t) + 70px)}
 html.native #locations .maplibregl-ctrl-group button{width:48px;height:48px}
+html.native #locations .maplibregl-ctrl-compass .maplibregl-ctrl-icon{width:32px;height:32px;margin:auto}
+html.native :is(.ev-routing,#nav) :is(.mk,.ev-tag){display:none}
+html.native .ev-route-kw{display:flex;align-items:center;gap:3px;color:#14181c;background:var(--gold);border:2px solid #17191c;border-radius:12px;padding:7px;font:700 14px/1 var(--body);box-shadow:var(--sh)}
+html.native #locations .maplibregl-ctrl-bottom-left{bottom:12px}
+html.native #locations .maplibregl-ctrl-bottom-right{bottom:14px}
+html.native #locations .mapbox{container-type:size}
+@container (max-height:300px){
+ html.native #locations .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex}
+ html.native #locations .maplibregl-ctrl-top-right{top:auto;bottom:24px;right:154px}
+ html.native #locations .maplibregl-ctrl-top-right .maplibregl-ctrl-group{margin-top:0}
+}
+html.native #locations .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px)}
+html.native #locations .maplibregl-ctrl-attrib a{color:#16191c}
+html.native .rt-pin{background:#16191c;border-color:var(--gold)}
+html.native #rt .rt-ways [aria-checked=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+html.native #locations .maplibregl-ctrl-attrib-button{background-repeat:no-repeat;background-position:center}
 html.native .ev-search{position:absolute;top:calc(var(--t) + 10px);inset-inline:var(--g);margin:auto;max-width:590px;height:56px;z-index:4;padding:5px 6px 5px 12px;gap:12px;border-radius:16px}
 html.native .ev-search .ev-well{flex:1;display:flex;min-width:0;align-items:center;gap:7px;font-weight:500;min-height:44px;padding:4px 9px;text-align:start}
 html.native .ev-search .ev-well svg,html.native .ev-range svg,html.native .ev-add svg{color:var(--brass)}
@@ -186,18 +222,46 @@ html.native .ev-list .st-row small{font-size:12px;color:var(--sub)}
 html.native .ev-list .st-row .kw{color:var(--ink);background:var(--well);padding:4px 6px;border-radius:7px}
 html.native .ev-list .st-row:first-of-type .kw{background:var(--gold);color:#14181c}
 html.native #st-near{margin:0}
-html.native #rt:not([hidden]){margin:-14px auto 0;position:relative;width:min(100%,710px);padding:0 15px 12px;display:flex;flex-direction:column;height:min(54dvh,460px);border-radius:27px 27px 0 0;background:var(--panel)}
+html.native #rt:not([hidden]){margin:-14px auto 0;position:relative;width:min(100%,710px);padding:0 15px 12px;display:flex;flex-direction:column;height:min(54dvh,480px);border-radius:27px 27px 0 0;background:var(--panel);flex:none;min-height:0}
 html.native #rt .rt-hd{align-items:center}
 html.native #rt #rt-n{display:none}
 html.native #rt .cta{margin:4px 0 0}
-html.native .ev-plan-scroll{flex:1;overflow:auto;min-height:0}
+html.native #rt.ev-expanded:not([hidden]){height:calc(100% - var(--t) - 146px)}
+html.native #rt .ev-expand{width:44px;height:44px;color:var(--brass);background:none;border:0}
+html.native #rt .ev-expand svg{transform:rotate(-90deg)}
+html.native #rt.ev-expanded .ev-expand svg{transform:rotate(90deg)}
+html.native .ev-plan-scroll{flex:1;overflow:auto;min-height:0;padding:0 4px 10px;overscroll-behavior:contain}
+html.native #rt-al{margin:4px 0;grid-template-columns:minmax(0,1fr)}
+html.native #rt .ev-fast-key:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;padding:6px;min-height:44px;flex:none;color:var(--brass);font:600 14px/1.2 var(--body);border:0;border-top:1px solid var(--line);background:none}
+html.native #rt .ev-fast-key[hidden]{display:none}
+html.native #rt .ev-end-charge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+html.native #rt .ev-end-charge svg{color:var(--brass)}
+html.native #rt .rt-hd .ev-arrival{font-size:15px;margin:0}
+html.native #rt .rt-hd>div:has(.ev-arrival:not(:empty))>.code{display:none}
+html.native #rt:has(.ev-end-charge) #rt-al .ev-merged .end:not(:has(small)){display:none}
+html.native #rt:has(.ev-end-charge) #rt-al .ev-merged .end b{display:none}
+html.native #rt .ev-point:has(.ev-transition){flex-wrap:wrap;align-items:flex-start}
+html.native #rt .ev-point:has(.ev-transition)>div{min-width:145px}
+html.native #rt .ev-point:has(.ev-transition)>i{margin-top:4px}
+html.native #rt .rt-hd .ev-arrival:empty{display:none}
+html.native #rt-al .ev-fast a{flex-direction:column;gap:3px;margin-bottom:6px}
+html.native #rt-al .ev-fast small{white-space:normal}
+html.native #rt-al .ev-merged>.code{display:none}
+html.native .ev-transition{display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:4px;font:600 15px/1.3 var(--body);padding:9px 6px;color:var(--ink);background:var(--well);box-shadow:inset 0 2px 5px var(--shade),0 1px var(--lit);border-radius:12px;margin:6px 0}
+html.native .ev-transition svg{color:var(--brass)}
+html.native .ev-duration{display:flex;gap:6px;align-items:center;font-size:13px}
+html.native .ev-point:has(.ev-transition)>div>b{color:var(--brass)}
+html.native #rt .ev-line .ev-point{padding-block:5px}
+html.native #rt .rt-hd{flex:none}
 html.native .ev-plan-scroll #rt-app{width:100%;min-height:44px;margin:10px 0}
 html.native .ev-foot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
 html.native #rt-m{flex:1;font-size:14px;margin:5px 0;color:var(--ink)}
 html.native #rt .ev-add{max-width:40%;font-size:15px;padding:4px}
 html.native .ev-arrival{font-size:17px;margin-block:4px}
 html.native .ev-point{display:flex;align-items:center;gap:7px;position:relative;min-height:48px;padding:4px 0}
-html.native .ev-point:not(:last-child):before{position:absolute;content:"";top:50%;bottom:-50%;width:3px;inset-inline-start:14px;background:linear-gradient(var(--muted),var(--gold),var(--edge))}
+html.native .ev-point:before{position:absolute;content:"";inset-block:0;width:3px;inset-inline-start:14px;background:var(--gold)}
+html.native .ev-point:first-child:before{top:50%}
+html.native .ev-point:last-child:before{bottom:50%}
 html.native .ev-point i,html.native .ev-pin{background:var(--gold);border-radius:50%;width:30px;height:30px;flex:none;display:grid;place-items:center;color:#14181c;font:700 17px var(--body);z-index:1;border:2px solid var(--surface)}
 html.native .ev-point:first-child i{background:#1764ed;color:white}
 html.native .ev-point:last-child i{background:#17191c;color:#ffcf30}
@@ -234,17 +298,23 @@ html.native #nav-r{font-size:16px;color:var(--sub);opacity:1}
 html.native #nav :is(.nav-b,.nav-cmp,.nav-3d,#ev-edit-stops){padding:0;width:60px;height:60px;z-index:3}
 html.native #nav #nav-search,html.native #nav-cam{position:absolute;top:var(--pad);bottom:auto;left:auto;right:auto;inset-inline:var(--g) calc(var(--g) + 70px);width:auto;height:60px;display:flex;gap:10px;padding:0 12px;border-radius:13px;font:600 18px/1.15 var(--body);background:var(--well);box-shadow:inset 0 2px 4px var(--shade);border:1px solid var(--edge);justify-content:flex-start}
 html.native #nav #nav-search svg{color:var(--brass)}
-html.native #nav #nav-cam{max-width:none;background:#91231b;color:white;font-size:17px;gap:6px}
+html.native #nav #nav-cam{max-width:none;background:var(--surface) var(--metal);color:var(--danger);font-size:clamp(14px,4vw,17px);gap:6px;border:1px solid var(--danger);border-inline-start:5px solid #cb3327;padding:4px 8px;box-shadow:var(--sh)}
+html.native #nav #nav-cam span{margin-inline-start:auto;font:700 21px/1 var(--din);white-space:nowrap}
+html.native #nav #nav-cam .nav-lim{width:34px;height:34px}
 html.native #nav #nav-cam b{min-width:0;overflow-wrap:anywhere}
+@media(max-width:370px){
+ html.native #nav #nav-cam{font-size:14px;gap:4px;padding-inline:5px}
+ html.native #nav #nav-cam span{font-size:18px}
+}
 html.native #nav #nav-cam span,html.native #nav .nav-lim{flex:none}
-html.native #nav:has(#nav-cam:not([hidden])) #nav-search{inset:auto;inset-block-start:calc(100% + 82px);inset-inline-end:var(--g);width:60px;justify-content:center;background:var(--key)}
+html.native #nav:has(#nav-cam:not([hidden])) #nav-search{inset:auto;inset-block-start:calc(100% + 92px);inset-inline-end:var(--g);width:60px;justify-content:center;background:var(--key)}
 html.native #nav:has(#nav-cam:not([hidden])) #nav-search span{display:none}
 html.native #nav #nav-v{position:fixed;inset:auto;inset-block-start:var(--pad);inset-inline-end:var(--g);z-index:4}
 html.native #nav #nav-cmp{border-radius:50%;top:calc(100% + 24px)}
-html.native #nav #nav-3d{top:calc(100% + 24px);inset-inline:0 auto}
+html.native #nav #nav-3d{top:calc(100% + 24px);inset-inline:var(--g) auto}
 html.native #nav #nav-k{inset:auto;inset-inline-start:var(--g);bottom:calc(100% + 14px)}
 html.native #nav #ev-edit-stops{position:absolute;inset-inline-end:var(--g);bottom:calc(100% + 14px);color:var(--brass)}
-html.native #nav-c{bottom:calc(var(--dash) + 14px);left:50%;transform:translateX(-50%)}
+html.native #nav-c{bottom:calc(var(--footer-height,var(--dash)) + 14px);left:50%;transform:translateX(-50%)}
 html.native #nav .nav-bot{inset:auto 0 0;min-height:var(--dash);padding:10px var(--g) calc(var(--b) + 10px);gap:9px}
 html.native #nav .ev-speed{order:-1;width:clamp(88px,26vw,108px);aspect-ratio:1;margin-top:-18px}
 html.native #nav-sp{background:none;border:none;display:grid}
@@ -253,9 +323,17 @@ html.native #nav-sp small{font:600 14px/1 var(--body)}
 html.native #nav-eta{font:700 20px/1.12 var(--body);overflow-wrap:anywhere}
 html.native #nav-rem{border-top:1px solid var(--line);font:500 16px/1.15 var(--body);color:var(--sub);padding-top:4px}
 html.native #nav-x{color:white;background:#801b17 linear-gradient(#a13126,#801b17);border:1px solid #ba5145;box-shadow:inset 0 1px #ffaca25e,inset 0 -2px #601511,0 2px var(--floor);font:700 18px var(--body);max-width:27%;padding:6px;min-height:60px}
-html.native #nav .maplibregl-ctrl-bottom-right{bottom:calc(var(--dash) + 82px)}
-html.native #nav .maplibregl-ctrl-attrib{background:var(--surface);color:var(--ink);margin:0 6px}
-html.native #nav .maplibregl-ctrl-attrib a{color:inherit}
+/* The visible icon stays small inside a 56px driving target. Keep the
+   credits in their own corner above the measured bottom controls. */
+html.native #nav .maplibregl-ctrl-bottom-left{bottom:calc(var(--footer-height,var(--dash)) + 82px);left:var(--g)}
+html.native #nav .maplibregl-ctrl-attrib.maplibregl-compact{margin:0;padding:0;width:56px;height:56px;background:none;color:var(--ink);box-sizing:border-box}
+html.native #nav .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button{
+ width:56px;height:56px;box-sizing:border-box;padding:15px;inset:auto auto 0 0;border-radius:50%;
+ background-color:white;background-clip:content-box;background-size:24px;background-repeat:no-repeat;background-position:center
+}
+html.native #nav .maplibregl-ctrl-attrib.maplibregl-compact-show{width:min(440px,calc(100vw - 2 * var(--g) - 80px));height:auto;min-height:56px;padding:0 6px 0 56px;border-radius:15px;background:var(--surface);box-shadow:var(--sh)}
+html.native #nav .maplibregl-ctrl-attrib-inner{max-height:18dvh;overflow:auto;overflow-wrap:anywhere}
+html.native #nav .maplibregl-ctrl-attrib a{display:inline-flex;min-height:56px;min-width:56px;align-items:center;color:inherit}
 html.native #nav .nav-puck{background:none;border:none;width:58px;height:82px;box-shadow:none}
 html.native #nav .nav-puck svg{width:100%;height:100%}
 html.native #nav-panel{background:var(--panel);font-size:18px}
@@ -285,7 +363,28 @@ html.native .ev-instrument .ev-dial{width:clamp(110px,33vw,130px);aspect-ratio:1
 html.native .ev-instrument .ev-dial strong{font:700 clamp(17px,5.3vw,25px)/1.1 var(--din);letter-spacing:-.04em;color:var(--ink);max-width:90%;overflow-wrap:anywhere}
 html.native .ev-instrument>span+span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
 html.native .ev-instrument>span+span strong{display:flex;justify-content:space-between;align-items:center;font-size:21px;border-bottom:1px solid var(--line);padding-bottom:6px;letter-spacing:-.04em}
-html.native .ev-instrument small{display:block;margin:8px 0 4px;color:var(--brass);font-weight:700}
+html.native .ev-kicker,html.native #car-open .ev-kicker{display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.045em;font:700 13px/1.25 var(--body);color:var(--brass)}
+html.native .ev-instrument .ev-kicker{margin:8px 0 4px}
+html.native .ev-instrument small{display:block;color:var(--sub);font-weight:500;margin-top:4px}
+html.native .ev-instrument .ev-fee{display:flex;justify-content:space-between;gap:4px;font-size:14px}
+html.native .ev-instrument .ev-fee b{flex:none}
+html.native #pricing .ev-linked:not([open]){display:none}
+html.native .ev-shortcuts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--floor);border-radius:14px}
+html.native .ev-shortcuts button{border-radius:8px;gap:12px;text-align:start;min-height:44px;box-shadow:inset 0 1px var(--lit),inset 0 -2px var(--lip)}
+html.native .ev-shortcuts button>span{flex:1}
+html.native .ev-shortcuts button>svg:first-child{color:var(--brass)}
+html.native[dir=rtl] :is(.ev-shortcuts button,.ev-instrument strong)>svg:last-child{transform:scaleX(-1)}
+html.native #pricing>section{padding-top:calc(12px + var(--t))}
+html.native #pricing .ev-instrument{margin-bottom:10px}
+html.native #pricing .acc-list:not(:has(details[open],details:not(.ev-linked,[hidden]))){margin:0}
+@media(max-height:700px){
+ html.native #pricing .ev-instrument{min-height:105px;padding-block:5px;gap:10px;margin-bottom:8px}
+ html.native #pricing .ev-instrument .ev-dial{width:98px}
+ html.native #pricing .ev-instrument>span+span strong{font-size:18px;padding-bottom:3px}
+ html.native #pricing .ev-instrument .ev-kicker{margin:4px 0 2px;font-size:12px}
+ html.native #pricing .ev-instrument .ev-fee{font-size:12px}
+ html.native #pricing .wrap>h2{margin:0 0 10px}
+}
 html.native #pricing summary{min-height:46px}
 html.native #pricing summary h2,html.native #pricing summary h3{font-size:17px}
 html.native #cm-feed{gap:0;margin-top:12px}
@@ -305,11 +404,17 @@ html.native .cm-card:has(.cm-r[aria-pressed=true]) .ev-react{background:var(--go
 html.native #car-open{width:100%;background:var(--metal);color:var(--ink);padding:18px;border-radius:22px;box-shadow:var(--sh);border:1px solid var(--edge)}
 html.native #car-open .pl-car>*{color:var(--ink)}
 html.native #car-open .pl-car b{font:700 21px/1.25 var(--body)}
-html.native #car-open .pl-chev{stroke:var(--ink)}
+html.native #car-open{grid-template-columns:minmax(0,1fr);gap:16px;text-align:start}
+html.native #car-open :is(.pl-chev,.pl-steps,.pl-km),html.native #car-open .ev-spec:empty{display:none}
+html.native #car-open .pl-car{gap:8px}
+html.native #car-open .ev-spec,html.native .ev-full{font-size:14px;color:var(--sub)}
+html.native #car-open .ev-key{min-height:56px;font-size:17px}
 html.native #mc-car>details{margin-top:16px;padding:14px;border-radius:16px;background:var(--metal)}
 html.native #mc-car>.ev-key{width:100%;min-height:58px;margin-top:16px}
 html.native .ev-profile:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
 html.native .ev-profile .ev-range{max-width:60%;text-align:start}
+html.native .ev-profile :is(.ev-kicker,.ev-full){width:100%}
+html.native .ev-profile .ev-full{margin-bottom:6px}
 html.native .ev-profile .ev-yellow{width:100%;min-height:58px}
 html.native .ev-settings{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:16px 0}
 html.native .ev-settings select{margin:0 6px;font-size:16px;width:auto}
@@ -320,7 +425,14 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
 @media(max-height:690px){
  html.native #onb .ev-intro h2{font-size:24px}
  html.native #onb .ev-intro p{font-size:14px}
- html.native #rt:not([hidden]){height:56dvh}
+ html.native #rt:not([hidden]){height:58dvh}
+ html.native #rt:not([hidden]):has(.ev-transition):not(.ev-expanded){height:min(64dvh,calc(100% - var(--t) - 146px))}
+ html.native #rt .ev-line .ev-point{min-height:40px;padding-block:3px}
+ html.native #rt .ev-line .ev-point small{font-size:12px}
+ html.native #rt .ev-line .ev-point b{font-size:15px}
+ html.native #rt .ev-plan-scroll{padding-bottom:6px}
+ html.native #rt .ev-suggestion .ev-transition{font-size:14px;gap:3px}
+ html.native #rt .ev-point .ev-duration{font-size:12px}
  html.native #nav .nav-top{min-height:72px}
  html.native #nav-i{font-size:18px}
  html.native #nav-ic{height:70px;width:70px}
@@ -334,7 +446,7 @@ html.native .ev-grip{position:absolute;inset:0 0 auto;margin:auto;width:76px;hei
 html.native .ev-grip i{display:block;background:var(--floor);height:4px;border-radius:4px;box-shadow:0 1px var(--lit)}
 html.native .ev-summary{padding-top:12px;min-height:94px}
 html.native #rt-al .ev-merged li:not(.end){display:none}
-html.native .ev-suggestion{padding-block:6px;background:var(--tint);border-radius:12px}
+html.native .ev-suggestion{padding-block:6px;padding-inline-end:5px;background:var(--tint);border-radius:12px}
 html.native .ev-suggestion .ev-key{width:46px;padding:0}
 html.native #nav-panel.compact #nav-results{padding:0}
 html.native .ev-list .st-row .kw-c{min-width:0;align-items:center}
@@ -355,7 +467,9 @@ html.native .ev-profile>button{max-width:100%}
 html.native #nav #nav-panel.compact #nav-results>button{padding:4px;line-height:1.1}
 html.native #nav #nav-panel.compact #nav-results>button small{font-size:13px}
 
-html.native #nav #ev-next{position:absolute;inset-inline:calc(var(--g) + 68px);bottom:calc(100% + 14px);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;background:var(--surface);padding:6px}
+html.native #nav #ev-next{position:absolute;inset-inline:calc(var(--g) + 68px);bottom:calc(100% + 14px);display:grid;grid-template-columns:minmax(0,1fr);gap:0;text-align:start;font-size:17px;background:var(--surface) var(--key);padding:6px 10px;min-height:60px}
+html.native #ev-next small{color:var(--brass);font-weight:700}
+html.native #ev-next b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 html.native #nav #ev-next[hidden],html.native #nav:has(#nav-c:not([hidden])) #ev-next{display:none}
 html.native #plus .plus-s{background:var(--bg) var(--panel);color:var(--ink)}
 html.native #plus .plus-go{background:var(--gold);color:#14181c}
@@ -363,9 +477,6 @@ html.native #plus .plus-p{color:var(--ink);background:var(--surface)}
 html.native #plus .plus-p[aria-checked=true]{border-color:var(--brass)}
 html.native #plus :is(.plus-d,.plus-sub,.plus-p small,.plus-f a){color:var(--sub)}
 
-html.native #nav .maplibregl-ctrl-attrib-button{width:56px;height:56px;background-color:var(--surface);border-radius:50%}
-html.native #nav .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show){width:56px;height:56px}
-html.native #nav .maplibregl-ctrl-attrib a{display:inline-flex;min-height:56px;min-width:56px;align-items:center}
 html.native #nav .nav-bot #nav-search{inset:auto;inset-inline-end:var(--g);bottom:calc(100% + 14px);width:60px}
 html.native #nav #nav-search span{min-width:0;overflow-wrap:anywhere}
 html.native #nav #nav-rem{overflow-wrap:anywhere}
@@ -375,9 +486,7 @@ html.native #nav #nav-x{color:white;background:#801b17 linear-gradient(#a13126,#
 html.native #nav #nav-k[aria-pressed=true]{background:var(--gold);color:#14181c}
 html.native #nav #nav-results .ev-key{color:var(--ink)}
 html.native .ev-goal{display:block;padding-block:8px;color:var(--sub)}
-html.native #car-open .pl-km{color:var(--brass)}
 html.native #nav .nav-hd>.nav-cam{max-width:none}
 html.native #nav .nav-hd .nav-cam b{line-height:1.05}
 html.native #nav button[disabled]{opacity:1;background:var(--surface);color:var(--muted);box-shadow:none}
-html.native #nav .maplibregl-ctrl-attrib.maplibregl-compact-show{max-height:25dvh;overflow:auto}
 html.native .ev-settings .ev-privacy{font-size:15px;line-height:1.4;color:var(--sub)}
