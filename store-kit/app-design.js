@@ -954,7 +954,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const op=data.ops[x[4]], name=x[5]||op;
       if (!name || (!q && !me) || !(name+' '+op).toLocaleLowerCase(lang).includes(needle)) return;
       const k=me?km(me,x):0;
-      local.push({n:name,la:x[0],lo:x[1],k,w:[op,me?dist(k):'',prAt(data,x,stShown)].filter(Boolean).join(' · ')});
+      local.push({n:name,la:x[0],lo:x[1],k,w:[op,me&&!NV?dist(k):'',prAt(data,x,stShown)].filter(Boolean).join(' · ')});
     });
     local.sort((a,b)=>a.k-b.k);
     const draw = hits=>{
