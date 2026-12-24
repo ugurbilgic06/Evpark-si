@@ -80,13 +80,21 @@ export async function carTests(browser){
 
   await check('sürüş/tr son dokunuştan 10 sn sonra ortala',async({page})=>{
     await start(page);
-    const move=()=>page.evaluate(()=>fixture.map.fire('movestart',{originalEvent:new MouseEvent('mousedown')}));
+    // Timed inside the page: on a slow machine each call from here can take seconds.
+    await page.evaluate(()=>{
+      window.marks=[];
+      const b=document.querySelector('#nav-c');
+      new MutationObserver(()=>{if(b.hidden) marks.push(['hidden',performance.now()]);}).observe(b,{attributes:true,attributeFilter:['hidden']});
+    });
+    const move=()=>page.evaluate(()=>{marks.push(['move',performance.now()]);fixture.map.fire('movestart',{originalEvent:new MouseEvent('mousedown')});});
     await move();await page.waitForTimeout(1800);await move();
-    await page.waitForTimeout(8800);
-    assert.ok(await page.isVisible('#nav-c'));
-    await page.waitForFunction(()=>fixture.state.follow && document.querySelector('#nav-c').hidden);
+    await page.waitForFunction(()=>marks.some(m=>m[0]==='hidden'),null,{timeout:16000});
+    const marks=await page.evaluate(()=>window.marks);
+    const last=marks.filter(m=>m[0]==='move').pop()[1], hidden=marks.find(m=>m[0]==='hidden')[1];
+    assert.ok(hidden-last>=9900,'yeni dokunuş süreyi baştan başlatmalı: '+Math.round(hidden-last)+' ms');
+    assert.ok(await page.evaluate(()=>fixture.state.follow),'süre dolunca takibe dönmeli');
     await move();await page.click('#nav-c');
-    assert.ok(await page.evaluate(()=>fixture.state.follow));
+    assert.ok(await page.evaluate(()=>fixture.state.follow),'Ortala düğmesi takibe döndürmeli');
     return 3;
   });
   for(const mode of ['ekle','hayır','kapalı','sınır','kayıtlı']){
