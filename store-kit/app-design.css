@@ -74,6 +74,8 @@ html.native .view .wrap{position:relative;max-width:720px;margin:auto;padding-in
 html.native .view .wrap>h2{font:700 28px/1.2 var(--display);letter-spacing:-.04em;margin:8px 0 16px}
 html.native .view .wrap>h2:has(+.ev-brand){padding-inline-end:110px}
 html.native .wrap>.ev-brand{position:absolute;inset-block-start:7px;inset-inline-end:18px}
+/* the brand itself is left to right: in a right-to-left language it goes to the left, away from the title */
+html.native[dir=rtl] .wrap>.ev-brand{inset-inline:18px auto}
 html.native .ev-brand{display:inline-flex;align-items:center;gap:5px;font:700 17px var(--body);letter-spacing:-.65px}
 html.native .ev-brand svg{color:var(--gold);filter:drop-shadow(0 1px #916900)}
 html.native .ev-brand b{transform:skewX(-7deg)}
@@ -131,7 +133,7 @@ html.native nav.tabs{
 }
 html.native nav.tabs>div{display:flex;gap:3px;max-width:680px;margin:auto;border-radius:16px;background:var(--floor);padding:3px;box-shadow:inset 0 2px 5px var(--shade),0 1px var(--lit)}
 html.native nav.tabs a,html.native nav.tabs a:is(.on,:hover){
- display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;height:64px;flex:1 1 0;min-width:0;
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;height:64px;flex:1 1 0;min-width:min-content;
  background:var(--key);color:var(--sub);border-radius:6px;box-shadow:inset 0 1px var(--lit),inset 0 -2px var(--lip);
  padding:0 1px;opacity:1;font:600 clamp(11px,3.1vw,13px)/1.1 var(--body);letter-spacing:-.03em
 }
@@ -140,7 +142,10 @@ html.native nav.tabs a[href="#home"]{border-start-end-radius:12px;border-end-end
 html.native nav.tabs a.on,html.native nav.tabs a.on:hover{background:var(--active);color:var(--selected);font-weight:700;box-shadow:var(--active-shadow)}
 html.native nav.tabs a.on:before{content:"";position:absolute;top:0;height:3px;width:28px;background:var(--brass);border-radius:0 0 4px 4px}
 html.native nav.tabs a svg{stroke:none;fill:none;transform:none;filter:none}
-html.native nav.tabs a span{font-size:calc(1em * var(--tabk,1));max-width:100%;white-space:normal;overflow-wrap:anywhere;opacity:1;margin:0}
+/* A tab name is never cut in two: a long one takes room from its neighbours, then tabFit() makes all smaller (.tight: the last resort) */
+html.native nav.tabs a span{font-size:calc(1em * var(--tabk,1));white-space:nowrap;opacity:1;margin:0}
+html.native nav.tabs.tight a{min-width:0}
+html.native nav.tabs.tight a span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html.native.nav-on nav.tabs,html.native.onb-open nav.tabs{display:none}
 html.native #onb{padding:var(--t) 0 0;background:radial-gradient(ellipse at 50% 24%,var(--lit),transparent 66%),linear-gradient(100deg,var(--base),var(--bg) 49%,var(--base))}
 html.native #onb .onb-s{padding:14px var(--g) max(12px,var(--b))}
@@ -257,7 +262,7 @@ html.native #rt .rt-hd{flex:none}
 html.native .ev-plan-scroll #rt-app{width:100%;min-height:44px;margin:10px 0}
 html.native .ev-foot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
 html.native #rt-m{flex:1;font-size:14px;margin:5px 0;color:var(--ink)}
-html.native #rt .ev-add{max-width:40%;font-size:15px;padding:4px}
+html.native #rt .ev-add{max-width:60%;font-size:15px;padding:4px;overflow-wrap:normal}
 html.native .ev-arrival{font-size:17px;margin-block:4px}
 html.native .ev-point{display:flex;align-items:center;gap:7px;position:relative;min-height:48px;padding:4px 0}
 html.native .ev-point:before{position:absolute;content:"";inset-block:0;width:3px;inset-inline-start:14px;background:var(--gold)}
