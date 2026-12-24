@@ -32,7 +32,7 @@ export function deadline(p,ms=12000){
 export async function run(task){
   let browser;
   try {
-    browser=await chromium.launch({timeout:20000,args:['--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic','--disable-features=MediaRouter','--enable-unsafe-swiftshader',
+    browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,timeout:20000,args:['--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic','--disable-features=MediaRouter','--enable-unsafe-swiftshader',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost, EXCLUDE tiles.openfreemap.org']});
     await task(browser);
   } catch(e){ report('tarayıcı',false,1,e.stack); }
