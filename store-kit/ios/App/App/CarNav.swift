@@ -1466,7 +1466,9 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
             let summary = gd.options.count == 1 ? (gd.name.isEmpty ? CarText.t("Route") : gd.name)
                 : NavText.minutes(duration) + " · " + diff
             let detail = CarText.t("%s without traffic", NavText.minutes(duration)) + " · " + NavText.short(route.dist / 1000)
-            let choice = CPRouteChoice(summaryVariants: [summary], additionalInformationVariants: [detail], selectionSummaryVariants: [summary])
+            // the second line of a row in the list of ways: the length, not the title again
+            let second = gd.options.count == 1 ? summary : NavText.short(route.dist / 1000)
+            let choice = CPRouteChoice(summaryVariants: [summary], additionalInformationVariants: [detail], selectionSummaryVariants: [second])
             choice.userInfo = index
             return choice
         }
