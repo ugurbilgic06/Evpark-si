@@ -2021,7 +2021,8 @@ if (NATIVE){
   if (!location.hash) history.replaceState(null, '', '#locations');
   [].forEach.call(document.querySelectorAll('a[href^="#sale"],a[href^="#offer"],a[href^="#owners"],a[href^="#board"],a[href^="#status"]'), function(a){ a.href = 'https://evpark.si/' + a.getAttribute('href'); });
   /* 1.0.0 saved a Tesla Model Y as "your car" without asking. The welcome screens ask for the car instead. */
-  try { if (!localStorage.getItem('evpark-onb') && /^Tesla\|Model Y/.test(localStorage.getItem('evpark-car') || '')) localStorage.removeItem('evpark-car'); } catch(e){}
+  try { if (!(window.EVP_FLAGS && window.EVP_FLAGS.design && localStorage.getItem('evpark-car-migrated')) && !localStorage.getItem('evpark-onb') && /^Tesla\|Model Y/.test(localStorage.getItem('evpark-car') || '')) localStorage.removeItem('evpark-car');
+    if (window.EVP_FLAGS && window.EVP_FLAGS.design) localStorage.setItem('evpark-car-migrated','1'); } catch(e){}
   /* The page loads scrolled to #locations, under the header. .view has a large scroll-margin-top in the app; this is the fallback. */
   var touched = false; ['touchstart', 'wheel', 'keydown'].forEach(function(ev){ window.addEventListener(ev, function(){ touched = true; }, {passive:true}); });
   window.addEventListener('load', function(){ setTimeout(function(){ if (!touched && scrollY > 0 && scrollY < 400) window.scrollTo(0, 0); }, 0); });
@@ -2502,7 +2503,9 @@ var NAVAPPS = {g:'Google Maps', a:'Apple Maps', w:'Waze'};
 /* The map app that takes over where Evpark cannot guide: Waze where Google Maps gives no camera alerts, else the phone's own */
 function navAlt(){ return NOGCAM[stShown] ? 'w' : /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'; }
 function navNoRoute(n){ n.nr = 1; var a = navAlt(), b = $('nav-ext');
-  navMsg(Tf('Evpark cannot guide this route yet. Your map app can.')); b.dataset.app = a; b.textContent = Tf('Open in %s', NAVAPPS[a]); b.hidden = false; }
+  navMsg(Tf('Evpark cannot guide this route yet. Your map app can.')); b.dataset.app = a; b.textContent = Tf('Open in %s', NAVAPPS[a]);
+  if (cockpit && n.via && a !== 'g') navMsg(Tf('Only the next stop will open in %s.', NAVAPPS[a]));
+  b.hidden = false; }
 /* What to do at a maneuver, in the app's language (the road's name is shown, not spoken) */
 function navTxt(s){ var t = s.type, m = s.mod, L = /left/.test(m), R = /right/.test(m);
   if (t === 'stop') return NV && NV.via && NV.via.n || Tf('Stop');
@@ -2584,6 +2587,7 @@ function navCommit(n, d, via){
 }
 function navRoute(p, hd, now, edit){ var n = NV; if (!n || n.arrived || (n.busy && !edit)) return;
   var d = edit ? edit.d : n.d, via = edit ? edit.via : n.stops || n.via, request = {edit:edit};
+  if (cockpit) cockpit.clearEditError(n);
   n.busy = request; n.req = now || Date.now();
   navReq([p[1], p[0]], [d.la, d.lo], hd, 0, via).then(function(r){
     if (NV !== n || n.arrived || n.busy !== request) return;
@@ -2591,8 +2595,9 @@ function navRoute(p, hd, now, edit){ var n = NV; if (!n || n.arrived || (n.busy 
     if (edit) navCommit(n, d, via);
     navUse(n, r);
     if (edit || cockpit) carGo(d, !!(edit || n.sent));
-    if (edit && cockpit) cockpit.editor();
+    if (edit && cockpit && $('nav-panel').hidden) cockpit.editor();
   }).catch(function(e){ if (NV !== n || n.arrived || n.busy !== request) return; n.busy = false;
+    if (cockpit && edit) return cockpit.editError(n, edit);
     if (e && e.nr && !edit && !n.pendingCar) return navNoRoute(n);
     navMsg(Tf('Could not get a route. Check your connection and try again.')); }); }
 function navEdit(d, via, car){ var n = NV; if (!n || (n.arrived && !car)) return;
@@ -2624,7 +2629,8 @@ function navFix(g, again){ var n = NV; if (!n || !g || !g.coords) return; var c 
   n.off = on ? 0 : n.off + 1; n.wrong = on && n.v > 4 && n.hd != null && Math.abs(((n.hd - s.b + 540) % 360) - 180) > 150 ? n.wrong + 1 : 0;
   if ((n.off >= 3 || n.wrong >= 4) && !n.busy && !n.arrived && !n.nr && now - n.req > 10000){ navMsg(Tf('Rerouting…')); if (Date.now() >= n.holdUntil) navSay(Tf('Rerouting…')); navRoute(p, n.hd, now); }
   if (on){ if (cockpit) cockpit.consume(n, s.at); n.si = s.i; n.along = s.at; if (n.nr){ n.nr = 0; navMsg(''); $('nav-ext').hidden = true; } }
-  navPuck(on ? [s.x, s.y] : p, on ? s.b : n.hd); navFollow(on ? [s.x, s.y] : p, on ? s.b : n.hd); navStep(); navCamCheck(); navShow(); }
+  navPuck(on ? [s.x, s.y] : p, on ? s.b : n.hd); navFollow(on ? [s.x, s.y] : p, on ? s.b : n.hd); navStep(); navCamCheck(); navShow();
+  if (cockpit && on && n.awaitCar && !n.busy && !again && !n.arrived) carGo(n.d); }
 /* Voice: once when the maneuver is far (a long stretch before it), once when it is near, and the arrival */
 function navArrive(quiet){ var n = NV; if (n.arrived) return; navSearchClose(); var arrived = n.arrived = Date.now(); n.lvUp = 1; navMsg(''); if (!quiet) navSay(Tf('You have arrived')); setTimeout(function(){ if (NV === n && n.arrived === arrived) navEnd(); }, 15000); if (quiet && n.r) navShow(); }
 function navStep(){ var n = NV, st = n.r.st, i = Math.max(1, n.step);
@@ -2637,11 +2643,12 @@ function navStep(){ var n = NV, st = n.r.st, i = Math.max(1, n.step);
       // The next leg starts here. Keep its duration for ETA, skip its departure cue.
       i++; if (i < st.length - 1 && st[i].type === 'depart') i++;
       if (n.via){
-        // Discard a stale edit too. Its response still includes the point just reached.
-        n.busy = false;
+        // Rebase an in-flight edit on the new leg. Its old reply cannot commit.
+        var reached = n.via, edit = cockpit && n.busy && n.busy.edit;
+        if (cockpit || n.busy && !n.busy.edit) n.busy = false;
         n.stops = (n.stops || [n.via]).slice(1);
-        n.via = n.stops[0] || null; n.edited = true; n.step = i; n.lvUp = 1; $('nav-remove').hidden = true;
-        if (cockpit){ carGo(n.d, true); cockpit.arrived(n); }
+        n.via = n.stops[0] || null; if (cockpit) n.edited = true; n.step = i; n.lvUp = 1; $('nav-remove').hidden = true;
+        if (cockpit){ carGo(n.d, true); cockpit.arrived(n, reached, edit); }
         var msg = Tf('You have reached the stop'); navMsg(msg); navSay(msg); n.holdUntil = Date.now() + 3000;
         setTimeout(function(){ if (NV === n && $('nav-msg').textContent === msg) navMsg(''); }, 5000);
         return;
@@ -2690,7 +2697,7 @@ function navPuck(p, b){ if (!MAP || !NV) return; if (!NV.mk){ var el = document.
   NV.mk.setLngLat(p); if (b != null) NV.mk.setRotation(b); }
 /* Not while a finger is on the map: easeTo stops MapLibre's gestures, and a fix between touch and first move dropped the drag (1.5 s cap: a lost touchend cannot freeze following) */
 function navFollow(p, b){ if (!MAP || !NV || !NV.follow || Date.now() - (navStart.tp || 0) < 1500) return; var h = MAP.getContainer().clientHeight || 600;
-  MAP.easeTo({center:p, bearing:NV.north ? 0 : b != null ? b : MAP.getBearing(), pitch:NV.flat || calm && !cockpit ? 0 : 55, zoom:navZoom(NV), padding:{top:Math.round(h * .42), bottom:0, left:0, right:0}, duration:calm ? 0 : 950, easing:function(t){ return t; }}); }
+  MAP.easeTo({center:p, bearing:NV.north ? 0 : b != null ? b : MAP.getBearing(), pitch:NV.flat || calm && !cockpit ? 0 : 55, zoom:navZoom(NV), padding:cockpit ? cockpit.drivePadding(h) : {top:Math.round(h * .42), bottom:0, left:0, right:0}, duration:calm ? 0 : 950, easing:function(t){ return t; }}); }
 /* Zoom by speed, and closer in before a turn, a roundabout, a fork or an exit, and on a bend, as the driver's map app does
    (Uğur, 21 Dec); a straight stretch and the arrival keep the speed's zoom */
 function navZoom(n){ var z = n.v > 25 ? 14.6 : n.v > 14 ? 15.4 : 16.4; if (!n.r) return z;
@@ -2775,7 +2782,7 @@ function navBuild(){ var el = document.createElement('div'); el.className = 'nav
     '<div id="nav-panel" hidden data-raw><div><input type="search" id="nav-q" autocomplete="off"><button type="button" class="btn" id="nav-cancel" aria-label="' + hesc(Tf('Close')) + '">×</button></div><div id="nav-results"></div><button type="button" id="nav-remove" hidden></button></div>';
   document.body.appendChild(el); if (cockpit) cockpit.drive(el); else navSearchInit();
   $('nav-x').addEventListener('click', function(){ navEnd(); });
-  $('nav-ext').addEventListener('click', function(){ var n = NV; if (!n) return; window.open(navUrl(n.via || navPlace(n.d), null, this.dataset.app), '_blank', 'noopener'); navEnd(); });
+  $('nav-ext').addEventListener('click', function(){ var n = NV; if (!n) return; window.open(navUrl(cockpit ? Object.assign(navPlace(n.d), {stops:n.stops}) : n.d, null, this.dataset.app), '_blank', 'noopener'); navEnd(); });
   $('nav-c').addEventListener('click', function(){ if (!NV) return; NV.follow = true; this.hidden = true; navCred(); if (NV.last) navFix(NV.last.g, true); });
   addEventListener('resize', function(){ if (NV) navCred(); });
   $('nav-cmp').addEventListener('click', function(){ var n = NV; if (!n) return; n.north = !n.north; try { localStorage.setItem('evpark-nav-north', n.north ? '1' : '0'); } catch(e){}
@@ -2786,10 +2793,11 @@ function navBuild(){ var el = document.createElement('div'); el.className = 'nav
   $('nav-k').addEventListener('click', function(){ if (!NV) return; LAY.cam = LAY.cam ? 0 : 1; NV.camAuto = 0; try { localStorage.setItem('evpark-layers', JSON.stringify(LAY)); localStorage.setItem('evpark-cam-set', '1'); } catch(e){} layApply(); if (LAY.cam) navCamsLoad(); navVoiceBtn(); navCamCheck(); });
   return el; }
 function navStart(d){ if (!d || NV) return; var me = cockpit && NEARME || d.me || NEARME, el = $('nav') || navBuild(), box = document.querySelector('.mapbox');
-  if (!navigator.geolocation){ $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
+  if (!navigator.geolocation){ if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
+  if (cockpit) cockpit.cancelForm();
   NV = {trip:String(Date.now()), d:d, r:null, holdUntil:0, si:0, along:0, step:1, said:{}, off:0, wrong:0, req:0, busy:false, v:0, hd:null, last:null, follow:true, voice:true, cams:[], camSaid:{}, arrived:0};
   NV.stops = navStops(d.stops).slice(); NV.via = NV.stops[0] || null;
-  if (cockpit){ NV.level = +$('car-start').value; cockpit.theme(NEARME || me); cockpit.mapMode(); }
+  if (cockpit){ if (MAP) MAP.setMinZoom(7); NV.level = +$('car-start').value; cockpit.theme(NEARME || me); cockpit.mapMode(); }
   try { NV.voice = localStorage.getItem('evpark-nav-voice') !== '0'; NV.north = localStorage.getItem('evpark-nav-north') === '1'; NV.flat = localStorage.getItem('evpark-nav-2d') === '1'; } catch(e){}
   if (camOk() && !LAY.cam && !camSet()){ LAY.cam = 1; NV.camAuto = 1; layApply(); }
   if (box && box.parentNode !== el){ NAVHOME = [box.parentNode, box.nextSibling]; el.insertBefore(box, el.firstChild); }
@@ -2816,17 +2824,26 @@ function navWatch(n){ var B = n.nobg ? null : navBg();
         if (l) navFix({timestamp:l.time || Date.now(), coords:{latitude:l.latitude, longitude:l.longitude, accuracy:l.accuracy, speed:l.speed, heading:l.bearing}}); }));
       n.bg.catch(function(){ if (NV === n && !n.nobg){ n.bg = null; n.nobg = 1; navWatch(n); } }); return; } catch(e){ n.bg = null; n.nobg = 1; } }
   n.wid = navigator.geolocation.watchPosition(navFix, function(e){ if (NV !== n) return;
-    if (e && e.code === 1){ navEnd(); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
+    if (e && e.code === 1){ navEnd(true); if (cockpit && RT) return cockpit.locationOff(RT); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
     if (e && e.code === 3){ n.lost = 1; navMsg(Tf('Waiting for GPS…')); if (NATIVE){ navigator.geolocation.clearWatch(n.wid); n.wid = null; setTimeout(function(){ if (NV === n) navWatch(n); }, 1000); } } },
     {enableHighAccuracy:true, maximumAge:0, timeout:30000}); }
-function navEnd(){ var n = NV; if (!n) return; navSearchClose(); NV = null; liveEnd(); carGo(null); navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n); if (n.camAuto){ LAY.cam = 0; layApply(); }
+function navEnd(keepPreview){ var n = NV; if (!n) return; navSearchClose(); NV = null; liveEnd(); carGo(null); navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n); if (n.camAuto){ LAY.cam = 0; layApply(); }
   var el = $('nav'), box = el && el.querySelector('.mapbox'); if (box && NAVHOME){ var h = NAVHOME[1] && NAVHOME[1].parentNode === NAVHOME[0] ? NAVHOME[1] : null; NAVHOME[0].insertBefore(box, h); } NAVHOME = null;
   if (el){ el.hidden = true; el.style.removeProperty('--cr'); } document.documentElement.classList.remove('nav-on'); if (cockpit){ cockpit.theme(); cockpit.mapMode(); } topTint();
-  if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if (n.r && RT && !n.edited) rtLine({coordinates:n.r.co}, NEARME, RT); }
-  if (cockpit && (!RT || n.r && !n.edited)) cockpit.plan(RT);
-  if ((cockpit || n.edited) && n.arrived) return rtClear();
+  if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if ((!cockpit || keepPreview) && n.r && RT && !n.edited) rtLine({coordinates:n.r.co}, NEARME, RT); }
+  if (cockpit){
+    cockpit.clearEditError(n);
+    if (!keepPreview){
+      rtClear();
+      if (location.hash !== '#locations') location.hash = '#locations';
+      return;
+    }
+    cockpit.plan(RT);
+    return;
+  }
+  if (n.edited && n.arrived) return rtClear();
   if (RT && n.edited) return routeTo({la:n.d.la, lo:n.d.lo, n:n.d.n, stops:n.stops});
-  if (RT && !cockpit) setTimeout(function(){ var b = $('rt'); if (b && !b.hidden) b.scrollIntoView({block:'start'}); }, 60); }
+  if (RT) setTimeout(function(){ var b = $('rt'); if (b && !b.hidden) b.scrollIntoView({block:'start'}); }, 60); }
 /* Stations of another country than the chosen one come on the map (you stand there, or a favourite or an alert is there): its live
    status and car parks come with them. They used to wait for the five-minute refresh, and the sheet said the country has no live data. */
 function stHere(l){ stShown = l; stMeta(); stLayer(); pkGet(l, function(){ if (l !== stShown) return; stMeta(); pkLayer(); layApply(); });
@@ -2858,6 +2875,7 @@ function navPick(c){ if (!NAVSET && NOGCAM[c] && !NAVON){ NAV = 'w'; $('rt-app')
     $('rt-go').textContent = e ? (cockpit ? 'Start driving' : 'Go with Evpark') : 'Start navigation';
     p.innerHTML = out ? '<span>Evpark cannot guide this route yet. Your map app can.</span>' : e ? '<span>' + (camOk() && (LAY.cam || !camSet()) ? 'Voice directions, speed camera warnings and the time left, right here in Evpark.' : 'Voice directions and the time left, right here in Evpark.') + '</span>'
       : '<span>Evpark can guide you itself, with voice directions and the time left.</span> <button class="rt-use" id="rt-use" type="button">Use Evpark</button>';
+    if (cockpit) cockpit.externalNotice(RT, $('rt-app').value);
     p.hidden = false; return; }
   p.hidden = !(NOGCAM[c] && NAV === 'w'); }
 $('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; NAVSET = true; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} navPick(stShown); });
@@ -2869,10 +2887,15 @@ if (NAVON){ var nvo = document.createElement('option'), nvm = null; nvo.value = 
   $('rt-app').value = NAV; navPick(stShown);
   $('rt-cam').addEventListener('click', function(ev){ if (!ev.target.closest('#rt-use')) return; NAV = 'e'; NAVSET = true; try { localStorage.setItem('evpark-nav', 'e'); } catch(e){} $('rt-app').value = 'e'; navPick(stShown); }); }
 else if (NAV === 'e'){ NAV = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'; $('rt-app').value = NAV; }
-function navUrl(d, me, app){ if (cockpit && d.stops && d.stops.length) d = d.stops[0]; var ll = d.la+','+d.lo, A = app || NAV;
+function navUrl(d, me, app){ var A = app || NAV, stops = cockpit && d.stops, via = '';
+  if (stops && stops.length){
+    if (A === 'g') via = '&waypoints=' + encodeURIComponent(stops.map(function(s){ return s.la+','+s.lo; }).join('|'));
+    else d = stops[0];
+  }
+  var ll = d.la+','+d.lo;
   if (A === 'w') return 'https://waze.com/ul?ll='+ll+'&navigate=yes';
   if (A === 'a') return 'https://maps.apple.com/?daddr='+ll+'&dirflg=d'+(me ? '&saddr='+me[0]+','+me[1] : '');
-  return 'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'+(me ? '&origin='+me[0]+','+me[1] : ''); }
+  return 'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=driving'+via+(me ? '&origin='+me[0]+','+me[1] : ''); }
 function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) return; if (!MAP || !MAP.isStyleLoaded()){ if (++n < 60) setTimeout(wait, 250); return; }
   var pts = geo ? geo.coordinates : me ? [[me[1], me[0]], [d.lo, d.la]] : [[d.lo, d.la], [d.lo, d.la]];
   var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:pts}, properties:{}}]}, src = MAP.getSource('rt');
@@ -2882,7 +2905,8 @@ function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) re
   rtAltLines(d);
   if (rtMk) rtMk.remove(); var el = document.createElement('div'); el.className = 'rt-pin'; rtMk = new maplibregl.Marker({element:el}).setLngLat([d.lo, d.la]).addTo(MAP); el.setAttribute('aria-hidden', 'true');
   var b = pts.reduce(function(a, p){ return [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; }, [180, 90, -180, -90]);
-  if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:cockpit ? {top:Math.min(88, MAP.getContainer().clientHeight * .4),right:64,bottom:38,left:38} : 60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
+  if (cockpit && me){ MAP.resize(); MAP.setMinZoom(0); }
+  if (me) MAP.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding:cockpit ? {top:Math.min(88, MAP.getContainer().clientHeight * .4),right:68,bottom:Math.min(84, MAP.getContainer().clientHeight * .35),left:38} : 60, pitch:0, bearing:0, maxZoom:16, duration:calm ? 0 : 900}); else MAP.flyTo({center:[d.lo, d.la], zoom:15}); })(); }
 /* The other ways the route server offered, in grey under the chosen one (the route card lists them too); a tap on one chooses it */
 function rtAltLines(d){ if (!MAP || !MAP.getLayer('rt-cs')) return; var fc = {type:'FeatureCollection', features:(d && !NV && d.alts || []).map(function(r, i){
     return i === (d.ai || 0) ? null : {type:'Feature', geometry:{type:'LineString', coordinates:r.co}, properties:{i:i}}; }).filter(Boolean)}, src = MAP.getSource('rt-alt');
@@ -2902,7 +2926,7 @@ $('rt-ways').addEventListener('click', function(e){ var b = e.target.closest('bu
 function rtV(k, min){ return Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); }
 /* The speeds are reckoned against the WLTP range; America's EPA test is about a tenth stricter */
 function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min)) * (myCar && myCar[3] === 'epa' ? 1.1 : 1)); }
-function rtInfo(k, min){ if (cockpit) cockpit.eta(min); if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
+function rtInfo(k, min){ if (cockpit){ $('rt-go').disabled = false; cockpit.eta(min); } if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
   if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
   if (myCar && (!cockpit || cockpit.entered())){ var f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = cockpit ? +$('car-start').value : +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
@@ -2991,7 +3015,7 @@ function rtPick(out, k){ if (out.length <= 8) return out; var max = myCar && car
    by itself. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather:
    on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
-function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
+function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
   var R = myCar[2] * (d.sf || 1), st = cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
     tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
@@ -2999,7 +3023,7 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockp
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < 5) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0) + (x[5] || o[2] ? 0 : 12)};
+  out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0) + (x[5] || o[2] ? 0 : 12)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
@@ -3020,22 +3044,22 @@ function rtPlan(out, d){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockp
 /* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
-function rtPlanHtml(out, d){ var p = rtPlan(out, d); if (cockpit) d.charges = !plusGate() && p && !p.no ? p : null; if (!p) return '';
+function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtPlan(out,d); if (!p) return '';
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
   var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
   if (plusGate()) return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b><i>Plus</i></button>'+(plug ? '<div class="rt-plan">'+plug+'</div>' : '');
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
-      mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++;
-      return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+nm+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+nm+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
+      if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
+      return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+nm+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+(s.suggested ? hesc(cln(Tf('Suggestion'))) : '')+nm+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
         (cockpit ? cockpit.chargeRow(s, pay ? cfmt(pay, tar) : '') : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈\u00a0'+cfmt(pay, tar) : '')))+'</small>'+
         (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
-    '<li class="end"><b data-raw>'+hesc(p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
+    '<li class="end"><b data-raw>'+hesc(p.incomplete ? Tf('Add a suggested charging stop to complete the plan.') : p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
       (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'; }
 function rtClear(){ RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
-function routeTo(d){ navEnd(); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
-  var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
+function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
+  var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
@@ -3053,21 +3077,21 @@ function routeTo(d){ navEnd(); RT = d; if (cockpit) cockpit.plan(d); if ($('site
       d.pick = function(i){ if (RT !== d || !d.alts[i] || i === d.ai) return; d.ai = i; show(conv(d.alts[i]), true); rtWays(d); };
       show(conv(rs[0])); rtWays(d); }, function(e){ if (RT !== d) return;
       /* The server answered that its map has no way for this trip (not a lost connection): the card offers the map app instead of Evpark */
-      if (cockpit && d.stops && d.stops.length) return cockpit.planError(d);
+      if (cockpit && (d.rollback || d.stops && d.stops.length)) return cockpit.planError(d);
       if (e && e.nr){ d.out = 1; navPick(stShown); } osrm(); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
-function find(q){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
-  return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ if (!r.ok) throw 0; return r.json(); })
+function find(q, signal){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
+  return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : ''), signal ? {signal:signal} : undefined).then(function(r){ if (!r.ok) throw 0; return r.json(); })
     .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; }); }
 $('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value, d = a.__p; a.value = b.value; b.value = t; a.__p = b.__p; b.__p = d; });
 /* Suggestions under the start and destination fields while you type, nearest first */
-function pick(inp, q){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q); }
+function pick(inp, q, signal){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q, signal); }
 function sugName(p){ return [p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : ''))].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ') || p.city || ''; }
 function sugWhere(p){ return [p.district, p.city, p.state, p.country].filter(function(x, i, a){ return x && a.indexOf(x) === i && x !== p.name; }).slice(0, 2).join(', '); }
-function photonSuggestions(q){ var c = NEARME || null;
-  return fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : '')).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+function photonSuggestions(q, signal){ var c = NEARME || null;
+  return fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : ''), signal ? {signal:signal} : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
         if (!j) return []; var seen = {}; return (j.features || []).map(function(f){ var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:sugName(p), w:sugWhere(p)}; })
           .filter(function(x){ var k = x.n + '|' + x.w; if (!x.n || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5); }); }
 ['rp-a', 'rp-b'].forEach(function(id){ var inp = $(id), ul = inp.nextElementSibling, tm = 0, seq = 0, items = [], sel = -1;
@@ -3077,7 +3101,8 @@ function photonSuggestions(q){ var c = NEARME || null;
   inp.addEventListener('focus', function(){ if (NATIVE) inp.scrollIntoView({block:'nearest'}); });
   inp.addEventListener('input', function(){ inp.__p = null; clearTimeout(tm); var q = inp.value.trim(); if (q.length < 2){ close(); return; }
     tm = setTimeout(function(){ var my = ++seq;
-      photonSuggestions(q).then(function(list){
+      if (cockpit && (document.activeElement !== inp || inp.value.trim() !== q)) return;
+      (cockpit ? cockpit.suggest(inp,q) : photonSuggestions(q)).then(function(list){
         if (my !== seq || inp.value.trim() !== q) return; items = list;
         if (!items.length || document.activeElement !== inp){ close(); return; }
         ul.innerHTML = items.map(function(x, i){ return '<li role="presentation"><button type="button" role="option" id="'+id+'-o'+i+'" data-i="'+i+'"><b>'+esc(x.n)+'</b>'+(x.w ? '<small>'+esc(x.w)+'</small>' : '')+'</button></li>'; }).join('');
@@ -3089,8 +3114,9 @@ function photonSuggestions(q){ var c = NEARME || null;
   ul.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (b) choose(+b.dataset.i); });
   inp.addEventListener('blur', function(){ setTimeout(close, 150); }); });
 $('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('rp-a').value.trim(), b = $('rp-b').value.trim(), out = $('rp-out'); if (!b) return;
+  if (cockpit) return cockpit.submitRoute(a,b,out);
   out.textContent = Tf('Working out the route…');
-  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; if (cockpit){ d.from = a; d.stops = cockpit.draft(); } routeTo(d); })
+  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
     .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[data-mk]'); if (!a) return; var id = a.dataset.mk; setTimeout(function(){ var t = $(id); if (t) t.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 350); });
 function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo], RT.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -3119,9 +3145,11 @@ function favVis(){ $('fav-open').hidden = location.hash !== '#locations'; } wind
 $('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
 $('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
 $('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
-$('rt-go').addEventListener('click', function(){ if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e' && !RT.out) return navStart(RT); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null), '_blank', 'noopener'); });
+$('rt-go').addEventListener('click', function(){ if (cockpit && (NV || this.disabled)) return; if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e' && !RT.out) return navStart(RT); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null), '_blank', 'noopener'); });
 $('rt-x').addEventListener('click', rtClear);
-document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
+document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation();
+  if (cockpit && a.closest('#site') && !$('site').open) return;
+  routeTo({la:+a.dataset.la, lo:+a.dataset.lo, n:a.dataset.n || ''}); }, true);
 /* ---------- City guide categories: places from the weekly OpenStreetMap file, chargers from the station data; each with the way there ---------- */
 var GCAT = 'sights', GCATS = {};
 chips($('g-cats'), function(b){ GCAT = b.dataset.c; [].forEach.call($('g-cats').children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); gcDraw(); });
@@ -3752,7 +3780,7 @@ function carState(){ var P = carP(); if (!P) return; var e = PLUS.info && PLUS.i
   try { P.state({plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
     favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
 /* The phone's own route for the car (what its parser reads): the driver may have chosen another way than the fastest. Not while off it: the car then asks for one from here */
-function carRoute(n){ var r = n && (cockpit || !n.off) && n.r && n.r.j;
+function carRoute(n){ var r = n && !n.off && n.r && n.r.j;
   // Both car clients accept one via. Send two contiguous legs and rebase progress
   // onto their geometry, including when the road doubles back at a stop.
   if (r && cockpit && r.legs.length > 1){
@@ -3765,12 +3793,21 @@ function carRoute(n){ var r = n && (cockpit || !n.off) && n.r && n.r.j;
 function carGo(d, edit){ var P = carP(); if (!P) return;
   var at = NV && NV.along || 0;
   if (d && cockpit && NV){
-    NV.sent = true;
+    if (!NV.r || NV.off || NV.wrong >= 4 || (NV.busy && !NV.busy.edit)){
+      NV.awaitCar = true; return;
+    }
+    edit = !!(edit && NV.sent && !NV.awaitCar);
+    NV.awaitCar = false;
     if (NV.stops.length > 1) d = NV.stops[1];
-    if (!NV.r) return;
     if (NV.leg) at = Math.max(0, at - NV.r.cum[NV.r.indices[NV.leg - 1]]);
   }
-  try { P.navigate(d ? {la:d.la, lo:d.lo, n:String(d.n || ''), trip:NV && NV.trip, r:carRoute(NV), at:at, v:NV && NV.via ? navPlace(NV.via) : undefined, edit:!!edit} : {stop:true}).then(function(r){ CARG = !!(r && r.guiding); }, function(){}); } catch(x){} }
+  var trip = NV, route = d && carRoute(trip);
+  if (cockpit && d && !route) return;
+  try { P.navigate(d ? {la:d.la, lo:d.lo, n:String(d.n || ''), trip:NV && NV.trip, r:route, at:at, v:NV && NV.via ? navPlace(NV.via) : undefined, edit:!!edit} : {stop:true}).then(function(r){
+    if (cockpit && NV !== trip) return;
+    if (cockpit && d && trip) trip.sent = !!(r && r.car);
+    CARG = !!(r && r.guiding);
+  }, function(){}); } catch(x){} }
 if (carP()){ try { carP().addListener('car', function(e){ var w = e && e.why; CARG = !!(e && e.guiding); if (w === 'edited' && NV && e.d){
     var keep = cockpit && NV.stops.length > 1 && nvM([e.d.lo,e.d.la],[NV.stops[1].lo,NV.stops[1].la]) < 5;
     navEdit(keep ? NV.d : e.d, keep ? navStops(e.v).concat(NV.stops.slice(1)) : e.v, true);

@@ -20,7 +20,7 @@ export const screens={
   duraklar:['#ev-resume','edit'],
   topluluk:['.ev-react','topluluk'],
   tepki:['.cm-bar.ev-expanded .cm-r'],
-  yorumlar:['#cm-dlg [data-a=x]'],
+  yorumlar:['#cm-dlg [data-a=in]'],
   araclar:['.ev-instrument','araclar'],
   fiyatlar:['#pr-code'],
   maliyet:['#c-batt'],
@@ -29,10 +29,10 @@ export const screens={
   plus:['#plus-go'],
   park:['#fmc-save'],
   ayarlar:['.ev-settings select'],
-  favoriler:['#fav-c'],
-  bildirimler:['#push-c'],
-  hesap:['#cm-acc button'],
-  site:['#bq-dlg button:not([hidden])'],
+  favoriler:['#fav-list button[data-i]'],
+  bildirimler:['#push-wx'],
+  hesap:['#cm-acc [data-a=in]'],
+  site:['#bq-dlg [data-a=new]'],
   yardim:['#help .faq details:not(.web-only) > summary'], // #fix-opts lives in a permanently hidden site section.
   rehber:['#g-cats button'],
   hava:['#wx-cities button'],
@@ -90,12 +90,13 @@ export async function scene(page,name,lang){
     else {
       home();
       if (name==='plus') f.plus();
-      if (name==='hava') $('#wx-cities').scrollIntoView();
+      if (name==='hava') click('#ev-weather');
       const parking=$('#fmc').closest('details');
       parking.open=name==='park';
       if (parking.open) parking.scrollIntoView();
       if (name==='ayarlar') $('.ev-settings').scrollIntoView();
       const id={favoriler:'fav',bildirimler:'push',hesap:'comm',site:'bq'}[name];
+      if (id==='fav') f.ensureFavourite();
       if (id) click('#mc-'+id);
     }
     f.applyLang();
@@ -113,6 +114,11 @@ export async function scene(page,name,lang){
       }
     },{name,origin});
   }
+  if (name==='hava') await page.waitForFunction(()=>{
+    const weather=document.querySelector('.ev-weather[open]');
+    return weather && weather.scrollTop===0 && weather.querySelector('#wx-temp').textContent.includes('°') &&
+      weather.querySelector('.wx .card').getBoundingClientRect().bottom<=innerHeight;
+  });
   // Route calculation can finish before MapLibre has fitted the new trip.
   if (name==='rota'||name==='sarj-plani') await page.waitForFunction(()=>fixture.plan?.alts?.length && document.querySelector('#map3d .rt-pin'));
   if (name==='sarj-plani') await page.waitForFunction(()=>fixture.plan?.charges?.stops.length && document.querySelector('.ev-suggestion'));

@@ -14,8 +14,18 @@ async function capture(browser,dir,size,label){
     await page.waitForTimeout(1200);
     const png=await page.screenshot({animations:'disabled'});
     await save('site/'+label+'.png',png);
+    const actions=await page.evaluate(()=>{
+      const layer=document.querySelector('#map-lay [data-l=st]');
+      const state=()=>[layer.getAttribute('aria-pressed'),localStorage.getItem('evpark-layers')];
+      const steps=[state()];
+      layer.click(); steps.push(state());
+      layer.click(); steps.push(state());
+      const from=document.querySelector('#rp-a'),to=document.querySelector('#rp-b');
+      from.value='A'; to.value='B'; document.querySelector('#rp-sw').click();
+      return {steps,from:from.value,to:to.value};
+    });
     report(label+'/harita/tr konsol hatası',!errors.length,errors.length,errors.slice(0,2).join(' '));
-    return sharp(png).ensureAlpha().raw().toBuffer();
+    return {pixels:await sharp(png).ensureAlpha().raw().toBuffer(),actions};
   }finally{await context.close();}
 }
 await run(async browser=>{
@@ -27,7 +37,11 @@ await run(async browser=>{
       catch(e){report(label+'/harita/tr açılış',false,1,e.message);}
     }
     if(pair.length!==2)continue;
-    const [a,b]=pair, diff=Buffer.alloc(a.length);
+    const [a,b]=pair.map(p=>p.pixels), diff=Buffer.alloc(a.length);
+    const actions=pair[1].actions, [[initial],[changed],[restored]]=actions.steps;
+    report(kind+'/tr katman ve rota başlangıcı',initial!==changed && initial===restored &&
+      actions.from==='B' && actions.to==='A' && JSON.stringify(actions)===JSON.stringify(pair[0].actions),
+      3,JSON.stringify(actions));
     let pixels=0;
     for(let i=0;i<a.length;i+=4){
       if(a.readUInt32LE(i)!==b.readUInt32LE(i)){pixels++;diff[i]=255;}

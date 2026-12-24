@@ -180,3 +180,140 @@ for(const k of ['valhalla','osrm']){
     assert.deepEqual([0,10].map(h=>ctx.nightAt([41,29],new Date(Date.UTC(2026,11,22,h)))),[true,false]);return 2;
   });
 }
+
+// Exercise the embedded planner and bridge, including out-of-order callbacks.
+for(const [a,b] of [
+  ['function navUrl(','function rtLine('],['function carGo(','if (carP()){'],
+  ['function rtPlan(','/* The network,'],['function dcTab(','function chargeMin('],
+  ['function chargingPlan(','function chargeRow('],['function chargeSeconds(','function replan('],
+  ['function arrived(n,reached','function remainingPlan('],['function navRoute(','function navEdit('],
+  ['function drivePadding(','function drive(el)'],['function limit(input)','function timedRequest(']
+]) vm.runInContext(block(a,b),ctx);
+
+verify('arama/uzunluk ve emoji',()=>{
+  for(const [input,expected] of [['  ',''],['<b>x</b>','<b>x</b>'],['🚗','🚗'],['a'.repeat(199)+'🚗'.repeat(200),'a'.repeat(199)]]){
+    assert.equal(ctx.limit({value:input}),expected);
+  }
+  return 4;
+});
+verify('sürüş/ok ve alt kontroller',()=>{
+  const rect=(top,height=60)=>({getBoundingClientRect:()=>({top,bottom:top+height,height})});
+  ctx.one=()=>rect(0,210);
+  ctx.$=id=>rect(id==='ev-next'?438:470);
+  const p=ctx.drivePadding(640),center=(640+p.top-p.bottom)/2;
+  assert.ok(center-41>210 && center+41<438);
+  return center+' px';
+});
+verify('harici navigasyon/ara noktalar',()=>{
+  const d={...to(end),stops:via.map(to)};
+  const url=k=>new URL(ctx.navUrl(d,null,k)).searchParams;
+  assert.equal(url('g').get('destination'),'41.0741,29.0328');
+  assert.equal(url('g').get('waypoints'),'41.0651,29.0148|41.0696,29.0238');
+  assert.equal(url('w').get('ll'),'41.0651,29.0148');
+  assert.equal(url('a').get('daddr'),'41.0651,29.0148');
+  return 4;
+});
+verify('şarj/öneri, kabul, çıkış ve kalan plan',()=>{
+  const d={sf:1,level:60,km:390,offset:0,stops:[]};
+  const stations=[[190,[stop[1],stop[0],150,4,0,'A']]];
+  Object.assign(ctx,{myCar:['Test',80,400],wx:{live:false},siSlow:()=>1,
+    cockpit:{entered:()=>true},plusGate:()=>false,clearEditError(){},pinStops(){},
+    remainingPlan(n){n.next=n.level;}});
+  const n={plan:d,along:0,level:12.5};
+  const proposal=ctx.chargingPlan(stations,d);
+  assert.ok(proposal.incomplete && proposal.stops[0].suggested);
+  assert.equal(ctx.chargeSeconds(n),0);
+  assert.equal(proposal.left,undefined);
+  ctx.arrived(n,to(stop)); assert.equal(n.next,12.5);
+  d.stops=[to(stop)];
+  const accepted=ctx.chargingPlan(stations,d);
+  assert.ok(!accepted.fail && accepted.left>0 && !accepted.stops[0].suggested);
+  assert.ok(ctx.chargeSeconds(n)>0);
+  ctx.arrived(n,to(stop));
+  assert.equal(n.next,accepted.stops[0].to);
+  assert.equal(n.next-50,accepted.left);
+  const long={...d,km:620};
+  const partial=ctx.chargingPlan([...stations,[400,[41,30,160,4,0,'B']]],long);
+  assert.ok(partial.incomplete && partial.stops[1].suggested);
+  assert.equal(ctx.chargeSeconds({plan:long,along:0}),partial.stops[0].min*60);
+  assert.equal(partial.left,undefined);
+  return 'öneri 0 dk → %'+n.next+' → %'+accepted.left;
+});
+for(const k of ['valhalla','osrm']){
+  const check=async(label,fn)=>{
+    try {report(k+'/'+label,true,await fn());} catch(e){report(k+'/'+label,false,1,e.stack);}
+  };
+  const r=ctx.navParse(response(pts),0,via.map(to));
+  const d=to(end);
+  await check('araç/ilk rota ve sapma',async()=>{
+    const sent=[];
+    const n=ctx.NV={trip:'test',d,stops:via.map(to),via:to(stop)};
+    Object.assign(ctx,{carP:()=>({async navigate(o){sent.push(o);return {car:true};}})});
+    ctx.carGo(d);assert.ok(!n.sent && !sent.length);
+    n.r=r;ctx.carGo(d,true);await Promise.resolve();
+    assert.equal(sent[0].edit,false);
+    assert.ok(n.sent);
+    n.off=3;ctx.carGo(d);assert.equal(sent.length,1);
+    assert.equal(ctx.carRoute(n),'');
+    n.off=0;n.r=ctx.navParse(response([via[0],via[1],end]),0,to(via[1]));
+    n.via=to(via[1]);n.stops=[n.via];
+    ctx.carGo(d,true);await Promise.resolve();
+    assert.equal(sent[1].trip,n.trip);
+    assert.deepEqual(JSON.parse(sent[1].r).routes[0].geometry.coordinates[0],stop);
+    ctx.carGo(d,true);assert.equal(sent.at(-1).edit,true);
+    return sent.length;
+  });
+  await check('bekleyen eklemeler ve ters yanıt sırası',async()=>{
+    const n=ctx.NV={d,r,stops:[],along:0};
+    const calls=[];
+    Object.assign(ctx,{NAVK:k,carP:()=>null,navEdit:(d,via)=>ctx.navRoute(origin,0,1,{d,via}),
+      navCommit(n,d,via){n.stops=via;},navUse(n,r){n.r=r;},cockpit:{clearEditError(){},editor(){}},
+      fetch(url){const call=Promise.withResolvers();calls.push(call);return call.promise;}});
+    const send=async(i,ps)=>{
+      calls[i].resolve({ok:true,json:async()=>response(ps)});
+      await new Promise(resolve=>setImmediate(resolve));
+    };
+    ctx.addStop(to(stop));ctx.addStop(to(stop));ctx.addStop(to(via[1]));
+    assert.equal(calls.length,2);
+    await send(1,pts);await send(0,[origin,stop,end]);
+    assert.deepEqual(Array.from(n.stops,x=>x.lo),via.map(x=>x[0]));
+    assert.equal(n.r.indices.length,2);
+    return 2;
+  });
+  await check('varışta bekleyen silme',()=>{
+    let redo;
+    const n=ctx.NV={d,r,via:to(stop),stops:via.map(to),leg:0,step:1,along:r.cum[r.indices[0]],
+      busy:{edit:{d,via:[to(stop)]}}};
+    Object.assign(ctx,{$:()=>({}),cockpit:{arrived:ctx.arrived},navEdit(d,via){redo={d,via};}});
+    ctx.navStep();
+    assert.equal(n.stops.length,1);
+    assert.equal(n.stops[0].lo,via[1][0]);
+    assert.equal(redo.d,d);
+    assert.equal(redo.via.length,0);
+    return '2 → 1 → 0';
+  });
+}
+
+try{
+  const calls=[],routes=[],fields={'rp-out':{},'rp-a':{},'rp-b':{}};
+  Object.assign(ctx,{NV:null,draft:[],$:id=>fields[id],
+    pick(input,q,signal){const call=Promise.withResolvers();calls.push({...call,q,signal});return call.promise;},
+    routeTo(d){routes.push(d);ctx.cancelForm();}});
+  vm.runInContext(block('  let submission;','  for (const id of [\'rp-a\'')+
+    block('  async function submitRoute(','  function typed('),ctx);
+  const submit=q=>ctx.submitRoute('',q,fields['rp-out']);
+  const first=submit('A');
+  await submit('A');
+  const last=submit('B');
+  assert.deepEqual(calls.map(c=>c.q),['A','B']);
+  assert.ok(calls[0].signal.aborted);
+  calls[1].resolve({...to(end),n:'B'});await last;
+  calls[0].resolve({...to(stop),n:'A'});await first;
+  assert.deepEqual(routes.map(x=>x.n),['B']);
+  const pending=submit('C');
+  ctx.cancelForm();ctx.NV={};
+  calls[2].resolve({...to(stop),n:'C'});await pending;
+  assert.ok(calls[2].signal.aborted);
+  assert.equal(routes.length,1);assert.equal(fields['rp-out'].textContent,'');
+  report('rota/çift gönderim, geç yanıt ve sürüşte iptal',true,1,'B');
+}catch(e){report('rota/form',false,1,e.stack);}

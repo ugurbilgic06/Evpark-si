@@ -98,7 +98,30 @@ function inspect({name,main,lang,driving}){
     if (t) check(e,t);else if(e.placeholder)check(e,e.placeholder,'::placeholder');
   }
   const functional=[];
+  function overlap(a,b){
+    const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
+    return x.width && y.width && x.left<y.right && x.right>y.left && x.bottom>y.top && x.top<y.bottom;
+  }
+  if(name==='yol-ustu'){
+    const arrow=$('#nav-panel .ev-back svg');
+    if(!arrow || (cs(arrow).transform==='none')!==(lang==='ar')) functional.push('geri oku');
+  }
+  if(name==='hava'){
+    const card=$('.ev-weather .wx .card');
+    for(const el of [card,...document.querySelectorAll('#wx-cities button'),$('#wx-temp')]){
+      if (!inside(el.getBoundingClientRect()) || !shown(el) || !el.textContent.trim()) functional.push('hava '+label(el));
+    }
+  }
+  if(name==='harita'){
+    for(const tag of document.querySelectorAll('.ev-tag')){
+      if(!inside(tag.getBoundingClientRect()) || !shown(tag) ||
+        [...document.querySelectorAll('.mapbox .maplibregl-ctrl,.ev-search,.ev-near')].some(b=>overlap(tag,b))) functional.push('fiyat '+tag.textContent);
+    }
+    if($('.ev-grip').offsetHeight<44) functional.push('tutamaç');
+  }
   if(name==='surus'||name==='kamera'){
+    const puck=$('#nav .nav-puck');
+    if (!puck || !inside(puck.getBoundingClientRect()) || overlap(puck,$('#ev-next')) || overlap(puck,$('#nav .nav-hd'))) functional.push('araç oku');
     const attr=$('#nav .maplibregl-ctrl-attrib'),toggle=attr?.querySelector('summary'),inner=attr?.querySelector('.maplibregl-ctrl-attrib-inner');
     const clear=()=>{
       const r=attr.getBoundingClientRect();
@@ -111,6 +134,9 @@ function inspect({name,main,lang,driving}){
     else {
       toggle.click();
       if(!inner.offsetHeight || !inner.querySelector('a[href]') || !clear()) functional.push('atıf açma');
+      for(const source of ['OpenFreeMap','OpenStreetMap']){
+        if(!inner.textContent.includes(source)) functional.push('atıf '+source);
+      }
       toggle.click();
       if(inner.offsetHeight) functional.push('atıf kapatma');
     }
@@ -126,6 +152,15 @@ function inspect({name,main,lang,driving}){
     if(!$('.tabs a.on[href="#trip"]') || $('.tabs a.on[href="#locations"]')) functional.push('rota sekmesi');
     for(const id of ['st-cl','st-cn','st-pt']){
       if(fixture.map?.getLayoutProperty(id,'visibility')!=='none') functional.push('katman '+id);
+    }
+    for(const marker of document.querySelectorAll('.ev-pin,.ev-route-kw')){
+      if(Math.min(marker.offsetWidth,marker.offsetHeight)<44) functional.push('plan işareti '+marker.textContent);
+    }
+    const map=fixture.map, co=fixture.plan.alts[fixture.plan.ai].co, rect=map.getContainer().getBoundingClientRect();
+    for(const point of [co[0],co.at(-1)]){
+      const p=map.project(point);
+      if(p.x<0 || p.x>rect.width || p.y<0 || p.y>rect.height ||
+         document.elementFromPoint(p.x+rect.left,p.y+rect.top)?.closest('.ev-search,.maplibregl-ctrl,#rt')) functional.push('rota ucu '+JSON.stringify(p));
     }
     if(name==='sarj-plani' && !$('.ev-suggestion .ev-transition')) functional.push('şarj yüzdeleri');
     const fast=$('#rt .ev-fast-key');
@@ -153,7 +188,7 @@ await run(browser=>matrix(browser,{sizes,themes,languages},async({app,name,label
   const m=await app.page.evaluate(inspect,{name,main:screens[name][0],lang,driving});
   const list=(key,values)=>report(label+' '+key,!values.length,values.length,values.slice(0,6).join(' | '));
   list('taşma',m.over);
-  if(['surus','kamera','rota','sarj-plani','pil','istasyon-fiyat'].includes(name)) list('işlev',m.functional);
+  if(['harita','hava','yol-ustu','surus','kamera','rota','sarj-plani','pil','istasyon-fiyat'].includes(name)) list('işlev',m.functional);
   report(label+' ana düğme',m.cta,Number(m.cta),m.cta?'':JSON.stringify(m.rect));
   if(driving)report(label+' dokunma',m.targets>0&&!m.small.length,m.targets,m.small.join(' | '));
   report(label+' kontrast',m.checked>0&&!m.low.length,m.min.toFixed(2),m.checked+' metin '+m.low.slice(0,6).join(' | '));

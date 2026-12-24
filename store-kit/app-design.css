@@ -267,7 +267,7 @@ html.native .ev-point:first-child i{background:#1764ed;color:white}
 html.native .ev-point:last-child i{background:#17191c;color:#ffcf30}
 html.native .ev-point>div{flex:1;min-width:0;overflow-wrap:anywhere}
 html.native .ev-point small{display:block;color:var(--sub)}
-html.native .ev-shift{min-width:42px;padding:0}
+html.native .ev-shift{min-width:44px;padding:0}
 html.native [data-move="-1"] svg{transform:rotate(-90deg)}
 html.native [data-move="1"] svg{transform:rotate(90deg)}
 html.native [data-move="0"] svg{color:var(--danger)}
@@ -341,7 +341,8 @@ html.native #nav-panel[data-mode=quick]{justify-content:flex-end;background:line
 html.native #nav-panel[data-mode=quick]>div:first-child{background:var(--panel);border-radius:22px 22px 0 0;padding:10px}
 html.native #nav-panel:not([hidden])~*{pointer-events:none}
 html.native #nav-panel .ev-panel-title{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-weight:700}
-html.native #nav-panel .ev-back svg{transform:rotate(180deg)}
+html.native:not([dir=rtl]) #nav-panel .ev-back svg{transform:rotate(180deg)}
+html.native[dir=rtl] #ev-weather svg{transform:scaleX(-1)}
 html.native #nav-panel #nav-results{gap:9px;padding:4px 2px 10px;max-width:700px;width:100%;margin-inline:auto}
 html.native #nav-panel[data-mode=quick] #nav-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;height:min(40dvh,350px);padding:5px;border-radius:18px;background:var(--floor)}
 html.native #nav-results button{font:600 18px/1.16 var(--body);padding:6px;text-align:center;border-radius:12px}
@@ -442,7 +443,7 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
 html.native .ev-near{position:relative}
 html.native .ev-near:before{display:none}
 html.native .ev-near.ev-expanded{height:calc(100% - var(--t) - 145px)}
-html.native .ev-grip{position:absolute;inset:0 0 auto;margin:auto;width:76px;height:32px;padding:8px 16px 20px;background:none;border:none;z-index:1}
+html.native .ev-grip{position:absolute;inset:-12px 0 auto;margin:auto;width:76px;height:44px;padding:20px 16px;background:none;border:none;z-index:1}
 html.native .ev-grip i{display:block;background:var(--floor);height:4px;border-radius:4px;box-shadow:0 1px var(--lit)}
 html.native .ev-summary{padding-top:12px;min-height:94px}
 html.native #rt-al .ev-merged li:not(.end){display:none}
@@ -461,7 +462,9 @@ html.native #nav-panel[data-mode=quick]{background:linear-gradient(transparent 0
 html.native #nav-panel[data-mode=quick] #nav-results [data-category]{overflow-wrap:anywhere}
 html.native #nav #nav-results .ev-line .ev-shift{width:56px}
 html.native #nav #nav-results [data-move="0"] svg{color:var(--danger)}
+html.native .ev-pin{width:44px;height:44px}
 html.native #nav .ev-pin{width:56px;height:56px}
+html.native .ev-route-kw{min-width:44px;min-height:44px}
 html.native #nav .ev-pin:active{filter:brightness(.8)}
 html.native .ev-profile>button{max-width:100%}
 html.native #nav #nav-panel.compact #nav-results>button{padding:4px;line-height:1.1}
@@ -490,3 +493,29 @@ html.native #nav .nav-hd>.nav-cam{max-width:none}
 html.native #nav .nav-hd .nav-cam b{line-height:1.05}
 html.native #nav button[disabled]{opacity:1;background:var(--surface);color:var(--muted);box-shadow:none}
 html.native .ev-settings .ev-privacy{font-size:15px;line-height:1.4;color:var(--sub)}
+
+html.native #locations #map-off{
+ inset:calc(var(--t) + 74px) 72px 72px 14px;padding:6px;
+ overflow-wrap:anywhere;color:var(--ink);pointer-events:none
+}
+html.native #locations #map-off:not([hidden]){background:var(--surface);border-radius:16px;max-height:9em;margin-block:auto}
+html.native #locations .mapbox.live #map-off{display:none}
+html.native #ev-weather{width:100%;justify-content:space-between;margin-top:12px}
+html.native .ev-weather :is(section,.wrap){padding:0;margin:0;width:100%}
+html.native .ev-weather .wrap>:is(.code,h2,.lead){display:none}
+html.native .ev-weather #wx-cities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+html.native .ev-weather .wx{grid-template-columns:minmax(0,1fr);gap:12px}
+html.native .ev-weather .temp{font-size:clamp(42px,12vw,62px)}
+html.native .ev-weather .days{grid-template-columns:repeat(5,minmax(0,1fr))}
+html.native .ev-weather .days:empty{display:none}
+html.native .ev-weather .days svg{width:30px;height:30px}
+html.native .ev-weather .days div{min-width:0}
+html.native .ev-weather .wx .card{overflow-wrap:anywhere}
+html.native .ev-weather .wx .now{gap:10px}
+html.native .ev-weather .wx .now svg{width:56px;height:56px}
+html.native .ev-target h2{font-size:22px;margin:12px 0}
+html.native .ev-external{padding:5px 0;color:var(--brass);font-weight:700}
+html.native .ev-foot:has(#rt-m .ev-actions){flex-direction:column;align-items:stretch}
+html.native .ev-foot:has(#rt-m .ev-actions) .ev-add{display:none}
+html.native #rt-m .ev-actions button{font-size:15px;padding:6px}
+html.native #nav-msg .ev-actions{margin-top:8px}

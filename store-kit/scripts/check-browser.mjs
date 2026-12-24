@@ -67,9 +67,10 @@ export function response(points){
 }
 const hooks = `window.fixture={
   get state(){return NV},get plan(){return RT},get map(){return MAP},get ui(){return cockpit},
-  ready(){return !!(cockpit && myCar && ST.tr && TAR.tr && liveNews[lang])},
+  get plusState(){return {ready:PLUS.ready,on:PLUS.on,error:PLUS.err,locked:plusGate()}},
+  ready(fresh){return !!(cockpit && (fresh ? CARS : myCar) && ST.tr && TAR.tr && liveNews[lang])},
   language(l){ setLang(null,l); applyLang(); },
-  routeTo, rtClear, navEnd, navStart, siteOpen, navEdit, navSearchClose, nearFrom, applyLang,
+  routeTo, rtClear, navUrl, carState, navEnd, navStart, siteOpen, navEdit, navSearchClose, nearFrom, applyLang,
   plus(){
     const dlg=plusDlg();
     PLUS.off={availablePackages:['MONTHLY','ANNUAL'].map((packageType,i)=>({packageType,product:{identifier:'test'+i,priceString:PLUSP.tr[i]}}))};
@@ -82,6 +83,9 @@ const hooks = `window.fixture={
     if (!$('onb').hidden) $('ev-start').click();
     this.view('locations'); },
   target([lo,la],n){return {la,lo,n}},
+  ensureFavourite(){
+    if(!favs().length) favToggle([41.0651,29.0148],'Koru','');
+  },
   firstStation(){return +document.querySelector('#st-list .st-row').dataset.i},
   pricedStation(){
     const d=ST[stShown];
@@ -94,6 +98,7 @@ async function intercept(route,dir,html,net,tiles){
   const req=route.request(), url=new URL(req.url()), path=url.pathname;
   const json=data=>route.fulfill({headers,json:data});
   if(req.method()==='OPTIONS') return route.fulfill({headers,status:204});
+  if (net.offline && url.origin!==host) return route.abort('internetdisconnected');
   if(url.origin===host || url.origin==='https://evpark.si'){
     if (url.origin===host && path==='/') return route.fulfill({headers,contentType:mime['.html'],body:html});
     const file=resolve(dir,'.'+path);
@@ -105,6 +110,10 @@ async function intercept(route,dir,html,net,tiles){
     const locations=JSON.parse(url.searchParams.get('json'))?.locations;
     const points=locations?locations.map(p=>[p.lon,p.lat]):path.split('/').pop().split(';').map(x=>x.split(',').map(Number));
     net.routes.push({points,bearings:url.searchParams.get('bearings')});
+    if (net.onRoute){
+      const status=await net.onRoute(points);
+      if (status) return route.fulfill({headers,status});
+    }
     return json(response(points));
   }
   if (url.origin==='https://overpass-api.de'){
@@ -113,7 +122,11 @@ async function intercept(route,dir,html,net,tiles){
       {lat:stop[1],lon:stop[0],tags:{name:'Koru'}},{center:{lat:41.0696,lon:29.0238},tags:{name:'Ada'}},
       {lat:40,lon:28,tags:{name:'Uzak'}},{lat:41.0511,lon:28.9868,tags:{name:'Geride'}}]});
   }
-  if (url.origin==='https://photon.komoot.io') return json({features:[{properties:{name:'Beşiktaş',city:'İstanbul'},geometry:{coordinates:end}}]});
+  if (url.origin==='https://photon.komoot.io'){
+    const q=url.searchParams.get('q');
+    net.photon.push(q);
+    return json({features:net.onPhoton ? await net.onPhoton(q) : [{properties:{name:'Beşiktaş',city:'İstanbul'},geometry:{coordinates:end}}]});
+  }
   if (url.origin==='https://evpark-wx.vardan.systems') return json({h:[[1797933600,15,2,160,0,1]],d:[]});
   if (url.origin==='https://tiles.openfreemap.org'){
     if (!tiles){
@@ -133,13 +146,13 @@ async function intercept(route,dir,html,net,tiles){
   return json({c:[],r:{},k:{},now:0});
 }
 
-export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla'}={}){
+export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',fresh=false,denied=false,offline=false,store=null}={}){
   const [width,height]=size,night=theme==='gece';
   let html=await readFile(resolve(dir,'index.html'),'utf8');
   if (kind==='app') html=appHtml({...flags,navk},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'tr-TR',timezoneId:'Europe/Istanbul',serviceWorkers:'block',
-    reducedMotion:'reduce',colorScheme:night?'dark':'light',permissions:['geolocation'],geolocation:{latitude:origin[1],longitude:origin[0]}});
-  const net={routes:[],queries:[],tileErrors:0},errors=[];
+    reducedMotion:'reduce',colorScheme:night?'dark':'light',permissions:denied?[]:['geolocation'],geolocation:{latitude:origin[1],longitude:origin[0]}});
+  const net={routes:[],queries:[],photon:[],tileErrors:0,offline},errors=[];
   try {
     await context.routeWebSocket('**/*',socket=>socket.close());
     await context.route('**/*',route=>intercept(route,dir,html,net,tiles).catch(async e=>{
@@ -149,22 +162,37 @@ export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gu
     page.setDefaultTimeout(6000);
     page.on('pageerror',e=>errors.push(e.stack||e.message));
     page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()+' '+m.location().url.slice(0,140)); });
-    if(kind==='app') await page.addInitScript(()=>{
-      localStorage.setItem('evpark-lang','tr'); localStorage.setItem('evpark-car','BMW|i5 eDrive40|2025');
-      localStorage.setItem('evpark-level','80'); localStorage.setItem('evpark-onb','1');
+    if(kind==='app') await page.addInitScript(({fresh,denied,store})=>{
+      if (!localStorage.getItem('evpark-lang')) localStorage.setItem('evpark-lang','tr');
+      if (!fresh){
+        localStorage.setItem('evpark-car','BMW|i5 eDrive40|2025');
+        localStorage.setItem('evpark-level','80'); localStorage.setItem('evpark-onb','1');
+      }
       Object.defineProperty(navigator,'geolocation',{value:{
-        getCurrentPosition(fn){fn({coords:{latitude:41.0611,longitude:29.0068,accuracy:5},timestamp:Date.now()});},
-        watchPosition:()=>1,clearWatch(){}
+        getCurrentPosition(fn,fail){if(denied)return fail?.({code:1});fn({coords:{latitude:41.0611,longitude:29.0068,accuracy:5},timestamp:Date.now()});},
+        watchPosition(fn,fail){if(denied)setTimeout(()=>fail?.({code:1}),0);return 1;},clearWatch(){}
       }});
-      window.handoffs=[];
+      window.handoffs=[];window.carStates=[];
       const Plugins={FirebaseMessaging:{addListener(){},checkPermissions:async()=>({receive:'denied'})},
-        EvparkCar:{state:async()=>({}),navigate:async o=>{handoffs.push(o);return {};},addListener(){}}};
+        EvparkCar:{state:async o=>{carStates.push(o);return {};},navigate:async o=>{handoffs.push(o);return {car:true,guiding:false};},
+          addListener(key,fn){if(key==='car')window.carEvent=fn;}}};
+      if(store) Plugins.Purchases={
+        configure:async()=>{},addCustomerInfoUpdateListener(){},getCustomerInfo:async()=>({customerInfo:{entitlements:{active:{}}}}),
+        async getOfferings(){
+          if(store==='fail') throw Error('mock offline');
+          return {current:{availablePackages:['MONTHLY','ANNUAL'].map(packageType=>({packageType,product:{identifier:packageType,priceString:'—'}}))}};
+        },
+        checkTrialOrIntroductoryPriceEligibility:async()=>({}),
+        purchasePackage:async()=>({customerInfo:{entitlements:{active:{plus:{}}}}})
+      };
       window.Capacitor={Plugins,isNativePlatform:()=>true,getPlatform:()=>'ios',isPluginAvailable:key=>!!Plugins[key]};
-    });
+    },{fresh,denied,store});
     await page.clock.setFixedTime(new Date('2026-12-22T'+(night?'21':'10')+':00:00Z'));
     await page.goto(host+'/',{waitUntil:'domcontentloaded',timeout:12000});
     if(kind==='app'){
-      await page.waitForFunction(()=>window.fixture?.ready(),null,{timeout:10000});
+      if(offline) return {page,context,net,errors};
+      await page.waitForFunction(fresh=>window.fixture?.ready(fresh),fresh,{timeout:10000});
+      if (fresh || denied) return {page,context,net,errors};
       await page.evaluate(p=>fixture.nearFrom([p[1],p[0]],{__quiet:1}),origin);
       await page.waitForSelector('#st-list .st-row',{state:'attached'});
     }
