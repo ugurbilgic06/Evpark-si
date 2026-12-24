@@ -17,6 +17,14 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
+import android.text.SpannableString;
+import android.text.Spanned;
+
+import androidx.car.app.constraints.ConstraintManager;
+import androidx.car.app.model.DurationSpan;
+import androidx.car.app.model.ItemList;
+import androidx.car.app.model.Row;
+import androidx.car.app.navigation.model.RoutePreviewNavigationTemplate;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -88,6 +96,9 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         final boolean fromPhone;
         CarState.Fav via;
         NavRoute r;
+        final List<NavRoute> options = new ArrayList<>();
+        boolean stopped;
+        CarState.Fav destination() { return new CarState.Fav(name, "", dla, dlo); }
         int si, legStart, step = 1, off, wrong;
         double along, v;
         Double hd, hdm;
@@ -130,7 +141,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     NavScreen(@NonNull CarContext c) {
         super(c);
         CarText.app = CarState.lang(c);
-        map = new CarMap(c, this::invalidate);
+        map = new CarMap(c, this::mapMoved);
         voice = new NavVoice(c);
         nm = c.getCarService(NavigationManager.class);
         nm.setNavigationManagerCallback(this);
@@ -366,12 +377,81 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     private static int current(Guide gd) { return Math.min(Math.max(1, gd.step), gd.r.st.size() - 1); }
 
+    private final Runnable autoCenter = this::resumeFollow;
+
+    private void resumeFollow() { if (guiding() && !map.follow) recenter(); }
+
+    private void mapMoved() {
+        main.removeCallbacks(autoCenter);
+        if (!map.follow && guiding()) main.postDelayed(autoCenter, 10000);
+        if (showingCenter != (!map.follow)) invalidate();
+    }
+
+    private boolean showingCenter;
+
+    private void toggleDimension() {
+        CarState.toggleFlat(getCarContext());
+        recenter();
+    }
+
+    private ActionStrip mapStrip() {
+        return new ActionStrip.Builder().addAction(Action.PAN)
+                .addAction(icon(NavIcons.dimension(CarState.flat(getCarContext())), this::toggleDimension))
+                .addAction(icon(NavIcons.plus(), () -> map.zoom(1)))
+                .addAction(icon(NavIcons.minus(), () -> map.zoom(-1))).build();
+    }
+
+    private Action visible(String label, OnClickListener handler) {
+        Action.Builder action = new Action.Builder().setTitle(NavText.t(label)).setOnClickListener(handler);
+        if (getCarContext().getCarAppApiLevel() >= CarAppApiLevels.LEVEL_5) action.setFlags(Action.FLAG_IS_PERSISTENT);
+        return action.build();
+    }
+
+    private Action search() {
+        return icon(NavIcons.search(), () -> getScreenManager().push(new NavSearchScreen(getCarContext(), this, here)));
+    }
+
+    @SuppressWarnings("deprecation")
+    private Template preview(Guide gd) {
+        CarContext c = getCarContext();
+        ItemList.Builder list = new ItemList.Builder().setSelectedIndex(gd.options.indexOf(gd.r));
+        double fastest = gd.options.get(0).duration();
+        for (NavRoute r : gd.options) {
+            double time = r.duration();
+            String diff = time <= fastest ? NavText.t("Fastest") : "+" + NavText.minutes(time - fastest);
+            SpannableString title = new SpannableString("  · " + NavText.shortKm(c, r.dist / 1000));
+            title.setSpan(DurationSpan.create(Math.round(time)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            list.addItem(new Row.Builder().setTitle(title).addText(diff).build());
+        }
+        list.setOnSelectedListener(i -> {
+            if (g != gd || gd.guiding || i < 0 || i >= gd.options.size()) return;
+            if (gd.r == gd.options.get(i)) return;
+            gd.r = gd.options.get(i);
+            map.setRoute(gd.r, gd.options);
+            loadCams(gd);
+            map.overview();
+            invalidate();
+        });
+        ActionStrip.Builder controls = new ActionStrip.Builder().addAction(icon(NavIcons.close(), this::end)).addAction(search());
+        if (!map.follow) controls.addAction(visible("Recentre", this::recenter));
+        RoutePreviewNavigationTemplate.Builder preview = new RoutePreviewNavigationTemplate.Builder()
+                .setTitle(gd.name.isEmpty() ? NavText.t("Route") : gd.name)
+                .setItemList(list.build()).setNavigateAction(titled(NavText.t("Start"), () -> {
+                    if (g == gd && !gd.guiding) start();
+                }))
+                .setActionStrip(controls.build());
+        if (c.getCarAppApiLevel() >= CarAppApiLevels.LEVEL_4) preview.setMapActionStrip(mapStrip());
+        return preview.build();
+    }
+
     @NonNull
     @Override
     public Template onGetTemplate() {
         NavigationTemplate.Builder b = new NavigationTemplate.Builder();
         ActionStrip.Builder strip = new ActionStrip.Builder();
         Guide gd = g;
+        showingCenter = !map.follow;
+        if (gd != null && !gd.guiding && !gd.arrived && gd.r != null && gd.options.size() > 1) return preview(gd);
         if (gd != null && gd.guiding) {
             NavRoute r = gd.r;
             if (r == null || gd.busy) {
@@ -390,7 +470,12 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             MessageInfo.Builder mi = new MessageInfo.Builder(NavText.t("You have arrived")).setImage(NavIcons.icon(NavIcons.maneuver(ARRIVED)));
             if (!gd.name.isEmpty()) mi.setText(gd.name);
             b.setNavigationInfo(mi.build());
-            strip.addAction(titled(NavText.t("Chargers"), this::openChargers));
+            if (gd.stopped && CarState.canAdd(getCarContext(), gd.destination())) {
+                strip.addAction(visible("Add to favourites", () -> {
+                    if (g == gd && gd.stopped) CarState.addFavourite(getCarContext(), gd.destination());
+                    invalidate();
+                }));
+            } else strip.addAction(titled(NavText.t("Chargers"), this::openChargers));
             strip.addAction(mute());
         } else if (gd != null) {
             if (gd.r == null) {
@@ -408,16 +493,15 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             strip.addAction(titled(NavText.t("Chargers"), this::openChargers));
             strip.addAction(mute());
         }
-        strip.addAction(icon(NavIcons.search(), () -> getScreenManager().push(new NavSearchScreen(getCarContext(), this, here))));
+        strip.addAction(search());
+        if (!map.follow) strip.addAction(visible("Recentre", this::recenter));
+        if (getCarContext().getCarAppApiLevel() >= CarAppApiLevels.LEVEL_2) {
+            b.setMapActionStrip(mapStrip());
+            b.setPanModeListener(on -> { if (on) map.touched(); });
+        } else if (map.follow) {
+            strip.addAction(icon(NavIcons.dimension(CarState.flat(getCarContext())), this::toggleDimension));
+        }
         b.setActionStrip(strip.build());
-        ActionStrip.Builder ms = new ActionStrip.Builder().addAction(Action.PAN);
-        if (!map.follow) ms.addAction(icon(NavIcons.locate(), this::recenter));
-        ms.addAction(icon(NavIcons.plus(), () -> map.zoom(1)));
-        ms.addAction(icon(NavIcons.minus(), () -> map.zoom(-1)));
-        b.setMapActionStrip(ms.build());
-        b.setPanModeListener(on -> {
-            if (on && map.follow) map.setFollow(false);
-        });
         return b.build();
     }
 
@@ -432,7 +516,6 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     private void recenter() {
         map.setFollow(true);
-        if (here != null) fix(here);
         invalidate();
     }
 
@@ -638,10 +721,21 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 startGuidance();
                 return;
             }
+            if (!gd.options.isEmpty()) {
+                int max = 3;
+                if (getCarContext().getCarAppApiLevel() >= CarAppApiLevels.LEVEL_2) {
+                    try {
+                        max = Math.max(1, getCarContext().getCarService(ConstraintManager.class)
+                                .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_ROUTE_LIST));
+                    } catch (RuntimeException ignored) { max = 1; }
+                }
+                while (gd.options.size() > max) gd.options.remove(gd.options.size() - 1);
+            }
+            map.setRoute(r, gd.options);
             map.overview();
             invalidate();
         };
-        Runnable ask = () -> NavRouter.request(getCarContext(), hla, hlo, la, lo, heading, via, got);
+        Runnable ask = () -> NavRouter.request(getCarContext(), hla, hlo, la, lo, heading, via, !start && via == null && previous == null ? gd.options : null, false, got);
         if (route == null || route.isEmpty()) {
             ask.run();
             return;
@@ -661,7 +755,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     /** The Start button */
     private void start() {
         Guide gd = g;
-        if (gd == null) return;
+        if (gd == null || gd.guiding || gd.arrived) return;
         if (!CarState.mayGuide(getCarContext(), gd.dla, gd.dlo)) {
             getScreenManager().push(new NavMessageScreen(getCarContext(), NavText.t(NavText.FREE_USED) + " " + NavText.t(NavText.PLUS), null));
             return;
@@ -686,6 +780,8 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
 
     private void resume(Guide gd) {
         gd.guiding = true;
+        gd.options.clear();
+        map.setRoute(gd.r);
         gd.step = 1;
         gd.said.clear();
         shownStep = -1;
@@ -722,7 +818,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
     /** The phone ended the trip it handed over */
     void phoneEnded() {
         if (pendingPhone) pending = null;
-        if (g != null && g.fromPhone) end();
+        if (g != null && g.fromPhone && !g.arrived) end();
     }
 
     private void clear() {
@@ -759,12 +855,14 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         double acc = l.hasAccuracy() ? l.getAccuracy() : 50, spd = l.hasSpeed() ? Math.max(0, l.getSpeed()) : 0;
         Guide gd = g;
         if (gd == null || !gd.guiding) {
+            if (gd != null && gd.arrived) checkStop(gd, l);
             map.show(la, lo, l.hasBearing() && spd > 2 ? l.getBearing() : map.course(), spd);
             return;
         }
         if (acc >= 200) return;
         long now = SystemClock.elapsedRealtime();
-        if (gd.last != null) {
+        if (gd.last == null) gd.v = spd;
+        else {
             double dt = (l.getTime() - gd.last.getTime()) / 1000.0, dd = NavRoute.m(gd.last.getLatitude(), gd.last.getLongitude(), la, lo);
             if (dt > 0) {
                 double v = l.hasSpeed() ? l.getSpeed() : dd / dt;
@@ -795,8 +893,9 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             gd.along = s.at;
             gd.noRoute = false;
         }
-        map.show(on ? s.la : la, on ? s.lo : lo, on ? s.b : gd.hd != null ? gd.hd : s.b, gd.v);
         boolean changed = step(gd, r);
+        map.show(on ? s.la : la, on ? s.lo : lo, on ? s.b : gd.hd != null ? gd.hd : s.b, gd.v,
+                on && gd.guiding ? r.approach(current(gd), gd.si, gd.along, gd.v) : 0);
         if (!gd.guiding) return;
         camCheck(gd);
         refresh(changed);
@@ -912,9 +1011,19 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         CarLink.setGuiding(false, "arrived");
         cancelNote();
         refresh(true);
-        main.postDelayed(() -> {
-            if (g == gd) clear();
-        }, 15000);
+        if (here != null) checkStop(gd, here);
+        if (!gd.stopped) main.postDelayed(() -> {
+            if (g == gd && !gd.stopped) clear();
+        }, CarState.canAdd(getCarContext(), gd.destination()) ? 90000 : 15000);
+    }
+
+    private void checkStop(Guide gd, Location l) {
+        boolean stopped = l.hasSpeed() && l.getSpeed() >= 0 && l.getSpeed() < 0.5
+                && NavRoute.m(l.getLatitude(), l.getLongitude(), gd.dla, gd.dlo) < 80;
+        if (gd.stopped == stopped) return;
+        gd.stopped = stopped;
+        invalidate();
+        if (stopped) main.postDelayed(() -> { if (g == gd) clear(); }, 15000);
     }
 
     // MARK: speed cameras (navCamsLoad and navCamCheck in index.html)
@@ -1010,7 +1119,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 l.setLatitude(p[0]);
                 l.setLongitude(p[1]);
                 l.setBearing((float) p[2]);
-                l.setSpeed(20);
+                l.setSpeed(at[0] == gd.r.dist ? 0 : 20);
                 l.setAccuracy(5);
                 l.setTime(System.currentTimeMillis());
                 l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());

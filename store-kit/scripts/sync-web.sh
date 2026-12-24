@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=..
 rm -rf www && mkdir -p www
+cp android/app/src/main/res/raw/evpark.wav www/
 for f in index.html i18n.js night-map.json manifest.webmanifest favicon.png apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png bay06.mp4 bay06.jpg og-image.jpg tariffs.json cars.json privacy.html legal.html; do
   [ -e "$ROOT/$f" ] && cp "$ROOT/$f" www/
 done

@@ -54,6 +54,7 @@ final class CarState {
         if (o.has("mi")) e.putBoolean("mi", o.optBoolean("mi"));
         String ctry = o.optString("ctry", "");
         if (ctry.length() == 2) e.putString("ctry", ctry);
+        if (o.has("askFav")) e.putBoolean("askFav", o.optBoolean("askFav", true));
         if (o.has("cam")) e.putBoolean("cam", o.optBoolean("cam"));
         String u = o.optString("navu", "");
         if (u.startsWith("https://")) e.putString("navu", u);
@@ -62,7 +63,7 @@ final class CarState {
         JSONArray f = o.optJSONArray("favs");
         if (f != null) {
             JSONArray out = new JSONArray();
-            for (int i = 0; i < f.length() && out.length() < 12; i++) {
+            for (int i = 0; i < f.length() && out.length() < 50; i++) {
                 JSONObject x = f.optJSONObject(i);
                 if (x == null) continue;
                 double la = x.optDouble("la", Double.NaN), lo = x.optDouble("lo", Double.NaN);
@@ -77,6 +78,15 @@ final class CarState {
                 } catch (Exception ignored) { }
             }
             e.putString("favs", out.toString());
+            // Acknowledge only additions already persisted by the phone.
+            JSONArray pending = pendingFavs(c);
+            for (int i = pending.length() - 1; i >= 0; i--) {
+                Fav x = place(pending.optJSONObject(i));
+                for (int j = 0; x != null && j < out.length(); j++) {
+                    if (same(x, place(out.optJSONObject(j)))) { pending.remove(i); break; }
+                }
+            }
+            e.putString("pendingFavs", pending.toString());
         }
         JSONArray recent = o.optJSONArray("recent");
         if (recent != null) e.putString("recent", recent.toString());
@@ -165,7 +175,42 @@ final class CarState {
         } catch (Exception ignored) { }
     }
 
-    static List<Fav> favs(Context c) { return places(c, "favs"); }
+    static boolean flat(Context c) { return p(c).getBoolean("flat", false); }
+
+    static void toggleFlat(Context c) { p(c).edit().putBoolean("flat", !flat(c)).apply(); }
+
+    private static boolean same(Fav a, Fav b) {
+        return b != null && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
+    }
+
+    static JSONArray pendingFavs(Context c) {
+        try { return new JSONArray(p(c).getString("pendingFavs", "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
+
+    static List<Fav> favs(Context c) {
+        List<Fav> all = places(c, "favs");
+        for (Fav x : places(c, "pendingFavs")) all.add(0, x);
+        return all;
+    }
+
+    static boolean canAdd(Context c, Fav x) {
+        if (!p(c).getBoolean("askFav", true)) return false;
+        List<Fav> all = favs(c);
+        if (all.size() >= (plus(c) ? 50 : 3)) return false;
+        for (Fav f : all) if (same(x, f)) return false;
+        return true;
+    }
+
+    static void addFavourite(Context c, Fav x) {
+        if (!canAdd(c, x)) return;
+        try {
+            JSONArray a = pendingFavs(c);
+            a.put(new JSONObject().put("n", x.name).put("la", x.lat).put("lo", x.lon));
+            p(c).edit().putString("pendingFavs", a.toString()).apply();
+            if (CarLink.listener != null) CarLink.listener.guiding(CarLink.guiding, "favourite");
+        } catch (org.json.JSONException ignored) { }
+    }
 
     static List<Fav> places(Context c, String key) {
         List<Fav> out = new ArrayList<>();

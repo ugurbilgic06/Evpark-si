@@ -1,4 +1,6 @@
 import './nav-core-test.mjs';
+import './arac-core-test.mjs';
+import {carTests} from './arac-browser.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -283,6 +285,7 @@ async function drive(browser, kind) {
 await run(async browser=>{
   try {
     await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+    await carTests(browser).catch(e=>report('telefon/tr araç denemesi',false,1,e.message));
     for (const kind of ['valhalla','osrm']){
       for (const test of [drive, designTests]){
         const label='sürüş/tr/'+kind+'/'+test.name;

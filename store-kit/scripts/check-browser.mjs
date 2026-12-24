@@ -9,7 +9,7 @@ export const root=fileURLToPath(new URL('../../',import.meta.url));
 const workspace=resolve(root,'..');
 export const base=resolve(process.env.TABAN || resolve(workspace,'taban'));
 export const approved=resolve(process.env.ONAYLI || resolve(workspace,'onayli'));
-export const out=resolve(workspace,'cikti');
+export const out=resolve(workspace,'cikti',process.env.EVP_ARAC_CHECK==='1'?'arac':'');
 export const sizes=[[360,640],[390,844],[820,1180]];
 export const themes=['gun','gece'];
 export const languages='tr de es fr it pt nl pl ru ar ko zh ja'.split(' ');
@@ -77,7 +77,7 @@ const hooks = `window.fixture={
     plusBody(); dlg.showModal();
   },
   camera(on){LAY.cam=1; NAVCAM.tr=[]; NV.cams=on?[{at:NV.along+180,ms:'50'}]:[]; navCamCheck();},
-  fix([longitude,latitude],delta=0){ navFix({timestamp:Date.now()+delta,coords:{latitude,longitude,heading:55,speed:14,accuracy:4}}); },
+  fix([longitude,latitude],delta=0,speed=14){ navFix({timestamp:Date.now()+delta,coords:{latitude,longitude,heading:55,speed,accuracy:4}}); },
   view(id){ history.replaceState(null,'','#'+id); route(); },
   reset(){ if(NV){ NV.arrived=1;navEnd(); } rtClear(); for(const d of document.querySelectorAll('dialog[open]')) d.close();
     if (!$('onb').hidden) $('ev-start').click();
@@ -137,7 +137,7 @@ async function intercept(route,dir,html,net,tiles){
       const status=await net.onRoute(points);
       if (status) return route.fulfill({headers,status,json:status===400?{code:'NoRoute'}:{}});
     }
-    return json(response(points));
+    return json(net.routeReply ? net.routeReply(points,query,url) : response(points));
   }
   if (url.origin==='https://overpass-api.de'){
     net.queries.push(new URLSearchParams(req.postData()).get('data'));

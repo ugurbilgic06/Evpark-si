@@ -36,6 +36,7 @@ final class NavSearchScreen extends Screen implements SearchTemplate.SearchCallb
     private volatile Location here;
     private final List<CarState.Fav> initial = new ArrayList<>();
     private List<CarState.Fav> results = initial;
+    private final int favouriteCount;
     private int revision;
     private Runnable debounce;
 
@@ -46,7 +47,8 @@ final class NavSearchScreen extends Screen implements SearchTemplate.SearchCallb
         List<CarState.Fav> recent = CarState.places(c, "recent");
         recent.addAll(CarState.places(c, "carRecent"));
         recent.sort((a, b) -> Long.compare(b.at, a.at));
-        add(CarState.favs(c), NavText.t("Favourites"), 2);
+        add(CarState.favs(c), NavText.t("Favourites"), 3);
+        favouriteCount = initial.size();
         add(recent, NavText.t("Recent places"), initial.size() + 2);
         if (here != null) loadChargers(here);
         else nav.waitingSearch = this;
@@ -147,9 +149,12 @@ final class NavSearchScreen extends Screen implements SearchTemplate.SearchCallb
     public Template onGetTemplate() {
         ItemList.Builder rows = new ItemList.Builder().setNoItemsMessage(NavText.t("Search places"));
         boolean remove = nav.hasStop() && results == initial;
-        if (remove) rows.addItem(new Row.Builder().setTitle(NavText.t("Remove stop"))
-                .setOnClickListener(() -> nav.change(null, true)).build());
-        for (CarState.Fav f : results.subList(0, Math.min(results.size(), remove ? 5 : 6))) {
+        int count = Math.min(results.size(), remove ? 5 : 6);
+        for (int i = 0; i <= count; i++) {
+            if (remove && i == favouriteCount) rows.addItem(new Row.Builder().setTitle(NavText.t("Remove stop"))
+                    .setOnClickListener(() -> nav.change(null, true)).build());
+            if (i == count) break;
+            CarState.Fav f = results.get(i);
             Row.Builder row = new Row.Builder().setTitle(f.name).setOnClickListener(() ->
                     getScreenManager().push(new Choices(getCarContext(), nav, f)));
             if (!f.op.isEmpty()) row.addText(f.op);

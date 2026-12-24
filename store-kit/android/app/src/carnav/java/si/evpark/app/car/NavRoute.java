@@ -58,6 +58,24 @@ final class NavRoute {
 
     int size() { return la.length; }
 
+    double duration() { return time(0, dist); }
+
+    // navZoom/navBend: zoom levels relative to the speed and the driver's own setting.
+    double approach(int step, int si, double along, double speed) {
+        Step s = st.get(step);
+        double near = speed > 25 ? 700 : speed > 14 ? 350 : 160;
+        if (s.at - along < near && !s.type.matches("arrive|depart|new name") && !s.mod.equals("straight")
+                && (!s.type.equals("continue") || s.mod.matches(".*(left|right|uturn).*"))) return 1;
+        double end = along + Math.max(150, speed * 10), prev = -1, sum = 0;
+        for (int i = si; i + 1 < size() && cum[i] < end; i++) {
+            if (cum[i + 1] - cum[i] < 5) continue;
+            double b = bearing(la[i], lo[i], la[i + 1], lo[i + 1]);
+            if (prev >= 0) sum += Math.abs((b - prev + 540) % 360 - 180);
+            prev = b;
+        }
+        return sum > 40 ? 0.6 : 0;
+    }
+
     /** Metres between two points (the same short-distance sum as nvM in index.html) */
     static double m(double la1, double lo1, double la2, double lo2) {
         double x = (lo2 - lo1) * Math.cos((la1 + la2) * Math.PI / 360), y = la2 - la1;

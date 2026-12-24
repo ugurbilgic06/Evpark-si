@@ -18,6 +18,10 @@ final class NavText {
     // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     private static final Map<String, String[]> T = new HashMap<>();
     static {
+        T.put("Fastest", new String[]{"En hızlı", "Am schnellsten", "Más rápida", "La plus rapide", "Più veloce", "Mais rápida", "Snelste", "Najszybsza", "Самый быстрый", "الأسرع", "가장 빠름", "最快", "最速"});
+        T.put("No", new String[]{"Hayır", "Nein", "No", "Non", "No", "Não", "Nee", "Nie", "Нет", "لا", "아니요", "不用", "いいえ"});
+        T.put("Add to favourites", new String[]{"Favorilere ekle", "Zu Favoriten hinzufügen", "Añadir a favoritos", "Ajouter aux favoris", "Aggiungi ai preferiti", "Adicionar aos favoritos", "Toevoegen aan favorieten", "Dodaj do ulubionych", "Добавить в избранное", "إضافة إلى المفضلة", "즐겨찾기에 추가", "加入最愛", "お気に入りに追加"});
+        T.put("Recentre", new String[]{"Ortala", "Zentrieren", "Centrar", "Recentrer", "Centra", "Centrar", "Centreren", "Wyśrodkuj", "По центру", "توسيط", "현재 위치로", "置中", "現在地"});
         T.put("Search places", new String[]{"Yer ara", "Ort suchen", "Buscar lugar", "Rechercher un lieu", "Cerca luogo", "Procurar lugar", "Plaats zoeken", "Szukaj miejsca", "Поиск мест", "ابحث عن مكان", "장소 검색", "搜尋地點", "場所を検索"});
         T.put("Recent places", new String[]{"Son yerler", "Letzte Orte", "Lugares recientes", "Lieux récents", "Luoghi recenti", "Locais recentes", "Recente plaatsen", "Ostatnie miejsca", "Недавние места", "الأماكن الأخيرة", "최근 장소", "最近地點", "最近の場所"});
         T.put("Add stop", new String[]{"Durak ekle", "Zwischenstopp hinzufügen", "Añadir parada", "Ajouter un arrêt", "Aggiungi tappa", "Adicionar paragem", "Stop toevoegen", "Dodaj przystanek", "Добавить остановку", "إضافة محطة", "경유지 추가", "新增停靠點", "経由地を追加"});

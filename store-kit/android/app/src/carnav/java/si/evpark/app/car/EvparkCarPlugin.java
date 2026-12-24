@@ -46,10 +46,11 @@ public class EvparkCarPlugin extends Plugin {
 
     @PluginMethod
     public void state(PluginCall call) {
-        CarState.save(getContext(), call.getData());
         main.post(() -> {
+            CarState.save(getContext(), call.getData());
             if (CarLink.nav != null) CarLink.nav.refresh();
             JSObject r = new JSObject();
+            r.put("pendingFavs", CarState.pendingFavs(getContext()));
             r.put("car", CarLink.nav != null);
             r.put("guiding", CarLink.guiding);
             call.resolve(r);

@@ -558,3 +558,17 @@ html.native #nav #ev-assumed{width:100%;display:flex;align-items:center;gap:6px;
 html.native #ev-assumed span{flex:1}
 html.native #ev-assumed button{padding:4px;font-size:22px}
 html.native #nav-msg:has(.ev-actions){max-width:100%;width:100%}
+
+html.native .ev-settings .ev-ask{display:flex;align-items:center;gap:12px;min-height:48px;flex-basis:100%}
+html.native .ev-ask input{width:24px;height:24px;flex:none;accent-color:var(--brass)}
+html.native .ev-favourites{padding:16px;margin-block:14px}
+html.native .ev-favourites h3,html.native .ev-question h3{margin:0 0 12px}
+html.native .ev-favourites .ev-key{display:flex;width:100%;gap:10px;justify-content:space-between;align-items:center;text-align:start;min-height:52px;margin-top:8px}
+html.native .ev-favourites b{overflow-wrap:anywhere}
+html.native .ev-favourites svg{flex:none;color:var(--brass)}
+html.native .ev-question[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.native .ev-question :is(p,h3){grid-column:1/-1;margin:0}
+html.native .ev-question p{color:var(--sub)}
+html.native .ev-question button{min-height:56px;overflow-wrap:anywhere}
+html.native #nav #nav-c{background:#ffcf39;color:#16191e;font-weight:750;min-height:52px;padding-inline:22px}
+html.native .ev-way-time{min-width:52px;min-height:44px;max-width:120px;padding:5px 10px;border:2px solid white;border-radius:13px;color:white;background:#4a515c;box-shadow:var(--sh);font:700 16px/1.15 var(--body);overflow-wrap:anywhere;cursor:pointer}

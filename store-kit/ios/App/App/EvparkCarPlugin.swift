@@ -10,6 +10,7 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     public let identifier = "EvparkCarPlugin"
     public let jsName = "EvparkCar"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "prompt", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise)
     ]
@@ -25,11 +26,26 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func state(_ call: CAPPluginCall) {
-        CarState.save((call.options as? [String: Any]) ?? [:])
+    @MainActor private var phoneVoice: NavVoice?
+
+    @objc func prompt(_ call: CAPPluginCall) {
+        let text = call.getString("text") ?? "", lang = call.getString("lang") ?? "en-GB"
+        let after = call.getBool("after") ?? false
         DispatchQueue.main.async {
+            if text.isEmpty { self.phoneVoice?.hush() }
+            else {
+                if self.phoneVoice == nil { self.phoneVoice = NavVoice() }
+                self.phoneVoice?.say(text, after: after, language: lang)
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func state(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            CarState.save((call.options as? [String: Any]) ?? [:])
             CarLink.shared.nav?.refresh()
-            call.resolve(["car": CarLink.shared.nav != nil, "guiding": CarLink.shared.guiding])
+            call.resolve(["pendingFavs": CarState.places("pendingFavs").map { $0.fields }, "car": CarLink.shared.nav != nil, "guiding": CarLink.shared.guiding])
         }
     }
 

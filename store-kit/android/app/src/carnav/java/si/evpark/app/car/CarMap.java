@@ -67,7 +67,10 @@ final class CarMap implements SurfaceCallback {
     private boolean dark, darkFailed;
     boolean follow = true;
     private boolean overviewDue;
-    private double zoomShift;
+    private double zoomShift, approach;
+    private boolean preview, fitting;
+    private List<NavRoute> choices;
+    private String altJson = NONE;
     private double meLa = Double.NaN, meLo, course, speed;
     private String routeJson = NONE, camsJson = NONE;
     private NavRoute route;
@@ -137,7 +140,7 @@ final class CarMap implements SurfaceCallback {
         if (r.isEmpty()) return;
         visible.set(r);
         placeCredit();
-        camera(false);
+        if (fitting) overview(); else camera(false);
     }
 
     @Override
@@ -147,7 +150,7 @@ final class CarMap implements SurfaceCallback {
     @Override
     public void onScroll(float dx, float dy) {
         if (map == null) return;
-        stopFollow();
+        touched();
         map.scrollBy(-dx, -dy);
     }
 
@@ -155,10 +158,8 @@ final class CarMap implements SurfaceCallback {
     public void onScale(float fx, float fy, float scale) {
         if (map == null || scale <= 0) return;
         double dz = Math.log(scale) / Math.log(2);
-        if (follow) {
-            zoomShift = Math.max(-4, Math.min(3, zoomShift + dz));
-            camera(false);
-        } else if (fx < 0 || fy < 0) {
+        shift(dz);
+        if (fx < 0 || fy < 0) {
             map.moveCamera(CameraUpdateFactory.zoomBy(dz));
         } else {
             map.moveCamera(CameraUpdateFactory.zoomBy(dz, new Point((int) fx, (int) fy)));
@@ -228,7 +229,7 @@ final class CarMap implements SurfaceCallback {
             if (map != m) return;
             style = st;
             layers(st);
-            if (overviewDue) overview();
+            if (overviewDue || fitting) overview();
             else camera(false);
         });
     }
@@ -267,6 +268,7 @@ final class CarMap implements SurfaceCallback {
 
     private void layers(Style st) {
         st.addImage("evp-puck", NavIcons.puck());
+        st.addSource(new GeoJsonSource("evp-alt"));
         st.addSource(new GeoJsonSource("evp-rt"));
         st.addSource(new GeoJsonSource("evp-cam"));
         st.addSource(new GeoJsonSource("evp-me"));
@@ -277,6 +279,10 @@ final class CarMap implements SurfaceCallback {
         // The dark style references a missing sprite even if the overrides cannot be loaded.
         if (dark && st.getLayer("landcover_wood") != null) st.removeLayer("landcover_wood");
         if (dark && !darkFailed) night(st, casing, line);
+        st.addLayer(new LineLayer("evp-alt-ln", "evp-alt").withProperties(
+                PropertyFactory.lineColor(dark ? "#B3BAC2" : "#67717E"), PropertyFactory.lineWidth(8f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
+        source("evp-alt", altJson);
         st.addLayer(casing);
         st.addLayer(line);
         st.addLayer(new CircleLayer("evp-cam-pt", "evp-cam").withProperties(PropertyFactory.circleColor(Color.rgb(0xDC, 0x26, 0x26)),
@@ -298,18 +304,33 @@ final class CarMap implements SurfaceCallback {
 
     // MARK: what the map shows
 
-    void setRoute(NavRoute r) {
-        route = r;
-        if (r == null) overviewDue = false;
-        if (r == null) routeJson = NONE;
-        else {
-            StringBuilder b = new StringBuilder("{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[");
-            for (int i = 0; i < r.size(); i++) {
-                if (i > 0) b.append(',');
-                b.append('[').append(r.lo[i]).append(',').append(r.la[i]).append(']');
-            }
-            routeJson = b.append("]}}").toString();
+    private static String line(NavRoute r) {
+        StringBuilder b = new StringBuilder("{\"type\":\"Feature\",\"properties\":{},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[");
+        for (int i = 0; i < r.size(); i++) {
+            if (i > 0) b.append(',');
+            b.append('[').append(r.lo[i]).append(',').append(r.la[i]).append(']');
         }
+        return b.append("]}}").toString();
+    }
+
+    void setRoute(NavRoute r) { setRoute(r, null); }
+
+    void setRoute(NavRoute r, List<NavRoute> options) {
+        route = r;
+        choices = options;
+        preview = options != null;
+        fitting = false;
+        approach = 0;
+        StringBuilder alt = new StringBuilder("{\"type\":\"FeatureCollection\",\"features\":[");
+        if (options != null) for (NavRoute other : options) {
+            if (other == r) continue;
+            if (alt.charAt(alt.length() - 1) != '[') alt.append(',');
+            alt.append(line(other));
+        }
+        altJson = alt.append("]}").toString();
+        source("evp-alt", altJson);
+        if (r == null) overviewDue = false;
+        routeJson = r == null ? NONE : line(r);
         source("evp-rt", routeJson);
     }
 
@@ -334,6 +355,11 @@ final class CarMap implements SurfaceCallback {
 
     /** Your position. Following: the map turns the way you drive, you sit low on the screen with the road ahead above you. */
     void show(double la, double lo, double course, double speed) {
+        show(la, lo, course, speed, 0);
+    }
+
+    void show(double la, double lo, double course, double speed, double approach) {
+        this.approach = approach;
         meLa = la;
         meLo = lo;
         this.course = course;
@@ -351,16 +377,15 @@ final class CarMap implements SurfaceCallback {
     private void camera(boolean animate) {
         MapLibreMap m = map;
         if (m == null || !follow || Double.isNaN(meLa)) return;
-        double z = (speed > 25 ? 14 : speed > 14 ? 15 : 16) + zoomShift;
-        CameraPosition cp = new CameraPosition.Builder().target(new LatLng(meLa, meLo)).zoom(z).tilt(45).bearing(course).padding(pad()).build();
+        double z = Math.min(18, (speed > 25 ? 15 : speed > 14 ? 16 : 17) + zoomShift + approach);
+        CameraPosition cp = new CameraPosition.Builder().target(new LatLng(meLa, meLo)).zoom(z).tilt(CarState.flat(ctx) ? 0 : 45).bearing(course).padding(pad()).build();
         if (animate) m.easeCamera(CameraUpdateFactory.newCameraPosition(cp), 1000, false);
         else m.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
     }
 
     void setFollow(boolean on) {
         if (on) {
-            zoomShift = 0;
-            overviewDue = false;
+            overviewDue = fitting = false;
         }
         boolean was = follow;
         follow = on;
@@ -368,8 +393,13 @@ final class CarMap implements SurfaceCallback {
         if (was != on) moved.moved();
     }
 
-    private void stopFollow() {
-        if (!follow) return;
+    private void shift(double by) {
+        if (!preview) zoomShift = Math.max(-4, Math.min(3, zoomShift + by));
+        touched();
+    }
+
+    void touched() {
+        overviewDue = fitting = false;
         follow = false;
         moved.moved();
     }
@@ -379,12 +409,16 @@ final class CarMap implements SurfaceCallback {
         MapLibreMap m = map;
         NavRoute r = route;
         if (r == null || r.size() < 2) return;
-        stopFollow();
+        follow = false;
+        fitting = true;
         // Before the map is ready (the route came first): once the style has loaded
         overviewDue = m == null || style == null;
         if (overviewDue) return;
         LatLngBounds.Builder b = new LatLngBounds.Builder();
         for (int i = 0; i < r.size(); i++) b.include(new LatLng(r.la[i], r.lo[i]));
+        if (choices != null) for (NavRoute other : choices) {
+            if (other != r) for (int i = 0; i < other.size(); i++) b.include(new LatLng(other.la[i], other.lo[i]));
+        }
         Rect v = visible.isEmpty() ? new Rect(0, 0, w, h) : visible;
         try {
             m.easeCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0, 0, v.left + 40, v.top + 40, Math.max(0, w - v.right) + 40,
@@ -395,11 +429,7 @@ final class CarMap implements SurfaceCallback {
     void zoom(int by) {
         MapLibreMap m = map;
         if (m == null) return;
-        if (follow) {
-            zoomShift = Math.max(-4, Math.min(3, zoomShift + by));
-            camera(true);
-        } else {
-            m.animateCamera(CameraUpdateFactory.zoomBy(by), 300);
-        }
+        shift(by);
+        m.animateCamera(CameraUpdateFactory.zoomBy(by), 300);
     }
 }

@@ -159,6 +159,19 @@ final class NavIcons {
         return b;
     }
 
+    static Bitmap dimension(boolean flat) {
+        String label = (flat ? "2" : "3") + ("tr".equals(CarText.lang()) ? "B" : "D");
+        Bitmap b = cached(label);
+        if (b != null) return b;
+        b = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888);
+        Paint p = fill();
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setFakeBoldText(true);
+        p.setTextSize(76);
+        new Canvas(b).drawText(label, 64, 91, p);
+        return keep(label, b);
+    }
+
     static Bitmap plus() {
         Bitmap b = cached("plus");
         if (b != null) return b;

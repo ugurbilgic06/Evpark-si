@@ -1,6 +1,11 @@
 // Inserted inside the app closure before the first language selection.
 if (NATIVE && NAVF.design) cockpit = (function(){
   Object.assign(I18N, {
+    "My favourites":["Favorilerim", "Meine Favoriten", "Mis favoritos", "Mes favoris", "I miei preferiti", "Os meus favoritos", "Mijn favorieten", "Moje ulubione", "Моё избранное", "مفضلاتي", "내 즐겨찾기", "我的最愛", "お気に入り"],
+    "Ask to add to favourites on arrival":["Varışta favorilere eklemeyi sor", "Bei Ankunft nach dem Hinzufügen zu Favoriten fragen", "Preguntar si quiero añadir el destino a favoritos al llegar", "Proposer d’ajouter le lieu aux favoris à l’arrivée", "Chiedi se aggiungere ai preferiti all’arrivo", "Perguntar se quero adicionar aos favoritos à chegada", "Bij aankomst vragen om toe te voegen aan favorieten", "Pytaj o dodanie do ulubionych po przyjeździe", "Предлагать добавить в избранное по прибытии", "السؤال عن الإضافة إلى المفضلة عند الوصول", "도착 시 즐겨찾기 추가 여부 묻기", "抵達時詢問是否加入最愛", "到着時にお気に入りへの追加を確認"],
+    "Add this place to favourites?":["Burayı favorilere ekleyeyim mi?", "Diesen Ort zu den Favoriten hinzufügen?", "¿Añadir este lugar a favoritos?", "Ajouter ce lieu aux favoris ?", "Aggiungere questo luogo ai preferiti?", "Adicionar este local aos favoritos?", "Deze plek toevoegen aan favorieten?", "Dodać to miejsce do ulubionych?", "Добавить это место в избранное?", "هل تريد إضافة هذا المكان إلى المفضلة؟", "이 장소를 즐겨찾기에 추가할까요?", "要將此地點加入最愛嗎？", "この場所をお気に入りに追加しますか？"],
+    "Add":["Ekle", "Hinzufügen", "Añadir", "Ajouter", "Aggiungi", "Adicionar", "Toevoegen", "Dodaj", "Добавить", "إضافة", "추가", "加入", "追加"],
+    "Report a speed camera here":["Hız kamerası bildir", "Blitzer hier melden", "Informar de un radar aquí", "Signaler un radar ici", "Segnala un autovelox qui", "Comunicar um radar aqui", "Flitspaal hier melden", "Zgłoś tu fotoradar", "Сообщить о камере здесь", "الإبلاغ عن كاميرا سرعة هنا", "여기 단속 카메라 신고하기", "回報此處有測速照相", "ここにあるオービスを報告"],
     "In %s":["%s sonra","In %s","En %s","Dans %s","Tra %s","Daqui a %s","Over %s","Za %s","Через %s","بعد %s","%s 후","%s 後","%s 先"],
     "Assumed planned level of %s":["Planlanan %s varsayıldı","Geplanter Ladestand von %s angenommen","Se ha supuesto la carga prevista del %s","Niveau prévu de %s supposé","Si presume il livello previsto del %s","Assumiu-se o nível previsto de %s","Geplande lading van %s aangenomen","Przyjęto planowany poziom %s","Принят плановый заряд %s","افتُرض مستوى الشحن المخطط له وهو %s","계획된 충전량 %s로 가정했습니다","已假設電量為預定的 %s","予定の残量 %s と仮定しました"],
     "Stop not added. Evpark could not find a route via this stop. Your previous route is still active.":["Durak eklenmedi. Evpark bu duraktan geçen bir rota bulamadı. Önceki rotanız geçerli.","Stopp nicht hinzugefügt. Evpark hat keine Route über diesen Stopp gefunden. Ihre bisherige Route bleibt aktiv.","No se añadió la parada. Evpark no encontró una ruta por esta parada. Se mantiene la ruta anterior.","Étape non ajoutée. Evpark n’a pas trouvé de trajet passant par cette étape. Votre trajet précédent reste actif.","Sosta non aggiunta. Evpark non ha trovato un percorso che includa questa sosta. Il percorso precedente resta attivo.","Paragem não adicionada. A Evpark não encontrou uma rota por esta paragem. A rota anterior continua ativa.","Tussenstop niet toegevoegd. Evpark vond geen route via deze tussenstop. Je vorige route blijft actief.","Nie dodano przystanku. Evpark nie znalazł trasy przez ten przystanek. Poprzednia trasa pozostaje aktywna.","Остановка не добавлена. Evpark не нашёл путь через эту остановку. Прежний маршрут остаётся активным.","لم تُضف المحطة. لم يجد Evpark مسارًا يمر بهذه المحطة. لا يزال مسارك السابق نشطًا.","이 경유지를 지나는 경로를 찾을 수 없어 추가하지 않았습니다. 기존 경로를 유지합니다.","未加入停靠點。Evpark 找不到經過此停靠點的路線。原路線仍然有效。","この経由地を通るルートが見つからなかったため、経由地を追加せずに元のルートを維持しています。"],
@@ -62,6 +67,20 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     el.className = cls; el.innerHTML = html; parent.append(el); return el;
   }
 
+  // The native queue owns both the cue and speech, including background navigation.
+  const cap=window.Capacitor;
+  const speech=cap?.isPluginAvailable?.('EvparkVoice') ? cap.Plugins.EvparkVoice : cap?.Plugins?.EvparkCar;
+  if (speech?.prompt){
+    const fallback=navSay, stop=navHush;
+    navSay=function(text,after){
+      const n=NV;
+      if (!n?.voice || !text || CARG) return;
+      n.spoke=(n.spoke||[]).concat(text).slice(-20);
+      speech.prompt({text,lang:nvLang(),after:!!after}).catch(()=>{ if (NV===n) fallback(text,after); });
+    };
+    navHush=function(){ speech.prompt({}).catch(()=>{}); stop(); };
+  }
+
   // NOAA fractional-year approximation, UTC. The standard horizon includes
   // refraction and solar radius. The elevation test works in polar regions too.
   function nightAt([lat, lon], date){
@@ -83,6 +102,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   const settings = add(one('#mycar .wrap'),'div','ev-settings card');
   settings.append($('lang'),$('hdr-t'));
+  const askLabel = add(settings,'label','ev-ask','<input id="ev-ask-fav" type="checkbox"> <span>Ask to add to favourites on arrival</span>');
+  const ask = one('input',askLabel);
+  ask.checked=cmGet('evpark-ask-fav',true);
+  ask.onchange=()=>{ cmPut('evpark-ask-fav',ask.checked); carState(); };
   const label = add(settings,'label','','Appearance');
   const appearance = add(label,'select','','<option value="auto">System</option><option value="light">Day</option><option value="dark">Night</option>');
   appearance.setAttribute('data-tr','');
@@ -348,6 +371,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function map(m){
     mapMode();
+    // A fresh gesture restarts the full delay. GPS camera moves have no original event.
+    for (const event of ['movestart','move','moveend','touchstart','touchend','touchcancel']){
+      m.on(event,e=>{
+        if (!NV || !e.originalEvent) return;
+        if (event==='movestart'){
+          NV.follow=false;
+          $('nav-c').hidden=false;
+        }
+        if (!NV.follow) scheduleCenter(NV);
+      });
+    }
     const pins = [];
     function paint(){
       pins.splice(0).forEach(p => p.remove());
@@ -378,11 +412,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
     }
     m.on('idle',paint);
+    m.on('idle',wayLabels);
     document.fonts.ready.then(paint);
     m.on('moveend',()=>fastPins(RT));
     m.on('movestart',()=>pins.splice(0).forEach(p => p.remove()));
     if (NV) {
-      m.resize(); if (NV.r) navDraw(); pinStops(NV.stops);
+      m.resize(); if (NV.r) { navDraw(); drawWays(NV); } pinStops(NV.stops);
       if (NV.last) navFix(NV.last.g,true);
     }
     else if (RT){ pinStops(RT.stops||[]); fastPins(RT); }
@@ -501,6 +536,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     MAP.setMinZoom(0);
     const bounds=new maplibregl.LngLatBounds();
     for (const p of points) bounds.extend(p);
+    for (const r of d.alts||[]) for (const p of r.co) bounds.extend(p);
     const h=mapBox.clientHeight;
     let padding={top:Math.min(88,h*.4),right:68,bottom:Math.min(84,h*.35),left:38};
     if (shortScreen.matches){
@@ -539,6 +575,81 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const foot = add(planBox,'div','ev-foot');
   foot.append($('rt-m'),addButton);
   planBox.append(notice,cta);
+  const favourites=add(one('#trip .wrap'),'section','card ev-favourites');
+  $('rp').after(favourites);
+  function routeFavourites(){
+    favourites.replaceChildren();
+    const saved=favs();
+    favourites.hidden=!saved.length;
+    if (!saved.length) return;
+    add(favourites,'h3','','My favourites');
+    for (const f of saved){
+      const p=navPlace(f);
+      const b=button('Directions','<b dir="auto" data-raw>'+hesc(p.n)+'</b>'+icon('route'),
+        ()=>routeTo({...p,stops:[]}));
+      b.setAttribute('aria-label',Tf('Directions')+' · '+p.n);
+      favourites.append(b);
+    }
+  }
+  routeFavourites();
+
+  function canSave(p,list){
+    return Math.abs(p.la)<=90 && Math.abs(p.lo)<=180 && list.length<(PLUS.on?50:3) &&
+      !list.some(f=>favIs(f,[p.la,p.lo]));
+  }
+  function receiveFavourites(result){
+    const list=favs(), before=list.length;
+    for (const p of result?.pendingFavs||[]){
+      if (canSave(p,list)) list.unshift({...navPlace(p),op:'',c:stShown});
+    }
+    if (list.length===before) return;
+    favSave(list); favMarks();
+  }
+  const question=add(document.body,'dialog','ev-modal ev-deck ev-question',
+    '<h3 id="ev-question">Add this place to favourites?</h3><p dir="auto" data-raw></p>');
+  question.setAttribute('aria-labelledby','ev-question');
+  question.append(button('No','No',()=>question.close()),button('Add','Add',()=>{
+    const p=NV?.d;
+    if (p && NV.arrived && stoppedHere(NV) && ask.checked && canSave(p,favs())){
+      favToggle([p.la,p.lo],p.n,p.op); favMarks();
+    }
+    question.close();
+  },'ev-yellow'));
+  function stoppedHere(n){
+    const speed=n.last?.g.coords.speed;
+    return Number.isFinite(speed) && speed>=0 && speed<0.5 && nvM(n.last.p,[n.d.lo,n.d.la])<80;
+  }
+  function arrivalDelay(n,quiet){
+    // The car owns the arrival card on a handed-off trip.
+    n.offer=!quiet && !CARG && ask.checked && canSave(n.d,favs());
+    return n.offer && !stoppedHere(n) ? 90000 : 15000;
+  }
+  function progress(n){
+    if (!n.arrived) { pruneWays(n); return; }
+    if (n.ways) { delete n.ways; rtAltLines(null); }
+    if (!stoppedHere(n) || !ask.checked || !canSave(n.d,favs()) || CARG){
+      if (question.open) question.close();
+      return;
+    }
+    if (!n.offer) return;
+    n.offer=false;
+    one('p',question).textContent=navPlace(n.d).n;
+    question.showModal();
+    const arrived=n.arrived;
+    n.closeArrival=setTimeout(()=>{ if (NV===n && n.arrived===arrived) navEnd(); },15000);
+  }
+  function scheduleCenter(n){
+    clearTimeout(n.centerTimer);
+    n.centerTimer=setTimeout(()=>{
+      if (NV===n && !n.follow && !n.arrived) $('nav-c').click();
+    },10000);
+  }
+  function leaveDrive(n){
+    clearTimeout(n.centerTimer);
+    clearTimeout(n.closeArrival);
+    if (question.open) question.close();
+  }
+
   const draftLine = add($('rp'),'div','ev-line');
   one('.rp-go').before(draftLine);
   draftLine.after(button('Add stop',icon('plus')+'<span>Add stop</span>',()=>{
@@ -638,6 +749,37 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     else if (stops.length) add(box,'strong','ev-goal',tr('Choose a destination'));
   }
   let markers = [], chargers=[];
+  const wayPins=[];
+  function clearWays(){ wayPins.splice(0).forEach(p=>p.remove()); }
+  function wayLabels(){
+    const d=RT;
+    if (NV || !d?.pick || d.alts.length<2 || !MAP?.getLayer('rt-alt-ln')) return;
+    clearWays();
+    // Keep the price pins, selected road, controls and the other time label clear.
+    const taken=chargers.map(pin=>MAP.project(pin.getLngLat()));
+    const fastest=navDur(d.alts[0]);
+    d.alts.forEach((r,i)=>{
+      if (i===d.ai) return;
+      const diff=navDur(r)-fastest;
+      const time=diff>0?'+'+fmtMin(diff/60):Tf('Fastest');
+      for (const f of [.5,.65,.35,.8,.2,.9,.1]){
+        const ll=rtAt(r.co,r.cum,r.dist*f).reverse(), p=MAP.project(ll);
+        if (p.x<65 || p.x>mapBox.clientWidth-65 || p.y<84 || p.y>mapBox.clientHeight-56 ||
+            taken.some(t=>Math.abs(t.x-p.x)<116 && Math.abs(t.y-p.y)<52)) continue;
+        if (MAP.queryRenderedFeatures([[p.x-22,p.y-14],[p.x+22,p.y+14]],{layers:['rt-ln']}).length) continue;
+        if (!MAP.queryRenderedFeatures(p,{layers:['rt-alt-ln']}).some(x=>+x.properties.i===i)) continue;
+        const el=button('Route',hesc(time),e=>{
+          e.stopPropagation();
+          if (!NV && RT===d) d.pick(i);
+        },'ev-way-time');
+        el.dataset.raw='';
+        el.setAttribute('aria-label',Tf('Route')+' · '+time);
+        wayPins.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP));
+        taken.push(p);
+        break;
+      }
+    });
+  }
   function fastPins(d){
     chargers.splice(0).forEach(p=>p.remove());
     if (!MAP || NV || !d || shortScreen.matches || myCar?.[6]===1) return;
@@ -678,6 +820,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     });
   }
   function plan(d){
+    clearWays();
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
     fastKey.hidden=true;
@@ -825,7 +968,67 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (!p) return 0;
     return p.stops.reduce((sum,s)=>sum+(!s.suggested && s.o[0]*1000+d.offset>n.along ? s.min*60 : 0),0);
   }
+  // Compare the two polylines at each vertex of either one. Different sampling
+  // densities on a shared road must not count as a fork.
+  function forkDistance(a,b){
+    let i=0,j=0,shared=0;
+    function point(r,k,x){
+      const p=r.co[k],q=r.co[k+1], span=r.cum[k+1]-r.cum[k];
+      const t=span ? (x-r.cum[k])/span : 0;
+      return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+    }
+    if (nvM(a.co[0],b.co[0])>8) return 0;
+    while (i+1<a.co.length && j+1<b.co.length){
+      const x=Math.min(a.cum[i+1],b.cum[j+1]);
+      if (nvM(point(a,i,x),point(b,j,x))>6) return shared;
+      shared=x;
+      if (a.cum[i+1]<=x) i++;
+      if (b.cum[j+1]<=x) j++;
+    }
+    return shared;
+  }
+  function drawWays(n){
+    if (!n.ways) return rtAltLines(null);
+    const {alts,ai,until}=n.ways;
+    rtAltLines({ai,alts:alts.map((r,i)=>until[i]!=null?r:null)});
+  }
+  function pruneWays(n){
+    if (!n.ways) return;
+    const {until,ai,alts}=n.ways;
+    if (n.via || n.edited || n.r!==alts[ai]) { delete n.ways; return rtAltLines(null); }
+    let changed=false;
+    until.forEach((limit,i)=>{
+      if (limit!=null && n.along>limit) { until[i]=null; changed=true; }
+    });
+    if (changed) drawWays(n);
+  }
+  function setupWays(n){
+    const alts=n.d.alts, ai=alts?.indexOf(n.r)??-1;
+    if (n.edited || n.stops.length || ai<0 || alts.length<2) delete n.ways;
+    else n.ways={alts,ai,until:alts.map((r,i)=>i===ai?null:forkDistance(n.r,r))};
+    drawWays(n);
+  }
+  function pickWay(i){
+    const n=NV;
+    if (!n?.ways || n.busy || n.arrived || n.off || n.stops.length || n.edited) return;
+    pruneWays(n);
+    if (n.ways?.until[i]==null) return;
+    navHush();
+    const old=n.ways, r=old.alts[i];
+    n.d.ai=i; n.r=r; n.si=0;
+    while (n.si+2<r.co.length && r.cum[n.si+1]<=n.along) n.si++;
+    n.step=1; n.wrong=0; n.lvUp=1; n.req=Date.now(); n.camTxt='';
+    n.said={}; n.camSaid={};
+    n.ways={alts:old.alts,ai:i,until:old.alts.map((alt,k)=>
+      k===i || (k!==old.ai && old.until[k]==null) ? null : forkDistance(r,alt))};
+    navCamsFit(); navDraw(); drawWays(n);
+    if (n.last) navFix(n.last.g,true);
+    remainingPlan(n,true);
+    carGo(n.d,true);
+  }
   function replan(n){
+    clearWays();
+    setupWays(n);
     // A detour time holds only for the set of stops it was measured with.
     const key=stopKey(n.stops);
     n.stops.forEach(s=>{ if (s.extraFor!==key) delete s.extra; });
@@ -883,14 +1086,14 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     row.hidden=n.assumed==null;
     if (!row.hidden) one('span',row).textContent=Tf('Assumed planned level of %s',pct(n.assumed));
   }
-  function remainingPlan(n){
+  function remainingPlan(n,cachedOnly=false){
     if (!n.r || n.arrived) return;
     const r=n.r, offset=Math.max(n.along,r.cum[n.legStart]);
     const co=[rtAt(r.co,r.cum,offset).reverse(),...r.co.slice(Math.max(n.legStart,n.si)+1)];
     const k=(r.dist-offset)/1000, min=navRemT()/60;
     n.furthest=offset;
-    n.plan={km:k,sf:rtSf(k,min),wxk:'remaining',level:n.level,offset,stops:n.stops,route:r,leg:n.leg};
-    if (myCar){ rtAlong(co,n.plan); rtWx(co,n.plan,k,min); }
+    n.plan={km:k,sf:rtSf(k,min),cachedOnly,wxk:'remaining',level:n.level,offset,stops:n.stops,route:r,leg:n.leg};
+    if (myCar){ rtAlong(co,n.plan); if (!cachedOnly) rtWx(co,n.plan,k,min); }
     if ($('nav-panel').dataset.mode==='edit' && !$('nav-panel').hidden) editor();
     navShow();
   }
@@ -1163,6 +1366,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return {top:Math.max(0,delta),bottom:Math.max(0,-delta),left:0,right:0};
   }
   function drive(el){
+    clearWays();
     const hd = one('.nav-hd',el), find=$('nav-search');
     const bottom=one('.nav-bot',el);
     const resize=new ResizeObserver(()=>{
@@ -1383,6 +1587,6 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (deck.classList.contains('ev-expanded')){ grip.click(); return true; }
     return false;
   }
-  return {theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
+  return {routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
     decorateFeed,along,addStop,editStops,fitPreview,draft:()=>draft.slice(),entered:()=>entered};
 })();

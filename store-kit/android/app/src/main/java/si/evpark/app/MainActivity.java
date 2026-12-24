@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(si.evpark.app.ar.ArGuidePlugin.class);
         registerPlugin(EvparkBarsPlugin.class);
+        registerPlugin(si.evpark.app.car.EvparkVoicePlugin.class);
         registerPlugin(EvparkLinksPlugin.class);
         // Navigation builds (CAR_NAV=1): the page hands trips to the Android Auto screen (src/carnav)
         try {
