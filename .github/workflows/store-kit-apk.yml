@@ -11,7 +11,7 @@ name: Store kit · test APK (branch)
 # EVPARK_GOOGLE_SERVICES_JSON (the google-services.json of the Firebase project); they are not in the repository.
 on:
   push:
-    branches: [claude/project-thread-nch5km]
+    branches: [claude/project-thread-nch5km, claude/project-thread-skjyzn]
     paths: ['store-kit/.apk-run', '.github/workflows/store-kit-apk.yml']
 permissions:
   contents: write
