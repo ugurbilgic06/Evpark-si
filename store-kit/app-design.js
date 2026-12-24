@@ -502,7 +502,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   planBox.append(notice,cta);
   const draftLine = add($('rp'),'div','ev-line');
   one('.rp-go').before(draftLine);
-  draftLine.after(button('Add stop',icon('plus')+'<span>Add stop</span>',openSearch,'ev-add'));
+  draftLine.after(button('Add stop',icon('plus')+'<span>Add stop</span>',()=>{
+    // The form's stops belong to the trip being typed, never to a route already on the card.
+    // If the form still names that route's destination, its stops come along.
+    if (!NV && RT){ draft=$('rp-b').value.trim()===RT.n ? (RT.stops||[]).slice() : []; rtClear(); drawLine(draftLine,draft); }
+    openSearch();
+  },'ev-add'));
   const same = (a,b) => a && b && a.la === b.la && a.lo === b.lo;
   function editStops(stops){
     if (NV) {

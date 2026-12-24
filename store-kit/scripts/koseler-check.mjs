@@ -348,4 +348,21 @@ await run(async browser=>{
       return 'şarj planı, harita ve arama açık';
     },{store});
   }
+  for(const [name,typed,keeps] of [['yeni varış','Yeni varış yeri',false],['aynı varış','Son',true]]){
+    await check('formdan durak ekle / '+name,async({page,net})=>{
+      await preview(page,[stop]);
+      await page.evaluate(t=>{fixture.view('trip');document.querySelector('#rp-b').value=t;},typed);
+      net.onPhoton=q=>[feature(q,second)];
+      await page.click('#rp .ev-add');
+      await page.fill('#ev-query','Zqxnokta');
+      await page.locator('dialog[open] .ev-results article').filter({hasText:'Zqxnokta'}).getByRole('button',{name:'Durak ekle'}).click();
+      await page.waitForTimeout(300);
+      assert.equal(net.routes.length,1);
+      assert.equal(await page.evaluate(()=>fixture.plan),null);
+      const list=await page.innerText('#rp .ev-line');
+      assert.match(list,/Zqxnokta/);
+      assert.equal(/S0/.test(list),keeps);
+      return 'eski rota yeniden hesaplanmadı · '+(keeps?'eski durak korundu':'liste temiz');
+    });
+  }
 });
