@@ -143,6 +143,11 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     languages.insertAdjacentHTML('afterbegin',brand);
     add(main,'div','ev-art',icon('hero',390));
     add(main,'div','ev-intro','<h2 id="onb-h">Welcome to Evpark</h2><p>Find nearby chargers, compare prices and plan your route.</p>');
+    introSlides=carousel(one('.ev-intro',main));
+    // Keep the welcome open when inspecting a station. Leave it on explicit directions.
+    window.addEventListener('click',e=>{
+      if (!ov.hidden && $('site').open && e.target.closest('#site .si-quick .go-rt,#site .si-quick button.ev-key')) done();
+    },true);
     const deck = add(main,'div','ev-deck ev-setup');
     deck.innerHTML = '<button data-go="1">'+icon('car',30)+'<span><b>Your car</b><small id="ev-choice" data-raw></small></span><span class="ev-key">Choose</span></button>'+
       '<button id="ev-location">'+icon('map',30)+'<span><b>Location access</b><small>See the stations nearest to you</small></span><span class="ev-key">Continue</span></button>'+
@@ -184,11 +189,125 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   },'ev-grip');
   deck.append(grip);
   const summary = add(deck,'div','ev-summary');
+  const nearbySlides=carousel(deck);
+  let introSlides, scheduled=false, slideSource;
+  function carousel(parent){
+    const box=add(parent,'div','ev-carousel');
+    box.hidden=true; box.dataset.raw='';
+    const rail=add(box,'div','ev-rail'), dots=add(box,'div','ev-dots');
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    let timer;
+    const index=()=>Math.round(Math.abs(rail.scrollLeft)/(rail.clientWidth||1));
+    function active(){
+      const i=index();
+      Array.from(dots.children).forEach((dot,j)=>dot.classList.toggle('on',j===i));
+    }
+    function schedule(ms=4500){
+      clearTimeout(timer);
+      if (motion.matches || rail.children.length<2) return;
+      timer=setTimeout(()=>{
+        if (rail.clientWidth && !document.hidden && !document.querySelector('dialog[open]') &&
+            !rail.querySelector(':focus-visible') && (parent!==deck || $('onb').hidden)){
+          const i=(index()+1)%rail.children.length;
+          rail.scrollTo({left:(root.dir==='rtl'?-1:1)*rail.clientWidth*i,behavior:'smooth'});
+        }
+        schedule();
+      },ms);
+    }
+    motion.addEventListener?.('change',()=>schedule());
+    for (const event of ['pointerdown','pointerup','touchend','wheel','keydown']){
+      rail.addEventListener(event,()=>schedule(10000),{passive:true});
+    }
+    rail.onscroll=active;
+    return cards=>{
+      rail.replaceChildren(); dots.replaceChildren();
+      box.hidden=!cards.length;
+      for (const {kind,label,value,detail,caption,criterion,iconId,i,target} of cards){
+        const station=i!=null;
+        const card=add(rail,'div','ev-highlight');
+        const info=add(card,station?'button':'div','ev-card-info',
+          '<strong dir="ltr">'+hesc(value)+(['network','cheapest'].includes(kind)?'<em>/kWh</em>':'')+'</strong>'+
+          '<span>'+icon(iconId,16)+hesc(Tf(label))+'</span><b dir="auto">'+hesc(detail)+'</b>'+
+          '<small dir="auto">'+hesc(caption)+'</small>'+(criterion?'<small>'+hesc(criterion)+'</small>':''));
+        card.dataset.kind=kind;
+        if (station){
+          card.dataset.station=i;
+          info.type='button';
+          info.onclick=()=>{ schedule(10000); siteOpen(i); };
+          card.append(button('Directions','',()=>{
+            schedule(10000);
+            if (parent!==deck) $('ev-start').click();
+            routeTo({...target});
+          },'ev-directions'));
+        }
+        if (cards.length>1) add(dots,'i','');
+      }
+      rail.scrollLeft=0; active(); schedule();
+    };
+  }
+  // Scan the loaded rows once. Keep prices numeric until their ordering is final.
+  function highlights(data,country,me,tar){
+    let fast=0, strongest, nearest, cheapest, power, network;
+    if (tar?.cur) for (const n of tar.nets) if (n[2]>0 && (!network || n[2]<network[2])) network=n;
+    data.s.forEach((x,i)=>{
+      const kw=x[2];
+      if (kw>=50) fast++;
+      if (!(kw>0)) return;
+      if (!strongest || kw>strongest.kw) strongest={i,kw};
+      if (!me) return;
+      const distance=km(me,x);
+      if (distance<=25 && (!power || kw>power.kw)) power={i,kw};
+      if (kw<50) return;
+      if (!nearest || distance<nearest.distance) nearest={i,distance};
+      if (distance>15 || !tar?.cur) return;
+      const price=prAt(data,x,country,true);
+      if (price>0 && (!cheapest || price<cheapest.price)) cheapest={i,price};
+    });
+    const station=(kind,label,iconId,i,value,criterion,distance)=>{
+      const x=data.s[i], op=data.ops[x[4]]||'';
+      const detail=x[5]||op||Tf('Charging station');
+      const extra=distance || (kind!=='cheapest' && tar?.cur ? prAt(data,x,country) : '');
+      const caption=[op!==detail && op,kind!=='power' && x[2]+' kW',extra].filter(Boolean).join(' · ');
+      return {kind,label,iconId,i,value,detail,caption,criterion,target:{la:x[0],lo:x[1],n:detail,c:country}};
+    };
+    const most=p=>station('power','Most powerful','bolt',p.i,nf(p.kw)+' kW',null,
+      p===power?dist(km(me,data.s[p.i])):'');
+    const national=[{kind:'count',iconId:'globe',label:'Charging stations',value:nf(data.s.length),
+      detail:Tf('%s fast chargers',nf(fast)),caption:'≥ 50 kW'}];
+    if (strongest) national.push(most(strongest));
+    if (network) national.push({kind:'network',iconId:'cheap',label:'Lowest DC network price',
+      value:cfmt(network[2],tar),detail:network[0],caption:'DC'});
+    const nearby=[];
+    if (nearest) nearby.push(station('nearest','Nearest fast charger','target',nearest.i,dist(nearest.distance)));
+    if (cheapest) nearby.push(station('cheapest','Cheapest fast charger','cheap',cheapest.i,
+      prAt(data,data.s[cheapest.i],country).replace('/kWh',''),Tf('Within 15 km, by list price')));
+    if (power) nearby.push(most(power));
+    return {national,nearby};
+  }
+  function scheduleSlides(){
+    if (scheduled || NV) return;
+    scheduled=true;
+    function render(){
+      scheduled=false;
+      if ((RT || NV) && $('onb').hidden) return;
+      const data=ST[stShown], tar=tarIn(stShown);
+      const source=[data,tar,stShown,lang,dSym(),mi(),...(NEARME||[])];
+      if (slideSource?.length===source.length && source.every((x,i)=>x===slideSource[i])) return;
+      slideSource=source;
+      const {national,nearby}=data?.s?.length?highlights(data,stShown,NEARME,tar):{national:[],nearby:[]};
+      introSlides?.(national);
+      nearbySlides(NEARME?nearby:national);
+      if (!NV && !RT) MAP?.resize();
+    }
+    if (window.requestIdleCallback) window.requestIdleCallback(render,{timeout:1600});
+    else requestAnimationFrame(()=>setTimeout(render,0));
+  }
   const list = add(deck,'div','ev-list');
-  const search = button('Search places or stations',brand+'<span class="ev-well">'+icon('find')+'<span>Search places or stations</span></span>',openSearch,'ev-search ev-key');
+  const search = button('Search places or stations',brand+'<span class="ev-well">'+icon('find')+'<span>Search places or stations</span></span>',()=>openSearch(),'ev-search ev-key');
+  const shortcuts=add(wrap,'div','ev-place-pills');
   const planBox = $('rt');
   wrap.prepend(search,mapBox,planBox);
-  const extra = [...wrap.children].filter(el => ![deck,search,mapBox,planBox,$('st-list')].includes(el));
+  const extra = [...wrap.children].filter(el => ![deck,search,shortcuts,mapBox,planBox,$('st-list')].includes(el));
   list.append($('st-list'),...extra);
   list.prepend(one('.st-bar',list));
   const battery = add(document.body,'dialog','ev-modal ev-deck');
@@ -217,29 +336,47 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   $('car-start').oninput = () => { entered = true; cmPut('evpark-level',+$('car-start').value); refresh(); };
   one('button',battery).onclick = () => battery.close();
   one('form',battery).onsubmit = () => {
+    $('car-start').value=level.value;
+    $('car-start').dispatchEvent(new Event('input'));
     if (NV){
       NV.level=+level.value;
       delete NV.assumed;
       showAssumption(NV);
-      if (!entered){
-        entered=true; $('car-start').value=level.value;
-        $('car-start').dispatchEvent(new Event('input'));
-      }
       remainingPlan(NV);
+      driveLevel(NV);
       return;
     }
-    $('car-start').value = level.value; $('car-start').dispatchEvent(new Event('input')); rtAgain();
+    rtAgain();
   };
   function changeLevel(){
+    // Reuse the actual car selectors so a first-time driver can stay on this trip.
+    const choose=!myCar && (NV || RT);
+    if (choose){
+      const fields=['car-make','car-model','car-year'].map(id=>$(id).closest('.field'));
+      one('.ev-dialog-head',battery).after(...fields);
+      battery.addEventListener('close',()=>{
+        $('car-spec').before(...fields);
+        if (NV) remainingPlan(NV);
+        else rtAgain();
+      },{once:true});
+    }
     level.value = entered ? (NV ? Math.round(NV.level) : $('car-start').value) : '';
     slide.value = level.value || $('car-start').value;
     one('small',battery).textContent=myCar ? [$('hw-car').textContent,fullLabel()].filter(Boolean).join(' · ') : '';
-    preview(); battery.showModal(); level.focus(); level.select();
+    preview(); battery.showModal();
+    if (choose) $('car-make').focus();
+    else { level.focus(); level.select(); }
   }
   function chooseCar(){
     location.hash = '#home';
     if ($('car-card').hidden) $('car-open').click();
   }
+  const formLevel=button('Enter charge','',changeLevel);
+  formLevel.id='ev-form-level';
+  formLevel.dataset.raw='';
+  const startField=$('car-start').closest('.field');
+  startField.before(formLevel);
+  startField.hidden=true;
   const profile = add($('mc-car'),'div','ev-profile card');
   $('fmc').before(profile);
   const parking = document.createElement('details');
@@ -262,6 +399,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const car = myCar ? $('hw-car').textContent : Tf('Choose your car');
     if ($('ev-choice')) $('ev-choice').textContent = car;
     const range = show ? Math.round(fullRange()*value/100) : null;
+    const formText=show?Tf('Charge %s · estimated range %s',pct(value),range+'\u00a0'+dU()):
+      entered?Tf('Charge %s',pct(value)):Tf('Enter charge');
+    formLevel.innerHTML=icon('battery')+'<span>'+hesc(formText)+'</span>'+icon('edit',18);
+    formLevel.setAttribute('aria-label',formText);
     const name = button('Change car','<b>'+hesc(myCar ? car.split(' ').slice(0,2).join(' ') : Tf('Your car'))+'</b><small>'+hesc(myCar ? car.split(' ').slice(2).join(' ') || nf(myCar[1])+' kWh' : car)+'</small>',chooseCar,'ev-name');
     name.dataset.raw = '';
     const km = '<small>'+icon('slashes',14)+tr('Estimated range')+'</small><strong>' + range+' <em>'+dU()+'</em></strong>';
@@ -387,7 +528,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       pins.splice(0).forEach(p => p.remove());
       const data = ST[stShown];
       if (!data || NV || RT || !LAY.st || !m.getLayer('st-pt')) return;
-      const controls=[...mapBox.querySelectorAll('.maplibregl-ctrl,button:not(.ev-tag)'),search,deck]
+      const controls=[...mapBox.querySelectorAll('.maplibregl-ctrl,button:not(.ev-tag)'),search,...shortcuts.children,deck]
         .map(el=>el.getBoundingClientRect()).filter(r=>r.width && r.height);
       const bounds=mapBox.getBoundingClientRect();
       const taken = [];
@@ -411,6 +552,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         if (pins.length >= 14) break;
       }
     }
+    // Without a station file there is no station layer click handler.
+    m.on('click',e=>{ if (!m.getLayer('st-pt')) tapWay(e); });
     m.on('idle',paint);
     m.on('idle',wayLabels);
     document.fonts.ready.then(paint);
@@ -557,6 +700,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     else MAP?.resize();
   }
   const cta = one('.cta',planBox);
+  const strip=button('Enter charge','',changeLevel,'ev-energy');
+  strip.id='ev-route-level'; strip.dataset.raw=''; strip.hidden=true;
+  one('.rt-hd',planBox).after(strip,$('rt-ways'));
   const scroll = add(planBox,'div','ev-plan-scroll');
   const line = add(scroll,'div','ev-line');
   const arrival = add(one('.rt-hd>div',planBox),'b','ev-arrival');
@@ -570,37 +716,158 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   },'ev-fast-key');
   fastKey.hidden=true;
   planBox.append(fastKey);
-  const addButton = button('Add stop',icon('plus')+'<span>Add stop</span>',openSearch,'ev-add');
-  scroll.append($('rt-wx'),$('rt-ways'),$('rt-al'),$('rt-cam'),$('rt-app'));
+  const addButton = button('Add stop',icon('plus')+'<span>Add stop</span>',()=>openSearch(true),'ev-add');
+  scroll.append($('rt-wx'),$('rt-al'),$('rt-cam'),$('rt-app'));
   const foot = add(planBox,'div','ev-foot');
   foot.append($('rt-m'),addButton);
   planBox.append(notice,cta);
   const favourites=add(one('#trip .wrap'),'section','card ev-favourites');
   $('rp').after(favourites);
+  const placeName=k=>k==='work'?Tf('Work'):lang==='en'?'Home':Tf('My home');
+  const placeAdd=k=>Tf(k==='home'?'Add home':'Add work');
+  const placeDialog=add(document.body,'dialog','ev-modal ev-deck ev-place-dialog',
+    '<div class="ev-dialog-head"><h3 id="ev-place-title"></h3></div>'+
+    '<input type="search" class="ev-well" autocomplete="off" maxlength="200" data-tr placeholder="Address" aria-label="Address">'+
+    '<div class="ev-addresses" role="status" data-raw></div>');
+  placeDialog.setAttribute('aria-labelledby','ev-place-title');
+  one('.ev-dialog-head',placeDialog).append(button('Close','×',()=>placeDialog.close()));
+  const currentPlace=button('Save my current location',icon('target')+'<span>Save my current location</span>',null,'ev-yellow');
+  placeDialog.append(currentPlace);
+  function editPlace(k){
+    const input=one('input',placeDialog), box=one('.ev-addresses',placeDialog);
+    const old=savedPlaces()[k];
+    $('ev-place-title').textContent=old?placeName(k):placeAdd(k);
+    input.value=old?.n||'';
+    box.replaceChildren();
+    let pending, delay, version=0;
+    function stop(){
+      version++; clearTimeout(delay); pending?.abort();
+    }
+    placeDialog.onclose=stop;
+    function save(p){
+      if (writePlace(k,{la:p.la,lo:p.lo,n:p.n,c:ccAt([p.la,p.lo],true)||stShown})) placeDialog.close();
+      else box.textContent=Tf('Could not save this place.');
+    }
+    input.oninput=()=>{
+      stop(); box.replaceChildren();
+      const q=limit(input), id=version;
+      if (q.length<2) return;
+      delay=setTimeout(async()=>{
+        const request=pending=timedRequest();
+        try{
+          const rows=await photonSuggestions(q,request.signal);
+          if (id!==version) return;
+          if (!rows.length) box.textContent=Tf('Could not find that place.');
+          for (const p of rows){
+            const name=[p.n,p.w].filter(Boolean).join(' · ');
+            box.append(button(name,hesc(name),()=>save({...p,n:name})));
+          }
+        }catch{
+          if (id===version) box.textContent=Tf('Search unavailable. Try again later.');
+        }finally{ request.finish(); }
+      },220);
+    };
+    currentPlace.onclick=()=>{
+      stop();
+      const id=version;
+      const fail=()=>{ if (id===version) box.textContent=Tf('Location unavailable. Allow location access and try again.'); };
+      if (!navigator.geolocation) return fail();
+      box.textContent=Tf('Finding where you are…');
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        if (id!==version || !placeDialog.open) return;
+        const la=coords.latitude,lo=coords.longitude;
+        save({la,lo,n:la.toFixed(5)+', '+lo.toFixed(5)});
+      },fail,{maximumAge:10000,timeout:10000,enableHighAccuracy:true});
+    };
+    placeDialog.showModal();
+    if (old){ input.focus(); input.select(); }
+  }
+  function writePlace(k,p){
+    const places=savedPlaces();
+    if (p) places[k]=p; else delete places[k];
+    cmPut('evpark-places',places);
+    if (JSON.stringify(savedPlaces()[k])!==JSON.stringify(p)) return false;
+    routeFavourites(); carState();
+    if (dialog.open) typed($('ev-query'),one('.ev-results',dialog));
+    return true;
+  }
+  function placeButtons(container,rows=false,asStop=false){
+    const places=savedPlaces();
+    for (const k of ['home','work']){
+      const p=places[k], name=p?placeName(k):placeAdd(k);
+      if (NV && asStop && !p) continue;
+      const row=rows?add(container,'div','ev-place-row'):container;
+      const text=rows && p?'<span><b>'+hesc(name)+'</b><small dir="auto">'+hesc(p.n)+'</small></span>':'<span>'+hesc(name)+'</span>';
+      const go=button(name,icon(k,20)+text,()=>{
+        if (!p) return editPlace(k);
+        const target={...p,n:placeName(k)};
+        const stops=rows || dialog.open ? draft.slice() : [];
+        if (dialog.open) dialog.close();
+        if (asStop) addStop(target);
+        else routeFavourite(target,stops);
+      });
+      if (asStop && p){
+        go.setAttribute('aria-label',Tf('Add stop')+' · '+name);
+        go.disabled=same(NV?.busy?.edit?.d||NV?.d||RT,p) || (NV?.busy?.edit?.via||NV?.stops||RT?.stops||draft).some(s=>same(s,p));
+      }
+      go.dataset.place=k;
+      row.append(go);
+      if (rows && p) row.append(button('Change','',()=>editPlace(k)),button('Delete','',()=>writePlace(k)));
+    }
+  }
   function routeFavourites(){
+    shortcuts.replaceChildren(); placeButtons(shortcuts);
     favourites.replaceChildren();
     const saved=favs();
-    favourites.hidden=!saved.length;
-    if (!saved.length) return;
-    add(favourites,'h3','','My favourites');
+    add(favourites,'h3','',tr('My favourites'));
+    placeButtons(favourites,true);
     for (const f of saved){
       const p=navPlace(f);
       const b=button('Directions','<b dir="auto" data-raw>'+hesc(p.n)+'</b>'+icon('route'),
-        ()=>routeFavourite(f));
+        ()=>routeFavourite(f,draft.slice()));
       b.setAttribute('aria-label',Tf('Directions')+' · '+p.n);
       favourites.append(b);
     }
   }
   routeFavourites();
 
-  function routeFavourite(f){
-    const go=()=>routeTo({...navPlace(f),c:f.c,stops:[]});
-    if (f.c && f.c!==stShown) stGet(f.c,d=>{ if (d) stHere(f.c); go(); });
+  function routeFavourite(f,stops=[]){
+    cancelForm();
+    const selection=favouriteSelection={};
+    const go=data=>{
+      if (selection!==favouriteSelection || NV) return;
+      if (data) stHere(f.c);
+      routeTo({...navPlace(f),c:f.c,stops});
+    };
+    if (f.c && f.c!==stShown) stGet(f.c,go);
     else go();
+  }
+  function savedPlaces(){
+    const data=cmGet('evpark-places',{});
+    const places={};
+    for (const k of ['home','work']){
+      const p=data[k];
+      if (Number.isFinite(p?.la) && Number.isFinite(p.lo) && Math.abs(p.la)<=90 && Math.abs(p.lo)<=180) places[k]=p;
+    }
+    return places;
+  }
+  function isPlace(p,places=savedPlaces()){
+    // History keeps the label in the language used when driving. A charger
+    // at the same coordinates can still have a separate name and star.
+    return Object.keys(places).some(k=>{
+      if (!favIs(places[k],[p.la,p.lo])) return false;
+      const key=k==='home'?'My home':'Work';
+      return p.n===places[k].n || p.n===(k==='home'?'Home':'Work') || I18N[key].includes(p.n);
+    });
+  }
+  function carFavourites(){
+    const places=savedPlaces();
+    return Object.keys(places).map(k=>({...places[k],n:placeName(k)}))
+      .concat(favs().filter(f=>!isPlace(f,places)).slice(0,50));
   }
   function canSave(p,list){
     return Math.abs(p.la)<=90 && Math.abs(p.lo)<=180 && list.length<(PLUS.on?50:3) &&
-      !list.some(f=>favIs(f,[p.la,p.lo]));
+      !Object.values(savedPlaces()).some(f=>favIs(f,[p.la,p.lo])) && !list.some(f=>favIs(f,[p.la,p.lo]));
   }
   function receiveFavourites(result){
     const list=favs(), before=list.length;
@@ -662,7 +929,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     // The form's stops belong to the trip being typed, never to a route already on the card.
     // If the form still names that route's destination, its stops come along.
     if (!NV && RT){ draft=$('rp-b').value.trim()===RT.n ? (RT.stops||[]).slice() : []; rtClear(); drawLine(draftLine,draft); }
-    openSearch();
+    openSearch(true);
   },'ev-add'));
   const same = (a,b) => a && b && a.la === b.la && a.lo === b.lo;
   function editStops(stops){
@@ -756,11 +1023,38 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   let markers = [], chargers=[];
   const wayPins=[];
+  // MapLibre click points and projected vertices both use CSS pixels, even on Retina.
+  function roadDistance(p,co){
+    let best=Infinity, a=MAP.project(co[0]);
+    for (let j=1;j<co.length;j++){
+      const b=MAP.project(co[j]), x=b.x-a.x, y=b.y-a.y;
+      const t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));
+      const dx=p.x-a.x-t*x, dy=p.y-a.y-t*y;
+      best=Math.min(best,dx*dx+dy*dy);
+      a=b;
+    }
+    return Math.sqrt(best);
+  }
+  function tapWay(e){
+    const d=NV?NV.ways:RT;
+    if (!d?.alts || d.alts.length<2 || !MAP.getLayer('rt-alt-ln') ||
+        e.originalEvent?.target?.closest?.('.mk,.maplibregl-marker,.maplibregl-popup,.maplibregl-ctrl')) return false;
+    let nearest=Infinity, index;
+    d.alts.forEach((r,i)=>{
+      if (i===d.ai || (NV && d.until[i]==null)) return;
+      const distance=roadDistance(e.point,r.co);
+      if (distance<nearest){ nearest=distance; index=i; }
+    });
+    if (nearest>24 || roadDistance(e.point,d.alts[d.ai].co)<nearest+4) return false;
+    if (NV) pickWay(index); else d.pick(index);
+    return true;
+  }
   function clearWays(){ wayPins.splice(0).forEach(p=>p.remove()); }
   function wayLabels(){
     const d=RT;
     if (NV || !d?.pick || d.alts.length<2 || !MAP?.getLayer('rt-alt-ln')) return;
     clearWays();
+    clearRoads();
     // Keep the price pins, selected road, controls and the other time label clear.
     const taken=chargers.map(pin=>MAP.project(pin.getLngLat()));
     const fastest=navDur(d.alts[0]);
@@ -786,6 +1080,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
     });
   }
+  // Layers may still be loading when the plan arrives. Check again on map idle.
+  function clearRoads(){
+    if (!MAP.getLayer('rt-alt-ln')) return;
+    chargers=chargers.filter(pin=>{
+      const p=MAP.project(pin.getLngLat()), el=pin.getElement();
+      const x=el.offsetWidth/2+4, y=el.offsetHeight/2+4;
+      if (!MAP.queryRenderedFeatures([[p.x-x,p.y-y],[p.x+x,p.y+y]],{layers:['rt-cs','rt-alt-cs']}).length) return true;
+      pin.remove();
+      return false;
+    });
+  }
   function fastPins(d){
     chargers.splice(0).forEach(p=>p.remove());
     if (!MAP || NV || !d || shortScreen.matches || myCar?.[6]===1) return;
@@ -807,6 +1112,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       chargers.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP));
       if (chargers.length===4) break;
     }
+    if (d.alts?.length>1) clearRoads();
   }
   function pinStops(stops){
     markers.splice(0).forEach(m => m.remove());
@@ -829,8 +1135,16 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     clearWays();
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
+    strip.hidden=!d?.inf;
+    // The map must measure the final card height before rtLine fits the roads.
+    planBox.classList.toggle('ev-options',d?.alts?.length>1);
     fastKey.hidden=true;
-    if (!d){ expandPlan(false); pinStops([]); MAP?.setMinZoom(7); }
+    if (!d){
+      // Station indices in the nearby list and slides belong to the last location fix.
+      const country=nearFrom.country;
+      if (NEARME && country && country!==stShown && ST[country]) stHere(country);
+      scheduleSlides(); expandPlan(false); pinStops([]); MAP?.setMinZoom(7);
+    }
     else {
       const r = d.alts?.[d.ai];
       if (!d.inf) $('rt-al').replaceChildren();
@@ -917,6 +1231,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       '<span class="ev-duration">'+icon('clock',16)+hesc([dist(s.o[0]),'≈ '+fmtMin(s.min),price].filter(Boolean).join(' · '))+'</span>';
   }
   function mergePlan(d){
+    if (d.inf) routeLevel(d);
     drawLine(line,d.stops||[],d,d.alts?.[d.ai]);
     fastPins(d);
     const heading=one('#rt-al > .code');
@@ -962,12 +1277,88 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       add(end,'b','ev-end-charge',icon('battery',20)+pct(Math.max(0,Math.round(charges.left))));
     }
   }
+  // F is the whole-route average. For part of a trip, integrate just the
+  // weather segments crossed, in kilometres relative to the plan's start.
+  function effectiveRange(sf,weather){
+    return myCar[2]*sf*(weather?.F || (wx.live?factor(wx.t):1));
+  }
+  function chargeUsed(d,from,to){
+    if (to<=from) return 0;
+    if (!d.wx?.seg?.length) return 100*(to-from)/effectiveRange(d.sf,d.wx);
+    let km=0;
+    for (const [a,b,cost] of d.wx.seg) km+=Math.max(0,Math.min(to,b)-Math.max(from,a))*cost;
+    return 100*km/(myCar[2]*(d.sf||1));
+  }
+  function levelText(value,approx=true){
+    const rounded=Math.round(value);
+    const tone=rounded<10?'low':rounded<20?'amber':'normal';
+    return '<bdi dir="ltr" class="ev-'+tone+'">'+(approx?'≈':'')+hesc(pct(rounded))+'</bdi>';
+  }
+  function energy(button,now,left,driving,stop,count=0){
+    let html;
+    if (!myCar && !driving) html=tr('Choose your car to see your arrival charge');
+    else if (!myCar || !entered) html=tr(driving?'Enter charge':'Enter your charge level');
+    else {
+      const target=left==null?'':left<0?'<b class="ev-low">'+tr('Charging required')+'</b>':
+        '<span>'+tr(stop?'At stop':'On arrival')+' '+levelText(left)+'</span>';
+      html=icon('battery',22)+'<span>'+tr('Now')+' '+levelText(now,driving)+'</span>';
+      if (left!=null) html+=(driving?' · ':icon('arrow',17))+target;
+      if (!driving) html+='<small>'+tr('estimated')+(count?' · '+hesc(cln(Tf('Stops')))+count:'')+'</small>';
+    }
+    if (button.rendered!==html){
+      button.innerHTML=html; button.rendered=html;
+      button.removeAttribute('aria-label');
+    }
+  }
+  function routeLevel(d){
+    const [k,min]=d.inf;
+    d.sf=rtSf(k,min); d.km=k;
+    const now=+$('car-start').value;
+    const plan=d.charges;
+    const left=plan?.left ?? (entered && myCar?now-100*k/effectiveRange(d.sf,d.wx):null);
+    strip.hidden=false;
+    energy(strip,now,left,false,false,plan?.stops.filter(s=>!s.suggested).length);
+    if (d.alts) ways(d);
+  }
+  function ways(d){
+    const box=$('rt-ways'), routes=d.alts;
+    box.hidden=routes.length<2;
+    if (box.hidden){ box.replaceChildren(); return; }
+    const first=navDur(routes[0]);
+    box.setAttribute('aria-label',Tf('Routes'));
+    const html=routes.map((r,i)=>{
+      const seconds=navDur(r), k=r.dist/1000, min=seconds/60, selected=i===d.ai;
+      const diff=seconds>first?'+'+fmtMin((seconds-first)/60):Tf('Fastest');
+      const key='way'+i;
+      if (!selected && entered && myCar && k>30 && !r.forecastRequested){
+        r.forecastRequested=true;
+        rtWx(r.co,d,k,min,key);
+      }
+      const weather=d.wxc?.[key] || (selected?d.wx:null);
+      const direct=entered && myCar ? +$('car-start').value-100*k/effectiveRange(rtSf(k,min),weather) : null;
+      const left=selected && d.charges?.left!=null?d.charges.left:direct;
+      const value=left==null?'':left<0?'<span class="ev-low">'+icon('bolt',15)+tr('Charging required')+'</span>':levelText(left);
+      return '<button type="button" data-raw role="radio" aria-checked="'+selected+'" data-i="'+i+'">'+
+        '<b>'+hesc(fmtMin(min))+'</b><span>'+hesc(dist(k))+'</span>'+value+'<small>'+hesc(diff)+'</small></button>';
+    }).join('');
+    if (box.rendered!==html || !box.childElementCount){ box.innerHTML=html; box.rendered=html; }
+  }
+  function driveLevel(n){
+    const d=n.plan;
+    const stop=d?.charges?.stops.find(s=>!s.suggested && d.offset+1000*s.o[0]>=n.along);
+    let left=null;
+    if (myCar && entered && n.r && d){
+      const end=stop?d.offset+1000*stop.o[0]:n.r.dist;
+      const at=Math.max(n.along,n.furthest||0,d.offset);
+      left=n.level-chargeUsed(d,(at-d.offset)/1000,(end-d.offset)/1000);
+    }
+    energy($('ev-drive-energy'),n.level,left,true,stop);
+  }
   function consume(n,at){
     if (!entered || !myCar || !n.plan) return;
-    const d=n.plan, delta=Math.max(0,at-(n.furthest||0));
-    n.furthest=Math.max(at,n.furthest||0);
-    const range=myCar[2]*d.sf*(d.wx?.F || (wx.live?factor(wx.t):1));
-    if (range>0) n.level=Math.max(0,n.level-delta/(10*range));
+    const d=n.plan, from=Math.max(d.offset,n.furthest||0);
+    n.furthest=Math.max(at,from);
+    n.level=Math.max(0,n.level-chargeUsed(d,(from-d.offset)/1000,(n.furthest-d.offset)/1000));
   }
   function chargeSeconds(n){
     const d=n.plan, p=d?.charges;
@@ -1112,13 +1503,27 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     row.hidden=n.assumed==null;
     if (!row.hidden) one('span',row).textContent=Tf('Assumed planned level of %s',pct(n.assumed));
   }
+  function wayWeather(n,offset,previous){
+    // Drive forecasts are relative to their plan's start, way forecasts to km 0.
+    const weather=previous ? previous.wx : n.d.wxc?.['way'+n.d.ai];
+    const start=(offset-(previous?.offset||0))/1000;
+    if (!weather?.seg || !start) return weather;
+    const seg=weather.seg.filter(s=>s[1]>start).map(([a,b,c,t])=>[Math.max(0,a-start),b-start,c,t]);
+    const km=(n.r.dist-offset)/1000;
+    const cost=seg.reduce((sum,[a,b,c])=>sum+Math.max(0,Math.min(km,b)-a)*c,0);
+    return {...weather,seg,F:cost>0?km/cost:weather.F};
+  }
   function remainingPlan(n,cachedOnly=false){
     if (!n.r || n.arrived) return;
     const r=n.r, offset=Math.max(n.along,r.cum[n.legStart]);
     const co=[rtAt(r.co,r.cum,offset).reverse(),...r.co.slice(Math.max(n.legStart,n.si)+1)];
     const k=(r.dist-offset)/1000, min=navRemT()/60;
     n.furthest=offset;
+    const previous=n.plan;
     n.plan={km:k,sf:rtSf(k,min),cachedOnly,wxk:'remaining',level:n.level,offset,stops:n.stops,route:r,leg:n.leg};
+    if (!cachedOnly && previous?.route===r && previous.wx && previous.offset<=offset)
+      n.plan.wx=wayWeather(n,offset,previous);
+    else if (cachedOnly || n.d.alts?.[n.d.ai]===r) n.plan.wx=wayWeather(n,offset);
     if (myCar){ rtAlong(co,n.plan); if (!cachedOnly) rtWx(co,n.plan,k,min); }
     if ($('nav-panel').dataset.mode==='edit' && !$('nav-panel').hidden) editor();
     navShow();
@@ -1275,13 +1680,15 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function cancel(){ cancelEstimates(); if (confirmTarget.open) confirmTarget.close(); seq++; clearTimeout(timer); ctl?.abort(); }
   dialog.onclose = cancel;
   one('button',dialog).onclick = ()=>dialog.close();
-  function openSearch(){
+  function openSearch(asStop=false){
     if (NV) return quick();
+    dialog.asStop=asStop;
     const q = $('ev-query'); q.value=''; dialog.showModal(); q.focus(); typed(q,one('.ev-results',dialog));
   }
   $('ev-query').oninput = e=>typed(e.target,one('.ev-results',dialog));
   function results(box,places,estimateNow=true){
     box.replaceChildren(); box.scrollTop=0;
+    const stopButtons=new Map();
     if (!places.length) box.textContent=Tf('Could not find that place.');
     for (const p of places){
       const item = add(box,'article','ev-result','<b dir="auto">'+hesc(p.n)+'</b><small>'+hesc(p.w||p.op||'')+'</small>');
@@ -1291,17 +1698,20 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),stops:draft.slice()}); }
       },NV?'ev-key':'ev-yellow');
       const stop = button('Add stop','',()=>{ if (!NV) dialog.close(); addStop(p); },NV?'ev-yellow':'ev-key');
+      stopButtons.set(p,stop);
       stop.disabled = same(NV?.d||RT,p) || (NV?.busy?.edit?.via||NV?.stops||RT?.stops||draft).some(s=>same(s,p));
       buttons.append(...(NV?[stop,go]:[go,stop]));
     }
-    if (NV && estimateNow) detours(NV,places,false,(i,p)=>{
-      const stop=one('.ev-yellow',box.children[i]);
+    if (NV && estimateNow) detours(NV,places,false,(_,p)=>{
+      const stop=stopButtons.get(p);
       add(stop,'bdi','ev-extra',hesc(extraTime(p.extra)));
       stop.setAttribute('aria-label',Tf('Add stop')+' '+extraTime(p.extra));
     });
   }
   let submission;
+  let favouriteSelection;
   function cancelForm(){
+    favouriteSelection=null;
     if (!submission) return;
     submission.abort(); submission=null; $('rp-out').textContent='';
   }
@@ -1375,6 +1785,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         }
       }
       results(box,places.slice(0,20),settled);
+      if (!q && (!NV || Object.keys(savedPlaces()).length)){
+        const top=document.createElement('div');
+        top.className='ev-places-search'; placeButtons(top,false,!!NV || dialog.asStop);
+        if (!places.length) box.replaceChildren();
+        box.prepend(top);
+      }
     };
     draw([],q.length<2);
     if (q.length>=2) timer=setTimeout(()=>{
@@ -1400,6 +1816,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       el.style.setProperty('--footer-height',bottom.offsetHeight+'px');
       if (NV?.last && NV.mk) navFollow(NV.mk.getLngLat(),NV.mk.getRotation());
     });
+    const gauge=button('Enter charge','',changeLevel,'ev-energy');
+    gauge.id='ev-drive-energy'; gauge.dataset.raw=''; bottom.append(gauge);
     resize.observe(hd); resize.observe(bottom);
     hd.append(find);
     const assumed=add(hd,'div','ev-assumed','<span role="status" data-raw></span>');
@@ -1409,7 +1827,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }));
     find.innerHTML=icon('find',26)+'<span>Search along route</span>';
     find.setAttribute('aria-label','Search along route');
-    find.onclick=quick;
+    find.onclick=()=>quick();
     const edit=button('Stops',icon('route',28),editor); edit.id='ev-edit-stops';
     const next=button('Stop','',editor); next.id='ev-next'; next.hidden=true; next.dataset.raw='';
     one('.nav-bot',el).append(edit,next); resize.observe(next);
@@ -1456,16 +1874,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('ev-resume')?.remove();
     if (q.hidden && mode!=='quick'){
       q.blur(); const t=add(p.firstElementChild,'div','ev-panel-title');
-      if (mode==='results') t.append(button('Search along route',icon('chev'),quick,'ev-key ev-back'));
+      if (mode==='results') t.append(button('Search along route',icon('chev'),()=>quick(),'ev-key ev-back'));
       t.append(document.createTextNode(Tf(title)));
       q.after(t);
     }
     box.replaceChildren(); box.scrollTop=0; p.fit();
     return box;
   }
-  function quick(){
+  function quick(asStop=false){
     if (!NV || NV.arrived) return;
     const box=panel('quick','Search along route');
+    if (asStop && Object.keys(savedPlaces()).length) placeButtons(add(box,'div','ev-places-search'),false,true);
     categories.forEach((key,i)=>{
       const b=button(key,icon(['bolt','food','coffee','market','wc','keyboard'][i],44)+tr(key),()=>category(i),i?'ev-key':'ev-yellow');
       b.dataset.category=i; box.append(b);
@@ -1512,7 +1931,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const list=add(box,'div','ev-line');
     drawLine(list,edit?.via||n.stops,edit?.d||n.d,edit?null:n.r,n.leg);
     if (!edit) detours(n,n.stops,true,editorTime);
-    box.append(button('Add stop',icon('plus')+tr('Add stop'),quick,'ev-key'));
+    box.append(button('Add stop',icon('plus')+tr('Add stop'),()=>quick(true),'ev-key'));
     box.after(back);
     if (myCar){
       const adjust=button('Enter battery level',icon('edit')+tr('Enter battery level'),changeLevel,'ev-key');
@@ -1581,7 +2000,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
   }
   function refresh(){
-    rangeView(); instruments();
+    rangeView(); instruments(); scheduleSlides();
+    if (shortcuts.lang!==lang){ shortcuts.lang=lang; routeFavourites(); }
     if (RT && !NV) mergePlan(RT);
     if (draft.length) drawLine(draftLine,draft);
     $('wx-icon').closest('.wx').classList.toggle('ev-no-weather',!wx.live);
@@ -1613,6 +2033,6 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (deck.classList.contains('ev-expanded')){ grip.click(); return true; }
     return false;
   }
-  return {routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
-    decorateFeed,along,addStop,editStops,fitPreview,draft:()=>draft.slice(),entered:()=>entered};
+  return {scheduleSlides,tapWay,ways,routeLevel,driveLevel,isPlace,carFavourites,routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeUsed,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
+    decorateFeed,along,addStop,editStops,fitPreview,remainingPlan,draft:()=>draft.slice(),entered:()=>entered};
 })();

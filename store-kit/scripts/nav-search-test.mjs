@@ -1,4 +1,5 @@
 import './nav-core-test.mjs';
+import {gorev6Tests} from './gorev6-test.mjs';
 import './arac-core-test.mjs';
 import {carTests} from './arac-browser.mjs';
 import assert from 'node:assert/strict';
@@ -285,6 +286,7 @@ async function drive(browser, kind) {
 await run(async browser=>{
   try {
     await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+    await gorev6Tests(browser).catch(e=>report('görev6/tr',false,1,e.stack));
     await carTests(browser).catch(e=>report('telefon/tr araç denemesi',false,1,e.message));
     for (const kind of ['valhalla','osrm']){
       for (const test of [drive, designTests]){

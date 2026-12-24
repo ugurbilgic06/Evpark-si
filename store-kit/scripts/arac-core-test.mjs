@@ -18,12 +18,12 @@ function test(name,fn){
   try { report(name,true,fn()); }
   catch(e){ report(name,false,1,e.stack); }
 }
-const app=vm.createContext({CARG:false,PLUS:{on:false},ask:{checked:true},navPlace:x=>x});
+const app=vm.createContext({CARG:false,cmGet:(_,fallback)=>fallback,PLUS:{on:false},ask:{checked:true},navPlace:x=>x});
 for(const [from,to] of [
   ['function nvM(','function navStops('],['function navZoom(','function nav3d('],
   ['function forkDistance(','function replan('],['function favIs(','function favName('],
   ['var ST = {}, stShown','var MIK ='],['function km(a, b)','/* Live free'],
-  ['function routeFavourite(','const question=add('],['function stoppedHere(','const draftLine ='],
+  ['let submission;','function limit(input)'],['function routeFavourite(','const question=add('],['function stoppedHere(','const draftLine ='],
   ['function rtAt(','function rtWx(']
 ]) vm.runInContext(section(from,to),app);
 
@@ -86,7 +86,7 @@ test('telefon/varış/tr duruş, ayar, sınır, Plus ve tekrar',()=>{
 });
 test('telefon/favoriler/tr araç koordinatı ve kayıtlı ülkeye geçiş',()=>{
   const list=[],events=[];
-  Object.assign(app,{stShown:'tr',favs:()=>list,favSave(){},favMarks(){},stGet(c,cb){events.push(c);cb({});},
+  Object.assign(app,{NV:null,stShown:'tr',favs:()=>list,favSave(){},favMarks(){},stGet(c,cb){events.push(c);cb({});},
     stHere(c){app.stShown=c;},routeTo(d){events.push([d.c,app.stShown]);}});
   app.receiveFavourites({pendingFavs:[{la:48.21,lo:16.37,n:'Wien'}]});
   assert.equal(list[0].c,'at');

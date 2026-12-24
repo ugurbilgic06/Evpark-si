@@ -131,7 +131,7 @@ export async function carTests(browser){
       fixture.view('trip');
     });
     await page.waitForFunction(()=>carStates.at(-1).favs[0]?.n==='Ada');
-    await page.click('.ev-favourites button');
+    await page.click('.ev-favourites > button');
     await page.waitForFunction(()=>fixture.plan?.alts?.length);
     assert.deepEqual(net.routes.at(-1).points.at(-1),[29.0238,41.0696]);
     return net.routes.length;
