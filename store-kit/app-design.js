@@ -222,7 +222,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return cards=>{
       rail.replaceChildren(); dots.replaceChildren();
       box.hidden=!cards.length;
-      for (const {kind,label,value,detail,caption,criterion,iconId,i,target} of cards){
+      for (const {kind,label,tab,value,detail,caption,criterion,iconId,i,target} of cards){
         const station=i!=null;
         const card=add(rail,'div','ev-highlight');
         const info=add(card,station?'button':'div','ev-card-info',
@@ -240,8 +240,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
             routeTo({...target});
           },'ev-directions'));
         }
-        if (cards.length>1) add(dots,'i','');
+        if (cards.length>1 && parent===deck && tab){
+          const n=dots.children.length;
+          const key=add(dots,'button','',hesc(Tf(tab)));
+          key.type='button';
+          key.onclick=()=>{
+            schedule(10000);
+            rail.scrollTo({left:(root.dir==='rtl'?-1:1)*rail.clientWidth*n,behavior:motion.matches?'auto':'smooth'});
+          };
+        } else if (cards.length>1) add(dots,'i','');
       }
+      box.classList.toggle('ev-tabbed',!!dots.querySelector('button'));
       rail.scrollLeft=0; active(); schedule();
     };
   }
@@ -268,7 +277,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const detail=x[5]||op||Tf('Charging station');
       const extra=distance || (kind!=='cheapest' && tar?.cur ? prAt(data,x,country) : '');
       const caption=[op!==detail && op,kind!=='power' && x[2]+' kW',extra].filter(Boolean).join(' · ');
-      return {kind,label,iconId,i,value,detail,caption,criterion,target:{la:x[0],lo:x[1],n:detail,c:country}};
+      const tab={nearest:'Nearest',cheapest:'Cheapest',power:'Top power'}[kind];
+      return {kind,label,tab,iconId,i,value,detail,caption,criterion,target:{la:x[0],lo:x[1],n:detail,c:country}};
     };
     const most=p=>station('power','Most powerful','bolt',p.i,nf(p.kw)+' kW',null,
       p===power?dist(km(me,data.s[p.i])):'');
@@ -362,6 +372,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     level.value = entered ? (NV ? Math.round(NV.level) : $('car-start').value) : '';
     slide.value = level.value || $('car-start').value;
+    level.placeholder = choose ? '%' : '';
     one('small',battery).textContent=myCar ? [$('hw-car').textContent,fullLabel()].filter(Boolean).join(' · ') : '';
     preview(); battery.showModal();
     if (choose) $('car-make').focus();
@@ -731,7 +742,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     '<div class="ev-addresses" role="status" data-raw></div>');
   placeDialog.setAttribute('aria-labelledby','ev-place-title');
   one('.ev-dialog-head',placeDialog).append(button('Close','×',()=>placeDialog.close()));
-  const currentPlace=button('Save my current location',icon('target')+'<span>Save my current location</span>',null,'ev-yellow');
+  const currentPlace=button('Save my current location',icon('target')+'<span>Save my current location</span>',null,'ev-key ev-here');
   placeDialog.append(currentPlace);
   function editPlace(k){
     const input=one('input',placeDialog), box=one('.ev-addresses',placeDialog);
@@ -797,7 +808,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const p=places[k], name=p?placeName(k):placeAdd(k);
       if (NV && asStop && !p) continue;
       const row=rows?add(container,'div','ev-place-row'):container;
-      const text=rows && p?'<span><b>'+hesc(name)+'</b><small dir="auto">'+hesc(p.n)+'</small></span>':'<span>'+hesc(name)+'</span>';
+      const short=!rows && !p && name.length>12?'+ '+placeName(k):name;
+      const text=rows && p?'<span><b>'+hesc(name)+'</b><small dir="auto">'+hesc(p.n)+'</small></span>':'<span>'+hesc(short)+'</span>';
       const go=button(name,icon(k,20)+text,()=>{
         if (!p) return editPlace(k);
         const target={...p,n:placeName(k)};
@@ -1080,13 +1092,15 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       }
     });
   }
-  // Layers may still be loading when the plan arrives. Check again on map idle.
+  // A badge over a way steals its tap. Measured on the geometry, so it holds
+  // before the lines are drawn; checked again once the camera has settled.
   function clearRoads(){
-    if (!MAP.getLayer('rt-alt-ln')) return;
+    if (!RT?.alts) return;
     chargers=chargers.filter(pin=>{
       const p=MAP.project(pin.getLngLat()), el=pin.getElement();
-      const x=el.offsetWidth/2+4, y=el.offsetHeight/2+4;
-      if (!MAP.queryRenderedFeatures([[p.x-x,p.y-y],[p.x+x,p.y+y]],{layers:['rt-cs','rt-alt-cs']}).length) return true;
+      const x=el.offsetWidth/2, y=el.offsetHeight/2;
+      const spots=[[-x,0],[-x/2,0],[0,0],[x/2,0],[x,0],[0,-y],[0,y]].map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}));
+      if (!RT.alts.some(r=>spots.some(q=>roadDistance(q,r.co)<20))) return true;
       pin.remove();
       return false;
     });
@@ -1337,7 +1351,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const weather=d.wxc?.[key] || (selected?d.wx:null);
       const direct=entered && myCar ? +$('car-start').value-100*k/effectiveRange(rtSf(k,min),weather) : null;
       const left=selected && d.charges?.left!=null?d.charges.left:direct;
-      const value=left==null?'':left<0?'<span class="ev-low">'+icon('bolt',15)+tr('Charging required')+'</span>':levelText(left);
+      const value=left==null?'':left<0?'<span class="ev-low">'+icon('bolt',15)+tr('Charging required')+'</span>':
+        '<span class="ev-left">'+icon('battery',15)+levelText(left)+'</span>';
       return '<button type="button" data-raw role="radio" aria-checked="'+selected+'" data-i="'+i+'">'+
         '<b>'+hesc(fmtMin(min))+'</b><span>'+hesc(dist(k))+'</span>'+value+'<small>'+hesc(diff)+'</small></button>';
     }).join('');

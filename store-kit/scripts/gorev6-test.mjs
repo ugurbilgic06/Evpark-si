@@ -450,7 +450,7 @@ export async function gorev6Tests(browser){
     await page.waitForSelector('.ev-near [data-kind="count"]');
     assert.deepEqual(await page.locator('.ev-near .ev-highlight').evaluateAll(es=>es.map(e=>e.dataset.kind)),['count','power','network']);
     await page.click('.ev-place-pills [data-place="home"]');
-    await page.click('.ev-place-dialog .ev-yellow');
+    await page.click('.ev-place-dialog .ev-here');
     assert.match(await page.innerText('.ev-addresses'),/Konum alınamadı/);
     assert.equal(await page.evaluate(()=>localStorage.getItem('evpark-places')),null);
     return 3;
@@ -458,7 +458,7 @@ export async function gorev6Tests(browser){
   await screen('harita/tr konum kaydı, ücretsiz sınır ve iki dil',async({page})=>{
     await page.evaluate(p=>localStorage.setItem('evpark-favs',JSON.stringify([1,2,3].map(n=>({la:40+n,lo:p[0],n:String(n)})))),stop);
     await page.click('.ev-place-pills [data-place="work"]');
-    await page.click('.ev-place-dialog .ev-yellow');
+    await page.click('.ev-place-dialog .ev-here');
     const list=await page.evaluate(()=>{fixture.language('de');return carStates.at(-1).favs;});
     assert.equal(list.length,4);assert.equal(list[0].n,'Arbeit');
     assert.deepEqual([list[0].lo,list[0].la],origin);

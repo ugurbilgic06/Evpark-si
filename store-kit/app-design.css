@@ -124,6 +124,11 @@ html.native .ev-modal form small{color:var(--sub)}
 html.native #ev-level{font:700 50px/1.2 var(--din);text-align:center;width:100%;appearance:textfield}
 html.native #ev-level::-webkit-inner-spin-button,html.native #ev-level::-webkit-outer-spin-button{appearance:none;margin:0}
 html.native #ev-slide{width:100%;height:40px}
+html.native .ev-modal form:has(#car-make){gap:8px}
+html.native .ev-modal form:has(#car-make) :is(#ev-slide,#ev-slide+output,small){display:none}
+html.native .ev-modal form:has(#car-make) #ev-level{font-size:30px}
+html.native .ev-modal form:has(#car-make) .field{margin:0}
+html.native .ev-modal form:has(#car-make)>.ev-yellow{position:sticky;bottom:0}
 html.native #ev-slide+output{font:700 32px/1.2 var(--din);min-height:40px;margin-bottom:16px}
 html.native .ev-modal form>.ev-yellow{min-height:58px;font-size:18px}
 html.native nav.tabs{
@@ -483,7 +488,7 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
 }
 
 html.native .ev-near{position:relative;flex:none}
-html.native .ev-near:has(.ev-carousel:not([hidden])):not(.ev-expanded){height:clamp(268px,36dvh,342px)}
+html.native .ev-near:has(.ev-carousel:not([hidden])):not(.ev-expanded){height:clamp(292px,39dvh,366px)}
 html.native .ev-near:before{display:none}
 html.native .ev-near.ev-expanded{height:calc(100% - var(--t) - 145px)}
 html.native .ev-grip{position:absolute;inset:-12px 0 auto;margin:auto;width:76px;height:44px;padding:20px 16px;background:none;border:none;z-index:1}
@@ -589,19 +594,24 @@ html.native:has(#chg:not([hidden])) .ev-place-pills{top:calc(var(--t) + 128px)}
 html.native :is(.ev-routing,.wrap:has(.ev-expanded))>.ev-place-pills,
 html.native.nav-on .ev-place-pills{display:none}
 html.native.onb-open .ev-place-pills,html.native:has(dialog[open]) .ev-place-pills{visibility:hidden}
-html.native .ev-place-pills button{pointer-events:auto;border-radius:25px;min-height:44px;padding:5px 13px;gap:6px;font-size:15px;max-width:50%}
+html.native .ev-place-pills button{pointer-events:auto;border-radius:25px;min-height:44px;padding:5px 13px;gap:6px;font-size:15px;max-width:50%;white-space:nowrap}
+html.native .ev-place-pills button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 html.native .ev-place-pills svg,html.native .ev-places-search svg,html.native #ev-form-level svg{flex:none;color:var(--brass)}
 html.native .ev-places-search{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
 html.native #nav-panel[data-mode=quick] #nav-results:has(.ev-places-search){grid-template-rows:auto 1fr 1fr}
 html.native #nav-results .ev-places-search{grid-column:1/-1;margin:0}
 html.native .ev-place-row{display:flex;gap:6px}
-html.native .ev-place-row .ev-key{width:auto;justify-content:center;padding:7px;font-size:14px;max-width:33%}
+html.native .ev-place-row{gap:10px}
+html.native .ev-place-row .ev-key{width:auto;min-width:56px;justify-content:center;padding:7px;font-size:14px;max-width:33%}
 html.native .ev-place-row [data-place]{flex:1;max-width:none;justify-content:start;font-size:16px}
 html.native .ev-place-row span{min-width:0}
 html.native .ev-place-row small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--sub);font-weight:500;text-align:match-parent}
 html.native dialog.ev-place-dialog{padding-top:14px;max-width:480px}
 html.native #ev-place-title{margin:0;font-size:22px}
-html.native .ev-place-dialog :is(input,.ev-yellow){width:100%;min-height:54px;margin-top:14px;font-size:16px}
+html.native .ev-place-dialog :is(input,.ev-here){width:100%;min-height:54px;margin-top:14px;font-size:16px}
+html.native .ev-here{display:flex;align-items:center;justify-content:center;gap:8px}
+/* At the top, so the phone's keyboard never covers the field and its results. */
+html.native dialog.ev-modal.ev-place-dialog{margin:calc(var(--t) + 8px) auto auto;border-radius:22px;padding-bottom:16px;max-height:calc(60dvh - var(--t))}
 html.native .ev-addresses{display:grid;gap:8px;margin-top:10px}
 html.native .ev-addresses .ev-key{justify-content:start;text-align:start}
 
@@ -626,6 +636,14 @@ html.native .ev-dots{display:flex;gap:4px;position:absolute;inset:auto 0 6px;jus
 html.native .ev-dots i{width:5px;height:5px;background:#89919a;border-radius:5px}
 html.native .ev-dots .on{background:#ffce3f;width:17px}
 html.native .ev-near .ev-summary{flex:none}
+html.native .ev-carousel.ev-tabbed{height:124px}
+html.native .ev-tabbed .ev-rail{height:calc(100% - 32px);margin-top:32px}
+html.native .ev-tabbed .ev-highlight[data-station] strong{bottom:42px}
+html.native .ev-tabbed .ev-highlight .ev-directions{height:38px;bottom:6px}
+html.native .ev-tabbed .ev-card-info{padding-block:0 4px}
+html.native .ev-tabbed .ev-dots{inset:4px 4px auto;gap:4px;pointer-events:auto}
+html.native .ev-tabbed .ev-dots button{flex:1;min-width:0;height:30px;padding:0 4px;border:0;border-radius:11px;background:#ffffff12;color:#dfe4e8;font:700 13px/1 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.native .ev-tabbed .ev-dots button.on{background:#ffce3f;color:#16191e}
 html.native .ev-near .ev-list{flex:1;min-height:0}
 html.native #ev-form-level{width:100%;margin-block:8px;min-height:54px;overflow-wrap:normal;text-wrap:balance}
 @media(max-width:390px){
@@ -648,10 +666,14 @@ html.native #rt-ways button[aria-checked=true]{background:var(--tint)}
 html.native #rt-ways b{font:700 19px/1.05 var(--din);letter-spacing:-.04em}
 html.native #rt-ways small{font-size:12px;color:var(--sub)}
 html.native #rt-ways bdi{font-weight:700;font-size:14px}
+html.native #rt-ways .ev-left{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+html.native #rt-ways .ev-left svg{color:var(--brass);flex:none}
 html.native #rt-ways .ev-low svg{vertical-align:middle}
 html.native #rt .ev-foot,html.native #rt .cta{flex:none}
 html.native #rt-m:not(:has(.ev-actions)){max-height:64px;overflow:auto}
 html.native #rt.ev-options:not(.ev-expanded){height:min(59dvh,510px)}
+/* The stations along the way open with the card (or their key), not as half a row. */
+html.native #rt.ev-options:not(.ev-expanded) #rt-al:has(.ev-fast){display:none}
 html.native #nav .nav-bot{flex-wrap:wrap;row-gap:6px}
 html.native #nav #ev-drive-energy{order:1;flex:0 0 100%;min-height:56px;font-size:16px}
 html.native #nav #ev-drive-energy bdi{font-size:19px}
@@ -667,6 +689,7 @@ html.native #nav #ev-drive-energy bdi{font-size:19px}
  html.native #rt #rt-ways{margin:4px 0}
  html.native #rt #rt-ways button{min-height:60px;padding-block:2px;flex-direction:row;align-content:center;gap:1px 4px;font-size:12px}
  html.native #rt #rt-ways :is(b,small,.ev-low){flex-basis:100%}
+ html.native #rt #rt-ways .ev-left{gap:2px}
  html.native #rt #rt-ways bdi{font-size:13px}
  html.native #rt #rt-ways b{font-size:17px}
  html.native #rt #rt-ways small,html.native #rt #rt-ways .ev-low{font-size:12px}
