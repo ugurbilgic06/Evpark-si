@@ -1,6 +1,10 @@
 // Inserted inside the app closure before the first language selection.
 if (NATIVE && NAVF.design) cockpit = (function(){
   Object.assign(I18N, {
+    "In %s":["%s sonra","In %s","En %s","Dans %s","Tra %s","Daqui a %s","Over %s","Za %s","Через %s","بعد %s","%s 후","%s 後","%s 先"],
+    "Assumed planned level of %s":["Planlanan %s varsayıldı","Geplanter Ladestand von %s angenommen","Se ha supuesto la carga prevista del %s","Niveau prévu de %s supposé","Si presume il livello previsto del %s","Assumiu-se o nível previsto de %s","Geplande lading van %s aangenomen","Przyjęto planowany poziom %s","Принят плановый заряд %s","افتُرض مستوى الشحن المخطط له وهو %s","계획된 충전량 %s로 가정했습니다","已假設電量為預定的 %s","予定の残量 %s と仮定しました"],
+    "Stop not added. Evpark could not find a route via this stop. Your previous route is still active.":["Durak eklenmedi. Evpark bu duraktan geçen bir rota bulamadı. Önceki rotanız geçerli.","Stopp nicht hinzugefügt. Evpark hat keine Route über diesen Stopp gefunden. Ihre bisherige Route bleibt aktiv.","No se añadió la parada. Evpark no encontró una ruta por esta parada. Se mantiene la ruta anterior.","Étape non ajoutée. Evpark n’a pas trouvé de trajet passant par cette étape. Votre trajet précédent reste actif.","Sosta non aggiunta. Evpark non ha trovato un percorso che includa questa sosta. Il percorso precedente resta attivo.","Paragem não adicionada. A Evpark não encontrou uma rota por esta paragem. A rota anterior continua ativa.","Tussenstop niet toegevoegd. Evpark vond geen route via deze tussenstop. Je vorige route blijft actief.","Nie dodano przystanku. Evpark nie znalazł trasy przez ten przystanek. Poprzednia trasa pozostaje aktywna.","Остановка не добавлена. Evpark не нашёл путь через эту остановку. Прежний маршрут остаётся активным.","لم تُضف المحطة. لم يجد Evpark مسارًا يمر بهذه المحطة. لا يزال مسارك السابق نشطًا.","이 경유지를 지나는 경로를 찾을 수 없어 추가하지 않았습니다. 기존 경로를 유지합니다.","未加入停靠點。Evpark 找不到經過此停靠點的路線。原路線仍然有效。","この経由地を通るルートが見つからなかったため、経由地を追加せずに元のルートを維持しています。"],
+    "Evpark cannot guide the changed route. Your previous route is still active.":["Evpark değiştirilen rotada yol gösteremiyor. Önceki rotanız geçerli.","Evpark kann Sie auf der geänderten Route nicht führen. Ihre bisherige Route bleibt aktiv.","Evpark no puede guiarte por la ruta modificada. Se mantiene la ruta anterior.","Evpark ne peut pas vous guider sur le trajet modifié. Votre trajet précédent reste actif.","Evpark non può guidarti sul percorso modificato. Il percorso precedente resta attivo.","A Evpark não consegue orientar na rota alterada. A rota anterior continua ativa.","Evpark kan je niet langs de gewijzigde route leiden. Je vorige route blijft actief.","Evpark nie może prowadzić po zmienionej trasie. Poprzednia trasa pozostaje aktywna.","Evpark не может вести по изменённому маршруту. Прежний маршрут остаётся активным.","يتعذّر على Evpark إرشادك على المسار المعدّل. لا يزال مسارك السابق نشطًا.","변경된 경로는 Evpark에서 안내할 수 없어 기존 경로를 유지합니다.","Evpark 無法為修改後的路線提供導航。原路線仍然有效。","変更後のルートは Evpark で案内できないため、元のルートを維持しています。"],
     "Change destination":["Hedefi değiştir","Ziel ändern","Cambiar destino","Changer de destination","Cambia destinazione","Alterar destino","Bestemming wijzigen","Zmień cel","Изменить пункт назначения","تغيير الوجهة","목적지 변경","變更目的地","目的地を変更"],
     "Use this place as your new destination?":["Bu yeri yeni hedefiniz olarak seçmek istiyor musunuz?","Möchten Sie diesen Ort als neues Ziel wählen?","¿Quieres elegir este lugar como nuevo destino?","Voulez-vous choisir ce lieu comme nouvelle destination ?","Vuoi scegliere questo luogo come nuova destinazione?","Quer escolher este lugar como novo destino?","Wil je deze plek als nieuwe bestemming kiezen?","Czy wybrać to miejsce jako nowy cel?","Выбрать это место новым пунктом назначения?","هل تريد اختيار هذا المكان وجهة جديدة؟","이 장소를 새 목적지로 설정할까요?","要將這個地點設為新目的地嗎？","この場所を新しい目的地にしますか？"],
     "Your current stops will be removed.":["Mevcut duraklarınız silinecek.","Ihre bisherigen Stopps werden gelöscht.","Se eliminarán las paradas actuales.","Vos étapes actuelles seront supprimées.","Le soste attuali saranno eliminate.","As paragens atuais serão removidas.","Je huidige tussenstops worden verwijderd.","Obecne przystanki zostaną usunięte.","Текущие остановки будут удалены.","ستُحذف محطات التوقف الحالية.","기존 경유지가 삭제됩니다.","將刪除目前的停靠點。","現在の経由地は削除されます。"],
@@ -120,6 +124,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     deck.innerHTML = '<button data-go="1">'+icon('car',30)+'<span><b>Your car</b><small id="ev-choice" data-raw></small></span><span class="ev-key">Choose</span></button>'+
       '<button id="ev-location">'+icon('map',30)+'<span><b>Location access</b><small>See the stations nearest to you</small></span><span class="ev-key">Continue</span></button>'+
       '<button class="ev-yellow" id="ev-start"><span>Start</span>'+icon('arrow')+'</button>';
+    const explanation=one('.onb-p',privacy).cloneNode(true);
+    explanation.className='ev-location-info';
+    $('ev-location').after(explanation);
     $('ev-start').onclick = () => { done(); if (nearFrom.ok) meTrack(); };
     const locationKey=$('ev-location').lastChild;
     if (cmGet('evpark-welcome-location',false)){
@@ -189,6 +196,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   one('form',battery).onsubmit = () => {
     if (NV){
       NV.level=+level.value;
+      delete NV.assumed;
+      showAssumption(NV);
       if (!entered){
         entered=true; $('car-start').value=level.value;
         $('car-start').dispatchEvent(new Event('input'));
@@ -327,6 +336,16 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if ($('locations').classList.contains('on')) tabs('locations');
   }
   one('.tabs a[href="#locations"]').addEventListener('click',()=>{ if (RT) rtClear(); });
+  function labelCandidates(hits,data,country){
+    const candidates=[];
+    for (const {properties:{i}} of hits){
+      const x=data.s[i];
+      if (!x) continue;
+      const price=prAt(data,x,country);
+      if (price || x[2]) candidates.push({i,x,price});
+    }
+    return candidates.sort((a,b)=>Number(!!b.price)-Number(!!a.price) || (b.x[2]||0)-(a.x[2]||0));
+  }
   function map(m){
     mapMode();
     const pins = [];
@@ -339,13 +358,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const bounds=mapBox.getBoundingClientRect();
       const taken = [];
       const hits = m.queryRenderedFeatures({layers:['st-pt']});
-      for (const hit of hits){
-        const i = hit.properties.i, x = data.s[i]; if (!x) continue;
+      for (const {i,x,price} of labelCandidates(hits,data,stShown)){
         const ll = [x[1],x[0]], p = m.project(ll);
         if (p.x < 56 || p.x > mapBox.clientWidth-78 || p.y < 113 || p.y > mapBox.clientHeight-16 ||
           taken.some(a => Math.abs(a.x-p.x)<108 && Math.abs(a.y-p.y)<54)) continue;
-        const price = prAt(data,x,stShown);
-        if (!price && !x[2]) continue;
         const el = button('Charging station',price ? hesc(price.replace('/kWh',''))+'<small>/kWh</small>' : icon('bolt',14)+x[2]+' kW',
           e => { e.stopPropagation(); siteOpen(i); },'ev-tag');
         el.dataset.raw = ''; el.dir = 'ltr';
@@ -389,6 +405,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }));
     if (NV){
       const go=one('.go-rt',row);
+      go.textContent=Tf('Change destination');
       go.classList.remove('go-rt'); go.onclick=e=>{
         e.preventDefault(); $('site').close(); changeDestination({la:c[0],lo:c[1],n:sn});
       };
@@ -420,10 +437,32 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function clearEditError(n){
     if (!n.failedEdit) return;
     n.failedEdit=null;
-    if ($('ev-retry')) navMsg('');
+    if ($('ev-retry') || one('.ev-alternate',$('nav-msg'))) navMsg('');
   }
-  function editError(n,edit){
+  // A failed edit must not turn the active route into a different trip.
+  // The external action explicitly hands over the attempted itinerary.
+  function unavailableEdit(box,d,close){
+    const app=NAV==='e' ? navAlt() : NAV;
+    const previous=(NV || RT).stops || [];
+    const added=d.stops?.some(p=>!previous.some(s=>same(s,p)));
+    box.textContent=Tf(added ?
+      'Stop not added. Evpark could not find a route via this stop. Your previous route is still active.' :
+      'Evpark cannot guide the changed route. Your previous route is still active.');
+    if (d.stops?.length && app!=='g') box.append(' '+Tf('Only the next stop will open in %s.',NAVAPPS[app]));
+    const label=Tf('Open in %s',NAVAPPS[app]);
+    const open=button(label,'',()=>{
+      window.open(navUrl(d,NV || d.gps ? null : d.me,app),'_blank','noopener');
+      if (NV) navEnd(); else close();
+    });
+    open.classList.add('ev-alternate');
+    add(box,'span','ev-actions').append(open,button('Close','',close));
+  }
+  function editError(n,edit,out){
     n.failedEdit=edit;
+    if (out){
+      const box=$('nav-msg'); box.hidden=false;
+      return unavailableEdit(box,{...edit.d,stops:edit.via},()=>clearEditError(n));
+    }
     navMsg(Tf('Could not get a route. Check your connection and try again.'));
     const retry=button('Try again','',()=>{
       if (NV===n && n.failedEdit===edit && !n.busy) navEdit(edit.d,edit.via);
@@ -522,18 +561,54 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const d = {...navPlace(RT),me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
     routeTo(d);
   }
+  // A station card has no projection along the route. Compare the added
+  // length of each possible pair of edges without reordering existing stops.
+  function cheapestGap(start,stops,dest,x){
+    const xy=p=>[p.lo,p.la], point=xy(x);
+    let best=Infinity, index=stops.length, a=start;
+    for (let i=0;i<=stops.length;i++){
+      const b=stops[i] || dest;
+      if (a && b){
+        const delta=nvM(a,point)+nvM(point,xy(b))-nvM(a,xy(b));
+        if (delta<best){ best=delta; index=i; }
+      }
+      if (b) a=xy(b);
+    }
+    return index;
+  }
+  function insertAt(n,stops,dest,x){
+    const r=n ? n.r : RT?.alts?.[RT.ai];
+    if (r && x.at!=null){
+      const before=stops.findIndex((s,i)=>{
+        const index=n?.busy?.edit ? n.stops.findIndex(p=>same(s,p)) : i;
+        return (index<0 ? s.at : r.cum[r.indices[index+(n?.leg||0)]]) > x.at;
+      });
+      return before<0 ? stops.length : before;
+    }
+    if (!dest || !stops.length) return stops.length;
+    const start=n && r ? rtAt(r.co,r.cum,n.along).reverse() : (dest.me || NEARME)?.slice().reverse();
+    return cheapestGap(start,stops,dest,x);
+  }
+  function stopKey(stops){ return stops.map(s=>s.la+','+s.lo).join('|'); }
   function addStop(x){
     const edit=NV?.busy?.edit;
     const stops = edit?.via || (NV ? NV.stops : RT ? RT.stops : draft) || [];
-    if (stops.some(s=>same(s,x)) || same(edit?.d || (NV ? NV.d : RT),x)) return;
-    const order = stops.slice(), r = NV ? NV.r : RT?.alts?.[RT.ai];
-    const before = r && x.at != null ? order.findIndex((s,i)=>{
-      const index=edit ? NV.stops.findIndex(p=>same(s,p)) : i;
-      return (index<0 ? s.at : r.cum[r.indices[index+(NV?.leg||0)]]) > x.at;
-    }) : -1;
-    const place=navPlace(x);
+    const dest=edit?.d || (NV ? NV.d : RT);
+    if (stops.some(s=>same(s,x)) || same(dest,x)) return;
+    const order=stops.slice(), place=navPlace(x);
     if (x.at!=null) place.at=x.at;
-    order.splice(before < 0 ? order.length : before,0,place); editStops(order);
+    if (x.extra!=null) place.extra=x.extra;
+    order.splice(insertAt(NV,stops,dest,x),0,place);
+    if (place.extra!=null) place.extraFor=stopKey(order);
+    editStops(order);
+  }
+  function ahead(m){
+    const k=dv(Math.max(0,m)/1000);
+    return Tf('In %s',k<.05 ? dist(m/1000) : fx(k,1)+' '+dU());
+  }
+  function extraTime(minutes){ return '+'+minutes+' '+Tf('min'); }
+  function stopDetail(s,m){
+    return [ahead(m),s.extra!=null ? extraTime(s.extra) : ''].filter(Boolean).join(' · ');
   }
   function drawLine(box, stops, dest, r, leg = 0){
     box.replaceChildren();
@@ -544,7 +619,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (dest) point(!NV && dest.from || Tf('My location'),'●',myCar && entered ? pct(NV ? Math.round(NV.level) : +$('car-start').value) : '');
     stops.forEach((s,i) => {
       const m = r && r.cum[r.indices[leg+i]];
-      const row = point(s.n,i+1,m != null ? dist(Math.max(0,m-(NV?.along||0))/1000) : '');
+      const row = point(s.n,i+1,m==null ? '' : NV ? stopDetail(s,Math.max(0,m-NV.along)) : dist(m/1000));
       row.dataset.at = m;
       const change = (key,symbol,delta) => {
         const b = button(key,icon(symbol),()=>{
@@ -619,8 +694,18 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     requestAnimationFrame(()=>MAP?.resize());
   }
-  function planError(d){
+  function planError(d,out){
     if (RT!==d) return;
+    if (out && !d.rollback){
+      d.out=1;
+      plan(d); navPick(stShown);
+      $('rt-m').textContent=Tf('Evpark cannot guide this route yet. Your map app can.');
+      // Fit the requested points, but don't draw straight lines as roads.
+      const points=[d.me.slice().reverse(),...d.stops.map(s=>[s.lo,s.la]),[d.lo,d.la]];
+      rtLine({coordinates:points,fitOnly:true},d.me,d);
+      expandPlan(true);
+      return;
+    }
     if (d.rollback){
       const old = d.rollback; RT = old; plan(old);
       const r=old.alts[old.ai];
@@ -630,6 +715,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     const previous=RT;
     const box=$('rt-m');
+    if (out) return unavailableEdit(box,d,()=>{ if (RT===previous) rtAgain(); });
     box.textContent=Tf('Could not get a route. Check your connection and try again.');
     const actions=add(box,'span','ev-actions');
     const clear=()=>{
@@ -740,12 +826,22 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return p.stops.reduce((sum,s)=>sum+(!s.suggested && s.o[0]*1000+d.offset>n.along ? s.min*60 : 0),0);
   }
   function replan(n){
+    // A detour time holds only for the set of stops it was measured with.
+    const key=stopKey(n.stops);
+    n.stops.forEach(s=>{ if (s.extraFor!==key) delete s.extra; });
+    showAssumption(n);
     n.furthest=0;
     const r = n.r, k = r.dist/1000, min = navDur(r)/60;
     pinStops(n.stops);
     const d = n.plan = {km:k,sf:rtSf(k,min),wxk:'drive',level:n.level,offset:0,stops:n.stops,route:r};
     if (myCar){ rtAlong(r.co,d); rtWx(r.co,d,k,min); }
-    if ($('nav-panel').dataset.mode==='edit' && !$('nav-panel').hidden) editor();
+    // Refresh what is on screen for the new route, keeping the typed words.
+    const mode=$('nav-panel').hidden ? '' : $('nav-panel').dataset.mode;
+    if (mode==='edit') editor();
+    else if (mode && !confirmTarget.open){
+      if (mode==='text') typed($('nav-q'),$('nav-results'));
+      else if (mode==='results') category(shownCategory);
+    }
   }
   function charge(d,out){
     d.charge = rtPlanHtml(out,d);
@@ -771,11 +867,21 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function arrived(n,reached,edit){
     clearEditError(n);
+    cancelEstimates();
     if (edit) navEdit(edit.d,edit.via.filter(s=>!same(s,reached)));
     const charged=n.plan?.charges?.stops.find(s=>!s.suggested && s.o[1][0]===reached.la && s.o[1][1]===reached.lo);
-    if (charged) n.level=charged.to;
+    if (charged){
+      n.level=charged.to;
+      n.assumed=charged.to;
+      showAssumption(n);
+    }
     pinStops(n.stops);
     remainingPlan(n);
+  }
+  function showAssumption(n){
+    const row=$('ev-assumed');
+    row.hidden=n.assumed==null;
+    if (!row.hidden) one('span',row).textContent=Tf('Assumed planned level of %s',pct(n.assumed));
   }
   function remainingPlan(n){
     if (!n.r || n.arrived) return;
@@ -826,7 +932,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         }
       }
       if (outside || best>800 || pos<n.along || pos>r.dist+1) return;
-      return {...p,at:pos,w:[dist((pos-n.along)/1000),p.w].filter(Boolean).join(' · ')};
+      return {...p,at:pos,w:[ahead(pos-n.along),p.w].filter(Boolean).join(' · ')};
     }
     return {coords,project};
   }
@@ -875,10 +981,69 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return places.filter(p=>p.at>n.along+1).sort((a,b)=>a.at-b.at).slice(0,24);
   }
 
+  // Compare with the current Valhalla driving time (no charging or dwell).
+  // Use a single summary request per candidate, without navReq's wider retry.
+  let estimate, estimateQueue=Promise.resolve();
+  function cancelEstimates(){
+    estimate?.abort();
+    estimate=null;
+  }
+  function detours(n,places,removing,paint){
+    cancelEstimates();
+    if (!n?.r || n.busy || NAVK!=='valhalla' || NAVU!=='https://route.vardan.systems') return;
+    const run=estimate=new AbortController(), r=n.r, along=n.along, via=n.stops.slice();
+    const base=navRemT(), [lat,lon]=rtAt(r.co,r.cum,along);
+    const cache=r.detours ||= new Map();
+    const current=()=>!run.signal.aborted && NV===n && n.r===r;
+    const jobs=[];
+    for (const [i,p] of places.slice(0,3).entries()){
+      if (p.extra!=null || same(n.d,p)) continue;
+      const order=via.slice();
+      if (removing) order.splice(i,1);
+      else {
+        if (via.some(s=>same(s,p))) continue;
+        order.splice(insertAt(n,via,n.d,p),0,p);
+      }
+      const locations=[{lat,lon},...order.concat(n.d).map(x=>({lat:x.la,lon:x.lo}))];
+      const key=JSON.stringify([Math.floor(along/100),removing,locations.slice(1)]);
+      const show=value=>{
+        if (value>0 && current()){ p.extra=value; if (removing) p.extraFor=stopKey(via); paint(i,p); }
+      };
+      if (cache.has(key)){ show(cache.get(key)); continue; }
+      jobs.push({key,locations,show});
+    }
+    estimateQueue=estimateQueue.then(async()=>{
+      for (const {key,locations,show} of jobs){
+        if (!current()) break;
+        const request=new AbortController(), abort=()=>request.abort();
+        const timeout=setTimeout(abort,5000);
+        run.signal.addEventListener('abort',abort,{once:true});
+        try {
+          const q={locations:locations.map(p=>({...p,search_cutoff:2000})),costing:'auto',directions_type:'none',units:'kilometers'};
+          const response=await fetch('https://route.vardan.systems/route?json='+encodeURIComponent(JSON.stringify(q)),
+            {signal:request.signal,redirect:'error'});
+          if (!response.ok) continue;
+          const time=(await response.json()).trip?.summary?.time;
+          if (!current() || request.signal.aborted || !Number.isFinite(time) || time<=0) continue;
+          const delta=(removing ? base-time : time-base);
+          const minutes=delta>0 ? Math.max(1,Math.round(delta/60)) : 0;
+          if (cache.size>=128) cache.delete(cache.keys().next().value);
+          cache.set(key,minutes);
+          show(minutes);
+        } catch { /* Optional estimate. Never block an action or fall back. */ }
+        finally {
+          clearTimeout(timeout);
+          run.signal.removeEventListener('abort',abort);
+        }
+      }
+    });
+    return estimateQueue;
+  }
+
   const dialog = add(document.body,'dialog','ev-modal ev-search-page');
   dialog.innerHTML = '<div><input class="ev-well" type="search" id="ev-query" autocomplete="off" data-tr placeholder="Search places or stations"><button class="ev-key" aria-label="Close">×</button></div><div class="ev-results" data-raw></div>';
   let seq = 0, timer, ctl;
-  function cancel(){ if (confirmTarget.open) confirmTarget.close(); seq++; clearTimeout(timer); ctl?.abort(); }
+  function cancel(){ cancelEstimates(); if (confirmTarget.open) confirmTarget.close(); seq++; clearTimeout(timer); ctl?.abort(); }
   dialog.onclose = cancel;
   one('button',dialog).onclick = ()=>dialog.close();
   function openSearch(){
@@ -886,13 +1051,13 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const q = $('ev-query'); q.value=''; dialog.showModal(); q.focus(); typed(q,one('.ev-results',dialog));
   }
   $('ev-query').oninput = e=>typed(e.target,one('.ev-results',dialog));
-  function results(box,places){
+  function results(box,places,estimateNow=true){
     box.replaceChildren(); box.scrollTop=0;
     if (!places.length) box.textContent=Tf('Could not find that place.');
     for (const p of places){
       const item = add(box,'article','ev-result','<b dir="auto">'+hesc(p.n)+'</b><small>'+hesc(p.w||p.op||'')+'</small>');
       const buttons = add(item,'div','ev-actions');
-      const go = button(NV?'Go here':'Directions',icon('go',20)+tr(NV?'Go here':'Directions'),()=>{
+      const go = button(NV?'Change destination':'Directions',NV?'':icon('go',20)+tr('Directions'),()=>{
         if (NV) changeDestination(p);
         else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),stops:draft.slice()}); }
       },NV?'ev-key':'ev-yellow');
@@ -900,6 +1065,11 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       stop.disabled = same(NV?.d||RT,p) || (NV?.busy?.edit?.via||NV?.stops||RT?.stops||draft).some(s=>same(s,p));
       buttons.append(...(NV?[stop,go]:[go,stop]));
     }
+    if (NV && estimateNow) detours(NV,places,false,(i,p)=>{
+      const stop=one('.ev-yellow',box.children[i]);
+      add(stop,'bdi','ev-extra',hesc(extraTime(p.extra)));
+      stop.setAttribute('aria-label',Tf('Add stop')+' '+extraTime(p.extra));
+    });
   }
   let submission;
   function cancelForm(){
@@ -962,7 +1132,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       local.push({n:name,la:x[0],lo:x[1],k,w:[op,me&&!NV?dist(k):'',prAt(data,x,stShown)].filter(Boolean).join(' · ')});
     });
     local.sort((a,b)=>a.k-b.k);
-    const draw = hits=>{
+    const draw = (hits,settled=true)=>{
       if (token!==seq) return;
       const seen = new Set();
       let places=[...hits,...recent.filter(x=>navPlace(x).n.toLocaleLowerCase(lang).includes(needle)),...local].filter(x=>{
@@ -975,9 +1145,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           places=places.map(project).filter(p=>p && p.at>NV.along+1).sort((a,b)=>a.at-b.at);
         }
       }
-      results(box,places.slice(0,20));
+      results(box,places.slice(0,20),settled);
     };
-    draw([]);
+    draw([],q.length<2);
     if (q.length>=2) timer=setTimeout(()=>{
       const request=ctl=timedRequest();
       photonSuggestions(q,request.signal).then(draw).catch(()=>draw([])).finally(request.finish);
@@ -996,11 +1166,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const hd = one('.nav-hd',el), find=$('nav-search');
     const bottom=one('.nav-bot',el);
     const resize=new ResizeObserver(()=>{
+      fit();
       el.style.setProperty('--footer-height',bottom.offsetHeight+'px');
       if (NV?.last && NV.mk) navFollow(NV.mk.getLngLat(),NV.mk.getRotation());
     });
     resize.observe(hd); resize.observe(bottom);
     hd.append(find);
+    const assumed=add(hd,'div','ev-assumed','<span role="status" data-raw></span>');
+    assumed.id='ev-assumed'; assumed.hidden=true;
+    assumed.append(button('Enter battery level',icon('edit'),changeLevel),button('Close','×',()=>{
+      delete NV.assumed; showAssumption(NV);
+    }));
     find.innerHTML=icon('find',26)+'<span>Search along route</span>';
     find.setAttribute('aria-label','Search along route');
     find.onclick=quick;
@@ -1019,13 +1195,27 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('nav-q').oninput=e=>typed(e.target,$('nav-results'));
     const fit=()=>{
       const v=window.visualViewport, panel=$('nav-panel');
-      if (!v || panel.hidden) return;
-      panel.style.top=v.offsetTop+'px'; panel.style.height=v.height+'px';
-      panel.classList.toggle('compact',v.height<300);
+      if (panel.hidden){
+        if (speed.parentNode!==bottom) bottom.append(speed);
+        return;
+      }
+      const h=v?.height || innerHeight, y=v?.offsetTop || 0;
+      const quick=panel.dataset.mode==='quick';
+      el.style.setProperty('--visible-top',y+'px');
+      panel.classList.toggle('compact',h<520);
+      if (speed.parentNode!==hd) hd.append(speed);
+      const gap=h<520 ? 6 : speed.offsetWidth+18;
+      const available=h-hd.offsetHeight-gap;
+      const target=quick ? Math.min(370,h*.44) : h*.59;
+      // A turned phone with the keyboard up leaves too little: keep a usable list.
+      const height=Math.max(Math.min(170,h-56),Math.min(target,available));
+      panel.style.top=(y+h-height)+'px';
+      panel.style.height=height+'px';
     };
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
     $('nav-panel').fit=fit;
+    window.addEventListener('resize',fit);
   }
   function panel(mode,title){
     cancel();
@@ -1033,7 +1223,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     p.hidden=false; p.dataset.mode=mode; q.hidden=mode!=='text'; q.value='';
     q.placeholder=Tf('Search along route'); q.setAttribute('aria-label',q.placeholder);
     one('.ev-panel-title',p)?.remove();
-    if (q.hidden){
+    $('ev-resume')?.remove();
+    if (q.hidden && mode!=='quick'){
       q.blur(); const t=add(p.firstElementChild,'div','ev-panel-title');
       if (mode==='results') t.append(button('Search along route',icon('chev'),quick,'ev-key ev-back'));
       t.append(document.createTextNode(Tf(title)));
@@ -1050,10 +1241,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       b.dataset.category=i; box.append(b);
     });
   }
+  let shownCategory;
   async function category(i){
     if (i===5){
       const box=panel('text'); $('nav-q').focus(); typed($('nav-q'),box); return;
     }
+    shownCategory=i;
     const n=NV, r=n.r, box=panel('results',categories[i]), token=seq;
     box.textContent='…'; ctl=new AbortController();
     timer=setTimeout(()=>ctl.abort(),15000);
@@ -1069,6 +1262,13 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function editorTime(){
     const info=one('#nav-results .ev-time');
+    if (info && NV?.r && !NV.busy?.edit){
+      const rows=document.querySelectorAll('#nav-results .ev-line [data-at]');
+      rows.forEach((row,i)=>{
+        if (NV.stops[i] && Number.isFinite(+row.dataset.at))
+          one('small',row).textContent=stopDetail(NV.stops[i],Math.max(0,+row.dataset.at-NV.along));
+      });
+    }
     if (info) info.textContent=$('nav-eta').textContent+' · '+$('nav-rem').textContent;
   }
   function editor(){
@@ -1079,8 +1279,11 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const back=button('Back to driving',icon('go')+tr('Back to driving'),navSearchClose,'ev-yellow');
     back.id='ev-resume';
     const edit=n.busy?.edit;
-    drawLine(add(box,'div','ev-line'),edit?.via||n.stops,edit?.d||n.d,edit?null:n.r,n.leg);
-    box.append(button('Add stop',icon('plus')+tr('Add stop'),quick,'ev-key'),back);
+    const list=add(box,'div','ev-line');
+    drawLine(list,edit?.via||n.stops,edit?.d||n.d,edit?null:n.r,n.leg);
+    if (!edit) detours(n,n.stops,true,editorTime);
+    box.append(button('Add stop',icon('plus')+tr('Add stop'),quick,'ev-key'));
+    box.after(back);
     if (myCar){
       const adjust=button('Enter battery level',icon('edit')+tr('Enter battery level'),changeLevel,'ev-key');
       adjust.id='ev-drive-level'; box.append(adjust);

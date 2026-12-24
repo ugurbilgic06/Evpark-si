@@ -55,6 +55,18 @@ await run(async browser=>{
     }
   }
 
+  for (const nav of [0,1]){
+    await check('karşılama / konum açıklaması '+nav,async({page})=>{
+      const key='Your location sorts nearby stations by distance, on your phone. '+
+        (nav?'When you draw a route or navigate in Evpark, it goes to our route server to plan the route and is not stored.':'We do not keep it.');
+      const expected=await page.evaluate(k=>I18N[k][0],key);
+      assert.equal(await page.textContent('#ev-location + .ev-location-info'),expected);
+      assert.equal(await page.textContent('.ev-privacy .onb-p'),expected);
+      assert.equal(await page.locator('#ev-hero use[href="#ev-bolt"]').count(),1);
+      return expected;
+    },{fresh:true,nav});
+  }
+
   await check('karşılama / yenileme',async({page})=>{
     await page.click('[data-go="1"]');
     await page.fill('#onb-q','Tesla Model Y');
@@ -136,6 +148,18 @@ await run(async browser=>{
       assert.ok(Array.isArray(s.favs) && s.recent[0].n==='Son' && typeof s.cam==='boolean');
       return 'ilk aktarım edit=false · '+s.lang+' '+s.navk+' '+s.recent[0].n;
     }finally{release();}
+  });
+
+  await check('yeniden rota / yazılan arama silinmez',async({page,net})=>{
+    await drive(page,[stop]);
+    await page.click('#nav-search');
+    await page.click('[data-category="5"]');
+    await page.fill('#nav-q','ko');
+    await page.evaluate(p=>{for(let i=0;i<3;i++)fixture.fix(p,20000+i*1000);},away);
+    await requests(net,2);await ready(page);
+    assert.equal(await page.inputValue('#nav-q'),'ko');
+    assert.equal(await page.getAttribute('#nav-panel','data-mode'),'text');
+    return 'arama korundu';
   });
 
   await check('varış, yoldan sapma ve araç aktarımı',async({page,net})=>{
@@ -224,6 +248,33 @@ await run(async browser=>{
     }finally{gate.resolve();}
   });
 
+  await check('çakışan etiketler / fiyat ve güç',async({page})=>{
+    await page.waitForFunction(()=>fixture.map?.getLayer('st-pt') && fixture.map.loaded());
+    const [power,price]=await page.evaluate(()=>fixture.collisionLabels());
+    assert.deepEqual(power,['22 kW']);
+    assert.equal(price.length,1);assert.match(price[0],/₺.*\/kWh/);
+    return price[0];
+  });
+
+  await check('istasyon kartı / kısa ekleme',async({page,net})=>{
+    const station=await page.evaluate(()=>{
+      fixture.siteOpen(fixture.firstStation());
+      const a=document.querySelector('.si-quick .go-rt');
+      const p=[+a.dataset.lo,+a.dataset.la];
+      document.querySelector('#site').close();
+      return p;
+    });
+    const via=[station[0]+.03,station[1]],dest=[station[0]+.06,station[1]];
+    await page.evaluate(d=>fixture.routeTo(d),{...trip([via],dest),me:[station[1],station[0]-.03]});
+    await page.waitForFunction(()=>fixture.plan?.alts?.length);
+    await page.evaluate(()=>fixture.siteOpen(fixture.firstStation()));
+    await page.locator('.si-quick').getByRole('button',{name:'Durak ekle'}).click();
+    await page.waitForFunction(()=>fixture.plan?.alts && fixture.plan.stops.length===2);
+    assert.deepEqual(points(net).slice(1),[station,via,dest]);
+    assert.equal(net.routes.length,2);assert.equal(net.detours.length,0);
+    return JSON.stringify(points(net));
+  });
+
   await check('iki düzenleme / ilk yanıt beklerken ekle',async({page,net})=>{
     await drive(page);
     const release=hold(net);
@@ -257,6 +308,7 @@ await run(async browser=>{
   await check('hedef değişikliği / vazgeç ve onayla',async({page,net})=>{
     await drive(page,[stop,second]);await category(page);
     const go=page.locator('#nav-results .ev-key').first();
+    assert.equal(await go.innerText(),'Hedefi değiştir');
     await go.click();
     assert.match(await page.innerText('.ev-target p'),/duraklarınız silinecek/);
     await page.click('.ev-target .ev-actions .ev-key');
@@ -283,8 +335,17 @@ await run(async browser=>{
     }finally{release();}
   });
 
-  await check('harici navigasyon',async({page})=>{
-    await preview(page,[stop,second]);
+  for (const outside of [false,true]) await check('harici navigasyon'+(outside?' / kapsam dışı':''),async({page,net})=>{
+    if(outside){
+      net.onRoute=()=>400;
+      await page.evaluate(d=>fixture.routeTo(d),trip([stop,second]));
+      await page.waitForFunction(()=>fixture.plan?.out);
+      assert.match(await page.innerText('#rt-m'),/harita uygulamanız/i);
+      assert.doesNotMatch(await page.innerText('#rt-m'),/bağlantı/i);
+      assert.ok(await page.isEnabled('#rt-go'));
+      assert.ok(await page.locator('#rt-app option[value="e"]').isDisabled());
+      assert.equal(net.publicRoutes.length,0);
+    }else await preview(page,[stop,second]);
     await page.evaluate(()=>{window.links=[];window.open=url=>links.push(url);});
     for(const app of ['g','a','w']){
       await page.selectOption('#rt-app',app);
@@ -296,6 +357,40 @@ await run(async browser=>{
     assert.equal(g.get('destination'),end.slice().reverse().join(','));
     for(const x of [a.get('daddr'),w.get('ll')]) assert.equal(x,stop.slice().reverse().join(','));
     return 'Google '+g.get('waypoints')+' · Apple/Waze '+w.get('ll');
+  });
+
+  for(const driving of [true,false]) await check('kapsam dışı durak / '+(driving?'sürüş':'önizleme'),async({page,net})=>{
+    if(driving) await drive(page,[second]); else await preview(page,[second]);
+    net.onRoute=()=>400;
+    await page.evaluate(p=>{
+      window.previous=fixture.state?.r || fixture.plan.alts[0];
+      fixture.ui.addStop(fixture.target(p,'Koru'));
+    },stop);
+    const selector=driving?'#nav-msg':'#rt-m';
+    await page.waitForSelector(selector+' .ev-alternate');
+    const message=await page.innerText(selector);
+    assert.match(message,/Durak eklenmedi.*Önceki rotanız/);assert.doesNotMatch(message,/bağlantı/i);
+    assert.ok(await page.evaluate(()=>previous===(fixture.state?.r || fixture.plan.alts[0])));
+    assert.deepEqual(await page.evaluate(()=>(fixture.state||fixture.plan).stops.map(s=>[s.lo,s.la])),[second]);
+    assert.equal(net.publicRoutes.length,0);
+    return message;
+  });
+
+  await check('varsayılan şarjı kapat',async({page})=>{
+    await drive(page,[stop]);
+    await page.evaluate(p=>{
+      const n=fixture.state;
+      n.plan.charges={stops:[{suggested:false,o:[.8,[p[1],p[0]]],to:75,min:20}]};
+      fixture.fix(p,5000);
+    },stop);
+    assert.ok(await page.evaluate(()=>{
+      const bottom=document.querySelector('.nav-hd').getBoundingClientRect().bottom;
+      return ['#nav-3d','#nav-cmp'].every(s=>document.querySelector(s).getBoundingClientRect().top>=bottom);
+    }),'harita düğmeleri üst bandın altında');
+    await page.click('#ev-assumed button:last-child');
+    assert.ok(await page.isHidden('#ev-assumed'));
+    assert.equal(await page.evaluate(()=>fixture.state.level),75);
+    return '%75';
   });
 
   await check('şarj / öneri, kabul, çıkış ve düzeltme',async({page,net})=>{
@@ -322,10 +417,15 @@ await run(async browser=>{
       return {to:charge.to,level:n.level};
     });
     assert.equal(level,to);
+    assert.equal(await page.innerText('#ev-assumed span'),'Planlanan %'+to+' varsayıldı');
+    await page.click('#ev-assumed button:first-of-type');
+    assert.equal(await page.inputValue('#ev-level'),String(to));
+    await page.keyboard.press('Escape');
     await page.click('#ev-edit-stops');await page.click('#ev-drive-level');
     assert.equal(await page.inputValue('#ev-level'),String(to));
     await page.fill('#ev-level','47');await page.click('dialog:has(#ev-level) .ev-yellow');
     assert.equal(await page.evaluate(()=>fixture.state.plan.level),47);
+    assert.ok(await page.isHidden('#ev-assumed'));
     return 'öneri → durak → %'+to+' → %47';
   });
 

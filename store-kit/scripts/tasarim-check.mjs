@@ -102,6 +102,57 @@ function inspect({name,main,lang,driving}){
     const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
     return x.width && y.width && x.left<y.right && x.right>y.left && x.bottom>y.top && x.top<y.bottom;
   }
+  if(name==='karsilama'){
+    const info=$('#ev-location + .ev-location-info'), copy=$('.ev-privacy .onb-p');
+    if (!info?.textContent || info.textContent!==copy?.textContent || !shown(info)) functional.push('konum açıklaması');
+    if (!$('#ev-hero use[href="#ev-bolt"]') || !$('#ev-bolt path') || !shown($('.ev-art'))) functional.push('şimşek');
+  }
+  if (['kategoriler','yol-ustu','yazarak-ara','duraklar'].includes(name)){
+    const mode=panel?.dataset.mode, quick=mode==='quick', list=$('#nav-results');
+    function sheet(camera,keyboard=false){
+      const {height,offsetTop}=visualViewport, rect=panel.getBoundingClientRect();
+      if (Math.abs(rect.bottom-height-offsetTop)>1 || rect.height>height*.63 ||
+          (!keyboard && rect.height<height*(quick ? .29 : .4))) functional.push('panel '+JSON.stringify(rect));
+      if (cs(list).overflowY!=='auto' || list.clientHeight<56 || list.getBoundingClientRect().bottom>rect.bottom+1)
+        functional.push('liste '+list.clientHeight);
+      const required=['#nav-ic','#nav-d','#nav-i','.ev-speed'];
+      if(camera) required.push('#nav-cam');
+      for (const selector of required){
+        const el=$(selector), r=el.getBoundingClientRect();
+        if (!shown(el) || r.top<offsetTop-.5 || r.bottom>rect.top+.5 || !inside(r)) functional.push(selector+' '+JSON.stringify(r));
+      }
+      if (!$('#nav-sp b')?.textContent || overlap($('.ev-speed'),$('#nav-i')) ||
+          (camera && overlap($('.ev-speed'),$('#nav-cam')))) functional.push('hız');
+      if (mode==='text' && (!shown($('#nav-q')) || $('#nav-q').getBoundingClientRect().bottom>rect.bottom)) functional.push('klavye');
+    }
+    if (quick && (panel.querySelector('.ev-panel-title') || list.querySelectorAll('[data-category]').length!==6))
+      functional.push('ikinci başlık');
+    if (mode==='results' || mode==='text'){
+      const go=list.querySelector('.ev-result .ev-key');
+      if (go?.textContent!==I18N['Change destination'][li]) functional.push('hedef');
+    }
+    if (lang==='tr' && mode==='edit' && !list.querySelector('[data-at] small')?.textContent.includes('km sonra')) functional.push('mesafe');
+    sheet(false);
+    const v=visualViewport;
+    try {
+      fixture.camera(true); panel.fit(); sheet(true);
+      if (mode==='text'){
+        // Simulate the keyboard reducing and panning the visual viewport
+        // without resizing the underlying layout viewport.
+        Object.defineProperties(v,{height:{value:sy-Math.min(375,Math.floor(sy*.47)),configurable:true},
+          offsetTop:{value:24,configurable:true}});
+        v.dispatchEvent(new Event('resize'));
+        sheet(true,true);
+        if (document.activeElement!==$('#nav-q')) functional.push('arama odağı');
+        list.scrollTop=list.scrollHeight;
+        if (list.scrollHeight>list.clientHeight && !list.scrollTop) functional.push('kaydırma');
+        list.scrollTop=0;
+      }
+    } finally {
+      if(mode==='text'){delete v.height;delete v.offsetTop;}
+      fixture.camera(false);panel.fit();
+    }
+  }
   if(name==='yol-ustu'){
     const arrow=$('#nav-panel .ev-back svg');
     if(!arrow || (cs(arrow).transform==='none')!==(lang==='ar')) functional.push('geri oku');
@@ -188,7 +239,7 @@ await run(browser=>matrix(browser,{sizes,themes,languages},async({app,name,label
   const m=await app.page.evaluate(inspect,{name,main:screens[name][0],lang,driving});
   const list=(key,values)=>report(label+' '+key,!values.length,values.length,values.slice(0,6).join(' | '));
   list('taşma',m.over);
-  if(['harita','hava','yol-ustu','surus','kamera','rota','sarj-plani','pil','istasyon-fiyat'].includes(name)) list('işlev',m.functional);
+  if(['karsilama','kategoriler','yazarak-ara','duraklar','harita','hava','yol-ustu','surus','kamera','rota','sarj-plani','pil','istasyon-fiyat'].includes(name)) list('işlev',m.functional);
   report(label+' ana düğme',m.cta,Number(m.cta),m.cta?'':JSON.stringify(m.rect));
   if(driving)report(label+' dokunma',m.targets>0&&!m.small.length,m.targets,m.small.join(' | '));
   report(label+' kontrast',m.checked>0&&!m.low.length,m.min.toFixed(2),m.checked+' metin '+m.low.slice(0,6).join(' | '));

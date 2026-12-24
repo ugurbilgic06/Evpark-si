@@ -9,13 +9,14 @@ const html=appHtml(flags);
 const source=html.split('<script src="i18n.js"></script>')[1].split('<script>')[1].split('</script>')[0];
 new vm.Script(source);
 const ctx=vm.createContext({AbortController,setTimeout:()=>0,clearTimeout(){},CARON:true,cockpit:{},NAVU:'https://test.invalid',
-  ST:{},Tf:x=>x,dist:m=>m,stShown:'tr',ccAt:()=> 'tr',queries:[]});
+  ST:{},lang:'tr',Tf:x=>x,dist:m=>m,stShown:'tr',ccAt:()=> 'tr',queries:[]});
 function block(a,b){
   const start=source.indexOf(a),finish=source.indexOf(b,start+1);
   assert.ok(start!==-1 && finish>start,a);
   return source.slice(start,finish);
 }
 for(const [a,b] of [
+  ['function fx(','/* Miles for'],['function labelCandidates(','function map(m)'],
   ['function nvM(','function navStops('],['function navStops(','function navDur('],
   ['function rtAt(','function rtWx('],['function carRoute(','function carGo('],
   ['function navPlace(','function navRemember('],
@@ -99,8 +100,23 @@ for(const k of ['valhalla','osrm']){
     assert.deepEqual(k==='osrm'?u.pathname.split('/').at(-1).split(';').map(x=>x.split(',').map(Number)):JSON.parse(u.searchParams.get('json')).locations.map(x=>[x.lon,x.lat]),pts);
     assert.equal(r.indices.length,2);
     assert.throws(()=>ctx.navParse(response([origin,stop,end]),0,via.map(to)));
-    assert.throws(()=>ctx.navParse(response(pts),0,via.slice().reverse().map(to)));
+    assert.throws(()=>ctx.navParse(response(pts),0,via.slice().reverse().map(to)),e=>e.nr===true);
     return pts.length;
+  });
+  await test('kapsam dışı ve bağlantı hatası',async()=>{
+    const request=()=>ctx.navReq(origin.slice().reverse(),end.slice().reverse(),null,0,via.map(to));
+    const original=ctx.fetch;
+    try{
+      for(const [status,code,out] of [[400,'NoRoute',true],[400,'NoSegment',true],[200,'NoRoute',true],[429,'',false],[503,'',false]]){
+        let attempts=0;
+        ctx.fetch=async()=>{attempts++;return {status,ok:status===200,json:async()=>({code})};};
+        await assert.rejects(request(),e=>!!e.nr===out);
+        assert.equal(attempts,k==='valhalla' && status===400 && code==='NoRoute'?2:1);
+      }
+      ctx.fetch=async()=>{throw Error('offline');};
+      await assert.rejects(request(),e=>!e.nr && e.message==='offline');
+    }finally{ctx.fetch=original;}
+    return 6;
   });
   await test('sıralamaya göre kalan süre',()=>{
     const reversed=[origin,via[1],via[0],end];
@@ -217,7 +233,7 @@ verify('şarj/öneri, kabul, çıkış ve kalan plan',()=>{
   const d={sf:1,level:60,km:390,offset:0,stops:[]};
   const stations=[[190,[stop[1],stop[0],150,4,0,'A']]];
   Object.assign(ctx,{myCar:['Test',80,400],wx:{live:false},siSlow:()=>1,
-    cockpit:{entered:()=>true},plusGate:()=>false,clearEditError(){},pinStops(){},
+    one:()=>({}),cockpit:{entered:()=>true},plusGate:()=>false,clearEditError(){},pinStops(){},
     remainingPlan(n){n.next=n.level;}});
   const n={plan:d,along:0,level:12.5};
   const proposal=ctx.chargingPlan(stations,d);
@@ -231,6 +247,7 @@ verify('şarj/öneri, kabul, çıkış ve kalan plan',()=>{
   assert.ok(ctx.chargeSeconds(n)>0);
   ctx.arrived(n,to(stop));
   assert.equal(n.next,accepted.stops[0].to);
+  assert.equal(n.assumed,n.next);
   assert.equal(n.next-50,accepted.left);
   const long={...d,km:620};
   const partial=ctx.chargingPlan([...stations,[400,[41,30,160,4,0,'B']]],long);
@@ -317,3 +334,116 @@ try{
   assert.equal(routes.length,1);assert.equal(fields['rp-out'].textContent,'');
   report('rota/çift gönderim, geç yanıt ve sürüşte iptal',true,1,'B');
 }catch(e){report('rota/form',false,1,e.stack);}
+
+// Exercise the device's estimate queue directly. An unresolved fetch keeps
+// the next candidate from starting, and cancellation must reach its signal.
+verify('harita/fiyat önce, güç azalan',()=>{
+  const data={s:[[0,0,22],[0,0,720],[0,0,4],[0,0,180],[0,0,0]]};
+  ctx.prAt=(_,x)=>[4,180].includes(x[2])?'₺9/kWh':'';
+  const hits=data.s.map((_,i)=>({properties:{i}}));
+  assert.deepEqual(Array.from(ctx.labelCandidates(hits,data,'tr'),v=>v.i),[3,2,1,0]);
+  return 4;
+});
+verify('istasyon/ilk, orta ve son aralık',()=>{
+  const stops=[to([1,0]),to([3,0])],dest=to([4,0]);
+  for(const [i,x] of [.5,2,3.5].entries()){
+    assert.equal(ctx.cheapestGap([0,0],stops,dest,to([x,.1])),i);
+  }
+  return 3;
+});
+try {
+  const server='https://route.vardan.systems';
+  const r=ctx.navParse(response([origin,end]),0,[]);
+  const n=ctx.NV={r,along:0,leg:0,d:to(end),stops:[]};
+  const candidates=()=>[.15,.35,.55,.75,.85].map(f=>({...to(ctx.rtAt(r.co,r.cum,r.dist*f).reverse()),at:r.dist*f}));
+  const urls=[],calls=[],painted=[];
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  let pending=0,peak=0;
+  Object.assign(ctx,{NAVU:server,NAVK:'valhalla',fetch(url,options){
+    const gate=Promise.withResolvers();
+    urls.push(url);calls.push({...gate,options});
+    peak=Math.max(peak,++pending);
+    options.signal.addEventListener('abort',()=>gate.reject(Error('cancelled')));
+    return gate.promise.finally(()=>pending--);
+  }});
+  const paint=(i,p)=>painted.push([i,p.extra]);
+  const base=ctx.navRemT(),success=time=>({ok:true,json:async()=>({trip:{summary:{time}}})});
+  const list=candidates(), batch=ctx.detours(n,list,false,paint);
+  for(let i=0;i<3;i++){
+    await tick();
+    assert.equal(calls.length,i+1);
+    const u=new URL(urls[i]);
+    assert.equal(u.origin+u.pathname,server+'/route');
+    assert.equal(calls[i].options.redirect,'error');
+    assert.deepEqual(JSON.parse(u.searchParams.get('json')).locations.map(p=>[p.lon,p.lat]),[origin,[list[i].lo,list[i].la],end]);
+    calls[i].resolve(success(base+60*(i+1)));
+  }
+  await tick();
+  assert.equal(calls.length,3);await batch;
+  assert.equal(peak,1);
+  assert.deepEqual(painted,[[0,1],[1,2],[2,3]]);
+  await ctx.detours(n,candidates(),false,paint);
+  assert.equal(calls.length,3);assert.equal(painted.length,6);
+  for(const [NAVK,NAVU] of [['osrm',server],['valhalla','https://router.project-osrm.org'],['valhalla',server+'.invalid']]){
+    Object.assign(ctx,{NAVK,NAVU});
+    await ctx.detours(n,candidates().reverse(),false,paint);
+    assert.equal(calls.length,3);
+  }
+  Object.assign(ctx,{NAVK:'valhalla',NAVU:server});
+  const running=ctx.detours(n,candidates().slice(3).reverse(),false,paint);
+  await tick();ctx.cancelEstimates();await running;
+  assert.ok(calls[3].options.signal.aborted);assert.equal(calls.length,4);
+  const unavailable=ctx.detours(n,candidates().slice(3),false,paint);
+  await tick();calls[4].resolve({ok:false,status:400});
+  await tick();calls[5].reject(Error('offline'));
+  await unavailable;
+  assert.equal(calls.length,6);assert.equal(painted.length,6);
+  n.stops=candidates();n.stops[0].extra=7;
+  n.r=ctx.navParse(response([origin,...n.stops.map(p=>[p.lo,p.la]),end]),0,n.stops);
+  const remaining=ctx.navRemT(), editor=ctx.detours(n,n.stops,true,paint);
+  for(let i=1;i<=2;i++){
+    await tick();
+    const locations=JSON.parse(new URL(urls.at(-1)).searchParams.get('json')).locations;
+    assert.equal(locations.length,6);assert.ok(!locations.some(p=>p.lon===n.stops[i].lo));
+    calls.at(-1).resolve(success(remaining-i*60));
+  }
+  await editor;
+  assert.equal(calls.length,8);assert.equal(peak,1);
+  assert.deepEqual(n.stops.map(p=>p.extra),[7,1,2,undefined,undefined]);
+  report('sapma/Valhalla, sıra, sınır, iptal, önbellek ve duraklar',true,8);
+} catch(e){report('sapma',false,1,e.stack);}
+
+verify('sürüş/alt panel ve klavye ölçüleri',()=>{
+  const fitSource=block('    const fit=()=>{\n      const v=window.visualViewport','    window.visualViewport?.addEventListener');
+  const panel={dataset:{},style:{},classList:{toggle(_,on){panel.compact=on;}}};
+  const speed={},hd={append(x){x.parentNode=this;}},bottom={append:hd.append};
+  const v={};
+  const fit=vm.runInNewContext(fitSource+'\nfit',{window:{visualViewport:v},$:()=>panel,
+    hd,speed,bottom,el:{style:{setProperty(_,value){hd.top=parseFloat(value);}}}});
+  let count=0;
+  for(const [w,h] of [[360,640],[390,844],[820,1180]]){
+    for(const mode of ['text','results','edit','quick']){
+      for(const keyboard of mode==='text'?[false,true]:[false]){
+        for(const camera of [false,true]){
+          panel.dataset.mode=mode;
+          v.height=keyboard?h-Math.min(375,Math.floor(.47*h)):h;
+          v.offsetTop=keyboard?24:0;
+          const compact=v.height<520;
+          hd.offsetHeight=(compact?68:110)+(camera?50:0);
+          speed.offsetWidth=compact?62:Math.min(108,.26*w);
+          fit();
+          const y=parseFloat(panel.style.top),height=parseFloat(panel.style.height);
+          assert.equal(hd.top,v.offsetTop);
+          assert.equal(speed.parentNode,hd);
+          assert.equal(panel.compact,compact);
+          assert.ok(y>=hd.top+hd.offsetHeight+(compact?0:speed.offsetWidth));
+          assert.ok(height>=v.height*(mode==='quick' ? .29 : .4) && height<=v.height*.61);
+          assert.ok(Math.abs(y+height-hd.top-v.height)<.1);
+          count++;
+        }
+      }
+    }
+  }
+  panel.hidden=true;fit();assert.equal(speed.parentNode,bottom);
+  return count;
+});

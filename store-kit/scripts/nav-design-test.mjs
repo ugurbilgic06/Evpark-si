@@ -33,23 +33,71 @@ export async function designTests(browser,navk){
       }));
       assert.ok(widths[0]>widths[1] && widths[1]>=56 && widths[2]===widths[0],String(widths));
     });
+    if(navk==='valhalla') await check('sapma beklerken liste değişimi ve kapatma',async()=>{
+      await page.evaluate(()=>{
+        const original=window.fetch;
+        window.held=[];
+        window.restoreFetch=()=>{window.fetch=original;};
+        window.fetch=(url,options)=>{
+          const u=new URL(url,location.href);
+          if (u.origin!=='https://route.vardan.systems' || !u.searchParams.has('json') ||
+              JSON.parse(u.searchParams.get('json')).directions_type!=='none') return original(url,options);
+          held.push(options.signal);
+          return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true}));
+        };
+      });
+      try{
+        await page.click('#nav-search');await page.click('[data-category="5"]');
+        await page.waitForFunction(()=>held.length===1);
+        assert.ok(await page.locator('#nav-results .ev-yellow').first().isEnabled());
+        await page.fill('#nav-q','abcdefgh');
+        assert.ok(await page.evaluate(()=>held[0].aborted));
+        await close();
+        await page.click('#nav-search');await page.click('[data-category="0"]');
+        await page.waitForFunction(()=>held.length===2);
+        await page.click('#nav-cancel');
+        assert.deepEqual(await page.evaluate(()=>held.map(signal=>signal.aborted)),[true,true]);
+      } finally {await close();await page.evaluate(()=>restoreFetch());}
+    });
     await check('yerel şarj',async()=>{
       await close(); await page.click('#nav-search'); await page.click('[data-category="0"]');
       await page.waitForSelector('#nav-results .ev-result');
       assert.equal(net.queries.length,0);
+      if (navk==='valhalla') {
+        await page.waitForFunction(()=>document.querySelectorAll('#nav-results .ev-extra').length===3);
+        assert.equal(net.detours.length,3);
+        assert.ok(net.detours.every(({url})=>new URL(url).origin==='https://route.vardan.systems' && new URL(url).pathname==='/route'));
+        assert.equal(await page.locator('#nav-results article:nth-child(n+4) .ev-extra').count(),0);
+      } else assert.equal(net.detours.length,0);
+      assert.equal(net.publicRoutes.length,0);
     });
     for (const [id,filter] of [[1,'restaurant'],[3,'supermarket'],[4,'toilets'],[2,'cafe']]){
       await check('yol üstünde '+filter,async()=>{
         await close(); const before=net.queries.length;
         await page.click('#nav-search'); await page.click('[data-category="'+id+'"]');
         await page.waitForSelector('#nav-results .ev-result');
+        if(navk==='valhalla') await page.waitForFunction(()=>document.querySelectorAll('#nav-results .ev-extra').length===2);
         assert.equal(net.queries.length,before+1);
         assert.ok(net.queries.at(-1).includes(filter));
         assert.deepEqual(await page.locator('#nav-results article>b').allTextContents(),['Koru','Ada']);
       });
     }
+    await check('mesafe, hedef ve sapma önbelleği',async()=>{
+      if (navk==='valhalla') await page.waitForSelector('#nav-results .ev-extra');
+      const first=page.locator('#nav-results article').first();
+      assert.match(await first.locator('small').innerText(),/0,8 km sonra/);
+      assert.equal(await first.locator('.ev-key').innerText(),'Hedefi değiştir');
+      if (navk==='valhalla') assert.match(await first.locator('.ev-yellow').innerText(),/\+1 dk/);
+      assert.equal(net.detours.length,navk==='valhalla'?5:0);
+      assert.equal(net.publicRoutes.length,0);
+    });
     await check('ilk durağı ekle',async()=>{
+      const before=net.detours.length;
       await commit('#nav-results .ev-yellow'); request([origin,a,end]);
+      const detail=await page.innerText('#nav-results [data-at] small');
+      assert.match(detail,/0,8 km sonra/);
+      if (navk==='valhalla') assert.match(detail,/\+1 dk/);
+      assert.equal(net.detours.length,before);
     });
     await check('ikinci durağı ekle',async()=>{
       await page.click('#ev-resume'); await page.click('#nav-search'); await page.click('[data-category="2"]');

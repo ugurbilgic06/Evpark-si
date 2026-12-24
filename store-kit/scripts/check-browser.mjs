@@ -87,6 +87,21 @@ const hooks = `window.fixture={
     if(!favs().length) favToggle([41.0651,29.0148],'Koru','');
   },
   firstStation(){return +document.querySelector('#st-list .st-row').dataset.i},
+  collisionLabels(){
+    const d=ST[stShown], m=MAP, priced=d.s[this.pricedStation()];
+    const {lng,lat}=m.unproject([155,180]);
+    const start=d.s.length, query=m.queryRenderedFeatures;
+    const paint=indices=>{
+      m.queryRenderedFeatures=(...args)=>args[0]?.layers?.[0]==='st-pt'
+        ?indices.map(i=>({properties:{i:start+i}})):query.apply(m,args);
+      m.fire('idle');
+      return Array.from(document.querySelectorAll('.mapbox .ev-tag'),b=>b.textContent);
+    };
+    try{
+      d.s.push([lat,lng,4,1,-1],[lat,lng,22,1,-1],[lat,lng,...priced.slice(2)]);
+      return [paint([0,1]),paint([1,0,2])];
+    }finally{d.s.length=start;m.queryRenderedFeatures=query;m.fire('idle');}
+  },
   pricedStation(){
     const d=ST[stShown];
     const id=d.s.findIndex(x=>prAt(d,x,stShown));
@@ -106,13 +121,21 @@ async function intercept(route,dir,html,net,tiles){
     try { const body=await readFile(file); return route.fulfill({headers,contentType:mime[extname(file)],body}); }
     catch { return route.fulfill({headers,status:404}); }
   }
+  if (url.hostname==='router.project-osrm.org') net.publicRoutes.push(req.url());
   if (url.origin==='https://route.vardan.systems'){
-    const locations=JSON.parse(url.searchParams.get('json'))?.locations;
+    const query=JSON.parse(url.searchParams.get('json')), locations=query?.locations;
     const points=locations?locations.map(p=>[p.lon,p.lat]):path.split('/').pop().split(';').map(x=>x.split(',').map(Number));
+    // Summary-only requests have their own budget. Keep all route edit,
+    // retry and waypoint assertions on the full navigation responses.
+    if (query?.directions_type==='none'){
+      net.detours.push({points,url:req.url()});
+      const time=response(points).routes[0].legs.reduce((sum,l)=>sum+l.duration,0);
+      return json({trip:{summary:{time}}});
+    }
     net.routes.push({points,bearings:url.searchParams.get('bearings')});
     if (net.onRoute){
       const status=await net.onRoute(points);
-      if (status) return route.fulfill({headers,status});
+      if (status) return route.fulfill({headers,status,json:status===400?{code:'NoRoute'}:{}});
     }
     return json(response(points));
   }
@@ -146,13 +169,13 @@ async function intercept(route,dir,html,net,tiles){
   return json({c:[],r:{},k:{},now:0});
 }
 
-export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',fresh=false,denied=false,offline=false,store=null}={}){
+export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',nav=1,fresh=false,denied=false,offline=false,store=null}={}){
   const [width,height]=size,night=theme==='gece';
   let html=await readFile(resolve(dir,'index.html'),'utf8');
-  if (kind==='app') html=appHtml({...flags,navk},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
+  if (kind==='app') html=appHtml({...flags,navk,nav},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'tr-TR',timezoneId:'Europe/Istanbul',serviceWorkers:'block',
     reducedMotion:'reduce',colorScheme:night?'dark':'light',permissions:denied?[]:['geolocation'],geolocation:{latitude:origin[1],longitude:origin[0]}});
-  const net={routes:[],queries:[],photon:[],tileErrors:0,offline},errors=[];
+  const net={routes:[],detours:[],publicRoutes:[],queries:[],photon:[],tileErrors:0,offline},errors=[];
   try {
     await context.routeWebSocket('**/*',socket=>socket.close());
     await context.route('**/*',route=>intercept(route,dir,html,net,tiles).catch(async e=>{

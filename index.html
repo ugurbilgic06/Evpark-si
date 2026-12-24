@@ -2471,7 +2471,8 @@ function navParse(j, ri, via){ var r = j && j.routes && j.routes[ri || 0], co = 
     var a = bi < 0 ? Math.min(e, tot) : cum[bi]; if (st.length && a < st[st.length - 1].at) a = st[st.length - 1].at; S += s.distance || 0;
     if (m.type === 'arrive' && leg + 1 < r.legs.length){
       var point = stops[leg]; if (!point || bi < 0 || indices.length !== leg) throw 0;
-      if (!(m.location && nvM(m.location, [point.lo, point.la]) <= 500 && nvM(co[bi], [point.lo, point.la]) <= 500)) throw 0;
+      /* The server put this stop on a road far from it (edge of its map, a large closed area): "cannot guide", not "no connection" */
+      if (!(m.location && nvM(m.location, [point.lo, point.la]) <= 500 && nvM(co[bi], [point.lo, point.la]) <= 500)){ var far = new Error('stop off the road'); far.nr = !!cockpit; throw far; }
       indices.push(bi);
     }
     st.push({at:a, type:m.type === 'arrive' && leg + 1 < r.legs.length ? 'stop' : m.type || 'turn', mod:m.modifier || '', exit:m.exit || 0, name:s.name || '', ref:s.ref || '', dur:s.duration || 0, lh:m.modifier === 'uturn' && s.driving_side === 'left' && navLeft(m.location)}); }); });
@@ -2488,12 +2489,14 @@ function navReq(from, to, hd, alts, via){ var stops = navStops(via), ctl = new A
       if (wide) locations.forEach(function(x){ x.radius = 60; });
       var q = {locations:locations, costing:'auto', format:'osrm', shape_format:'geojson', units:'kilometers'}; if (alts) q.alternates = alts;
       url = NAVU + '/route?json=' + encodeURIComponent(JSON.stringify(q)); }
-    return fetch(url, {signal:ctl.signal}).then(function(r){ if (r.ok) return r.json(); var e = new Error('route ' + r.status); e.nr = r.status >= 400 && r.status < 500 && r.status !== 429;
+    return fetch(url, {signal:ctl.signal}).then(function(r){ if (r.ok) return r.json(); var e = new Error('route ' + r.status); e.nr = cockpit ? r.status === 400 : r.status >= 400 && r.status < 500 && r.status !== 429;
       /* From a pedestrian square the nearest street leads nowhere by car ("NoRoute"): ask once more with every street within 60 m */
       if (wide || NAVK === 'osrm' || r.status !== 400) throw e; return r.json().catch(function(){ throw e; }).then(function(j){ if (!j || j.code !== 'NoRoute') throw e; return ask(1); }); }); };
   /* A route that stops more than 500 m short of the station left our map on the way (the server snaps to the nearest road it has): the driver's map app takes over */
   var short = function(r){ var e = r.co[r.co.length - 1]; return e && nvM(e, [to[1], to[0]]) > 500; };
-  return ask().then(function(j){ var r = navParse(j, 0, via);
+  return ask().then(function(j){
+    if (cockpit && j && (j.code === 'NoRoute' || j.code === 'NoSegment')){ var err = new Error(j.code); err.nr = true; throw err; }
+    var r = navParse(j, 0, via);
     if (short(r)){ var x = new Error('route ends short'); x.nr = true; throw x; } if (!alts) return r;
     var out = [r]; for (var i = 1; i < Math.min(j.routes.length, alts + 1); i++){ try { var o = navParse(j, i, via); if (!short(o)) out.push(o); } catch(e){} }
     return out.sort(function(a, b){ return navDur(a) - navDur(b); }); }); }
@@ -2504,7 +2507,7 @@ var NAVAPPS = {g:'Google Maps', a:'Apple Maps', w:'Waze'};
 function navAlt(){ return NOGCAM[stShown] ? 'w' : /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'; }
 function navNoRoute(n){ n.nr = 1; var a = navAlt(), b = $('nav-ext');
   navMsg(Tf('Evpark cannot guide this route yet. Your map app can.')); b.dataset.app = a; b.textContent = Tf('Open in %s', NAVAPPS[a]);
-  if (cockpit && n.via && a !== 'g') navMsg(Tf('Only the next stop will open in %s.', NAVAPPS[a]));
+  if (cockpit && n.via && a !== 'g') $('nav-msg').append(' ' + Tf('Only the next stop will open in %s.', NAVAPPS[a]));
   b.hidden = false; }
 /* What to do at a maneuver, in the app's language (the road's name is shown, not spoken) */
 function navTxt(s){ var t = s.type, m = s.mod, L = /left/.test(m), R = /right/.test(m);
@@ -2597,7 +2600,7 @@ function navRoute(p, hd, now, edit){ var n = NV; if (!n || n.arrived || (n.busy 
     if (edit || cockpit) carGo(d, !!(edit || n.sent));
     if (edit && cockpit && $('nav-panel').hidden) cockpit.editor();
   }).catch(function(e){ if (NV !== n || n.arrived || n.busy !== request) return; n.busy = false;
-    if (cockpit && edit) return cockpit.editError(n, edit);
+    if (cockpit && edit) return cockpit.editError(n, edit, e && e.nr);
     if (e && e.nr && !edit && !n.pendingCar) return navNoRoute(n);
     navMsg(Tf('Could not get a route. Check your connection and try again.')); }); }
 function navEdit(d, via, car){ var n = NV; if (!n || (n.arrived && !car)) return;
@@ -2728,7 +2731,7 @@ function navRecent(){ try { var a = JSON.parse(localStorage.getItem('evpark-nav-
 function navRemember(d){ var list = navRecent().filter(function(x){ return x.la !== d.la || x.lo !== d.lo; });
   var entry = navPlace(d); entry.at = Date.now(); list.unshift(entry); try { localStorage.setItem('evpark-nav-recent', JSON.stringify(list.slice(0, 8))); } catch(e){}
   carState(); }
-function navSearchClose(){ if (cockpit) cockpit.cancel(); $('nav-panel').hidden = true; $('nav-q').blur(); }
+function navSearchClose(){ if (cockpit) cockpit.cancel(); $('nav-panel').hidden = true; $('nav-q').blur(); if (cockpit) $('nav-panel').fit(); }
 function navSearchInit(){
   var panel = $('nav-panel'), input = $('nav-q'), results = $('nav-results'), remove = $('nav-remove'), seq = 0, tm;
   function fit(){ var v = window.visualViewport; if (panel.hidden || !v) return;
@@ -2832,7 +2835,7 @@ function navEnd(keepPreview){ var n = NV; if (!n) return; navSearchClose(); NV =
   if (el){ el.hidden = true; el.style.removeProperty('--cr'); } document.documentElement.classList.remove('nav-on'); if (cockpit){ cockpit.theme(); cockpit.mapMode(); } topTint();
   if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if ((!cockpit || keepPreview) && n.r && RT && !n.edited) rtLine({coordinates:n.r.co}, NEARME, RT); }
   if (cockpit){
-    cockpit.clearEditError(n);
+    cockpit.clearEditError(n); $('ev-assumed').hidden = true;
     if (!keepPreview){
       rtClear();
       if (location.hash !== '#locations') location.hash = '#locations';
@@ -2876,7 +2879,8 @@ function navPick(c){ if (!NAVSET && NOGCAM[c] && !NAVON){ NAV = 'w'; $('rt-app')
     p.innerHTML = out ? '<span>Evpark cannot guide this route yet. Your map app can.</span>' : e ? '<span>' + (camOk() && (LAY.cam || !camSet()) ? 'Voice directions, speed camera warnings and the time left, right here in Evpark.' : 'Voice directions and the time left, right here in Evpark.') + '</span>'
       : '<span>Evpark can guide you itself, with voice directions and the time left.</span> <button class="rt-use" id="rt-use" type="button">Use Evpark</button>';
     if (cockpit) cockpit.externalNotice(RT, $('rt-app').value);
-    p.hidden = false; return; }
+    /* The unavailable multi-stop preview keeps this warning in its fixed footer. */
+    p.hidden = !!(cockpit && out && RT.stops && RT.stops.length && !RT.inf); return; }
   p.hidden = !(NOGCAM[c] && NAV === 'w'); }
 $('rt-app').value = NAV; $('rt-app').addEventListener('change', function(){ NAV = this.value; NAVSET = true; try { localStorage.setItem('evpark-nav', NAV); } catch(e){} navPick(stShown); });
 /* "Start navigation" opens Evpark's own navigation; Google Maps, Waze and Apple Maps stay as choices in the list */
@@ -2899,6 +2903,7 @@ function navUrl(d, me, app){ var A = app || NAV, stops = cockpit && d.stops, via
 function rtLine(geo, me, d){ var n = 0; (function wait(){ if (RT !== d || NV) return; if (!MAP || !MAP.isStyleLoaded()){ if (++n < 60) setTimeout(wait, 250); return; }
   var pts = geo ? geo.coordinates : me ? [[me[1], me[0]], [d.lo, d.la]] : [[d.lo, d.la], [d.lo, d.la]];
   var fc = {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'LineString', coordinates:pts}, properties:{}}]}, src = MAP.getSource('rt');
+  if (cockpit && geo && geo.fitOnly) fc.features = [];
   if (src) src.setData(fc); else { MAP.addSource('rt', {type:'geojson', data:fc});
     MAP.addLayer({id:'rt-cs', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':cockpit ? '#292c30' : '#FFFFFF', 'line-width':cockpit ? 11 : 9}});
     MAP.addLayer({id:'rt-ln', type:'line', source:'rt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':cockpit ? '#ffc400' : '#2F6BFF', 'line-width':cockpit ? 7 : 5}}); }
@@ -3077,7 +3082,7 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); RT = d; if (co
       d.pick = function(i){ if (RT !== d || !d.alts[i] || i === d.ai) return; d.ai = i; show(conv(d.alts[i]), true); rtWays(d); };
       show(conv(rs[0])); rtWays(d); }, function(e){ if (RT !== d) return;
       /* The server answered that its map has no way for this trip (not a lost connection): the card offers the map app instead of Evpark */
-      if (cockpit && (d.rollback || d.stops && d.stops.length)) return cockpit.planError(d);
+      if (cockpit && (d.rollback || d.stops && d.stops.length)) return cockpit.planError(d, e && e.nr);
       if (e && e.nr){ d.out = 1; navPick(stShown); } osrm(); }); };
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
