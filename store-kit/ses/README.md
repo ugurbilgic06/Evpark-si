@@ -1,6 +1,6 @@
 # Plus yol tarifi sesleri
 
-`store-kit/app-flags.json` içindeki `voicePacks` boşken seçim gizlidir. Adres, yayın ve üretim onayı yoktur. Aşağıdaki komutların çalışma dizini `store-kit/ses`, Node sürümü en az 22.
+`store-kit/app-flags.json` içindeki `voicePacks` boşken seçim gizlidir. Paketler 25 Aralık 2026'da `https://ses.vardan.systems` adresine yüklendi (Cloudflare Worker `evpark-ses`, yalnız statik dosya, CORS açık, dışarıdan yalnız okuma). Aşağıdaki komutların çalışma dizini `store-kit/ses`, Node sürümü en az 22.
 
 ## Çevrimdışı sayım ve deneme
 
@@ -36,7 +36,7 @@ node uret.js --produce --cap 30 --minute "$MINUTE" --input "$INPUT" --out ../../
 node uret.js --produce --rest --cap 30 --minute "$MINUTE" --input "$INPUT" --out ../../../ses-calisma
 ```
 
-Paketler yalnız PC'de `packs/<dil>-<1..6>.json` olarak bekler. Uygulama paketleri yalnız seçildiğinde indirir. Onaydan sonra HTTPS kök adresi ve kimlik bilgisi gerektirmeyen CORS erişimi gerekir. Her JSON v1 paketi, kimlik, cümle anahtarları, Base64 M4A verisi ve kayıt başına SHA-256 içerir. Dosya bütünlüğü yerel olarak denetlenir. Canlıya yükleme adımı yoktur.
+Paketler çalışma dizininde `packs/<dil>-<1..6>.json` olarak çıkar. Uygulama paketleri yalnız seçildiğinde indirir. Onaydan sonra HTTPS kök adresi ve kimlik bilgisi gerektirmeyen CORS erişimi gerekir. Her JSON v1 paketi, kimlik, cümle anahtarları, Base64 M4A verisi ve kayıt başına SHA-256 içerir. Dosya bütünlüğü yerel olarak denetlenir. Yeni ya da değişen paketin yüklenmesi ayrı onay ister. Uygulama inmiş paketi yeniden indirmez.
 
 ## İnternet yokken
 
