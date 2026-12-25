@@ -20,7 +20,12 @@ function request(lang, voice, row) {
   const [name,style] = voices[voice-1];
   const cadence = row.kind==='prefix' ? 'Mid-sentence distance lead-in, continuing intonation, no final pause.' :
     'Clear concise driving instruction. No introductory words.';
-  const input = lang==='en' && row.text==='In 1.0 miles, ' ? 'In one mile,' : row.text.trim();
+  // The pilot showed three readings to pin down: "In 1.0 miles", a bare
+  // "Start the route" read as "Starting", and Turkish "mph" spelled as letters.
+  let input = row.text.trim();
+  if (lang==='en' && row.text==='In 1.0 miles, ') input = 'In one mile,';
+  if (lang==='en' && input==='Start the route') input = 'Start the route.';
+  if (lang==='tr') input = input.replace(/(\d+) mph$/, 'saatte $1 mil');
   return {model,voice:name,input,response_format:'pcm',
     instructions:`Speak only the input in ${locales[lang]}. Navigation voice: ${style}. ${cadence} Read units and numbers naturally.`};
 }
