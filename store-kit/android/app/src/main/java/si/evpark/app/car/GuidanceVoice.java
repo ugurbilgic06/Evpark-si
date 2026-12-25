@@ -4,6 +4,10 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.media.PlaybackParams;
+import android.content.res.AssetFileDescriptor;
+import java.io.File;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
@@ -16,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import si.evpark.app.R;
 
@@ -35,6 +40,11 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
     private Locale selected;
     private float rate = 1f;
     private int n;
+    private String lastSpeech;
+    private final ArrayDeque<Consumer<Boolean>> waiting = new ArrayDeque<>();
+    private final List<MediaPlayer> players = new ArrayList<>();
+    private int prepared;
+    private Consumer<Boolean> playbackDone;
 
     GuidanceVoice(Context c) {
         ctx = c.getApplicationContext();
@@ -51,6 +61,7 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
             if (status != TextToSpeech.SUCCESS) {
                 failed = true;
                 drain(false);
+                advance();
                 finishListings();
                 return;
             }
@@ -59,9 +70,9 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
             tts.addEarcon("evpark", ctx.getPackageName(), R.raw.evpark);
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { }
-                @Override public void onDone(String id) { release(); }
-                @Override public void onStop(String id, boolean interrupted) { release(); }
-                @SuppressWarnings("deprecation") @Override public void onError(String id) { release(); }
+                @Override public void onDone(String id) { speechEnded(id); }
+                @Override public void onStop(String id, boolean interrupted) { speechEnded(id); }
+                @SuppressWarnings("deprecation") @Override public void onError(String id) { speechEnded(id); }
             });
             drain(true);
             finishListings();
@@ -127,14 +138,107 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
         while (!pending.isEmpty()) pending.removeFirst().accept(play);
     }
 
-    /** after: waits for the sentence being said (a camera warning must not cut a turn short) */
-    void speak(String text, Locale locale, boolean after, String name, String speed, Consumer<Boolean> done) {
+    private void speechEnded(String id) {
+        main.post(() -> {
+            if (id != null && id.equals(lastSpeech)) {
+                lastSpeech = null;
+                advance();
+            }
+            release();
+        });
+    }
+
+    private void advance() {
+        if (players.isEmpty() && lastSpeech == null && !waiting.isEmpty()) waiting.removeFirst().accept(true);
+    }
+
+    private void stopPlayers(boolean success) {
+        for (MediaPlayer player : players) player.release();
+        players.clear();
+        prepared = 0;
+        Consumer<Boolean> finish = playbackDone;
+        playbackDone = null;
+        if (finish != null) finish.accept(success);
+        release();
+    }
+
+    // Prepare all pieces together. A bad or missing piece falls back to the whole utterance.
+    private void play(List<File> files, float speed, Consumer<Boolean> finish) {
+        playbackDone = finish;
+        try {
+            audio.requestAudioFocus(focus);
+            for (int i = -1; i < files.size(); i++) {
+                MediaPlayer player = new MediaPlayer();
+                players.add(player);
+                player.setAudioAttributes(attrs);
+                if (i < 0) {
+                    try (AssetFileDescriptor fd = ctx.getResources().openRawResourceFd(R.raw.evpark)) {
+                        player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                    }
+                } else player.setDataSource(files.get(i).getAbsolutePath());
+                player.setOnErrorListener((p, what, extra) -> {
+                    if (players.contains(p)) { stopPlayers(false); advance(); }
+                    return true;
+                });
+                player.setOnPreparedListener(p -> {
+                    if (players.contains(p) && ++prepared == players.size()) startPlayer(0, speed);
+                });
+                player.setOnCompletionListener(p -> {
+                    int index = players.indexOf(p);
+                    if (index < 0) return;
+                    if (index + 1 < players.size()) startPlayer(index + 1, speed);
+                    else { stopPlayers(true); advance(); }
+                });
+                player.prepareAsync();
+            }
+        } catch (Exception e) { stopPlayers(false); advance(); }
+    }
+
+    private void startPlayer(int index, float speed) {
+        try {
+            MediaPlayer player = players.get(index);
+            if (index > 0 && speed != 1f) player.setPlaybackParams(new PlaybackParams().setSpeed(speed).setPitch(1f));
+            player.start();
+        } catch (RuntimeException e) { stopPlayers(false); advance(); }
+    }
+
+    /** after: a camera warning waits for a turn, including when only one prompt has recordings. */
+    void speak(String text, Locale locale, boolean after, String name, String speed,
+               Supplier<String> choice, String[] parts, Consumer<Boolean> done) {
         if (text == null || text.isEmpty()) { done.accept(true); return; }
+        String pack = choice.get();
+        if (!after) {
+            while (!waiting.isEmpty()) waiting.removeFirst().accept(false);
+            if (!players.isEmpty()) stopPlayers(true);
+        } else if (!players.isEmpty() || (!pack.isEmpty() && (lastSpeech != null || !pending.isEmpty()))) {
+            waiting.addLast(run -> {
+                if (run) speak(text, locale, true, name, speed, choice, parts, done);
+                else done.accept(true);
+            });
+            return;
+        }
+        List<File> files = VoicePack.resolve(ctx, pack, locale.getLanguage(), parts);
+        if (files == null) {
+            phone(text, locale, after, name, speed, done);
+            return;
+        }
+        if (!after) {
+            lastSpeech = null;
+            drain(false);
+            if (ready) tts.stop();
+        }
+        play(files, "slow".equals(speed) ? 0.8f : "fast".equals(speed) ? 1.2f : 1f, ok -> {
+            if (ok) done.accept(true);
+            else phone(text, locale, false, name, speed, done);
+        });
+    }
+
+    private void phone(String text, Locale locale, boolean after, String name, String speed, Consumer<Boolean> done) {
         if (failed || tts == null) { done.accept(false); return; }
         if (!ready) {
             if (!after) drain(false);
             pending.addLast(play -> {
-                if (play) speak(text, locale, after, name, speed, done);
+                if (play) phone(text, locale, after, name, speed, done);
                 else done.accept(!failed); // A superseded or muted prompt must not trigger fallback.
             });
             return;
@@ -145,12 +249,16 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
         audio.requestAudioFocus(focus);
         int mode = after ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
         if (tts.playEarcon("evpark", mode, null, "cue" + (++n)) == TextToSpeech.SUCCESS) mode = TextToSpeech.QUEUE_ADD;
-        boolean accepted = tts.speak(text, mode, null, "evp" + n) == TextToSpeech.SUCCESS;
-        if (!accepted) release();
+        lastSpeech = "evp" + n;
+        boolean accepted = tts.speak(text, mode, null, lastSpeech) == TextToSpeech.SUCCESS;
+        if (!accepted) speechEnded(lastSpeech);
         done.accept(accepted);
     }
 
     void hush() {
+        while (!waiting.isEmpty()) waiting.removeFirst().accept(false);
+        if (!players.isEmpty()) stopPlayers(true);
+        lastSpeech = null;
         drain(false);
         if (tts != null && ready) tts.stop();
         release();
@@ -159,7 +267,7 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
     /** Music back to full volume once nothing is being said */
     private void release() {
         main.postDelayed(() -> {
-            if (tts == null || !tts.isSpeaking()) audio.abandonAudioFocusRequest(focus);
+            if (players.isEmpty() && (tts == null || !tts.isSpeaking())) audio.abandonAudioFocusRequest(focus);
         }, 400);
     }
 

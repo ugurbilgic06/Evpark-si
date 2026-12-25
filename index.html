@@ -1636,6 +1636,9 @@ html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 html.native #ev-voice label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:10px;overflow-wrap:anywhere}
 html.native #ev-voice select{max-width:60%;min-height:48px;flex-shrink:0}
 html.native #ev-voice button{width:100%;min-height:48px}
+html.native #ev-voice-plus:not([hidden]) label{display:grid;gap:6px;justify-content:stretch}
+html.native #ev-voice-plus select{width:100%;max-width:100%}
+html.native #ev-voice-plus small:not(:empty){display:block;margin-block:8px}
 .mc-list{display:grid;margin-top:18px;border-radius:20px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .mc-list > a,.mc-list > button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:54px;padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600;color:var(--ink)}
 .mc-list > :last-child{border-bottom:0}
@@ -2550,7 +2553,28 @@ function navVd(m){ if (mi()){ var y = m * 1.09361; if (y < 450) return Tf('%s ya
 function navVoiceKey(){ return 'evpark-guidance-' + lang; }
 function navVoicePrefs(){
   var p = NAVON ? cmGet(navVoiceKey(), {}) : {};
-  return {voice:typeof p.voice === 'string' ? p.voice : '', speed:p.speed === 'slow' || p.speed === 'fast' ? p.speed : 'normal'};
+  return {pack:/^[1-6]$/.test(p.pack) ? String(p.pack) : '', voice:typeof p.voice === 'string' ? p.voice : '', speed:p.speed === 'slow' || p.speed === 'fast' ? p.speed : 'normal'};
+}
+function navPackBase(){
+  return NAVON && /^https:\/\//.test(NAVF.voicePacks) ? NAVF.voicePacks.replace(/\/+$/, '') : '';
+}
+function navPackActive(){
+  if (!navPackBase() || !PLUS.on) return false;
+  var active = PLUS.info && PLUS.info.entitlements.active, e = active && active[PLUS.ent];
+  return !!e && (e.expirationDate == null || Date.parse(e.expirationDate) > Date.now());
+}
+function navPackId(p){ return p.pack && navPackActive() ? lang + '-' + p.pack : ''; }
+async function navInstall(plugin, id, signal){
+  if (navigator.onLine === false) throw Error();
+  if ((await plugin.voicePack({id:id})).ready) return;
+  if (signal.aborted || !navPackActive()) throw Error();
+  var response = await fetch(navPackBase() + '/' + id + '.json', {
+    credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', signal:signal
+  });
+  if (!response.ok || +response.headers.get('Content-Length') > 8000000) throw Error();
+  var raw = await response.text();
+  if (signal.aborted || raw.length > 8000000 || !navPackActive()) throw Error();
+  if (!(await plugin.voicePack({id:id, raw:raw})).ready) throw Error();
 }
 function navSpeechPlugin(){
   var c = window.Capacitor, plugins = c && c.Plugins;
@@ -2559,12 +2583,12 @@ function navSpeechPlugin(){
   return p && p.prompt ? p : null;
 }
 /* after: a camera warning must not cut a turn short. Preview never changes the trip or its mute switch. */
-function navSay(t, after){
+function navSay(t, after, parts){
   if (!NV || !NV.voice || !t || CARG) return;
   NV.spoke = (NV.spoke || []).concat(t).slice(-20);
-  navSpeak(t, after, false);
+  navSpeak(t, after, false, parts);
 }
-function navSpeak(text, after, preview){
+function navSpeak(text, after, preview, parts){
   var n = NV, L = nvLang(), p = navVoicePrefs(), native = navSpeechPlugin();
   function fallback(){
     if (CARG || NV !== n || L !== nvLang() || (!preview && !n.voice)) return;
@@ -2575,8 +2599,16 @@ function navSpeak(text, after, preview){
     try { if (!after) S.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = L; u.rate = rate; S.speak(u); } catch(e){}
   }
   // Older builds without the cockpit keep TextToSpeech until the driver selects a voice or speed.
-  if (native && (NAVF.design || p.voice || p.speed !== 'normal')){
-    try { native.prompt({text:text, lang:L, after:!!after, voice:p.voice, speed:p.speed}).catch(fallback); return; } catch(e){}
+  var pack = navPackId(p);
+  if (pack && window.navigator && navigator.onLine === false) pack = '';
+  if (native && (pack || NAVF.design || p.voice || p.speed !== 'normal')){
+    try { var args = {text:text, lang:L, after:!!after, voice:p.voice, speed:p.speed};
+      if (pack){
+        args.pack = pack;
+        args.until = Date.parse(PLUS.info.entitlements.active[PLUS.ent].expirationDate) || 0;
+        args.parts = parts || [text];
+      }
+      native.prompt(args).catch(fallback); return; } catch(e){}
   }
   fallback();
 }
@@ -2585,6 +2617,12 @@ function navHush(){
   try { if (native) native.prompt({}).catch(function(){}); } catch(e){}
   try { if (P && P.stop) P.stop().catch(function(){}); } catch(e){}
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+}
+function navVoiceParts(d, text, then){
+  var parts = d == null ? [] : [Tf('In %s, %s', navVd(d), '')];
+  parts.push(text);
+  if (then) parts.push(then);
+  return parts;
 }
 function navVoiceSettings(){
   var plugin = NAVON && navSpeechPlugin(), android = plugin && Capacitor.getPlatform && Capacitor.getPlatform() === 'android';
@@ -2599,8 +2637,59 @@ function navVoiceSettings(){
   else { panel.className = 'card'; document.querySelector('#mycar .wrap').appendChild(panel); }
   var selects = panel.querySelectorAll('select'), voice = selects[0], speed = selects[1], request = 0;
   if (!android) voice.append(new Option('Female','female'), new Option('Male','male'));
+  var packs, status, download, listen = panel.querySelector('button');
+  if (navPackBase() && plugin.voicePack){
+    var group = document.createElement('div');
+    group.id = 'ev-voice-plus';
+    group.innerHTML = '<label><span>Plus voice</span><select data-tr></select></label><small role="status" data-raw></small>';
+    packs = group.querySelector('select');
+    status = group.querySelector('small');
+    ['Phone voice','Calm woman','Calm man','Energetic woman','Energetic man','Crisp woman','Deep male voice'].forEach(function(label,i){
+      packs.add(new Option(label,i ? String(i) : ''));
+    });
+    panel.insertBefore(group,listen);
+    packs.onchange = async function(){
+      cancelDownload();
+      var value = packs.value, l = lang, job = download = new AbortController();
+      listen.disabled = !!value;
+      status.textContent = value ? Tf('Downloading voice…') : '';
+      var timer = setTimeout(function(){ job.abort(); }, 60000);
+      try {
+        if (!navPackActive()) throw Error();
+        if (value) await navInstall(plugin, l + '-' + value, job.signal);
+        if (download !== job || lang !== l || job.signal.aborted || !navPackActive()) throw Error();
+        var p = navVoicePrefs();
+        p.pack = value;
+        cmPut(navVoiceKey(),p);
+        carState();
+        status.textContent = '';
+      } catch(e){
+        if (download === job){
+          packs.value = navVoicePrefs().pack;
+          status.textContent = Tf('Voice download failed. Try again.');
+        }
+      } finally {
+        clearTimeout(timer);
+        if (download === job){ download = null; listen.disabled = false; }
+      }
+    };
+  }
+  function cancelDownload(){
+    if (download) download.abort();
+    download = null;
+    listen.disabled = false;
+  }
   function refresh(){
     var p = navVoicePrefs(), id = ++request;
+    if (packs){
+      group.hidden = !navPackActive();
+      if (group.hidden || packs.dataset.lang !== lang){
+        cancelDownload();
+        status.textContent = '';
+        packs.dataset.lang = lang;
+      }
+      if (!download) packs.value = p.pack;
+    }
     speed.value = p.speed;
     if (!android){ voice.value = p.voice === 'female' ? 'female' : 'male'; return; }
     if (!panel.open) return;
@@ -2622,12 +2711,13 @@ function navVoiceSettings(){
     carState();
   };
   panel.querySelector('button').onclick = function(){
-    if (!CARG) navSpeak(Tf('In %s, %s', navVd(300), nvLc(Tf('Turn right'))), false, true);
+    if (!CARG) navSpeak(Tf('In %s, %s', navVd(300), nvLc(Tf('Turn right'))), false, true, navVoiceParts(300,Tf('Turn right')));
   };
+  if (packs) refresh();
   return refresh;
 }
 function navSayStep(i, d){ var st = NV.r.st, s = st[i], nx = st[i + 1], t = navTxt(s), th = nx && nx.type !== 'arrive' && nx.type !== 'stop' && nx.at - s.at < 150 ? Tf('Then %s', nvLc(navTxt(nx))) : '';
-  navSay((d != null ? Tf('In %s, %s', navVd(d), nvLc(t)) : t) + (th ? '. ' + th : '')); }
+  navSay((d != null ? Tf('In %s, %s', navVd(d), nvLc(t)) : t) + (th ? '. ' + th : ''), false, navVoiceParts(d,t,th)); }
 /* The screen stays on while you drive (the app's plugin when it has one, otherwise the browser's wake lock) */
 function navAwake(on, n){ var K = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.KeepAwake;
   try { if (K && K.keepAwake){ (on ? K.keepAwake() : K.allowSleep()).catch(function(){}); return; } } catch(e){}
@@ -2653,7 +2743,7 @@ function navCamCheck(){ var n = NV, el = $('nav-cam'), c = null; n.camTxt = ''; 
   var dd = c ? c.at - n.along : 1e9; if (dd > Math.max(400, n.v * 25)){ el.hidden = true; return; }
   el.hidden = false; el.innerHTML = (cockpit ? cockpit.radar : '') + '<b>' + hesc(Tf('Speed camera')) + '</b> <span>' + hesc(dist(Math.max(0, dd) / 1000)) + '</span>' + (c.ms ? ' <i class="nav-lim">' + hesc(c.ms) + '</i>' : '');
   n.camTxt = Tf('Speed camera') + ' ' + liveDist(Math.max(0, dd)) + (c.ms ? ' · ' + c.ms : '');
-  var k = Math.round(c.at); if (!n.camSaid[k]){ n.camSaid[k] = n.lvUp = 1; navSay(Tf('Speed camera ahead') + (c.ms ? '. ' + Tf('Speed limit %s', c.ms) : ''), true); } }
+  var k = Math.round(c.at); if (!n.camSaid[k]){ n.camSaid[k] = n.lvUp = 1; var parts = [Tf('Speed camera ahead')]; if (c.ms) parts.push(Tf('Speed limit %s', c.ms)); navSay(parts.join('. '), true, parts); } }
 /* Where you are on the route: the nearest point of the line just around the last one, or anywhere when you have left it */
 function navSnap(p){ var r = NV.r, co = r.co, cum = r.cum, kx = Math.cos(p[1] * Math.PI / 180) * 111195, best = {d:1e9, i:0, at:0, x:p[0], y:p[1], b:0};
   var end = NV.via ? r.indices[NV.leg || 0] : co.length - 1;
@@ -3797,7 +3887,7 @@ function plusP(){ return NATIVE && window.Capacitor && Capacitor.Plugins && Capa
 function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
 /* Limits apply only while Plus can actually be bought */
 function plusGate(){ return PLUS.ready && !PLUS.on; }
-function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); carState(); }
+function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); if (navPackBase() && refreshVoice) refreshVoice(); carState(); }
 /* A parent said yes while the Plus card was still open: it says welcome and closes, as after a purchase */
 function plusHear(ci){ var was = PLUS.on, dl = $('plus'); plusSet(ci); if (!was && PLUS.on && !PLUS.busy && dl && dl.open) plusDone(Tf('Welcome to Evpark Plus.')); }
 function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
@@ -3873,7 +3963,7 @@ if (NATIVE) plusInit();
 var CARON = NATIVE && !!NAVF.car, CARG = false;
 function carP(){ var C = window.Capacitor; return CARON && C && C.isPluginAvailable && C.isPluginAvailable('EvparkCar') && C.Plugins && C.Plugins.EvparkCar || null; }
 function carState(){ var P = carP(); if (!P) return; var speech = navVoicePrefs(), e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
-  try { P.state({voice:speech.voice, speed:speech.speed, plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
+  try { P.state({voice:speech.voice, speed:speech.speed, pack:navPackId(speech), plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
     favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
 /* The phone's own route for the car (what its parser reads): the driver may have chosen another way than the fastest. Not while off it: the car then asks for one from here */
 function carRoute(n){ var r = n && !n.off && n.r && n.r.j;

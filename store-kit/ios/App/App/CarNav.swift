@@ -39,6 +39,10 @@ enum CarState {
         if let v = o["plus"] as? Bool { d.set(v, forKey: "evp.car.plus") }
         if let v = o["until"] as? NSNumber { d.set(v.doubleValue, forKey: "evp.car.until") }
         if let v = o["lang"] as? String, CarText.langs.contains(v) { d.set(v, forKey: "evp.car.lang") }
+        if let v = o["pack"] as? String {
+            d.set(v, forKey: "evp.car.pack")
+            if !v.isEmpty { _ = VoicePack.monitor }
+        }
         if let v = o["voice"] as? String { d.set(v, forKey: "evp.car.voice") }
         if let v = o["speed"] as? String { d.set(v, forKey: "evp.car.speed") }
         if let v = o["mi"] as? Bool { d.set(v, forKey: "evp.car.mi") }
@@ -61,6 +65,12 @@ enum CarState {
             let pending = places("pendingFavs").filter { x in !saved.contains { same($0.c, x.c) } }
             d.set(pending.map { $0.fields }, forKey: "evp.car.pendingFavs")
         }
+    }
+
+    static var pack: String {
+        let until = defaults.double(forKey: "evp.car.until") / 1000
+        guard defaults.bool(forKey: "evp.car.plus"), until == 0 || Date().timeIntervalSince1970 < until else { return "" }
+        return defaults.string(forKey: "evp.car.pack") ?? ""
     }
 
     /// Plus as the phone last saw it. The phone refreshes the end date whenever the app opens; a week of grace covers a renewal
@@ -634,7 +644,15 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
     private let synth = AVSpeechSynthesizer()
     private var cue: AVAudioPlayer?
     private var interrupted = false
-    private var queue: [AVSpeechUtterance] = []
+    private struct Prompt {
+        let speech: AVSpeechUtterance
+        let pack: String?
+        let until: Double
+        let language: String
+        let parts: [String]
+    }
+    private var queue: [Prompt] = []
+    private var clips: [AVAudioPlayer] = []
     private var active: AVSpeechUtterance?
     private static weak var owner: NavVoice?
 
@@ -659,7 +677,7 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
 
     // Only the phone supplies a language explicitly. It has its own mute switch.
     func say(_ text: String, after: Bool = false, language: String? = nil,
-             voice: String? = nil, speed: String? = nil) {
+             voice: String? = nil, speed: String? = nil, pack: String? = nil, until: Double = 0, parts: [String]? = nil) {
         guard !text.isEmpty, language != nil || !CarState.muted else { return }
         if !after { hush() }
         let lang = language ?? NavText.voiceLang
@@ -670,7 +688,7 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
         case "fast": u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.2
         default: break
         }
-        queue.append(u)
+        queue.append(Prompt(speech: u, pack: pack, until: until, language: lang, parts: parts ?? [text]))
         next()
     }
 
@@ -681,20 +699,24 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
         let s = AVAudioSession.sharedInstance()
         try? s.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? s.setActive(true)
-        let u = queue.removeFirst()
+        let prompt = queue.removeFirst(), u = prompt.speech
+        let valid = prompt.until == 0 || Date().timeIntervalSince1970 * 1000 < prompt.until
+        clips = valid ? VoicePack.players(prompt.pack ?? CarState.pack, prompt.language, prompt.parts,
+                                          u.rate / AVSpeechUtteranceDefaultSpeechRate) : []
         active = u
         let url = Bundle.main.bundleURL.appendingPathComponent("public/evpark.wav")
         cue = try? AVAudioPlayer(contentsOf: url)
         cue?.delegate = self
-        if cue?.play() != true { cue = nil; synth.speak(u) }
+        if cue?.play() != true { cue = nil; startSpeech(u) }
     }
 
     @objc private func audioInterruption(_ notification: Notification) {
         guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
-        if type == .began, let player = cue {
+        if type == .began, let player = cue ?? clips.first {
             interrupted = true
-            finishCue(player)
+            if player === cue { finishCue(player) }
+            else if let u = active { clearClips(); finished(u) }
         } else if type == .ended, interrupted {
             interrupted = false
             next()
@@ -707,19 +729,41 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
         player.delegate = nil
         player.stop()
         if interrupted { finished(u) }
-        else { synth.speak(u) } // A broken earcon must not suppress the spoken instruction.
+        else { startSpeech(u) }
+    }
+
+    private func clearClips() {
+        for player in clips { player.delegate = nil; player.stop() }
+        clips.removeAll()
+    }
+
+    private func startSpeech(_ u: AVSpeechUtterance) {
+        if let player = clips.first {
+            player.delegate = self
+            if player.play() { return }
+            clearClips()
+        }
+        synth.speak(u)
+    }
+
+    private func finishClip(_ player: AVAudioPlayer, _ success: Bool) {
+        guard player === clips.first, let u = active else { return }
+        if !success { clearClips(); synth.speak(u); return }
+        clips.removeFirst()
+        if clips.isEmpty { finished(u) } else { startSpeech(u) }
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        finishCue(player)
+        if player === cue { finishCue(player) } else { finishClip(player, flag) }
     }
 
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        finishCue(player)
+        if player === cue { finishCue(player) } else { finishClip(player, false) }
     }
 
     func hush() {
         queue.removeAll()
+        clearClips()
         interrupted = false
         active = nil
         cue?.stop()
@@ -731,6 +775,7 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
     private func finished(_ u: AVSpeechUtterance) {
         guard active === u else { return }
         active = nil
+        clearClips()
         next()
     }
 
@@ -1749,7 +1794,11 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
         var then = ""
         if i + 1 < r.st.count, r.st[i + 1].type != "arrive", r.st[i + 1].type != "stop", r.st[i + 1].at - s.at < 150 { then = CarText.t("Then %s", NavText.lc(NavText.instruction(r.st[i + 1]))) }
         let head = d.map { CarText.t("In %s, %s", NavText.spoken($0), NavText.lc(t)) } ?? t
-        voice.say(head + (then.isEmpty ? "" : ". " + then))
+        var parts = [String]()
+        if let d = d { parts.append(CarText.t("In %s, %s", NavText.spoken(d), "")) }
+        parts.append(t)
+        if !then.isEmpty { parts.append(then) }
+        voice.say(head + (then.isEmpty ? "" : ". " + then), parts: parts)
     }
 
     /// The guidance card: this maneuver and the one after it
@@ -1863,7 +1912,9 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
         guard dd <= max(400, gd.v * 25), !gd.camSaid.contains(k) else { return }
         gd.camSaid.insert(k)
         let limit = c.ms.isEmpty ? "" : CarText.t("Speed limit %s", c.ms)
-        voice.say(CarText.t("Speed camera ahead") + (limit.isEmpty ? "" : ". " + limit), after: true)
+        let camera = CarText.t("Speed camera ahead")
+        let parts = limit.isEmpty ? [camera] : [camera, limit]
+        voice.say(parts.joined(separator: ". "), after: true, parts: parts)
         let ok = CPAlertAction(title: CarText.t("OK"), style: .cancel) { _ in }
         mapT.present(navigationAlert: CPNavigationAlert(titleVariants: [CarText.t("Speed camera")], subtitleVariants: limit.isEmpty ? [] : [limit],
                                                         image: CarNav.camPicture, primaryAction: ok, secondaryAction: nil, duration: 10), animated: true)
