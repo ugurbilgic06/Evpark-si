@@ -5,7 +5,7 @@
   "tr": {
    "cur": "₺",
    "suffix": 0,
-   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), ZES DC 12,99–16,49 aralığı (alt değer gösterildi; ZES sayfası 21.12.2026 tarihinde açılamadı, önceki değerler korundu), Eşarj DC istasyona ve güce göre 9,90–14,90; Enyakıt, WAT Mobilite, Otopriz, Otojet, Ovolt, Aksa Şarj operatör sayfaları (22.12.2026; aralık verende üst değer: WAT 9,99–10,99 / 11,99–14,49, Otopriz 7,92–9,90 / 9,73–13,90, Ovolt DC 10,49–14,49, Aksa 9,90–10,90 / 11,99–13,99); Astor, 5Şarj, PowerŞarj, Tunçmatik, Lumicle: araclo (02.12.2026)",
+   "src": "Operatör sayfaları (Trugo, ZES, Voltrun, D-Charge, otoWATT, K-Şarj, Beefull, OnCharge, Petrol Ofisi e-POwer); Eşarj, Tesla, TÜVTÜRK: Elektrikli Türkiye (19.12.2026, tablo 11.12.2026), araclo (02.12.2026), bataryo.com; Trugo DC 12,00–14,98 aralığı (üst değer gösterildi), aralık veren her işletmecide üst değer gösterilir; ZES DC 12,99–16,49 (ZES sayfası 25.12.2026 tarihinde açılamadı, araclo 02.12.2026), Eşarj DC istasyona ve güce göre 9,90–14,90 (araclo 02.12.2026); Enyakıt, WAT Mobilite, Otopriz, Otojet, Ovolt, Aksa Şarj operatör sayfaları (22.12.2026; aralık verende üst değer: WAT 9,99–10,99 / 11,99–14,49, Otopriz 7,92–9,90 / 9,73–13,90, Ovolt DC 10,49–14,49, Aksa 9,90–10,90 / 11,99–13,99); Astor, 5Şarj, PowerŞarj, Tunçmatik, Lumicle: araclo (02.12.2026)",
    "nets": [
     [
      "Trugo",
@@ -18,7 +18,7 @@
     [
      "ZES",
      10.99,
-     12.99,
+     16.49,
      {
       "g": 15,
       "t": [
@@ -44,7 +44,7 @@
     [
      "Eşarj",
      9.9,
-     13.5,
+     14.9,
      {
       "g": 15,
       "ac": [
