@@ -3930,7 +3930,7 @@ function adimAl(P){ return !ADIMON ? P : {purchasePackage:function(x){ adim('sat
     function(e){ var c = plusErr(e); adim(c === '1' ? 'vazgec' : c === '20' ? 'onay_bekliyor' : 'alim_hata'); }); return r; }}; }
 if (ADIMON){ Object.keys(cmGet(ADIMK, {})).forEach(adim);
   document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.rt-plus')) adim('teklif_rota'); }, true);
-  /* Location turned down, wherever the app asked for it */
+  /* A getCurrentPosition call that failed with code 1, location not allowed; other errors and watchPosition are not counted */
   if (navigator.geolocation) try { (function(G, ask){ G.getCurrentPosition = function(ok, no, o){ return ask.call(G, ok, function(x){ if (x && x.code === 1) adim('konum_ret'); if (no) no(x); }, o); }; })(navigator.geolocation, navigator.geolocation.getCurrentPosition); } catch(x){} }
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans

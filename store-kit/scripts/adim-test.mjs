@@ -98,6 +98,21 @@ await run(async browser=>{
     }
     await s.context.close();
   });
+  await test('konumda yalnız izin reddi sayılır',async()=>{
+    const s=await start(browser,1,{});
+    await s.page.addInitScript(()=>{
+      window.code=3;
+      navigator.geolocation.getCurrentPosition=(ok,no)=>no?.({code});
+      navigator.geolocation.watchPosition=(ok,no)=>{ no?.({code:1}); return 1; };
+    });
+    await s.page.reload(); await s.page.waitForTimeout(1500);
+    const ask=code=>s.page.evaluate(c=>{ window.code=c; const G=navigator.geolocation, no=()=>{}; G.watchPosition(no,no); G.getCurrentPosition(no,no); },code);
+    await ask(2); await ask(3); await s.page.waitForTimeout(200);
+    assert.deepEqual(s.steps(),[]);
+    await ask(1); await s.page.waitForTimeout(200);
+    assert.deepEqual(s.steps(),['konum_ret']);
+    await s.context.close();
+  });
   await test('teklif ve satın alma',async()=>{
     const s=await start(browser,1,{});
     await offers(s);
