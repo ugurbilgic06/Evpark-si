@@ -58,6 +58,11 @@ export function appHtml(flags, html = read('../index.html')) {
       'n.closeArrival = setTimeout(function(){ if (NV === n && n.arrived === arrived) navEnd(); }, cockpit ? cockpit.arrivalDelay(n, quiet) : 15000);');
     hook('navSearchClose(); NV = null; liveEnd();', 'navSearchClose(); cockpit?.leaveDrive(n); NV = null; liveEnd();');
   }
+  // The page's content policy must allow the one host the Plus voice packs come from.
+  if (/^https:\/\//.test(flags.voicePacks)) {
+    if (html.split("connect-src 'self'").length !== 2) throw Error('Missing or ambiguous connect-src');
+    html = html.replace("connect-src 'self'", () => "connect-src 'self' " + new URL(flags.voicePacks).origin);
+  }
   const css = flags.design ? '<style id="app-design">\n' + read('app-design.css') + '</style>\n' : '';
   if (flags.design) html = html.replace(anchor, () => read('app-icons.svg') + '\n' + anchor);
   return html.replace(anchor, () => css + '<script>window.EVP_FLAGS = ' + JSON.stringify(flags) + ';</script>\n' + anchor)

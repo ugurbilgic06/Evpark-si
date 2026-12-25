@@ -51,6 +51,10 @@ final class CarState {
         if (o.has("until")) e.putLong("until", (long) o.optDouble("until", 0));
         String lang = o.optString("lang", "");
         if (Arrays.asList(CarText.LANGS).contains(lang)) e.putString("lang", lang);
+        if (o.has("pack")) e.putString("pack", o.optString("pack", ""));
+        if (o.has("packUntil")) e.putLong("packUntil", (long) o.optDouble("packUntil", 0));
+        if (o.has("voice")) e.putString("voice", o.optString("voice", ""));
+        if (o.has("speed")) e.putString("speed", o.optString("speed", "normal"));
         if (o.has("mi")) e.putBoolean("mi", o.optBoolean("mi"));
         String ctry = o.optString("ctry", "");
         if (ctry.length() == 2) e.putString("ctry", ctry);
@@ -95,6 +99,17 @@ final class CarState {
     }
 
     private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+
+    // Subscription grace for car navigation does not extend downloaded speech.
+    static String pack(Context c) {
+        SharedPreferences s = p(c);
+        long until = s.getLong("packUntil", 0);
+        // The phone sends an empty pack once it knows Plus is over; without a network it keeps the last known one.
+        return until == 0 || until > System.currentTimeMillis() ? s.getString("pack", "") : "";
+    }
+
+    static String voice(Context c) { return p(c).getString("voice", ""); }
+    static String speed(Context c) { return p(c).getString("speed", "normal"); }
 
     /** The app's language as the phone last told it, or null */
     static String lang(Context c) {

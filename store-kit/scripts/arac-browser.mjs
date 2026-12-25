@@ -38,6 +38,37 @@ export async function carTests(browser){
     finally {if(app) await deadline(app.context.close(),4000).catch(e=>report(label+' kapatma',false,1,e.message));}
   }
 
+  for (const voicePlatform of ['ios','android']){
+    await check('ses/'+voicePlatform+' önizleme, araç, dil ve kaldırılan ses',async({page})=>{
+      const panel=page.locator('#ev-voice'), voice=panel.locator('select').first(), speed=panel.locator('select').last();
+      const android=voicePlatform==='android', choice=android?'tr-b':'female';
+      await page.evaluate(()=>fixture.view('home'));
+      await panel.locator('summary').click();
+      await page.waitForFunction(()=>document.querySelector('#ev-voice summary').textContent==='Yol tarifi sesi');
+      if (android) await page.waitForFunction(()=>document.querySelector('#ev-voice select').options[2]?.text==='Ses 2');
+      assert.equal(await voice.inputValue(),android?'':'male');
+      await voice.selectOption(choice);
+      await speed.selectOption('slow');
+      await panel.locator('button').click();
+      const [spoken,car]=await page.evaluate(()=>[prompts.at(-1),carStates.at(-1)]);
+      assert.deepEqual([spoken.text,spoken.lang,spoken.voice,spoken.speed],['300 metre sonra sağa dönün','tr-TR',choice,'slow']);
+      assert.deepEqual([car.lang,car.voice,car.speed],['tr',choice,'slow']);
+      await page.evaluate(()=>fixture.language('de'));
+      assert.equal(await speed.inputValue(),'normal');
+      assert.equal(await voice.inputValue(),android?'':'male');
+      if (android) await page.evaluate(()=>installed=['tr-b']);
+      await page.evaluate(()=>fixture.language('tr'));
+      await page.waitForFunction(id=>document.querySelector('#ev-voice select').value===id,choice);
+      assert.equal(await speed.inputValue(),'slow');
+      if (android){
+        await page.evaluate(()=>{installed=['tr-a'];fixture.language('de');fixture.language('tr');});
+        await page.waitForFunction(()=>document.querySelector('#ev-voice select').options[1]?.value==='tr-a');
+        assert.equal(await voice.inputValue(),'');
+      }
+      return android?7:6;
+    },{voicePlatform});
+  }
+
   for(const navk of ['valhalla','osrm']){
     await check('rota/tr/'+navk+' önizleme ve sürüşte gri çizgi',async({page,net})=>{
       let requested;

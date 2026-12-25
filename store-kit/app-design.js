@@ -73,20 +73,6 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     el.className = cls; el.innerHTML = html; parent.append(el); return el;
   }
 
-  // The native queue owns both the cue and speech, including background navigation.
-  const cap=window.Capacitor;
-  const speech=cap?.isPluginAvailable?.('EvparkVoice') ? cap.Plugins.EvparkVoice : cap?.Plugins?.EvparkCar;
-  if (speech?.prompt){
-    const fallback=navSay, stop=navHush;
-    navSay=function(text,after){
-      const n=NV;
-      if (!n?.voice || !text || CARG) return;
-      n.spoke=(n.spoke||[]).concat(text).slice(-20);
-      speech.prompt({text,lang:nvLang(),after:!!after}).catch(()=>{ if (NV===n) fallback(text,after); });
-    };
-    navHush=function(){ speech.prompt({}).catch(()=>{}); stop(); };
-  }
-
   // NOAA fractional-year approximation, UTC. The standard horizon includes
   // refraction and solar radius. The elevation test works in polar regions too.
   function nightAt([lat, lon], date){

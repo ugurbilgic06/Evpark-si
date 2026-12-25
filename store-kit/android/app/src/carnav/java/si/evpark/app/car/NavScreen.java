@@ -1065,7 +1065,11 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             then = NavText.t("Then %s", NavText.lc(c, NavText.instruction(r.st.get(i + 1))));
         }
         String head = d >= 0 ? NavText.t("In %s, %s", NavText.spoken(c, d), NavText.lc(c, t)) : t;
-        voice.say(head + (then.isEmpty() ? "" : ". " + then));
+        List<String> parts = new ArrayList<>();
+        if (d >= 0) parts.add(NavText.t("In %s, %s", NavText.spoken(c, d), ""));
+        parts.add(t);
+        if (!then.isEmpty()) parts.add(then);
+        voice.say(head + (then.isEmpty() ? "" : ". " + then), false, parts.toArray(new String[0]));
     }
 
     private void arrive(Guide gd) {
@@ -1158,7 +1162,9 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
         if (dd > Math.max(400, gd.v * 25) || gd.camSaid.contains(k)) return;
         gd.camSaid.add(k);
         String limit = cam.ms.isEmpty() ? "" : NavText.t("Speed limit %s", cam.ms);
-        voice.say(NavText.t("Speed camera ahead") + (limit.isEmpty() ? "" : ". " + limit), true);
+        String camera = NavText.t("Speed camera ahead");
+        if (limit.isEmpty()) voice.say(camera, true);
+        else voice.say(camera + ". " + limit, true, camera, limit);
         if (c.getCarAppApiLevel() >= CarAppApiLevels.LEVEL_5) {
             try {
                 Alert.Builder a = new Alert.Builder(++alertId, androidx.car.app.model.CarText.create(NavText.t("Speed camera")), 10000)
