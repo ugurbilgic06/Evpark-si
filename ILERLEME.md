@@ -17,7 +17,7 @@ Dal: `claude/hesapa-evpark`. Taban: `claude/project-thread-njfgk8`. Birleştirme
 - `store-kit/probe/plan.mjs` ile eski ve yeni kod: 2.805 yolculuk aynı, kötüleşen yok.
 
 ## 2.3 Diller ve taşma (bitti)
-- 1.488 metin 13 dilde eksiksiz. Düzeltilen: üç Çince metin basit yazıdan geleneksel yazıya, 24 İspanyolca metinde hitap, 4 Türkçe hava metninde hız birimi. Deneme: `node store-kit/probe/dil.mjs`.
+- 1.488 metin 13 dilde eksiksiz. Düzeltilen: üç Çince metin basit yazıdan geleneksel yazıya, 23 İspanyolca metinde hitap, 4 Türkçe hava metninde hız birimi. Deneme: `node store-kit/probe/dil.mjs`.
 - `tasarim-check.mjs` artık seçilen boyut, tema ve dille de çalışıyor: `BOYUT=320x568 TEMA=gun DIL=de,ar`. 320 px'te 34 ekran, 13 dil: 3.100 denetimin 3.076'sı geçti. Kalan 24'ü yalnız rapor edildi, düzeltilmedi:
   - 13 dilde sürüş, 3 dilde kamera ekranı: harita kaynağı yazısı bir düğmenin üstüne geliyor (harita kısmı).
   - 7 dilde şarj planı ekranı (de, es, fr, pt, nl, pl, ru): ana düğme alt sekmelerin arkasında kalıyor, kaydırınca görünüyor (harita kısmı).
