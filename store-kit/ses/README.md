@@ -37,3 +37,7 @@ node uret.js --produce --rest --cap 30 --minute "$MINUTE" --input "$INPUT" --out
 ```
 
 Paketler yalnız PC'de `packs/<dil>-<1..6>.json` olarak bekler. Uygulama paketleri yalnız seçildiğinde indirir. Onaydan sonra HTTPS kök adresi ve kimlik bilgisi gerektirmeyen CORS erişimi gerekir. Her JSON v1 paketi, kimlik, cümle anahtarları, Base64 M4A verisi ve kayıt başına SHA-256 içerir. Dosya bütünlüğü yerel olarak denetlenir. Canlıya yükleme adımı yoktur.
+
+## İnternet yokken
+
+İnmiş paket ağ olmadan da çalar. Mağaza yanıt veremiyorsa telefonun bildiği son Plus durumu geçerlidir. Telefon sesine yalnız paket inmemişse, cümle pakette yoksa ya da Plus bittiyse dönülür.

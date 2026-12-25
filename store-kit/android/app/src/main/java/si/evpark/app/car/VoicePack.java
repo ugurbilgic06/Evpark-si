@@ -1,8 +1,6 @@
 package si.evpark.app.car;
 
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
 import android.util.Base64;
 
 import org.json.JSONArray;
@@ -87,9 +85,6 @@ final class VoicePack {
     static List<File> resolve(Context ctx, String id, String language, String[] parts) {
         if (!id.startsWith(language + "-") || parts.length == 0) return null;
         try {
-            ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
-            NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
-            if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return null;
             File dir = directory(ctx, id);
             JSONObject keys = read(dir);
             List<File> files = new ArrayList<>();

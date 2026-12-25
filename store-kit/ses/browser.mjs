@@ -69,7 +69,7 @@ await run(async browser=>{
       assert.equal(urls.filter(u=>u===base+'/tr-3.json').length,1);
       await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false,configurable:true}));
       await listen.click();
-      assert.equal(await page.evaluate(()=>prompts.at(-1).pack),undefined);
+      assert.equal(await page.evaluate(()=>prompts.at(-1).pack),'tr-3'); // downloaded packs play offline
       await page.evaluate(()=>{delete navigator.onLine;setTestPlus(false);});
       assert.equal(await packs.isVisible(),false);
       assert.equal(await page.evaluate(()=>carStates.at(-1).pack),'');

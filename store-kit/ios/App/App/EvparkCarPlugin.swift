@@ -1,7 +1,6 @@
 import Capacitor
 import AVFoundation
 import CryptoKit
-import Network
 import CoreLocation
 import Foundation
 
@@ -34,7 +33,6 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
 
     @objc func voicePack(_ call: CAPPluginCall) {
         let id = call.getString("id") ?? "", raw = call.getString("raw")
-        _ = VoicePack.monitor
         VoicePack.worker.async {
             do { call.resolve(["ready": try VoicePack.install(id, raw)]) }
             catch { call.reject("Voice pack unavailable") }
@@ -84,13 +82,6 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
 /// No audio or route is uploaded. The settings page passes a single downloaded pack.
 enum VoicePack {
     static let worker = DispatchQueue(label: "si.evpark.voice.install", qos: .utility)
-    static let monitor: NWPathMonitor = {
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { _ in }
-        monitor.start(queue: DispatchQueue(label: "si.evpark.voice.network"))
-        return monitor
-    }()
-
     private struct Package: Decodable {
         struct Clip: Decodable {
             let keys: [String]
@@ -155,7 +146,7 @@ enum VoicePack {
 
     static func players(_ id: String, _ language: String, _ parts: [String], _ rate: Float) -> [AVAudioPlayer] {
         guard id.hasPrefix(String(language.prefix(2)) + "-"), let dir = directory(id),
-              monitor.currentPath.status == .satisfied, let keys = try? index(dir) else { return [] }
+              let keys = try? index(dir) else { return [] }
         var result = [AVAudioPlayer]()
         for part in parts {
             guard let name = keys[part], let bytes = checked(dir, name),

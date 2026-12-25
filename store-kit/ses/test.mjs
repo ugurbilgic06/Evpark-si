@@ -101,8 +101,14 @@ test('sahte paket, dil, kamera kuyruğu, eksik parça, çevrimdışı, süre ve 
   assert(c.calls.at(-1).after && c.calls.at(-1).played==='pack');
   c.lang='de';assert.equal(turn().pack,undefined);
   c.lang='tr';c.navigator.onLine=false;
+  assert.equal(turn().played,'pack'); // a downloaded pack needs no network
+  await c.navInstall(c.plugin,'tr-3',signal);
+  const info=c.PLUS.info;
+  c.saved['evpark-plus-last']={until:0};c.PLUS.info=null;c.PLUS.on=false;
+  assert.equal(turn().played,'pack'); // store not reachable yet: last known state
+  c.saved['evpark-plus-last']={until:null};
   assert.equal(turn().pack,undefined);
-  c.navigator.onLine=true;
+  c.PLUS.info=info;c.PLUS.on=true;c.navigator.onLine=true;
   c.PLUS.info.entitlements.active.plus.expirationDate='2000-01-01';
   assert.equal(turn().pack,undefined);
   c.PLUS.info.entitlements.active.plus={};

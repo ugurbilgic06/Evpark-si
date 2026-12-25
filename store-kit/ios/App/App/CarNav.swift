@@ -39,10 +39,8 @@ enum CarState {
         if let v = o["plus"] as? Bool { d.set(v, forKey: "evp.car.plus") }
         if let v = o["until"] as? NSNumber { d.set(v.doubleValue, forKey: "evp.car.until") }
         if let v = o["lang"] as? String, CarText.langs.contains(v) { d.set(v, forKey: "evp.car.lang") }
-        if let v = o["pack"] as? String {
-            d.set(v, forKey: "evp.car.pack")
-            if !v.isEmpty { _ = VoicePack.monitor }
-        }
+        if let v = o["pack"] as? String { d.set(v, forKey: "evp.car.pack") }
+        if let v = o["packUntil"] as? NSNumber { d.set(v.doubleValue, forKey: "evp.car.packUntil") }
         if let v = o["voice"] as? String { d.set(v, forKey: "evp.car.voice") }
         if let v = o["speed"] as? String { d.set(v, forKey: "evp.car.speed") }
         if let v = o["mi"] as? Bool { d.set(v, forKey: "evp.car.mi") }
@@ -68,8 +66,9 @@ enum CarState {
     }
 
     static var pack: String {
-        let until = defaults.double(forKey: "evp.car.until") / 1000
-        guard defaults.bool(forKey: "evp.car.plus"), until == 0 || Date().timeIntervalSince1970 < until else { return "" }
+        // The phone sends an empty pack once it knows Plus is over; without a network it keeps the last known one.
+        let until = defaults.double(forKey: "evp.car.packUntil") / 1000
+        guard until == 0 || Date().timeIntervalSince1970 < until else { return "" }
         return defaults.string(forKey: "evp.car.pack") ?? ""
     }
 
