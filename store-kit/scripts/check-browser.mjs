@@ -170,10 +170,10 @@ async function intercept(route,dir,html,net,tiles){
   return json({c:[],r:{},k:{},now:0});
 }
 
-export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',nav=1,fresh=false,denied=false,offline=false,store=null}={}){
+export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',nav=1,fresh=false,denied=false,offline=false,store=null,build=appHtml}={}){
   const [width,height]=size,night=theme==='gece';
   let html=await readFile(resolve(dir,'index.html'),'utf8');
-  if (kind==='app') html=appHtml({...flags,navk,nav},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
+  if (kind==='app') html=build({...flags,navk,nav},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'tr-TR',timezoneId:'Europe/Istanbul',serviceWorkers:'block',
     reducedMotion:'reduce',colorScheme:night?'dark':'light',permissions:denied?[]:['geolocation'],geolocation:{latitude:origin[1],longitude:origin[0]}});
   const net={routes:[],detours:[],publicRoutes:[],queries:[],photon:[],tileErrors:0,offline},errors=[];

@@ -449,8 +449,12 @@ export async function gorev6Tests(browser){
   await screen('harita/tr konum kapalı, ülke geneli ve kayıt uyarısı',async({page})=>{
     await page.waitForSelector('.ev-near [data-kind="count"]');
     assert.deepEqual(await page.locator('.ev-near .ev-highlight').evaluateAll(es=>es.map(e=>e.dataset.kind)),['count','power','network']);
-    assert.equal(await page.locator('.ev-near .ev-dots button').count(),0);
-    assert.equal(await page.locator('.ev-near .ev-dots i').count(),3);
+    assert.equal(await page.locator('.ev-near .ev-dots button').count(),3);
+    assert.equal(await page.locator('.ev-near .ev-dots i').count(),0);
+    for (const kind of ['power','network','count']){
+      await page.click('[data-show='+kind+']');
+      assert.deepEqual(await page.locator('.ev-near .ev-highlight:visible').evaluateAll(es=>es.map(e=>e.dataset.kind)),[kind]);
+    }
     await page.click('.ev-place-pills [data-place="home"]');
     await page.click('.ev-place-dialog .ev-here');
     assert.match(await page.innerText('.ev-addresses'),/Konum alınamadı/);
@@ -555,8 +559,7 @@ export async function gorev6Tests(browser){
         document.querySelector('.ev-near [data-kind="nearest"] .ev-directions')?.innerText===text,words.Directions[languages.indexOf(lang)]);
       const count=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
-        const list=rect('.ev-list'),row=rect('#st-list .st-row');
-        if (row.bottom>list.bottom+1 || row.top<list.top-1) throw Error('İlk istasyon kesildi');
+        if (rect('.ev-list').height) throw Error('Kapalı panelde liste görünüyor');
         for(const pill of document.querySelectorAll('.ev-place-pills button')){
           const a=pill.getBoundingClientRect();
           for(const el of document.querySelectorAll('.ev-tag,.maplibregl-ctrl-geolocate')){
@@ -574,6 +577,16 @@ export async function gorev6Tests(browser){
       assert.equal((await card.boundingBox()).height,92);
       assert.doesNotMatch(await card.locator('strong').innerText(),/tunçmatik/);
       assert.match(await card.locator('small').innerText(),/tunçmatik · 60 kW · .*\/kWh/);
+      for(const size of ['half','full']){
+        await page.click('.ev-grip');
+        assert.ok(await page.evaluate(size=>{
+          const list=document.querySelector('.ev-list').getBoundingClientRect();
+          const row=document.querySelector('#st-list .st-row').getBoundingClientRect();
+          return document.querySelector('.ev-near').dataset.size===size && row.height>=44 &&
+            row.bottom<=list.bottom+1 && row.top>=list.top-1;
+        },size),'İlk istasyon kesildi '+size);
+      }
+      await page.click('.ev-grip');
       await card.locator('.ev-card-info').click();
       await page.waitForSelector('#site[open] .si-quick .go-rt');
       return count+6;

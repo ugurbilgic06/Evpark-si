@@ -1,6 +1,12 @@
 // Inserted inside the app closure before the first language selection.
 if (NATIVE && NAVF.design) cockpit = (function(){
   Object.assign(I18N, {
+    "Country and city":["Ülke ve şehir","Land und Stadt","País y ciudad","Pays et ville","Paese e città","País e cidade","Land en stad","Kraj i miasto","Страна и город","البلد والمدينة","국가 및 도시","國家與城市","国と都市"],
+    "Filters":["Süzgeçler","Filter","Filtros","Filtres","Filtri","Filtros","Filters","Filtry","Фильтры","عوامل التصفية","필터","篩選條件","フィルター"],
+    "Walking times":["Yürüme süreleri","Gehzeiten","Tiempos a pie","Temps de marche","Tempi a piedi","Tempos a pé","Looptijden","Czas dojścia","Время пешком","مدة المشي","도보 시간","步行時間","徒歩時間"],
+    "Map legend":["Açıklama anahtarı","Kartenlegende","Leyenda del mapa","Légende de la carte","Legenda della mappa","Legenda do mapa","Kaartlegenda","Legenda mapy","Условные обозначения","مفتاح الخريطة","지도 범례","地圖圖例","地図の凡例"],
+    "Data sources":["Veri kaynakları","Datenquellen","Fuentes de datos","Sources des données","Fonti dei dati","Fontes de dados","Gegevensbronnen","Źródła danych","Источники данных","مصادر البيانات","데이터 출처","資料來源","データ提供元"],
+    "No data for this area.":["Bu bölge için veri yok.","Keine Daten für dieses Gebiet.","No hay datos para esta zona.","Aucune donnée pour cette zone.","Nessun dato per questa zona.","Sem dados para esta área.","Geen gegevens voor dit gebied.","Brak danych dla tego obszaru.","Нет данных для этого района.","لا توجد بيانات لهذه المنطقة.","이 지역의 데이터가 없습니다.","此區域沒有資料。","この地域のデータはありません。"],
     "My favourites":["Favorilerim", "Meine Favoriten", "Mis favoritos", "Mes favoris", "I miei preferiti", "Os meus favoritos", "Mijn favorieten", "Moje ulubione", "Моё избранное", "مفضلاتي", "내 즐겨찾기", "我的最愛", "お気に入り"],
     "Ask to add to favourites on arrival":["Varışta favorilere eklemeyi sor", "Bei Ankunft nach dem Hinzufügen zu Favoriten fragen", "Preguntar si quiero añadir el destino a favoritos al llegar", "Proposer d’ajouter le lieu aux favoris à l’arrivée", "Chiedi se aggiungere ai preferiti all’arrivo", "Perguntar se quero adicionar aos favoritos à chegada", "Bij aankomst vragen om toe te voegen aan favorieten", "Pytaj o dodanie do ulubionych po przyjeździe", "Предлагать добавить в избранное по прибытии", "السؤال عن الإضافة إلى المفضلة عند الوصول", "도착 시 즐겨찾기 추가 여부 묻기", "抵達時詢問是否加入最愛", "到着時にお気に入りへの追加を確認"],
     "Add this place to favourites?":["Burayı favorilere ekleyeyim mi?", "Diesen Ort zu den Favoriten hinzufügen?", "¿Añadir este lugar a favoritos?", "Ajouter ce lieu aux favoris ?", "Aggiungere questo luogo ai preferiti?", "Adicionar este local aos favoritos?", "Deze plek toevoegen aan favorieten?", "Dodać to miejsce do ulubionych?", "Добавить это место в избранное?", "هل تريد إضافة هذا المكان إلى المفضلة؟", "이 장소를 즐겨찾기에 추가할까요?", "要將此地點加入最愛嗎？", "この場所をお気に入りに追加しますか？"],
@@ -183,10 +189,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const wrap = one('#locations > section > .wrap');
   const mapBox = one('.mapbox');
   const deck = add(wrap,'div','ev-deck ev-near');
-  const grip = button('Stations near me','<i></i>',()=>{
-    const expanded=deck.classList.toggle('ev-expanded');
-    grip.setAttribute('aria-expanded',String(expanded)); MAP?.resize();
-  },'ev-grip');
+  let size='closed';
+  const grip = button('Charging stations','<i></i>',()=>setSheet(size==='closed'?'half':size==='half'?'full':'closed'),'ev-grip');
+  grip.setAttribute('aria-expanded','false');
   deck.append(grip);
   const summary = add(deck,'div','ev-summary');
   const nearbySlides=carousel(deck);
@@ -196,7 +201,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     box.hidden=true; box.dataset.raw='';
     const rail=add(box,'div','ev-rail'), dots=add(box,'div','ev-dots');
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    let timer;
+    let timer, selected;
     const index=()=>Math.round(Math.abs(rail.scrollLeft)/(rail.clientWidth||1));
     function active(){
       const i=index();
@@ -204,26 +209,35 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     function schedule(ms=4500){
       clearTimeout(timer);
-      if (motion.matches || rail.children.length<2) return;
+      if (parent===deck || motion.matches || rail.children.length<2) return;
       timer=setTimeout(()=>{
         if (rail.clientWidth && !document.hidden && !document.querySelector('dialog[open]') &&
-            !rail.querySelector(':focus-visible') && (parent!==deck || $('onb').hidden)){
+            !rail.querySelector(':focus-visible')){
           const i=(index()+1)%rail.children.length;
           rail.scrollTo({left:(root.dir==='rtl'?-1:1)*rail.clientWidth*i,behavior:'smooth'});
         }
         schedule();
       },ms);
     }
-    motion.addEventListener?.('change',()=>schedule());
-    for (const event of ['pointerdown','pointerup','touchend','wheel','keydown']){
-      rail.addEventListener(event,()=>schedule(10000),{passive:true});
+    if (parent!==deck){
+      motion.addEventListener?.('change',()=>schedule());
+      for (const event of ['pointerdown','pointerup','touchend','wheel','keydown']){
+        rail.addEventListener(event,()=>schedule(10000),{passive:true});
+      }
+      rail.onscroll=active;
     }
-    rail.onscroll=active;
+    function select(kind){
+      selected=kind;
+      for (const card of rail.children) card.hidden=card.dataset.kind!==kind;
+      for (const key of dots.children){
+        key.classList.toggle('on',key.dataset.show===kind);
+        key.setAttribute('aria-pressed',String(key.dataset.show===kind));
+      }
+    }
     return cards=>{
       rail.replaceChildren(); dots.replaceChildren();
       box.hidden=!cards.length;
-      // Tabs only when every card can have one; the country-wide set keeps plain dots.
-      const tabbed=parent===deck && cards.length>1 && cards.every(c=>c.tab);
+      const tabbed=parent===deck && cards.length>1;
       for (const {kind,label,tab,value,detail,caption,criterion,iconId,i,target} of cards){
         const station=i!=null;
         const card=add(rail,'div','ev-highlight');
@@ -243,17 +257,16 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           },'ev-directions'));
         }
         if (tabbed){
-          const n=dots.children.length;
-          const key=add(dots,'button','',hesc(Tf(tab)));
+          const title=tab || (kind==='count'?'Charging stations':'Cheapest');
+          const key=add(dots,'button','',hesc(Tf(title)));
           key.type='button';
-          key.onclick=()=>{
-            schedule(10000);
-            rail.scrollTo({left:(root.dir==='rtl'?-1:1)*rail.clientWidth*n,behavior:motion.matches?'auto':'smooth'});
-          };
+          key.dataset.show=kind;
+          key.onclick=()=>select(kind);
         } else if (cards.length>1) add(dots,'i','');
       }
       box.classList.toggle('ev-tabbed',tabbed);
-      rail.scrollLeft=0; active(); schedule();
+      if (parent===deck) select(cards.some(c=>c.kind===selected)?selected:cards[0]?.kind);
+      else { rail.scrollLeft=0; active(); schedule(); }
     };
   }
   // Scan the loaded rows once. Keep prices numeric until their ordering is final.
@@ -307,6 +320,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       if (slideSource?.length===source.length && source.every((x,i)=>x===slideSource[i])) return;
       slideSource=source;
       const {national,nearby}=data?.s?.length?highlights(data,stShown,NEARME,tar):{national:[],nearby:[]};
+      arrange();
       introSlides?.(national);
       nearbySlides(NEARME?nearby:national);
       if (!NV && !RT) MAP?.resize();
@@ -314,14 +328,223 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (window.requestIdleCallback) window.requestIdleCallback(render,{timeout:1600});
     else requestAnimationFrame(()=>setTimeout(render,0));
   }
-  const list = add(deck,'div','ev-list');
   const search = button('Search places or stations',brand+'<span class="ev-well">'+icon('find')+'<span>Search places or stations</span></span>',()=>openSearch(),'ev-search ev-key');
   const shortcuts=add(wrap,'div','ev-place-pills');
   const planBox = $('rt');
   wrap.prepend(search,mapBox,planBox);
-  const extra = [...wrap.children].filter(el => ![deck,search,shortcuts,mapBox,planBox,$('st-list')].includes(el));
-  list.append($('st-list'),...extra);
-  list.prepend(one('.st-bar',list));
+  const stations=$('st-list'), locate=one('.st-bar',wrap);
+  const sort=add(deck,'div','ev-sort');
+  const list=add(deck,'div','ev-list');
+  list.append(stations);
+  deck.insertBefore(locate,sort);
+  const more=button('Charging stations','<span>Charging stations</span>'+icon('chev',18),()=>setSheet('full'),'ev-key ev-all');
+  deck.append(more);
+  // Keep the original list nodes, indices and delegated station actions.
+  let order='nearest';
+  for (const [id,label] of [['nearest','Nearest'],['cheapest','Cheapest'],['power','Top power']]){
+    const key=button(label,label,()=>{
+      order=id;
+      arrange();
+      list.scrollTop=0;
+    },'');
+    key.dataset.sort=id;
+    sort.append(key);
+  }
+  const stationUpdates=new MutationObserver(arrange);
+  function arrange(){
+    stationUpdates.disconnect();
+    const rows=[...stations.querySelectorAll('.st-row')];
+    const country=nearFrom.country || stShown, data=ST[country];
+    const hasRows=!stations.hidden && rows.length>0;
+    deck.classList.toggle('ev-local',hasRows);
+    const action=hasRows?'Charging stations':'Discover';
+    more.setAttribute('aria-label',Tf(action));
+    one('span',more).textContent=action;
+    if (hasRows && locate.parentNode!==list) stations.after(locate);
+    else if (!hasRows && locate.parentNode!==deck) sort.before(locate);
+    for (const key of sort.children) key.setAttribute('aria-pressed',String(key.dataset.sort===order));
+    if (hasRows && data && NEARME){
+      const ranked=rows.map(row=>{
+        const x=data.s[row.dataset.i], distance=km(NEARME,x);
+        const price=prAt(data,x,country);
+        const kw=one('.kw-c',row);
+        const amount=one('small',kw) || add(kw,'small','');
+        amount.dataset.raw='';
+        amount.textContent=price || '—';
+        one('.kw-c+span small',row).textContent=[data.ops[x[4]],dist(distance)].filter(Boolean).join(' · ');
+        one('.go-rt',row).textContent=Tf('Directions');
+        const score=order==='power'?-(x[2]||0):order==='cheapest'?(prAt(data,x,country,true)||Infinity):distance;
+        return {row,score,distance};
+      });
+      ranked.sort((a,b)=>a.score-b.score || a.distance-b.distance);
+      if (ranked.some(({row},i)=>row!==rows[i])) stations.append(...ranked.map(r=>r.row));
+    }
+    stationUpdates.observe(stations,{childList:true,attributes:true,attributeFilter:['hidden']});
+    if (size==='half') fitRows();
+  }
+  arrange();
+  // A half-open sheet is a preview. Only whole rows can receive focus here.
+  function fitRows(){
+    if (size!=='half' || !list.clientHeight) return;
+    const rows=[...stations.querySelectorAll('.st-row')];
+    for (const row of rows) row.hidden=false;
+    const bottom=list.getBoundingClientRect().bottom;
+    const fits=rows.map(row=>row.getBoundingClientRect().bottom<=bottom+.5);
+    rows.forEach((row,i)=>row.hidden=!fits[i]);
+  }
+  new ResizeObserver(fitRows).observe(list);
+
+  const discover=add(list,'div','ev-discover','<h3>Discover</h3>');
+  const detailHead=add(deck,'div','ev-section-head');
+  const backKey=button('Back',icon('chev',20)+'<span>Back</span>',closeDetail,'ev-key ev-section-back');
+  detailHead.append(backKey);
+  const title=add(detailHead,'h3','');
+  const sectionBody=add(deck,'div','ev-list ev-section-body');
+  const storage=add(deck,'div','ev-storage');
+  storage.hidden=true;
+  const cheap=one('.today',wrap), guide=one('.mc-go[href="#weather"]',wrap);
+  const sights=$('sights'), sightsHome=sights.parentNode;
+  storage.append($('st-meta'),...Array.from(wrap.children).filter(el=>![deck,search,shortcuts,mapBox,planBox].includes(el)));
+  const guideBack=button('Back',icon('chev',20)+'<span>Back</span>',()=>{location.hash='#locations';},'ev-key ev-section-back');
+  $('cguide').before(guideBack);
+  const groups=[
+    ['area','Country and city','globe',[$('st-meta'),$('loc-cities'),$('loc-far')]],
+    ['layers','Show on the map','map',[$('map-lay'),$('cam-rep'),$('cam-rep-msg')]],
+    ['filters','Filters','tools',[$('loc-filters'),$('locs')]],
+    ['dc','Fast charger','bolt',[$('loc-filters'),$('locs')]],
+    ['card','Card payment','receipt',[$('loc-filters'),$('locs')]],
+    ['nearby','Nearby','target',[$('locs-h'),$('loc-far'),$('locs')]],
+    ['food','Food','food'],['sights','Sights','flag',[sights]],
+    ['stay','Hotels','house'],['walk','Walking times','clock'],
+    ['cheap','Cheapest right now','cheap',[cheap]],
+    ['guide','City guide','route'],
+    ['sources','Data sources','find',[$('st-meta'),$('loc-src')]],
+    ['legend','Map legend','map',[$('st-key')]]
+  ];
+  let detail, returnTop;
+  for (const [id,label,symbol,nodes] of groups){
+    const key=button(label,icon(symbol)+'<span>'+label+'</span>'+icon('chev',18),()=>{
+      if (id==='guide'){ guide.click(); return; }
+      if (id==='sights') one('[data-c="sights"]',$('g-cats')).click();
+      detail=key;
+      returnTop=list.scrollTop;
+      deck.dataset.section=id;
+      title.textContent=label;
+      sectionBody.append(...(nodes||[]));
+      if (id==='area'){
+        const region=RCODE[stShown] || stShown.toUpperCase();
+        if (region){
+          const name=add(sectionBody,'h3','');
+          name.dataset.raw='';
+          name.textContent=region;
+          if (Intl.DisplayNames && /^[A-Z]{2}$/.test(region))
+            name.textContent=new Intl.DisplayNames([lang],{type:'region'}).of(region);
+          sectionBody.prepend(name);
+        }
+      }
+      if (id==='sources') add(sectionBody,'p','note','Places: OpenStreetMap. Stories and pictures: Wikipedia. Updated every week.');
+      if (id==='stay' || id==='walk' || id==='food') walkRows(id);
+      if (id==='card' || id==='dc'){
+        const option=one('[data-f="'+id+'"]',$('loc-filters'));
+        if (option.hidden || $('loc-filters').hidden) storage.append($('loc-filters'),$('locs'));
+      }
+      if (![...sectionBody.children].some(el=>!el.hidden && el.offsetHeight)) add(sectionBody,'p','lead','No data for this area.');
+      sectionBody.scrollTop=0;
+      backKey.focus({preventScroll:true});
+    },'ev-key');
+    key.dataset.explore=id;
+    discover.append(key);
+  }
+  function walkRows(id){
+    for (const site of RP?.sites||[]){
+      const places=site.near.filter(v=>id==='walk' || v.k===id);
+      if (!places.length) continue;
+      const group=add(sectionBody,'article','card','<h3 data-raw>'+hesc(site.n)+'</h3>');
+      const items=add(group,'ul','rnear');
+      for (const v of places) add(items,'li','','<span>'+hesc(NK[v.k])+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' min</small>');
+      const link=add(group,'a','btn go-rt','Directions');
+      link.href='https://www.google.com/maps/dir/?api=1&destination='+site.la+','+site.lo;
+      Object.assign(link.dataset,{la:site.la,lo:site.lo,n:site.n});
+    }
+  }
+  function closeDetail(){
+    if (!detail) return;
+    for (const node of [...sectionBody.children]){
+      if (node===sights) sightsHome.insertBefore(sights,$('g-list'));
+      else if (node.id || node===cheap) storage.append(node);
+      else node.remove();
+    }
+    delete deck.dataset.section;
+    list.scrollTop=returnTop;
+    detail.focus({preventScroll:true});
+    detail=null;
+  }
+  function setSheet(next){
+    closeDetail();
+    const full=next==='full';
+    size=next;
+    deck.dataset.size=size;
+    deck.classList.toggle('ev-expanded',size!=='closed');
+    grip.setAttribute('aria-expanded',String(size!=='closed'));
+    grip.setAttribute('aria-label',Tf(full?'Map':'Charging stations'));
+    if (full) grip.after(search);
+    else if (search.parentNode!==wrap) wrap.prepend(search);
+    list.scrollTop=0;
+    for (const row of stations.querySelectorAll('.st-row')) row.hidden=false;
+    fitRows();
+    MAP?.resize();
+  }
+  deck.dataset.size=size;
+  let mouseY;
+  grip.addEventListener('pointerdown',e=>{
+    if (e.pointerType!=='mouse' || e.button) return;
+    mouseY=e.clientY;
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointerup',e=>{
+    if (mouseY==null) return;
+    const dy=e.clientY-mouseY;
+    mouseY=null;
+    if (Math.abs(dy)<=18) return;
+    const cancel=e=>e.stopImmediatePropagation();
+    grip.addEventListener('click',cancel,{once:true,capture:true});
+    setTimeout(()=>grip.removeEventListener('click',cancel,true),0);
+    pull(dy);
+  });
+  grip.addEventListener('pointercancel',()=>{mouseY=null;});
+  $('st-near').addEventListener('click',e=>{ if (e.isTrusted) setSheet('full'); });
+  // Consume the opening gesture. The next gesture belongs to the full list.
+  let drag, wheelEnd=0;
+  const scroller=()=>detail?sectionBody:list;
+  function pull(dy){
+    if (dy<0 && size!=='full') setSheet('full');
+    else if (dy>0 && size!=='closed') setSheet(size==='full'?'half':'closed');
+  }
+  deck.addEventListener('touchstart',e=>{
+    const t=e.touches[0];
+    drag=e.touches.length===1?{x:t.clientX,y:t.clientY,header:!scroller().contains(e.target),top:scroller().scrollTop<=0}:null;
+  },{passive:true});
+  deck.addEventListener('touchmove',e=>{
+    if (!drag || e.touches.length!==1) return;
+    const t=e.touches[0],dy=t.clientY-drag.y;
+    if (Math.abs(dy)<=Math.abs(t.clientX-drag.x)) return;
+    if (size==='full' && !drag.header && (dy<0 || !drag.top)){ drag=null; return; }
+    if (e.cancelable) e.preventDefault();
+    drag.dy=dy;
+  },{passive:false});
+  deck.addEventListener('touchcancel',()=>{drag=null;});
+  deck.addEventListener('touchend',()=>{
+    if (Math.abs(drag?.dy)>32) pull(drag.dy);
+    drag=null;
+  });
+  deck.addEventListener('wheel',e=>{
+    if (!e.deltaY || e.ctrlKey || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+    const now=performance.now(), locked=now<wheelEnd;
+    if (!locked && size==='full' && (e.deltaY>0 || scroller().scrollTop>0)) return;
+    e.preventDefault();
+    wheelEnd=now+160;
+    if (!locked) pull(-e.deltaY);
+  },{passive:false});
   const battery = add(document.body,'dialog','ev-modal ev-deck');
   battery.setAttribute('aria-labelledby','ev-level-title');
   battery.innerHTML = '<form method="dialog"><div class="ev-dialog-head"><label for="ev-level" id="ev-level-title">Battery level</label><button type="button" class="ev-key" aria-label="Close">×</button></div>'+
@@ -395,7 +618,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const parking = document.createElement('details');
   $('fmc').before(parking); add(parking,'summary','','Find my car'); parking.append($('fmc'));
   parking.setAttribute('data-tool','findcar'); toolsApply();
-  const profileLoc = button('Location access',icon('map')+'<span>Location access</span>',()=>{ location.hash='#locations'; $('st-near').click(); });
+  const profileLoc = button('Location access',icon('map')+'<span>Location access</span>',()=>{ location.hash='#locations'; setSheet('full'); $('st-near').click(); });
   parking.before(profileLoc);
   const carOpen=$('car-open');
   const carTitle=one('.code',carOpen);
@@ -436,8 +659,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function palette(m, ids){
     function paint(){
       const dark=root.dataset.theme ? root.dataset.theme==='dark' : NIGHTMQ?.matches;
-      const land=dark?'#020304':'#cbd0d5', water=dark?'#081f33':'#a7cdda';
-      const halo=dark?'#090e16':'#fffaf1';
+      const land=dark?'#020304':'#cbd0d5', water=dark?'#071926':'#93afc2';
+      const halo=dark?'#08090a':'#eef1f4';
       for (const id of new Set(ids)){
         const layer=m.getLayer(id);
         if (!layer) continue;
@@ -449,20 +672,19 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           case 'raster': set('raster-opacity',0); break;
           case 'fill-extrusion':
             m.setLayoutProperty(id,'visibility','visible');
-            set('fill-extrusion-color',dark?'#202c3b':'#b7bcc2');
+            set('fill-extrusion-color',dark?'#1b1c1e':'#b7bcc2');
             set('fill-extrusion-opacity',.94);
             break;
           case 'fill':
             if (m.getPaintProperty(id,'fill-pattern')) { set('fill-opacity',0); break; }
-            set('fill-color',wet?water:/building/.test(key)?(dark?'#172231':'#dfd2c2'):
-              /park|forest|grass|wood|garden/.test(key)?(dark?'#0d2024':'#cbdcc4'):(dark?'#0b111b':'#efe6d6'));
+            set('fill-color',wet?water:/building/.test(key)?(dark?'#141517':'#aeb5bd'):
+              /park|forest|grass|wood|garden/.test(key)?(dark?'#060e09':'#b9c8bc'):land);
             if (m.getPaintProperty(id,'fill-outline-color')) set('fill-outline-color',land);
             break;
           case 'line': {
             const road=/transportation|highway|road|motorway|street|primary|bridge/.test(key);
-            set('line-color',wet?water:/cas(e|ing)|outline/.test(key)?(dark?'#171c26':'#b4a58e'):
-              /motorway|trunk|primary|secondary|major/.test(key)?(dark?'#d28a36':'#ecad59'):
-              road?(dark?'#77787b':'#f1f3f5'):(dark?'#323f50':'#afa996'));
+            set('line-color',wet?water:/cas(e|ing)|outline/.test(key)?(dark?'#111214':'#717880'):
+              road?(dark?'#77787b':'#f1f3f5'):(dark?'#383a3e':'#9ba2aa'));
             break;
           }
           case 'symbol':
@@ -551,8 +773,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         const ll = [x[1],x[0]], p = m.project(ll);
         if (p.x < 56 || p.x > mapBox.clientWidth-78 || p.y < 113 || p.y > mapBox.clientHeight-16 ||
           taken.some(a => Math.abs(a.x-p.x)<108 && Math.abs(a.y-p.y)<54)) continue;
-        const el = button('Charging station','<span>'+(price ? hesc(price.replace('/kWh',''))+'<small>/kWh</small>' : x[2]+' kW')+'</span>'+
-          '<svg aria-hidden="true" width="24" height="30" viewBox="0 0 30 37"><path d="M15 35C9 27 3 21 3 14a12 12 0 0 1 24 0c0 7-6 13-12 21z" fill="#101218" stroke="#ffb53d" stroke-width="1.8"/><path d="M17.5 6.5 10.5 15.5H15L12.8 22 19.8 12.8H15.3z" fill="#ffd27a"/></svg>',
+        const el = button('Charging station',price ? hesc(price.replace('/kWh',''))+'<small>/kWh</small>' : icon('bolt',14)+x[2]+' kW',
           e => { e.stopPropagation(); siteOpen(i); },'ev-tag');
         el.dataset.raw = ''; el.dir = 'ltr';
         const pin=new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-10]}).setLngLat(ll).addTo(m);
@@ -1113,12 +1334,17 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     chargers.splice(0).forEach(p=>p.remove());
     if (!MAP || NV || !d || shortScreen.matches || myCar?.[6]===1) return;
     const selected=d.charges?.stops.map(s=>s.o)||[];
-    const taken=[d,...(d.stops||[])].map(p=>MAP.project([p.lo,p.la]));
+    const map=mapBox.getBoundingClientRect(), gap=4;
+    const top=search.getBoundingClientRect().bottom-map.top;
+    const bottom=planBox.getBoundingClientRect().top-map.top;
+    const taken=[d,...(d.stops||[])].map(p=>({...MAP.project([p.lo,p.la]),w:22,h:22}));
+    for (const control of mapBox.querySelectorAll('.maplibregl-ctrl')){
+      const r=control.getBoundingClientRect(), w=r.width/2, h=r.height/2;
+      if (w && h) taken.push({x:r.left-map.left+w,y:r.top-map.top+h,w,h});
+    }
     for(const o of new Set([...selected,...(d.fast||[])])){
       const x=o[1], ll=[x[1],x[0]], pt=MAP.project(ll);
-      if (pt.x<46 || pt.y<85 || pt.x>mapBox.clientWidth-46 || pt.y>mapBox.clientHeight-32 ||
-        taken.some(p=>Math.abs(pt.x-p.x)<75 && Math.abs(pt.y-p.y)<42)) continue;
-      taken.push(pt);
+      if (pt.x<0 || pt.x>map.width || pt.y<top || pt.y>bottom) continue;
       const el=button('Charging station',icon('bolt',16)+x[2]+' kW',e=>{
         e.stopPropagation();
         const row=[...scroll.querySelectorAll('a[data-la]')].find(a=>+a.dataset.la===x[0] && +a.dataset.lo===x[1]);
@@ -1127,7 +1353,20 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         else if (row){ expandPlan(true); row.scrollIntoView({block:'nearest'}); row.focus({preventScroll:true}); }
       },'ev-route-kw');
       el.setAttribute('aria-label',(x[5]||o[2]||Tf('Charging station'))+', '+x[2]+' kW');
-      chargers.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP));
+      const pin=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(MAP);
+      const w=el.offsetWidth/2, h=el.offsetHeight/2;
+      // Keep the station inside its badge. Alternative roads need centered
+      // badges because clearRoads and wayLabels use the projected coordinates.
+      const offsets=d.alts?.length===1 ? [0,gap-h,h-gap] : [0];
+      const dy=offsets.find(dy=>{
+        const y=pt.y+dy;
+        return pt.x-w>=gap && pt.x+w<=map.width-gap && y-h>=top+gap && y+h<=bottom-gap &&
+          !taken.some(p=>Math.abs(pt.x-p.x)<w+p.w+gap && Math.abs(y-p.y)<h+p.h+gap);
+      });
+      if (dy===undefined){ pin.remove(); continue; }
+      if (dy) pin.setOffset([0,dy]);
+      taken.push({x:pt.x,y:pt.y+dy,w,h});
+      chargers.push(pin);
       if (chargers.length===4) break;
     }
     if (d.alts?.length>1) clearRoads();
@@ -1151,6 +1390,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function plan(d){
     clearWays();
+    if (d && size!=='closed') setSheet('closed');
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
     strip.hidden=!d?.inf;
@@ -2051,7 +2291,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   function back(){
     if (location.hash!=='#locations') return false;
     if (RT){ rtClear(); return true; }
-    if (deck.classList.contains('ev-expanded')){ grip.click(); return true; }
+    if (detail){ closeDetail(); return true; }
+    if (size!=='closed'){ setSheet('closed'); return true; }
     return false;
   }
   return {scheduleSlides,tapWay,ways,routeLevel,driveLevel,isPlace,carFavourites,routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeUsed,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,

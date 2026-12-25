@@ -18,7 +18,7 @@ const thread={now,c:[[1,0,'a','Deneme','Bu güzergâhta mola veren var mı?',now
 const longRoutes=['rota-de','rota-plus','haritalarda-ac'];
 const groups=[
   ['welcome','karsilama arac arac-model arac-yil'],
-  ['map','harita slayt-ucuz slayt-guclu liste katmanlar kamera-bildir filtreler yakin-yer yer-detay pil arama ev-ekle is-ekle harita-kayitli arama-kayitli'],
+  ['map','harita slayt-ucuz slayt-guclu yarim liste katmanlar kamera-bildir filtreler yakin-yer yer-detay pil arama ev-ekle is-ekle harita-kayitli arama-kayitli'],
   ['map','istasyon istasyon-fiyat istasyon-uyari durum-bildir sarj-hesabi hatirlatici sarj-kaydi sarj-izleme izleme-cubugu izleme-durdu'],
   ['plain','hedef rota-oneri rota-favoriler'],
   ['map','rota rota-acik rota-durak sarj-plani rota-hata dis-navigasyon'],
@@ -39,7 +39,7 @@ const groups=[
   ['store','arabam-menu plus'],
   ['plain','site site-yeni site-katil site-noktalar site-sarj site-ayar']
 ];
-const details=['harita','liste','rota','rota-acik','rota-durak',...longRoutes];
+const details=['harita','yarim','liste','rota','rota-acik','rota-durak',...longRoutes];
 const day=['karsilama','istasyon','surus','topluluk','araclar','arabam',...details];
 const small=['karsilama','istasyon','pil','hedef','rota-oneri','surus','kamera','kategoriler','duraklar','araclar','arabam','plus',...details];
 const main={
@@ -53,7 +53,7 @@ const main={
   'ulke-geneli':'.ev-search','arabam-menu':'#mc-fav','konum-kapali':'#rt-m button','surus-pil':'#ev-level','hedef-degistir':'.ev-target .ev-yellow','varis':'.ev-question .ev-yellow',
   'harita-kayitli':'.ev-place-pills button','arama-kayitli':'.ev-places-search button',
   'slayt-ucuz':'[data-kind=cheapest] .ev-directions','slayt-guclu':'.ev-near [data-kind=power] .ev-directions',
-  liste:'.st-row',katmanlar:'#map-lay button',filtreler:'#loc-filters [data-f=dc]','yakin-yer':'#locs .loc.mini','yer-detay':'#locs .open .lm-open',
+  yarim:'.st-row',liste:'.st-row',katmanlar:'#map-lay button',filtreler:'#loc-filters [data-f=dc]','yakin-yer':'#locs .loc.mini','yer-detay':'#locs .open .lm-open',
   'istasyon-uyari':'#si-push','durum-bildir':'.si-rep-b button','sarj-hesabi':'#si-from',hatirlatici:'#si-rem-go',
   'sarj-kaydi':'#si-chg-go','sarj-izleme':'#si-chg-stop','izleme-cubugu':'#chg-b','izleme-durdu':'#chg-b',
   'rehber-yemek':'#g-cats [data-c=food]','rehber-kamera':'#cam-x','yorum-bildir':'[data-a=rep-k]','yorum-engelle':'[data-a=blk-y]',
@@ -73,6 +73,13 @@ async function prepare({page:p,net,...rest},name){
   const scrollClick=async s=>{await scroll(s);await click(s);};
   const base=n=>scene(p,n,'tr');
   const reset=()=>p.evaluate(()=>fixture.reset());
+  async function resetSheet(){
+    if(await p.isVisible('.ev-near[data-section]')) await click('.ev-near .ev-section-back');
+    if(await p.isVisible('.ev-near[data-size=half]')) await click('.ev-grip');
+    if(await p.isVisible('.ev-near[data-size=full]')) await click('.ev-grip');
+    await base('harita');
+  }
+  if(name==='pil' || name==='arama') await resetSheet();
   if(name==='karsilama'){
     await show('#onb [data-kind=count]');
   }else if(['arac','arac-model','arac-yil'].includes(name)){
@@ -80,9 +87,9 @@ async function prepare({page:p,net,...rest},name){
     if(name!=='arac') await p.fill('#onb-q','Abarth');
     if(name==='arac-yil') await click('#onb-res [data-car]');
   }else if(['harita','slayt-ucuz','slayt-guclu','harita-kayitli','arama-kayitli','ev-ekle','is-ekle'].includes(name)){
-    await base('harita');
-    if(await p.isVisible('.ev-near.ev-expanded')) await click('.ev-grip');
-    await show('.ev-near [data-kind=nearest]');
+    await resetSheet();
+    await show('.ev-near [data-show=nearest]');
+    await click('.ev-near [data-show=nearest]');
     if(name.includes('kayitli')) await withPlaces(p);
     if(name==='arama-kayitli') await click('.ev-search');
     if(name.endsWith('ekle')){
@@ -93,11 +100,14 @@ async function prepare({page:p,net,...rest},name){
       }
     }
     if(name.startsWith('slayt-')){
-      await locator(p,'.ev-near [data-kind='+(name==='slayt-ucuz'?'cheapest':'power')+']').evaluate(e=>e.scrollIntoView({inline:'start',block:'nearest'}));
+      await click('.ev-near [data-show='+(name==='slayt-ucuz'?'cheapest':'power')+']');
     }
-  }else if(['liste','katmanlar','kamera-bildir','filtreler','yakin-yer','yer-detay'].includes(name)){
-    await base('harita');
-    if(!await p.isVisible('.ev-near.ev-expanded')) await click('.ev-grip');
+  }else if(['yarim','liste','katmanlar','kamera-bildir','filtreler','yakin-yer','yer-detay'].includes(name)){
+    await resetSheet();
+    await click('.ev-grip');
+    if(name!=='yarim') await click('.ev-grip');
+    const section={katmanlar:'layers','kamera-bildir':'layers',filtreler:'filters','yakin-yer':'nearby','yer-detay':'nearby'}[name];
+    if(section) await scrollClick('[data-explore='+section+']');
     if(name==='kamera-bildir'){
       const layer='#map-lay [data-l=cam]';
       await scroll(layer);
@@ -108,7 +118,7 @@ async function prepare({page:p,net,...rest},name){
       await scroll(row,'start');
       await click(row+' .lm-top');
       await scroll('#locs .open .lm-open');
-    }else if(name!=='liste') await scroll(main[name],'start');
+    }else if(section) await scroll(main[name],'start');
   }else if(['istasyon-uyari','durum-bildir','sarj-hesabi','hatirlatici','sarj-kaydi','sarj-izleme','izleme-cubugu','izleme-durdu'].includes(name)){
     await base('istasyon-fiyat');
     if(name==='istasyon-uyari' && !await p.isVisible('#si-push')) await click('#si-fav');
@@ -160,12 +170,12 @@ async function prepare({page:p,net,...rest},name){
     await p.selectOption('#rt-app','w');
     await scroll('#rt-app');
   }else if(name.startsWith('ulke-')||name==='ev-konumsuz'){
-    await show('.ev-near [data-kind=count]');
+    await click('.ev-near [data-show=count]');
     if(name==='ev-konumsuz'){
       await click('.ev-place-pills [data-place=home]');await click('.ev-here');
       await show('.ev-addresses:not(:empty)');
     }else if(name!=='ulke-geneli'){
-      await locator(p,'.ev-near [data-kind='+(name==='ulke-guclu'?'power':'network')+']').evaluate(e=>e.scrollIntoView({inline:'start',block:'nearest'}));
+      await click('.ev-near [data-show='+(name==='ulke-guclu'?'power':'network')+']');
     }
   }else if(name==='aracsiz-surus'){
     await click('#ev-start');
@@ -412,7 +422,11 @@ function inspect({name,selector,longRoute}){
          lines.some(line=>cut(line,clip(node,line))))clipped.add(label(parent));
     }
   }
-  if(name==='harita'||name==='liste'){
+  if(name==='harita'){
+    for(const s of ['.ev-grip','.ev-near .ev-cell','.ev-near [data-kind=nearest] .ev-directions'])requireHit(s);
+    if($('.ev-list').offsetHeight)clipped.add('kapalı liste');
+  }
+  if(name==='yarim'||name==='liste'){
     for(const key of ['.go-rt','.fav-st'])requireHit('#st-list .st-row '+key);
     const first=$('#st-list .st-row');
     if(first){
@@ -423,6 +437,8 @@ function inspect({name,selector,longRoute}){
       const r=price.getBoundingClientRect();
       if(area(clip(price,r)) && !cut(r,clip(price,r)))complete(price,true);
     }
+  }
+  if(name==='harita'||name==='yarim'){
     const info=$('#map3d .maplibregl-ctrl-attrib-button')?.getBoundingClientRect();
     if(info)for(const marker of document.querySelectorAll('#map3d .maplibregl-marker')){
       if(area(intersect(info,marker.getBoundingClientRect())))overlap.push('atıf / '+label(marker));
@@ -456,7 +472,7 @@ function inspect({name,selector,longRoute}){
       if(!$('#rt.ev-expanded') || mapHeight<Math.min(190,innerHeight*.23))missing.push('harita '+Math.round(mapHeight)+' px');
     }
   }
-  if(preview||longRoute||name==='harita'||name==='liste'){
+  if(preview||longRoute||name==='harita'||name==='yarim'){
     for(const key of ['geolocate','zoom-in','zoom-out','compass','attrib-button']){
       const s='#map3d .maplibregl-ctrl-'+key;
       requireHit(s);
@@ -489,7 +505,7 @@ async function capture(app,name,folder,tiles){
   const {page,net,errors}=app, label=folder+'/'+name;
   const before=net.tileErrors;
   await prepare(app,name);
-  const map=tiles && await page.isVisible('.mapbox');
+  const map=tiles && (await page.isVisible('.mapbox') || await page.isVisible('.ev-near[data-size=full]'));
   let features=null;
   if(map){
     await page.waitForFunction(()=>fixture.map?.loaded() && !fixture.map.isMoving(),null,{timeout:8000}).catch(()=>{});
