@@ -9,6 +9,7 @@ final class NavVoice extends GuidanceVoice {
     void say(String text) { say(text, false); }
 
     void say(String text, boolean after) {
-        if (!CarState.muted(ctx)) speak(text, NavText.voice(ctx), after);
+        if (!CarState.muted(ctx)) speak(text, NavText.voice(ctx), after,
+                CarState.voice(ctx), CarState.speed(ctx), ok -> { });
     }
 }

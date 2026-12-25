@@ -1,5 +1,16 @@
 // Translations for evpark.si: {englishKey: [tr,de,es,fr,it,pt,nl,pl,ru,ar,ko,zh,ja]}. Loaded before the page script.
 var I18N = {
+"Navigation voice":["Yol tarifi sesi","Navigationsstimme","Voz de navegación","Voix du guidage","Voce di navigazione","Voz de navegação","Navigatiestem","Głos nawigacji","Голос навигатора","صوت الملاحة","내비게이션 음성","導航語音","ナビの音声"],
+"Voice":["Ses","Stimme","Voz","Voix","Voce","Voz","Stem","Głos","Голос","الصوت","음성","語音","音声"],
+"Voice #":["Ses #","Stimme #","Voz #","Voix #","Voce #","Voz #","Stem #","Głos #","Голос #","صوت #","음성 #","語音 #","音声 #"],
+"Default":["Varsayılan","Standard","Predeterminada","Par défaut","Predefinita","Predefinida","Standaard","Domyślny","По умолчанию","الافتراضي","기본값","預設","デフォルト"],
+"Female":["Kadın","Weiblich","Femenina","Féminine","Femminile","Feminina","Vrouwelijk","Żeński","Женский","أنثى","여성","女聲","女性"],
+"Male":["Erkek","Männlich","Masculina","Masculine","Maschile","Masculina","Mannelijk","Męski","Мужской","ذكر","남성","男聲","男性"],
+"Speaking speed":["Konuşma hızı","Sprechtempo","Velocidad del habla","Débit de parole","Velocità della voce","Velocidade da fala","Spreeksnelheid","Tempo mowy","Скорость речи","سرعة الكلام","말하기 속도","語速","読み上げ速度"],
+"Slow":["Yavaş","Langsam","Lenta","Lent","Lenta","Lenta","Langzaam","Wolne","Медленно","بطيئة","느리게","慢","ゆっくり"],
+"Normal":["Normal","Normal","Normal","Normal","Normale","Normal","Normaal","Normalne","Обычно","عادية","보통","正常","標準"],
+"Fast":["Hızlı","Schnell","Rápida","Rapide","Veloce","Rápida","Snel","Szybkie","Быстро","سريعة","빠르게","快","速い"],
+"Listen":["Dinle","Anhören","Escuchar","Écouter","Ascolta","Ouvir","Beluisteren","Odsłuchaj","Прослушать","استماع","듣기","試聽","試聴"],
 "Charging stops: %s · about %s of charging":["Şarj durağı: %s · yaklaşık %s şarj","Ladestopps: %s · etwa %s Laden","Paradas de carga: %s · unos %s cargando","Arrêts de recharge : %s · environ %s de charge","Soste di ricarica: %s · circa %s di ricarica","Paragens para carregar: %s · cerca de %s a carregar","Laadstops: %s · ongeveer %s laden","Postoje na ładowanie: %s · około %s ładowania","Остановок на зарядку: %s · около %s зарядки","توقفات الشحن: %s · نحو %s من الشحن","충전 정차: %s회 · 충전 약 %s","充电停靠：%s 次 · 充电约 %s","充電回数：%s · 充電時間 約%s"],
 "Whole plan in Google Maps":["Tüm planı Google Haritalar'da aç","Ganzen Plan in Google Maps öffnen","Plan completo en Google Maps","Tout le plan dans Google Maps","Piano completo in Google Maps","Plano completo no Google Maps","Hele plan in Google Maps","Cały plan w Mapach Google","Весь план в Google Картах","الخطة كاملة في خرائط Google","Google 지도에서 전체 계획 열기","在 Google 地图中打开完整计划","Googleマップで全行程を開く"],
 "Whole plan in Apple Maps":["Tüm planı Apple Haritalar'da aç","Ganzen Plan in Apple Karten öffnen","Plan completo en Mapas de Apple","Tout le plan dans Plans d’Apple","Piano completo in Mappe di Apple","Plano completo nos Mapas da Apple","Hele plan in Apple Kaarten","Cały plan w Mapach Apple","Весь план в Картах Apple","الخطة كاملة في خرائط Apple","Apple 지도에서 전체 계획 열기","在 Apple 地图中打开完整计划","Appleマップで全行程を開く"],

@@ -1633,6 +1633,9 @@ html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 .trip-car{margin:16px 0 0;font-size:.95rem;color:var(--muted)}.trip-car a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
 .mc-go{display:grid;gap:6px;margin-top:16px;padding:18px 20px;text-decoration:none;color:inherit}.mc-go b{font:600 1.08rem/1.25 var(--display);letter-spacing:-.01em}
 #mycar .fmc{margin-top:16px}
+html.native #ev-voice label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:10px;overflow-wrap:anywhere}
+html.native #ev-voice select{max-width:60%;min-height:48px;flex-shrink:0}
+html.native #ev-voice button{width:100%;min-height:48px}
 .mc-list{display:grid;margin-top:18px;border-radius:20px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .mc-list > a,.mc-list > button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:54px;padding:14px 18px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600;color:var(--ink)}
 .mc-list > :last-child{border-bottom:0}
@@ -2543,11 +2546,86 @@ function navIcon(s){ var t = s.type, m = s.mod, w = function(d){ return '<svg vi
 /* Spoken distances: metres (2 km once, on fast roads), or yards and miles where the map uses miles */
 function navVd(m){ if (mi()){ var y = m * 1.09361; if (y < 450) return Tf('%s yards', Math.max(50, Math.round(y / 50) * 50)); return Tf('%s miles', fx(Math.round(m / 160.934) / 10, 1)); }
   if (m >= 1750) return Tf('%s kilometres', 2); return Tf('%s metres', m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / (m < 1000 ? 50 : 100)) * (m < 1000 ? 50 : 100)); }
-/* after: waits for the sentence being said (a camera warning must not cut a turn short) */
-function navSay(t, after){ if (!NV || !NV.voice || !t || CARG) return; var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech, L = nvLang(); NV.spoke = (NV.spoke || []).concat(t).slice(-20);
-  try { if (P && P.speak){ P.speak({text:t, lang:L, rate:1, volume:1, category:'ambient', queueStrategy:after ? 1 : 0}).catch(function(){}); return; } } catch(e){}
-  var S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return; try { if (!after) S.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = L; S.speak(u); } catch(e){} }
-function navHush(){ var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech; try { if (P && P.stop) P.stop().catch(function(){}); } catch(e){} try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
+/* The phone and the car share the current UI language's choice. Voice IDs are opaque, never list positions. */
+function navVoiceKey(){ return 'evpark-guidance-' + lang; }
+function navVoicePrefs(){
+  var p = NAVON ? cmGet(navVoiceKey(), {}) : {};
+  return {voice:typeof p.voice === 'string' ? p.voice : '', speed:p.speed === 'slow' || p.speed === 'fast' ? p.speed : 'normal'};
+}
+function navSpeechPlugin(){
+  var c = window.Capacitor, plugins = c && c.Plugins;
+  if (!NATIVE || !plugins) return null;
+  var p = c.isPluginAvailable && c.isPluginAvailable('EvparkVoice') ? plugins.EvparkVoice : plugins.EvparkCar;
+  return p && p.prompt ? p : null;
+}
+/* after: a camera warning must not cut a turn short. Preview never changes the trip or its mute switch. */
+function navSay(t, after){
+  if (!NV || !NV.voice || !t || CARG) return;
+  NV.spoke = (NV.spoke || []).concat(t).slice(-20);
+  navSpeak(t, after, false);
+}
+function navSpeak(text, after, preview){
+  var n = NV, L = nvLang(), p = navVoicePrefs(), native = navSpeechPlugin();
+  function fallback(){
+    if (CARG || NV !== n || L !== nvLang() || (!preview && !n.voice)) return;
+    var P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech;
+    var rate = p.speed === 'slow' ? 0.8 : p.speed === 'fast' ? 1.2 : 1;
+    try { if (P && P.speak){ P.speak({text:text, lang:L, rate:rate, volume:1, category:'ambient', queueStrategy:after ? 1 : 0}).catch(function(){}); return; } } catch(e){}
+    var S = window.speechSynthesis; if (!S || !window.SpeechSynthesisUtterance) return;
+    try { if (!after) S.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = L; u.rate = rate; S.speak(u); } catch(e){}
+  }
+  // Older builds without the cockpit keep TextToSpeech until the driver selects a voice or speed.
+  if (native && (NAVF.design || p.voice || p.speed !== 'normal')){
+    try { native.prompt({text:text, lang:L, after:!!after, voice:p.voice, speed:p.speed}).catch(fallback); return; } catch(e){}
+  }
+  fallback();
+}
+function navHush(){
+  var native = navSpeechPlugin(), P = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech;
+  try { if (native) native.prompt({}).catch(function(){}); } catch(e){}
+  try { if (P && P.stop) P.stop().catch(function(){}); } catch(e){}
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+}
+function navVoiceSettings(){
+  var plugin = NAVON && navSpeechPlugin(), android = plugin && Capacitor.getPlatform && Capacitor.getPlatform() === 'android';
+  if (!plugin || (android && !plugin.listVoices)) return;
+  var settings = document.querySelector('.ev-settings'), panel = document.createElement('details');
+  panel.id = 'ev-voice';
+  panel.innerHTML = '<summary>Navigation voice</summary>' +
+    '<label><span>Voice</span><select data-tr></select></label>' +
+    '<label><span>Speaking speed</span><select data-tr><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>' +
+    '<button class="btn primary" type="button">Listen</button>';
+  if (settings) settings.insertBefore(panel, settings.querySelector('details'));
+  else { panel.className = 'card'; document.querySelector('#mycar .wrap').appendChild(panel); }
+  var selects = panel.querySelectorAll('select'), voice = selects[0], speed = selects[1], request = 0;
+  if (!android) voice.append(new Option('Female','female'), new Option('Male','male'));
+  function refresh(){
+    var p = navVoicePrefs(), id = ++request;
+    speed.value = p.speed;
+    if (!android){ voice.value = p.voice === 'female' ? 'female' : 'male'; return; }
+    if (!panel.open) return;
+    voice.replaceChildren(new Option('Default',''));
+    voice.disabled = true;
+    plugin.listVoices({lang:nvLang()}).then(function(r){
+      if (id !== request || !Array.isArray(r.voices)) return;
+      r.voices.forEach(function(name, i){ voice.add(new Option('Voice ' + (i + 1), name)); });
+      voice.value = r.voices.indexOf(p.voice) >= 0 ? p.voice : '';
+      voice.disabled = !r.voices.length;
+    }).catch(function(){});
+  }
+  panel.ontoggle = refresh;
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && panel.open) refresh(); });
+  voice.onchange = speed.onchange = function(){
+    var p = navVoicePrefs();
+    if (this === speed) p.speed = speed.value; else p.voice = voice.value;
+    cmPut(navVoiceKey(), p);
+    carState();
+  };
+  panel.querySelector('button').onclick = function(){
+    if (!CARG) navSpeak(Tf('In %s, %s', navVd(300), nvLc(Tf('Turn right'))), false, true);
+  };
+  return refresh;
+}
 function navSayStep(i, d){ var st = NV.r.st, s = st[i], nx = st[i + 1], t = navTxt(s), th = nx && nx.type !== 'arrive' && nx.type !== 'stop' && nx.at - s.at < 150 ? Tf('Then %s', nvLc(navTxt(nx))) : '';
   navSay((d != null ? Tf('In %s, %s', navVd(d), nvLc(t)) : t) + (th ? '. ' + th : '')); }
 /* The screen stays on while you drive (the app's plugin when it has one, otherwise the browser's wake lock) */
@@ -3794,8 +3872,8 @@ if (NATIVE) plusInit();
    stays quiet while the car screen guides. Turn-by-turn on the car screen is part of Plus; the car screen never sells it. ---------- */
 var CARON = NATIVE && !!NAVF.car, CARG = false;
 function carP(){ var C = window.Capacitor; return CARON && C && C.isPluginAvailable && C.isPluginAvailable('EvparkCar') && C.Plugins && C.Plugins.EvparkCar || null; }
-function carState(){ var P = carP(); if (!P) return; var e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
-  try { P.state({plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
+function carState(){ var P = carP(); if (!P) return; var speech = navVoicePrefs(), e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
+  try { P.state({voice:speech.voice, speed:speech.speed, plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
     favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
 /* The phone's own route for the car (what its parser reads): the driver may have chosen another way than the fastest. Not while off it: the car then asks for one from here */
 function carRoute(n){ var r = n && !n.off && n.r && n.r.j;
@@ -5049,7 +5127,7 @@ function setLang(l, u){ var mk = !!l;
   try { localStorage.setItem('evpark-lang', ctry); if (lang === mLang()) localStorage.removeItem('evpark-ui'); else localStorage.setItem('evpark-ui', lang); } catch(e){}
   if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); if (PUSHON) pushRelang(); if (BQON) bqRow(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
   rtAgain();
-  if (cockpit) cockpit.refresh(); applyLang(); moveInd(); carState(); }
+  if (cockpit) cockpit.refresh(); if (refreshVoice) refreshVoice(); applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
@@ -5061,6 +5139,7 @@ var nav = navigator.language || 'en', np = nav.split('-'), nl = np[0].toLowerCas
   nr = RMK[(window.EVP_REGION || np.filter(function(x, i){ return i && x.length === 2; })[0] || '').toUpperCase()];
 if (!saved && nr){ saved = nr; if (!ui && nl !== (CTRYS[nr] || nr)) ui = LANGS.indexOf(nl) > -1 ? nl : 'en'; }
 /* APP_DESIGN */
+var refreshVoice = navVoiceSettings();
 setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nl), ui);
 
 /* ---------- App: a welcome on first launch: what Evpark does, which car, then location ---------- */

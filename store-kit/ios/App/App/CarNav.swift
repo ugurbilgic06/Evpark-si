@@ -39,6 +39,8 @@ enum CarState {
         if let v = o["plus"] as? Bool { d.set(v, forKey: "evp.car.plus") }
         if let v = o["until"] as? NSNumber { d.set(v.doubleValue, forKey: "evp.car.until") }
         if let v = o["lang"] as? String, CarText.langs.contains(v) { d.set(v, forKey: "evp.car.lang") }
+        if let v = o["voice"] as? String { d.set(v, forKey: "evp.car.voice") }
+        if let v = o["speed"] as? String { d.set(v, forKey: "evp.car.speed") }
         if let v = o["mi"] as? Bool { d.set(v, forKey: "evp.car.mi") }
         if let v = o["ctry"] as? String, v.count == 2 { d.set(v, forKey: "evp.car.ctry") }
         if let v = o["askFav"] as? Bool { d.set(v, forKey: "evp.car.askFav") }
@@ -643,18 +645,31 @@ final class NavVoice: NSObject, @preconcurrency AVSpeechSynthesizerDelegate, AVA
             name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
     }
 
+    private static func choose(_ lang: String, _ preference: String?) -> AVSpeechSynthesisVoice? {
+        let normal = AVSpeechSynthesisVoice(language: lang)
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.prefix(2) == lang.prefix(2) }
+        if preference == "female" {
+            let women = voices.filter { $0.gender == .female }
+            if let voice = women.first(where: { $0.language == lang }) ?? women.first { return voice }
+        }
+        // Keep the original male preference, including the exclusion of the system voice.
+        let males = voices.filter { $0.gender == .male && $0.identifier != normal?.identifier }
+        return males.first { $0.language == lang } ?? males.first ?? normal
+    }
+
     // Only the phone supplies a language explicitly. It has its own mute switch.
-    func say(_ text: String, after: Bool = false, language: String? = nil) {
+    func say(_ text: String, after: Bool = false, language: String? = nil,
+             voice: String? = nil, speed: String? = nil) {
         guard !text.isEmpty, language != nil || !CarState.muted else { return }
         if !after { hush() }
         let lang = language ?? NavText.voiceLang
-        let normal = AVSpeechSynthesisVoice(language: lang)
-        let males = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.gender == .male && $0.identifier != normal?.identifier &&
-                $0.language.prefix(2) == lang.prefix(2)
-        }
         let u = AVSpeechUtterance(string: text)
-        u.voice = males.first { $0.language == lang } ?? males.first ?? normal
+        u.voice = Self.choose(lang, voice ?? CarState.defaults.string(forKey: "evp.car.voice"))
+        switch speed ?? CarState.defaults.string(forKey: "evp.car.speed") {
+        case "slow": u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.8
+        case "fast": u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.2
+        default: break
+        }
         queue.append(u)
         next()
     }

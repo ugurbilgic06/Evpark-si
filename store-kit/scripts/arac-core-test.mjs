@@ -159,18 +159,27 @@ test('telefon/rota/tr ortak anonslar, farklı dönüş ve hemen rota dışına �
   fix(.01);assert.equal(routes,1);
   return 9;
 });
-test('telefon/ses/tr yerel TTS hatasında yedek anons',()=>{
-  const heard=[];
+test('telefon/ses/tr dil seçimi, sıra ve yerel TTS hatasında yedek anons',()=>{
+  const heard=[], prompts=[], saved={};
   let reject;
-  const voice=vm.createContext({NV:{voice:true},CARG:false,navHush(){},navSay:(...args)=>heard.push(args),
-    nvLang:()=>'tr-TR',window:{Capacitor:{isPluginAvailable:()=>true,Plugins:{
-      EvparkVoice:{prompt:()=>({catch(fn){reject=fn;}})}
-    }}}});
-  vm.runInContext(section('const cap=window.Capacitor;', '// NOAA fractional-year'),voice);
+  const Capacitor={isPluginAvailable:name=>name==='EvparkVoice',Plugins:{
+    EvparkVoice:{prompt:o=>{prompts.push(o);return {catch(fn){reject=fn;}};}},
+    TextToSpeech:{speak:async o=>heard.push([o.text,o.queueStrategy,o.rate])}
+  }};
+  const voice=vm.createContext({NV:{voice:true},CARG:false,NATIVE:true,NAVON:true,NAVF:flags,
+    lang:'tr',ctry:'tr',cmGet:(key,d)=>saved[key]??d,Capacitor,window:{Capacitor}});
+  vm.runInContext(section('var NAVTTS =','function nvLc(')+section('function navVoiceKey(','function navVoiceSettings('),voice);
+  saved[voice.navVoiceKey()]={voice:'tr-local',speed:'slow'};
+  voice.lang='de';voice.navSay('Weiter');
+  assert.deepEqual([prompts[0].lang,prompts[0].voice,prompts[0].speed],['de-DE','','normal']);
+  voice.lang='tr';
   voice.navSay('Kamera',true);reject();
+  assert.deepEqual([prompts[1].lang,prompts[1].voice,prompts[1].speed,prompts[1].after],['tr-TR','tr-local','slow',true]);
   voice.navSay('Dön',false);voice.NV=null;reject();
-  assert.deepEqual(heard,[['Kamera',true]]);
-  return 2;
+  assert.deepEqual(heard,[['Kamera',1,0.8]]);
+  voice.navSpeak('Örnek',false,true);
+  assert.equal(prompts.at(-1).voice,'tr-local');
+  return 4;
 });
 // Check ordering in native code without starting a device or a build process.
 function inOrder(src,...parts){
@@ -206,6 +215,17 @@ test('Android Auto ve CarPlay/tr kamera temizliği, genel görünüm, duruş ve 
   inOrder(screen,'void startDrive(', '!gd.guiding && !gd.arrived', 'gd.arrived ? gd.dla','gd.arrived ? gd.dlo',
     'setSpeed(gd.arrived ||', '? 0 : 20)', 'onLocationChanged(l)');
   return 7;
+});
+test('telefon ve araç/ses/kurulu ses filtresi ve varsayılana dönüş kaynak denetimi',()=>{
+  const java=read(android.replace('/carnav/','/main/')+'GuidanceVoice.java');
+  inOrder(java,'boolean installed(', 'locale.getLanguage().equals(v.getLocale().getLanguage())',
+    '!v.isNetworkConnectionRequired()', '!v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)',
+    'if (installed(v, locale)) names.add(v.getName())','names.sort(null)');
+  inOrder(java,'void choose(', 'installed(v, locale) && name.equals(v.getName())',
+    'tts.setVoice(v) == TextToSpeech.SUCCESS', 'tts.setLanguage(locale)', 'tts.getDefaultVoice()');
+  inOrder(swift,'func choose(', 'preference == "female"', '$0.gender == .female',
+    '$0.gender == .male && $0.identifier != normal?.identifier', '?? males.first ?? normal');
+  return 3;
 });
 test('telefon ve araç/ses/tr tını kesintisi ve TTS hatası kaynak denetimi',()=>{
   const main=android.replace('/carnav/','/main/'),voice=read(main+'GuidanceVoice.java');

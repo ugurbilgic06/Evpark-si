@@ -1,5 +1,4 @@
 // In-memory origins only. No server, disk profile, service worker or real device plugin.
-import { chromium } from 'playwright';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +31,7 @@ export function deadline(p,ms=12000){
 export async function run(task){
   let browser;
   try {
+    const { chromium } = await import('playwright');
     browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM||undefined,timeout:20000,args:['--disable-background-networking','--disable-component-update','--disable-sync','--disable-quic','--disable-features=MediaRouter','--enable-unsafe-swiftshader',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost, EXCLUDE tiles.openfreemap.org']});
     await task(browser);
@@ -170,7 +170,7 @@ async function intercept(route,dir,html,net,tiles){
   return json({c:[],r:{},k:{},now:0});
 }
 
-export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',nav=1,fresh=false,denied=false,offline=false,store=null,build=appHtml}={}){
+export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gun',tiles=false,navk='valhalla',nav=1,fresh=false,denied=false,offline=false,store=null,build=appHtml,voicePlatform}={}){
   const [width,height]=size,night=theme==='gece';
   let html=await readFile(resolve(dir,'index.html'),'utf8');
   if (kind==='app') html=build({...flags,navk,nav},html).replace('function navStart(d)',()=>hooks+'\nfunction navStart(d)');
@@ -186,7 +186,7 @@ export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gu
     page.setDefaultTimeout(6000);
     page.on('pageerror',e=>errors.push(e.stack||e.message));
     page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()+' '+m.location().url.slice(0,140)); });
-    if(kind==='app') await page.addInitScript(({fresh,denied,store})=>{
+    if(kind==='app') await page.addInitScript(({fresh,denied,store,voicePlatform})=>{
       if (!localStorage.getItem('evpark-lang')) localStorage.setItem('evpark-lang','tr');
       if (!fresh){
         localStorage.setItem('evpark-car','BMW|i5 eDrive40|2025');
@@ -209,8 +209,17 @@ export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gu
         checkTrialOrIntroductoryPriceEligibility:async()=>({}),
         purchasePackage:async()=>({customerInfo:{entitlements:{active:{plus:{}}}}})
       };
-      window.Capacitor={Plugins,isNativePlatform:()=>true,getPlatform:()=>'ios',isPluginAvailable:key=>!!Plugins[key]};
-    },{fresh,denied,store});
+      if (voicePlatform){
+        window.prompts=[];
+        const prompt=async o=>{prompts.push(o);};
+        if (voicePlatform==='ios') Plugins.EvparkCar.prompt=prompt;
+        else {
+          window.installed=['tr-a','tr-b'];
+          Plugins.EvparkVoice={prompt,listVoices:async ({lang})=>({voices:lang==='tr-TR'?installed:[]})};
+        }
+      }
+      window.Capacitor={Plugins,isNativePlatform:()=>true,getPlatform:()=>voicePlatform||'ios',isPluginAvailable:key=>!!Plugins[key]};
+    },{fresh,denied,store,voicePlatform});
     await page.clock.setFixedTime(new Date('2026-12-22T'+(night?'21':'10')+':00:00Z'));
     await page.goto(host+'/',{waitUntil:'domcontentloaded',timeout:12000});
     if(kind==='app'){

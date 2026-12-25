@@ -31,11 +31,12 @@ public class EvparkCarPlugin: CAPInstancePlugin, CAPBridgedPlugin {
     @objc func prompt(_ call: CAPPluginCall) {
         let text = call.getString("text") ?? "", lang = call.getString("lang") ?? "en-GB"
         let after = call.getBool("after") ?? false
+        let voice = call.getString("voice") ?? "", speed = call.getString("speed") ?? "normal"
         DispatchQueue.main.async {
             if text.isEmpty { self.phoneVoice?.hush() }
             else {
                 if self.phoneVoice == nil { self.phoneVoice = NavVoice() }
-                self.phoneVoice?.say(text, after: after, language: lang)
+                self.phoneVoice?.say(text, after: after, language: lang, voice: voice, speed: speed)
             }
             call.resolve()
         }
