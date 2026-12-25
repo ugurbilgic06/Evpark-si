@@ -47,7 +47,7 @@ Yol planlayıcıya yazılan yer adları rota ve hava için Open-Meteo ve OSRM'ye
 ## Araç ekranı
 - **App Store:** CarPlay için ayrı form yok; şarj izni (EV Charging) 21.12.2026'da geldi ve App ID'de açıldı (`carplay/APPLE-IZIN-BASVURUSU.md`). İnceleme notundaki CarPlay paragrafı: `store/ios/review/notes-1.0.2.txt`.
 - **Google Play:** Form faktörleri → Android Auto ekli olmalı. Kategori: şarj (Charging, uygulama içinde `androidx.car.app.category.CHARGING`). Araç ekranı görüntüsü: en az 1, Desktop Head Unit'ten. Araç ekranında reklam ve animasyon yok; bu Google'ın araç kalitesi kuralıdır, eklenmemeli.
-- Araç ekranı veri güvenliği cevabını değiştirmez: konum araç ekranında yalnız telefonda kullanılıyor, hiçbir yere gönderilmiyor.
+- Araçta navigasyon yoksa araç ekranı veri güvenliği cevabını değiştirmez. Navigasyonlu pakette (25 Aralık kararı) araçta seçilen hedef ve konum da rota sunucusuna, aranan metin arama servisine gider; veri türleri telefondaki rota aramasıyla aynıdır (kesin konum, arama). Araç kategorisi Navigation olur.
 
 ## Satış bandı
 Site ve uygulama artık satılık değil (14.12.2026): üstteki satış bandı ve satış sayfası kaldırıldı. App Store inceleme notuna satışla ilgili bir açıklama eklemeye gerek yok.

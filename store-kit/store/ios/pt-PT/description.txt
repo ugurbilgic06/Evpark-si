@@ -12,8 +12,8 @@ Os condutores avisam com um toque: funciona, fora de serviço, há fila ou outro
 ROTA, METEOROLOGIA E FAVORITOS
 Planeie a viagem e veja os carregadores rápidos pelo caminho. Nas viagens mais longas, a autonomia tem em conta o frio, o calor, o vento e a chuva. O mapa mostra também os radares fixos. Em Portugal, Espanha, França, Itália, Alemanha, Áustria, Suíça, Países Baixos, Bélgica, Luxemburgo, Reino Unido, Dinamarca, Polónia e Turquia é a própria Evpark que o guia, por voz; nos outros países, a rota abre na sua aplicação de mapas. Três favoritos são gratuitos. Se o ativar, a Evpark avisa-o quando um posto favorito avaria ou tem fila, e antes de uma noite de geada.
 
-POSTOS NO CARPLAY
-Os mais próximos, os de carregamento rápido e os seus favoritos no ecrã do carro. As indicações abrem no Mapas da Apple.
+NAVEGAÇÃO EVPARK NO CARPLAY
+Escolha no ecrã do carro uma morada, um posto ou um favorito e conduza com a Evpark: mapa, indicações por voz, hora de chegada, uma paragem extra e avisos de radar onde é permitido. Os postos próximos e rápidos também lá estão. As primeiras 3 viagens guiadas no ecrã do carro são grátis; depois é preciso o Evpark Plus. Nada é vendido nesse ecrã.
 
 COMUNIDADE
 As notícias do dia sobre carros elétricos, com reações e comentários de outros condutores. Para ler e reagir não precisa de conta; para comentar, inicie sessão com a Apple e escolha uma alcunha. Os comentários são verificados antes de os outros os verem; pode denunciar um comentário ou bloquear o autor.

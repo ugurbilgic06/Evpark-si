@@ -1,38 +1,37 @@
-Evpark is a charging companion for electric car drivers: find a charger, see what it costs for your car and drive there with Evpark.
+Evpark is a charging companion for electric cars: find a charger, see what it costs for your car and drive there.
 
-EVERY PUBLIC CHARGER, FROM OFFICIAL DATA
-Stations are refreshed every day from each country's official open data where it exists (Turkey EPDK, Germany Bundesnetzagentur, France IRVE, the Netherlands NDW), and from OpenStreetMap elsewhere. Tap "near me" to sort them by distance.
+PUBLIC CHARGERS
+Updated daily from official open data where it exists (Turkey, Germany, France, the Netherlands and more) and from OpenStreetMap elsewhere. Published prices link to the network's own page. Drivers report faults and queues; France and the Netherlands also show free chargers.
 
 GO WITH EVPARK
-Turn-by-turn navigation inside the app, with voice guidance and the time and distance left; in Türkiye, the Netherlands, the UK, Italy, Spain, Portugal and Poland also a warning before each speed camera. If there is another good way, choose it before you start. Navigation covers Türkiye and 13 European countries: the UK, Germany, France, Italy, Spain, Portugal, the Netherlands, Belgium, Luxembourg, Austria, Switzerland, Poland and Denmark. Elsewhere Evpark opens the route in your maps app.
+Turn-by-turn voice navigation in Türkiye and 13 European countries: the UK, Germany, France, Italy, Spain, Portugal, the Netherlands, Belgium, Luxembourg, Austria, Switzerland, Poland and Denmark. In some of them it warns before speed cameras. Elsewhere the route opens in your maps app.
 
-CHARGERS ON ANDROID AUTO
-The nearest chargers and fast chargers on your car's screen, with the network's list price where we have it. In France and the Netherlands, also the chargers that are free right now. Directions open in your navigation app.
+EVPARK NAVIGATION ON ANDROID AUTO
+Pick an address, a charger or a favourite on your car's screen and drive with Evpark: map, voice guidance, arrival time, one extra stop and speed camera warnings where allowed. Nearest and fast chargers are there too. The first 3 trips guided on the car screen are free; after that it needs Evpark Plus. Nothing is sold on the car screen.
 
-TIME AND COST FOR YOUR CAR
-Pick your car and model year. Tap a station to see the networks there, how long your car takes and what it costs on each one, in the local currency. Cold weather is taken into account. Where the official data says so, you also see whether a bank card works at the charger.
+FOR YOUR CAR
+See how long your car takes and what it costs on each network. On longer trips the range estimate counts the weather on the way.
 
-PRICES WITH A LINK TO CONFIRM
-Published AC and DC prices are checked daily, each with a link to the network's own price page.
-
-HOW IS THIS CHARGER RIGHT NOW?
-Drivers tell each other how a charger is doing: working, out of order, a queue or a different price. In France and the Netherlands the map also shows which chargers are free right now.
-
-ROUTES, WEATHER AND FAVOURITES
-Plan a route and see the fast chargers on the way. On longer trips the range estimate counts the cold, heat, wind and rain you will drive through. Keep up to three favourite stations for free. If you turn it on, Evpark alerts you when a favourite charger breaks down or gets a queue, and before a freezing night.
-
-COMMUNITY
-The day's EV news with reactions and comments from other drivers. Reading and reacting need no account; to comment, sign in with Google and choose a nickname. Comments are checked before others see them, and you can report a comment or block its author.
-
-BILL CHECK (TURKEY)
-Enter the energy and amount from your receipt. It is compared with the price you were shown or the published tariff, and checked against your battery, banned extra fees and double charges. If something is wrong, a polite complaint text is ready to send. It is a first check, not a legal finding.
-
-WHILE YOU WAIT
-Cafés, restaurants and sights near the charger.
+MORE
+Three favourite chargers free, EV news and community (sign in with Google to comment; report and block available), and a receipt check for Turkey.
 
 EVPARK PLUS (OPTIONAL)
-A charging plan for every trip (where to stop and for how long), alerts when the charge is done, before idle fees start and before you have to leave, and unlimited favourites. Monthly or yearly; the yearly plan starts with a 1-week free trial. Google Play charges the payment when you confirm the purchase. The subscription renews automatically unless you cancel it before the end of the current period; you can manage or cancel it in Google Play under Subscriptions.
-Terms of Use: https://evpark.si/legal.html#plus
-Privacy Policy: https://evpark.si/privacy.html
+A charging plan for every trip, charge and idle fee alerts, unlimited favourites and car-screen guidance after the free trips. Monthly or yearly; the yearly plan starts with a 1-week free trial. Renews automatically unless cancelled before the period ends; manage it in Google Play under Subscriptions.
+Terms: https://evpark.si/legal.html#plus
+Privacy: https://evpark.si/privacy.html
 
-14 languages and 18 countries. No ads and no tracking, and no account unless you want to comment. Your location stays on your phone unless a tool needs it to answer you: navigation sends your position and destination to our route server and the weather sends rounded positions to our weather server, neither of which keeps them, and the camera guide sends it to the service that answers.
+No ads, no tracking. Navigation sends your position and destination to our route server, which does not keep them.
+
+NOT A GOVERNMENT APP
+Evpark is an independent app made by a private company. It does not represent any government or public authority and is not affiliated with, authorised or endorsed by one.
+
+OFFICIAL SOURCES OF THE GOVERNMENT INFORMATION IN THE APP
+• Turkey, charging stations (EPDK, Şarj@TR): https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisim-platformu--sarj%40tr
+• Turkey, charging service rules (Official Gazette): https://www.resmigazete.gov.tr/eskiler/2026/03/20260323-4.htm
+• Germany, charging stations (Bundesnetzagentur): https://www.bundesnetzagentur.de/ladesaeulenkarte
+• France, charging points (national IRVE register): https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b
+• Netherlands, charging points (NDW DOT-NL): https://english.ndw.nu/dataportals/dot-nl
+• Spain, charging points (MITECO): https://datos.gob.es/catalogo/e05068001-puntos-de-recarga-de-vehiculos-electricos
+• United States and Canada, charging stations (U.S. Department of Energy, AFDC): https://afdc.energy.gov/stations
+• Weather (MET Norway): https://api.met.no/
+• Sunshine data (NASA POWER): https://power.larc.nasa.gov/

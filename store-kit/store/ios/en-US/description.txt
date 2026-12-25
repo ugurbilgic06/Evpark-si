@@ -6,8 +6,8 @@ Stations are refreshed every day from each country's official open data where it
 GO WITH EVPARK
 Turn-by-turn navigation inside the app, with voice guidance and the time and distance left; in Türkiye, the Netherlands, the UK, Italy, Spain, Portugal and Poland also a warning before each speed camera. If there is another good way, choose it before you start. Navigation covers Türkiye and 13 European countries: the UK, Germany, France, Italy, Spain, Portugal, the Netherlands, Belgium, Luxembourg, Austria, Switzerland, Poland and Denmark. Elsewhere Evpark opens the route in your maps app.
 
-CHARGERS ON CARPLAY
-The nearest chargers, fast chargers and your favourites on your car's screen, with the network's list price where we have it. In France and the Netherlands, also the chargers that are free right now. Directions open in Apple Maps.
+EVPARK NAVIGATION ON CARPLAY
+Pick an address, a charger or a favourite on your car's screen and drive with Evpark: map, voice guidance, arrival time, one extra stop and speed camera warnings where allowed. Nearest and fast chargers are there too. The first 3 trips guided on the car screen are free; after that it needs Evpark Plus. Nothing is sold on the car screen.
 
 TIME AND COST FOR YOUR CAR
 Pick your car and model year. Tap a station to see the networks there, how long your car takes and what it costs on each one, in the local currency. Cold weather is taken into account. Where the official data says so, you also see whether a bank card works at the charger.

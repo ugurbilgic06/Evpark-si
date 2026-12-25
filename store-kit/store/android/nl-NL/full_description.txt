@@ -1,35 +1,37 @@
-Evpark helpt je bij het laden van je elektrische auto: vind een laadpaal, zie wat het kost voor jouw auto en rijd erheen met Evpark.
+Evpark helpt bij het laden van je elektrische auto: vind een laadpaal, zie de kosten en ga op weg.
 
-ALLE OPENBARE LAADPALEN, UIT OFFICIËLE DATA
-De laadpunten worden elke dag bijgewerkt uit de open data van NDW, in Duitsland en Frankrijk uit de officiële data daar, en elders uit OpenStreetMap. Met 'Laadpunten bij mij' zie je de dichtstbijzijnde eerst.
-
-NU VRIJ?
-In Nederland en Frankrijk laat de kaart zien welke laadpalen nu vrij zijn. Rijders melden ook met één tik een storing, een wachtrij of een andere prijs.
+OPENBARE LAADPALEN
+Elke dag bijgewerkt uit officiële open data waar die bestaat (Nederland, Duitsland, Frankrijk, Turkije en meer), elders uit OpenStreetMap. Gepubliceerde prijzen linken naar de pagina van de aanbieder. Rijders melden storingen en wachtrijen; in Nederland en Frankrijk zie je ook vrije laadpalen.
 
 RIJDEN MET EVPARK
-Navigatie in de app zelf, met gesproken aanwijzingen en de resterende tijd en afstand; in Nederland, Turkije, het Verenigd Koninkrijk, Italië, Spanje, Portugal en Polen ook een waarschuwing voor flitspalen. Is er een andere goede route, dan kies je die voor je vertrekt. De navigatie werkt in Turkije en in 13 Europese landen: Nederland, België, Luxemburg, Duitsland, Frankrijk, het Verenigd Koninkrijk, Spanje, Portugal, Italië, Oostenrijk, Zwitserland, Polen en Denemarken. Elders opent Evpark de route in je kaartenapp.
+Navigatie met gesproken aanwijzingen in Turkije en 13 Europese landen: Nederland, België, Luxemburg, Duitsland, Frankrijk, het Verenigd Koninkrijk, Spanje, Portugal, Italië, Oostenrijk, Zwitserland, Polen en Denemarken. In sommige met flitswaarschuwing. Elders opent de route in je kaartenapp.
 
-LAADTIJD EN KOSTEN VOOR JOUW AUTO
-Kies je model en bouwjaar. Tik op een laadpunt en je ziet welke aanbieders er zijn, hoe lang jouw auto laadt en wat je per aanbieder betaalt. Kou telt mee. Waar de data het vermeldt, zie je ook of je met je bankpas kunt betalen.
+EVPARK-NAVIGATIE IN ANDROID AUTO
+Kies op het scherm van je auto een adres, laadpaal of favoriet en rijd met Evpark: kaart, gesproken aanwijzingen, aankomsttijd, één extra stop en flitswaarschuwingen waar dat mag. De dichtstbijzijnde en snelladers staan er ook. De eerste 3 ritten met navigatie in de auto zijn gratis, daarna is Evpark Plus nodig. Op dat scherm wordt niets verkocht.
 
-PRIJZEN MET BRON
-De gepubliceerde AC- en DC-prijzen worden elke dag gecontroleerd, elk met een link naar de prijspagina van de aanbieder.
+VOOR JOUW AUTO
+Zie laadtijd en kosten per aanbieder. Op langere ritten rekent de actieradius met het weer.
 
-ROUTE, WEER EN FAVORIETEN
-Plan je rit en zie de snelladers onderweg. Op langere ritten rekent de actieradius met kou, hitte, wind en regen. Drie favorieten zijn gratis. Als je het aanzet, krijg je een melding wanneer een favoriete laadpaal kapot is of een wachtrij heeft, en voor een nacht met vorst.
-
-LAADPALEN IN ANDROID AUTO
-De dichtstbijzijnde laadpunten, snelladers en de vrije laadpalen op het scherm van je auto, met het tarief van de aanbieder als we dat kennen. De route erheen opent in je navigatie-app.
-
-COMMUNITY
-Het EV-nieuws van de dag, met reacties van andere rijders. Lezen en een emoji geven kan zonder account; om te reageren log je in met Google en kies je een bijnaam. Reacties worden gecontroleerd voordat anderen ze zien. Je kunt een reactie melden of de schrijver blokkeren.
-
-TERWIJL JE WACHT
-Cafés, restaurants en bezienswaardigheden bij de laadpaal.
+MEER
+Drie favorieten gratis, EV-nieuws en community (reageren met Google-login; melden en blokkeren kan).
 
 EVPARK PLUS (OPTIONEEL)
-Een laadplan voor elke rit (waar je stopt en hoe lang), meldingen als het laden klaar is, voordat het blokkeertarief begint en voordat je weg moet, en onbeperkt favorieten. Per maand of per jaar; het jaarabonnement begint met een gratis proefweek. Google Play schrijft het bedrag af zodra je de aankoop bevestigt. Het abonnement wordt automatisch verlengd, tenzij je het voor het einde van de periode opzegt. Beheren of opzeggen doe je in Google Play onder Abonnementen.
-Gebruiksvoorwaarden: https://evpark.si/legal.html#plus
+Laadplan voor elke rit, meldingen over einde laden en blokkeertarief, onbeperkt favorieten en navigatie op het autoscherm na de gratis ritten. Per maand of per jaar; het jaarabonnement begint met een gratis proefweek. Wordt automatisch verlengd tenzij je vóór het einde van de periode opzegt; beheer in Google Play onder Abonnementen.
+Voorwaarden: https://evpark.si/legal.html#plus
 Privacy: https://evpark.si/privacy.html
 
-14 talen, 18 landen. Geen reclame, geen tracking, en alleen een account als je wilt reageren. Je locatie blijft op je telefoon, behalve als een functie die nodig heeft om je te antwoorden: de navigatie stuurt je locatie en bestemming naar onze routeserver, het weer stuurt afgeronde posities naar onze weerserver, en geen van beide bewaart ze. De cameragids stuurt je locatie naar de dienst die antwoordt.
+Geen reclame, geen tracking. De navigatie stuurt locatie en bestemming naar onze routeserver, die ze niet bewaart.
+
+GEEN OVERHEIDSAPP
+Evpark is een onafhankelijke app van een particulier bedrijf. De app vertegenwoordigt geen overheid of overheidsinstantie en is daar niet aan verbonden, door gemachtigd of goedgekeurd.
+
+OFFICIËLE BRONNEN VAN DE OVERHEIDSINFORMATIE IN DE APP
+• Turkije, laadstations (EPDK, Şarj@TR): https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisim-platformu--sarj%40tr
+• Turkije, regels voor laaddiensten (Staatscourant): https://www.resmigazete.gov.tr/eskiler/2026/03/20260323-4.htm
+• Duitsland, laadstations (Bundesnetzagentur): https://www.bundesnetzagentur.de/ladesaeulenkarte
+• Frankrijk, laadpunten (nationaal IRVE-register): https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b
+• Nederland, laadpunten (NDW DOT-NL): https://english.ndw.nu/dataportals/dot-nl
+• Spanje, laadpunten (MITECO): https://datos.gob.es/catalogo/e05068001-puntos-de-recarga-de-vehiculos-electricos
+• VS en Canada, laadstations (Amerikaans ministerie van Energie, AFDC): https://afdc.energy.gov/stations
+• Weer (MET Norway): https://api.met.no/
+• Zongegevens (NASA POWER): https://power.larc.nasa.gov/

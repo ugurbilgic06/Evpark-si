@@ -1,32 +1,37 @@
-Evpark begleitet Sie beim Laden Ihres E-Autos: Ladesäule finden, Kosten für Ihr Auto sehen, losfahren.
+Evpark begleitet Sie beim Laden Ihres E-Autos: Ladesäule finden, Kosten sehen, losfahren.
 
-ALLE ÖFFENTLICHEN LADESTATIONEN, AUS AMTLICHEN DATEN
-Die Stationen kommen täglich frisch aus dem Ladesäulenregister der Bundesnetzagentur, in Frankreich und den Niederlanden aus den dortigen amtlichen Daten und anderswo aus OpenStreetMap. „Stationen in meiner Nähe“ zeigt Ihnen die nächsten zuerst.
+ÖFFENTLICHE LADESTATIONEN
+Täglich aktualisiert aus amtlichen offenen Daten, wo es sie gibt (Deutschland, Frankreich, Niederlande, Türkei u. a.), sonst aus OpenStreetMap. Veröffentlichte Preise sind mit der Seite des Anbieters verlinkt. Fahrer melden Störungen und Warteschlangen; in Frankreich und den Niederlanden sehen Sie auch freie Säulen.
 
-LADEZEIT UND KOSTEN FÜR IHR AUTO
-Wählen Sie Ihr Modell und das Baujahr. Tippen Sie auf eine Station und Sie sehen, welche Anbieter es dort gibt, wie lange Ihr Auto lädt und was das Laden jeweils kostet. Kälte wird mitgerechnet. Sie sehen auch, wo Sie laut Register mit der Bankkarte zahlen können.
+MIT EVPARK FAHREN
+Sprachnavigation in der Türkei und 13 europäischen Ländern: Deutschland, Österreich, Schweiz, Frankreich, Italien, Spanien, Portugal, Polen, Dänemark, Großbritannien, Niederlande, Belgien und Luxemburg. In einigen mit Blitzerwarnung. Anderswo öffnet sich die Route in Ihrer Karten-App.
 
-PREISE MIT QUELLE
-Die veröffentlichten AC- und DC-Preise werden täglich geprüft, jeder mit Link zur Preisseite des Anbieters.
+EVPARK-NAVIGATION IN ANDROID AUTO
+Wählen Sie auf dem Display im Auto eine Adresse, Ladesäule oder einen Favoriten und fahren Sie mit Evpark: Karte, Ansagen, Ankunftszeit, ein Zwischenstopp und Blitzerwarnungen, wo erlaubt. Die nächsten und die Schnelllader sind auch dabei. Die ersten 3 Fahrten mit Zielführung im Auto sind kostenlos, danach ist Evpark Plus nötig. Im Auto wird nichts verkauft.
 
-WIE LÄUFT ES GERADE AN DER SÄULE?
-Andere Fahrer melden mit einem Tipp: funktioniert, außer Betrieb, Warteschlange oder anderer Preis. In Frankreich und den Niederlanden zeigt die Karte auch, welche Säulen gerade frei sind.
+FÜR IHR AUTO
+Sehen Sie Ladezeit und Kosten je Anbieter. Auf längeren Fahrten rechnet die Reichweite das Wetter mit ein.
 
-ROUTE, WETTER UND FAVORITEN
-Planen Sie Ihre Strecke und sehen Sie die Schnelllader unterwegs. Auf längeren Fahrten rechnet die Reichweite Kälte, Hitze, Wind und Regen mit ein. In Deutschland, Österreich, der Schweiz, Frankreich, Italien, Spanien, Portugal, Polen, Dänemark, Großbritannien, den Niederlanden, Belgien, Luxemburg und der Türkei führt Sie Evpark selbst, mit Ansagen; anderswo öffnet sich die Route in Ihrer Karten-App. Drei Favoriten sind kostenlos. Wenn Sie es einschalten, meldet sich Evpark, sobald Ihre Lieblingssäule ausfällt oder sich eine Schlange bildet, und vor einer Frostnacht.
-
-LADESÄULEN IN ANDROID AUTO
-Die nächsten Stationen und die Schnelllader auf dem Display im Auto, mit dem Listenpreis des Anbieters, wo wir ihn kennen. Der Weg dorthin öffnet sich in Ihrer Navigations-App.
-
-COMMUNITY
-Die E-Auto-News des Tages, mit Reaktionen und Kommentaren anderer Fahrer. Lesen und reagieren geht ohne Konto. Zum Kommentieren melden Sie sich mit Google an und wählen einen Spitznamen. Kommentare werden geprüft, bevor andere sie sehen; Sie können jeden Kommentar melden und seinen Verfasser blockieren.
-
-WÄHREND SIE WARTEN
-Cafés, Restaurants und Sehenswürdigkeiten rund um die Station.
+AUSSERDEM
+Drei Favoriten kostenlos, E-Auto-News und Community (Kommentare mit Google-Anmeldung; melden und blockieren möglich).
 
 EVPARK PLUS (OPTIONAL)
-Ein Ladeplan für jede Fahrt (wo Sie halten und wie lange), Hinweise, wenn das Laden fertig ist, bevor Blockiergebühren beginnen und bevor Sie losmüssen, und unbegrenzt viele Favoriten. Monatlich oder jährlich; das Jahresabo beginnt mit einer kostenlosen Probewoche. Die Zahlung wird bei der Kaufbestätigung über Google Play abgerechnet. Das Abo verlängert sich automatisch, wenn Sie es nicht vor Ende des Zeitraums kündigen. Verwalten und kündigen können Sie es in Google Play unter Abos.
+Ladeplan für jede Fahrt, Hinweise zu Ladeende und Blockiergebühren, unbegrenzte Favoriten und Zielführung im Auto nach den kostenlosen Fahrten. Monatlich oder jährlich; das Jahresabo beginnt mit einer kostenlosen Probewoche. Verlängert sich automatisch, wenn nicht vor Ende des Zeitraums gekündigt; verwalten in Google Play unter Abos.
 Nutzungsbedingungen: https://evpark.si/legal.html#plus
 Datenschutz: https://evpark.si/privacy.html
 
-14 Sprachen, 18 Länder. Keine Werbung, kein Tracking, und ein Konto brauchen Sie nur zum Kommentieren. Ihr Standort bleibt auf Ihrem Handy, außer eine Funktion braucht ihn für ihre Antwort: Die Navigation schickt Standort und Ziel an unseren Routenserver, das Wetter gerundete Positionen an unseren Wetterserver; beide speichern sie nicht. Der Kamera-Guide schickt ihn an den Dienst, der antwortet.
+Keine Werbung, kein Tracking. Die Navigation sendet Standort und Ziel an unseren Routenserver, der sie nicht speichert.
+
+KEINE APP EINER BEHÖRDE
+Evpark ist eine unabhängige App eines privaten Unternehmens. Sie vertritt keine Regierung oder Behörde und ist mit keiner verbunden, von ihr beauftragt oder empfohlen.
+
+AMTLICHE QUELLEN DER BEHÖRDENINFORMATIONEN IN DER APP
+• Türkei, Ladestationen (EPDK, Şarj@TR): https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisim-platformu--sarj%40tr
+• Türkei, Regeln zum Ladedienst (Amtsblatt): https://www.resmigazete.gov.tr/eskiler/2026/03/20260323-4.htm
+• Deutschland, Ladestationen (Bundesnetzagentur): https://www.bundesnetzagentur.de/ladesaeulenkarte
+• Frankreich, Ladepunkte (nationales IRVE-Register): https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b
+• Niederlande, Ladepunkte (NDW DOT-NL): https://english.ndw.nu/dataportals/dot-nl
+• Spanien, Ladepunkte (MITECO): https://datos.gob.es/catalogo/e05068001-puntos-de-recarga-de-vehiculos-electricos
+• USA und Kanada, Ladestationen (US-Energieministerium, AFDC): https://afdc.energy.gov/stations
+• Wetter (MET Norway): https://api.met.no/
+• Sonnendaten (NASA POWER): https://power.larc.nasa.gov/

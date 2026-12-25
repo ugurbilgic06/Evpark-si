@@ -15,8 +15,8 @@ Los conductores avisan con un toque: funciona, fuera de servicio, hay cola u otr
 RUTA, METEOROLOGÍA Y FAVORITOS
 Planifica tu viaje y mira los cargadores rápidos del camino. En los viajes largos, la autonomía tiene en cuenta el frío, el calor, el viento y la lluvia. El mapa muestra también los radares fijos. En España, Portugal, Francia, Italia, Alemania, Austria, Suiza, los Países Bajos, Bélgica, Luxemburgo, el Reino Unido, Dinamarca, Polonia y Turquía te guía el propio Evpark, con voz; en los demás países, la ruta se abre en tu aplicación de mapas. Tres favoritos son gratis. Si lo activas, Evpark te avisa cuando un cargador favorito se avería o tiene cola, y antes de una noche de helada.
 
-CARGADORES EN CARPLAY
-Los más cercanos, los de carga rápida y tus favoritos en la pantalla de tu coche, con el precio de la red cuando lo conocemos. El camino se abre en Mapas de Apple.
+NAVEGACIÓN EVPARK EN CARPLAY
+Elige en la pantalla del coche una dirección, un cargador o un favorito y conduce con Evpark: mapa, guía por voz, hora de llegada, una parada extra y avisos de radar donde está permitido. También están los cargadores cercanos y rápidos. Los 3 primeros viajes guiados en la pantalla del coche son gratis; después hace falta Evpark Plus. Allí no se vende nada.
 
 COMUNIDAD
 Las noticias del día del coche eléctrico, con reacciones y comentarios de otros conductores. Para leer y reaccionar no hace falta cuenta; para comentar, inicia sesión con Apple y elige un apodo. Los comentarios se revisan antes de que otros los vean; puedes denunciar un comentario o bloquear a su autor.

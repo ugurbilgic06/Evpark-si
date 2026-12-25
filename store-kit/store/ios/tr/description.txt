@@ -6,8 +6,8 @@ Türkiye'deki halka açık şarj istasyonları her gün EPDK'nın açık verisin
 EVPARK İLE YOLA ÇIK
 Uygulamanın içinde sesli, adım adım navigasyon: kalan süre ve mesafe; Türkiye, Hollanda, Birleşik Krallık, İtalya, İspanya, Portekiz ve Polonya'da her hız kamerasından önce uyarı. Başka iyi bir yol varsa çıkmadan önce onu seçebilirsiniz. Navigasyon Türkiye'de ve 13 Avrupa ülkesinde çalışır (Almanya, Fransa, Hollanda, Belçika, Lüksemburg, Birleşik Krallık, İtalya, İspanya, Portekiz, Avusturya, İsviçre, Polonya, Danimarka); başka ülkelerde rota harita uygulamanızda açılır.
 
-ŞARJ İSTASYONLARI CARPLAY'DE
-En yakın istasyonlar, hızlı şarjlar ve favorileriniz aracınızın ekranında; bildiğimiz ağlarda liste fiyatıyla. Fransa ve Hollanda'da şu an boş olanlar da. Yol tarifi Apple Haritalar'da açılır.
+EVPARK NAVİGASYONU CARPLAY
+Aracınızın ekranında bir adres, şarj istasyonu ya da favori seçin ve Evpark ile gidin: harita, sesli yol tarifi, varış saati, bir ek durak ve izin verilen ülkelerde hız kamerası uyarısı. En yakın ve hızlı şarjlar da orada. Araç ekranında yol tarifli ilk 3 yolculuk ücretsizdir; sonrası Evpark Plus ister. Araç ekranında satış yapılmaz.
 
 ARACINIZA GÖRE SÜRE VE TUTAR
 Aracınızı ve model yılını seçin. Bir istasyona dokunduğunuzda orada hangi ağların olduğunu, aracınızın kaç dakikada dolacağını ve her ağda kaça mal olacağını görün. Soğuk havada hızlı şarjın yavaşladığını da hesaba katar.

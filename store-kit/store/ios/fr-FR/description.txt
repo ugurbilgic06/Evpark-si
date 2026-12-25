@@ -15,8 +15,8 @@ Les tarifs AC et DC publiés sont vérifiés chaque jour, chacun avec un lien ve
 ITINÉRAIRE, MÉTÉO ET FAVORIS
 Préparez votre trajet et voyez les bornes rapides sur la route. Sur les longs trajets, l'autonomie tient compte du froid, de la chaleur, du vent et de la pluie. En France, en Belgique, au Luxembourg, en Suisse, en Allemagne, en Autriche, en Italie, en Espagne, au Portugal, au Royaume-Uni, aux Pays-Bas, en Pologne, au Danemark et en Turquie, Evpark vous guide lui-même, à la voix ; ailleurs, l'itinéraire s'ouvre dans votre application de cartes. Trois favoris sont gratuits. Si vous l'activez, Evpark vous prévient quand une borne favorite tombe en panne ou qu'une file d'attente se forme, et avant une nuit de gel.
 
-LES BORNES SUR CARPLAY
-Les bornes les plus proches, les bornes rapides, celles qui sont libres et vos favoris sur l'écran de votre voiture, avec le tarif du réseau quand nous le connaissons. L'itinéraire s'ouvre dans Plans.
+LA NAVIGATION EVPARK SUR CARPLAY
+Choisissez sur l'écran de la voiture une adresse, une borne ou un favori et roulez avec Evpark : carte, guidage vocal, heure d'arrivée, une étape en plus et alertes radars là où c'est autorisé. Les bornes proches et rapides y sont aussi. Les 3 premiers trajets guidés sur l'écran de la voiture sont gratuits, ensuite il faut Evpark Plus. Rien n'est vendu sur cet écran.
 
 COMMUNAUTÉ
 L'actualité du jour de la voiture électrique, avec les réactions et les commentaires d'autres conducteurs. Lire et réagir ne demande pas de compte ; pour commenter, connectez-vous avec Apple et choisissez un pseudo. Les commentaires sont vérifiés avant d'être visibles ; vous pouvez signaler un commentaire ou bloquer son auteur.
