@@ -2581,6 +2581,7 @@ function navPackBase(){
 /* End of Plus in ms (0: no end), or null without Plus. Until the store has answered (no network), the last known state. */
 function navPlusUntil(){
   if (!PLUS.info){ var last = cmGet('evpark-plus-last', null); return last && typeof last.until === 'number' ? last.until : null; }
+  if (PLUS.on && PLUS.soft) return PLUS.soft;
   var e = PLUS.on && PLUS.info.entitlements.active[PLUS.ent];
   return e ? Date.parse(e.expirationDate) || 0 : null;
 }
@@ -3916,26 +3917,38 @@ cntDay(); document.addEventListener('visibilitychange', function(){ if (document
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
    load from the store, so Plus stays hidden until the store products exist. ---------- */
-var PLUS = {keys:{ios:'appl_fLSNhxyTTaRHpednodLgybMxrhn', android:'goog_dHoDJaIlTKOAbIzMErcSqCidsgt'}, ent:'plus', cfg:false, on:false, ready:false, err:false, busy:false, off:null, info:null, elig:{}, sel:0, msg:'', then:null};
+var PLUS = {keys:{ios:'appl_fLSNhxyTTaRHpednodLgybMxrhn', android:'goog_dHoDJaIlTKOAbIzMErcSqCidsgt'}, ent:'plus', cfg:false, on:false, ready:false, err:false, busy:false, off:null, info:null, elig:{}, sel:0, msg:'', then:null, soft:0, wait:0, unsure:'', own:false};
 var PLUSC = {route:'This trip needs a charging stop. Plus shows where to stop and for how long.', alert:'Alerts at the charger come with Evpark Plus.', fav:'The free plan keeps 3 favourites.'};
 function plusP(){ return NATIVE && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Purchases || null; }
 function plusIos(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'); }
 /* Limits apply only while Plus can actually be bought */
 function plusGate(){ return PLUS.ready && !PLUS.on; }
-function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent]); plusRow(); if (navPackBase()){ cmPut('evpark-plus-last', {until:navPlusUntil()}); if (refreshVoice) refreshVoice(); } carState(); }
-/* A parent said yes while the Plus card was still open: it says welcome and closes, as after a purchase */
-function plusHear(ci){ var was = PLUS.on, dl = $('plus'); plusSet(ci); if (!was && PLUS.on && !PLUS.busy && dl && dl.open) plusDone(Tf('Welcome to Evpark Plus.')); }
+/* A plan that was still set to renew when its period ended: Google may report the renewal hours late, and without a network the store has not been asked since. RevenueCat's page on
+   Google Play renewal extensions gives less than six hours as an example of an optional protection, for Google Play only; here the iPhone gets the six hours too. When nobody could be asked,
+   the week that the car screen gives too. Returns the end of that time in ms, or 0. */
+function plusSoft(ci){ var a = ci.entitlements.all && ci.entitlements.all[PLUS.ent], t = a && a.willRenew && Date.parse(a.expirationDate) || 0, at = Date.parse(ci.requestDate) || 0, now = Math.max(Date.now(), at), end = t + (at < t ? 6048e5 : 216e5);
+  return t && now >= t && now < end ? end : 0; }
+function plusSet(ci){ if (!ci || !ci.entitlements) return; PLUS.info = ci; PLUS.soft = plusSoft(ci); PLUS.on = !!(ci.entitlements.active && ci.entitlements.active[PLUS.ent] || PLUS.soft); if (PLUS.on){ PLUS.wait = 0; PLUS.unsure = ''; } plusRow();
+  cmPut('evpark-plus-last', {until:navPlusUntil()}); if (navPackBase() && refreshVoice) refreshVoice(); carState(); }
+/* Plus came on: after a purchase, a restore, or a parent who said yes meanwhile. An open card says so and closes, also when the call it waits for never answers */
+function plusHear(ci){ var was = PLUS.on, dl = $('plus'); plusSet(ci); if (was || !PLUS.on) return; PLUS.busy = false; if (dl && dl.open) plusDone(Tf(PLUS.own ? 'Evpark Plus is active again.' : 'Welcome to Evpark Plus.')); }
 function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = null, m = null;
   a.forEach(function(p){ if (p.packageType === 'ANNUAL') y = y || p; else if (p.packageType === 'MONTHLY') m = m || p; }); return [y, m].filter(Boolean); }
+/* A store that never answers must not leave the card at "Loading plans" or keep the plans from being asked for. The time limits only the wait: an answer that comes later is still used */
+function plusT(p, ms){ return Promise.race([p, new Promise(function(ok, no){ setTimeout(no, ms || 15e3); })]); }
 function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve(); PLUS.at = Date.now();
-  return P.getOfferings().then(function(o){ PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
-      if (PLUS.ready && plusIos()) return P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ PLUS.elig = r || {}; }, function(){}); })
+  return plusT(P.getOfferings().then(function(o){ PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
+      if (PLUS.ready && plusIos()) return plusT(P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ if (r) PLUS.elig = r; plusBody(); })).catch(function(){}); })
+      .then(function(){ PLUS.err = !PLUS.ready; plusRow(); plusBody(); }))
     .catch(function(){}).then(function(){ PLUS.err = !PLUS.ready; plusRow(); }); }
-/* A first start without a network (a garage) leaves the plans unloaded and Plus out of sight: the store is asked again when the phone is back online, and on a later return */
-function plusAgain(e){ if (PLUS.cfg && !PLUS.ready && !PLUS.busy && Date.now() - (PLUS.at || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusLoad(); }
-function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android']; if (!P || !k) return;
-  P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusHear)).catch(function(){}); return P.getCustomerInfo(); })
-    .then(function(r){ plusSet(r && r.customerInfo); }, function(){}).then(plusLoad); }
+/* What was heard after the question, such as a purchase, is newer than a late answer to it */
+function plusAsk(){ var was = PLUS.info; PLUS.ask = Date.now(); return plusT(plusP().getCustomerInfo().then(function(r){ if (PLUS.info === was || !PLUS.on) plusHear(r && r.customerInfo); })).catch(function(){}); }
+/* The store is asked again when the phone is back online, and on a later return: first for the subscription (it may have been renewed meanwhile), then for the plans, which a first
+   start without a network (a garage) leaves unloaded and Plus out of sight */
+function plusAgain(e){ if (PLUS.cfg && !PLUS.busy && Date.now() - (PLUS.ask || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusAsk().then(function(){ if (PLUS.wait && !plusWait()){ PLUS.wait = 0; plusBody(''); } if (!PLUS.ready) return plusLoad(); }); }
+/* Until the store has answered, the last known state holds */
+function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android'], u = navPlusUntil(); if (!P || !k) return; PLUS.on = u === 0 || u > Date.now();
+  P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusHear)).catch(function(){}); return plusAsk(); }, function(){}).then(plusLoad); }
 /* A free trial is offered only to people the store says can still have one */
 function plusTrial(pr){ var t = pr && pr.introPrice, e = PLUS.elig[pr && pr.identifier]; if (!t || t.price !== 0 || (plusIos() && !(e && e.status === 2))) return 0;
   var n = t.periodNumberOfUnits || 1; return t.periodUnit === 'DAY' ? n : t.periodUnit === 'WEEK' ? n * 7 : 0; }
@@ -3955,7 +3968,7 @@ function plusDlg(){ var dl = $('plus'); if (dl) return dl; var ic = function(d){
   dl.addEventListener('cancel', function(e){ e.preventDefault(); plusClose(); });
   dl.addEventListener('click', function(e){ if (e.target === dl) plusClose(); });
   $('plus-body').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.i != null){ PLUS.sel = +b.dataset.i; PLUS.msg = ''; plusBody(); } else if (b.id === 'plus-go') plusBuy(); else if (b.id === 'plus-re'){ plusBody(); plusLoad().then(function(){ plusBody(); }); } });
+    if (b.dataset.i != null){ PLUS.sel = +b.dataset.i; PLUS.msg = plusWait(); plusBody(); } else if (b.id === 'plus-go') plusBuy(); else if (b.id === 'plus-re'){ plusBody(); plusLoad().then(function(){ plusBody(); }); } });
   return dl; }
 function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null) PLUS.msg = msg; var k = plusPkgs(), m = PLUS.msg ? '<p class="plus-msg" role="status">' + hesc(PLUS.msg) + '</p>' : '', h;
   if (!k.length){ b.innerHTML = (PLUS.err ? '<p class="plus-st">' + hesc(Tf("Couldn't load the plans. Check your connection and try again.")) + '</p><button type="button" class="onb-b plus-go" id="plus-re">' + hesc(Tf('Try again')) + '</button>' : '<p class="plus-st">' + hesc(Tf('Loading plans…')) + '</p>') + m; return; }
@@ -3967,23 +3980,43 @@ function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null)
         hesc(yr ? (pr.pricePerMonthString ? Tf('%s a month, billed yearly', pr.pricePerMonthString) : '') : Tf('Billed monthly')) + '</small></span><span class="plus-pr">' + hesc(pr.priceString) + '<small>' + hesc(Tf(yr ? 'per year' : 'per month')) + '</small></span>' +
         (yr && save >= 5 ? '<em class="plus-save">' + hesc(Tf('Save %s', pct(save))) + '</em>' : '') + '</button>'; }).join('') + '</div>';
   var p = k[PLUS.sel], pr = p.product, yr = p.packageType === 'ANNUAL', td = plusTrial(pr);
-  h += '<button type="button" class="onb-b plus-go" id="plus-go"' + (PLUS.busy ? ' disabled' : '') + '>' + hesc(PLUS.busy ? Tf('One moment…') : td ? Tf('Try free for %s days', td) : Tf(yr ? 'Subscribe for %s a year' : 'Subscribe for %s a month', pr.priceString)) + '</button>' +
+  h += '<button type="button" class="onb-b plus-go" id="plus-go"' + (PLUS.busy || PLUS.on ? ' disabled' : '') + '>' + hesc(PLUS.busy ? Tf('One moment…') : td ? Tf('Try free for %s days', td) : Tf(yr ? 'Subscribe for %s a year' : 'Subscribe for %s a month', pr.priceString)) + '</button>' +
     '<p class="plus-d">' + hesc((td ? Tf(yr ? 'Free for %s days, then %s a year.' : 'Free for %s days, then %s a month.', td, pr.priceString) + ' ' : '') + Tf('Renews automatically at the same price unless you cancel at least 24 hours before the period ends.') + ' ' +
       Tf(plusIos() ? 'Payment is charged to your Apple account. Manage or cancel it in your App Store account settings.' : 'Payment is charged to your Google Play account. Manage or cancel it in Google Play under Subscriptions.')) + '</p>' + m;
-  b.innerHTML = h; }
-function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; cnt('plus'); var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = '';
+  b.innerHTML = h; /* The message stands below the terms, with Restore purchases under it: on a small phone both would stay out of sight */ if (PLUS.msg) b.nextElementSibling.scrollIntoView({block:'nearest'}); }
+/* What stays on the card when it is opened again or the plan changes: a payment that could not be confirmed (PLUS.unsure holds the sentence), or one that waits for approval, for a day at most.
+   The store tells nobody that an approval was refused, and answers "no plan" while one is still awaited: only the buyer's own Restore purchases ends that note earlier */
+function plusWait(){ return PLUS.unsure ? Tf(PLUS.unsure) : PLUS.wait && Date.now() - PLUS.wait < 864e5 ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : ''; }
+/* An offer that was drawn before Plus came on (a payment approved later) does what was asked instead of selling Plus again */
+function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } cnt('plus'); var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = plusWait();
   c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
-  if (!PLUS.ready && !PLUS.busy) plusLoad().then(function(){ plusBody(); });
-  plusBody(); if (!dl.open) dl.showModal(); dl.querySelector('.plus-s').scrollTop = 0; }
+  /* In an app that stayed open, a free week may have been used and a price may have changed since */
+  if (!PLUS.busy && (!PLUS.ready || Date.now() - PLUS.at > 36e5)) plusLoad().then(function(){ plusBody(); });
+  plusBody(); if (!dl.open) dl.showModal(); if (PLUS.msg) plusBody(); else dl.querySelector('.plus-s').scrollTop = 0; }
 function plusClose(){ var dl = $('plus'); PLUS.then = null; if (dl && dl.open) dl.close(); }
 /* After a purchase or a restore the sheet thanks you, closes, and finishes what you were doing */
 function plusDone(msg){ var t = PLUS.then; PLUS.then = null; plusBody(msg); setTimeout(function(){ var dl = $('plus'); if (dl && dl.open) dl.close(); if (t) t(); }, calm ? 700 : 1300); }
-function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || PLUS.busy) return; PLUS.busy = true; plusBody('');
-  P.purchasePackage({aPackage:p}).then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Welcome to Evpark Plus.')); else plusBody(Tf('Waiting for approval. Plus starts as soon as the payment is approved.')); },
-    function(e){ PLUS.busy = false; var c = plusErr(e); plusBody(c === '1' ? '' : c === '20' ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : Tf('The purchase did not go through. Please try again.')); }); }
-function plusRestore(){ var P = plusP(); if (!P || PLUS.busy) return; PLUS.busy = true; plusBody('');
-  P.restorePurchases().then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Evpark Plus is active again.')); else plusBody(Tf('No Evpark Plus subscription was found for this account.')); },
-    function(){ PLUS.busy = false; plusBody(Tf("Couldn't restore. Check your connection and try again.")); }); }
+/* After an error the store itself is asked what this account has (RevenueCat: syncPurchases, no sign-in prompt): the money may have been taken, or the plan bought before on another phone */
+function plusSeek(){ var P = plusP(); return plusT(P.syncPurchases().then(function(){ return P.getCustomerInfo(); }).then(plusTold), 2e4); }
+/* The store's own answer settles a payment in doubt, also when there is no plan */
+function plusTold(r){ if (r && r.customerInfo) PLUS.unsure = ''; plusHear(r && r.customerInfo); }
+function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || PLUS.busy || PLUS.on) return; PLUS.busy = true; plusBody('');
+  /* A payment in doubt: the store is asked first, and nothing is sold before it has answered */
+  if (PLUS.unsure){ var sel = PLUS.sel; plusSeek().catch(function(){}).then(function(){ if (!PLUS.busy) return; PLUS.busy = false; if (!PLUS.unsure && $('plus').open && PLUS.sel === sel) plusBuy(); else plusBody(plusWait()); }); return; }
+  PLUS.own = false;
+  P.purchasePackage({aPackage:p}).then(function(r){ plusHear(r && r.customerInfo); if (PLUS.busy){ PLUS.busy = false; PLUS.wait = Date.now(); plusBody(plusWait()); } },
+    function(e){ var c = plusErr(e), own = PLUS.own = /^(6|7|13)$/.test(c), end = function(m){ if (PLUS.busy){ PLUS.busy = false; plusBody(m); } },
+        doubt = function(){ if (PLUS.busy) PLUS.unsure = own ? "Couldn't restore. Check your connection and try again." : "Couldn't confirm the payment. Check your connection and tap Restore purchases before you buy again."; end(plusWait()); };
+      if (c === '20'){ PLUS.wait = Date.now(); return end(plusWait()); }
+      /* On the iPhone a cancel can also mean that this Apple account already has the plan */
+      if (c === '1'){ end(plusWait()); if (plusIos()) plusSeek().catch(function(){}); return; }
+      /* 15: an earlier purchase of this plan is still under way, so no plan yet does not mean no payment */
+      plusSeek().then(function(){ if (c === '15') doubt(); else end(Tf(own ? "Couldn't restore. Check your connection and try again." : 'The purchase did not go through. Please try again.')); }, doubt); }); }
+/* A restore may ask for the store password, so it gets a minute. An answer that comes after that can only bring good news: meanwhile something may have been bought. A payment that waits
+   for approval does not show in a restore, so "no subscription" does not end that wait */
+function plusRestore(){ var P = plusP(), late = false, end = function(m){ if (PLUS.busy){ PLUS.busy = PLUS.own = false; plusBody(m); } }; if (!P || PLUS.busy || PLUS.on) return; PLUS.busy = PLUS.own = true; plusBody('');
+  plusT(P.restorePurchases().then(function(r){ var e = r && r.customerInfo && r.customerInfo.entitlements; if (!late || e && e.active && e.active[PLUS.ent]) plusTold(r); }), 6e4).then(function(){ end(Tf('No Evpark Plus subscription was found for this account.')); },
+    function(){ late = true; end(Tf("Couldn't restore. Check your connection and try again.")); }); }
 function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : ''; }
 function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info && PLUS.info.managementURL || (plusIos() ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=si.evpark.app');
   a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -3997,8 +4030,9 @@ if (NATIVE) plusInit();
    stays quiet while the car screen guides. Turn-by-turn on the car screen is part of Plus; the car screen never sells it. ---------- */
 var CARON = NATIVE && !!NAVF.car, CARG = false;
 function carP(){ var C = window.Capacitor; return CARON && C && C.isPluginAvailable && C.isPluginAvailable('EvparkCar') && C.Plugins && C.Plugins.EvparkCar || null; }
-function carState(){ var P = carP(); if (!P) return; var speech = navVoicePrefs(), e = PLUS.info && PLUS.info.entitlements && PLUS.info.entitlements.active && PLUS.info.entitlements.active[PLUS.ent];
-  try { P.state({voice:speech.voice, speed:speech.speed, pack:navPackId(speech), packUntil:navPackId(speech) ? navPlusUntil() : 0, plus:!!PLUS.on, until:e && e.expirationDate ? Date.parse(e.expirationDate) || 0 : 0, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
+function carState(){ var P = carP(); if (!P) return; var speech = navVoicePrefs(), n = PLUS.on && PLUS.info && PLUS.info.entitlements, e = n && (n.active && n.active[PLUS.ent] || n.all && n.all[PLUS.ent]);
+  /* Before the store has answered nothing is said about Plus: the car screen keeps what it knew */
+  try { P.state({voice:speech.voice, speed:speech.speed, pack:navPackId(speech), packUntil:navPackId(speech) ? navPlusUntil() : 0, plus:PLUS.info ? !!PLUS.on : undefined, until:PLUS.info ? e && Date.parse(e.expirationDate) || 0 : undefined, lang:lang, mi:mi(), ctry:ctry, cam:!!(LAY.cam || !camSet()), navu:NAVU, navk:NAVK, nav:NAV, recent:navRecent(),
     favs:favs().slice(0, 12).map(function(f){ return {la:f.la, lo:f.lo, n:f.n || '', op:f.op || ''}; })}).catch(function(){}); } catch(x){} }
 /* The phone's own route for the car (what its parser reads): the driver may have chosen another way than the fastest. Not while off it: the car then asks for one from here */
 function carRoute(n){ var r = n && !n.off && n.r && n.r.j;
