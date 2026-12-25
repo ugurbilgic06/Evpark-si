@@ -278,7 +278,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 askedLoc = true;
                 c.requestPermissions(Arrays.asList(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), (granted, rejected) -> {
                     if (!granted.isEmpty()) startLocation();
-                    else toast(NavText.t("Location is off. Open Evpark on your phone and allow location."));
+                    else toast(NavText.t("Location is off. When it is safe, open Evpark on your phone and allow location."));
                 });
             }
             return;
@@ -298,7 +298,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
                 listening = true;
             } catch (RuntimeException ignored) { }
         }
-        if (!listening) toast(NavText.t("Location is off. Open Evpark on your phone and allow location."));
+        if (!listening) toast(NavText.t("Location is off. When it is safe, open Evpark on your phone and allow location."));
         if (best == null) return;
         // A recent fix starts routes at once; an older one only places the map until GPS answers
         if (System.currentTimeMillis() - best.getTime() < 120000) onLocationChanged(best);
@@ -695,7 +695,7 @@ public final class NavScreen extends Screen implements DefaultLifecycleObserver,
             if (may(Manifest.permission.ACCESS_COARSE_LOCATION)) toast(NavText.t("Waiting for GPS…"));
             else {
                 // Not allowed on the phone: says so, and asks there once more
-                toast(NavText.t("Location is off. Open Evpark on your phone and allow location."));
+                toast(NavText.t("Location is off. When it is safe, open Evpark on your phone and allow location."));
                 askedLoc = false;
                 startLocation();
             }

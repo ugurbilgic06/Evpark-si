@@ -590,7 +590,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <details class="card acc" data-feat="tariffs">
         <summary><span class="code" id="ph-code">Price hunter · sample data</span><h3 id="ph-h">Cheapest charge near you</h3></summary>
         <div id="deals" style="margin-top:8px"></div>
-        <div class="field"><label for="alert-price"><span id="alert-l">Tell me when AC drops below</span> <b id="alert-val" data-raw></b> /kWh</label><input type="range" id="alert-price" min="0.25" max="0.45" step="0.01" value="0.32"></div>
+        <div class="field"><label for="alert-price"><span id="alert-l">Your price limit</span> <b id="alert-val" data-raw></b> /kWh</label><input type="range" id="alert-price" min="0.25" max="0.45" step="0.01" value="0.32"></div>
         <p id="alert-msg" style="margin-top:10px;font-size:.92rem;color:var(--muted)"></p>
       </details>
       <details class="card acc" data-feat="idle">
@@ -4389,7 +4389,7 @@ var best = cheapest();
 function sampleDeals(){ return LOCS.slice().sort(function(a,b){ return a.ac-b.ac; }).map(function(l,i){
   return '<div class="deal'+(i?'':' best')+'"><span>'+l.n+'<br><small style="color:var(--muted)">'+(l.off < l.ac ? eur(l.off)+' after 22:00' : 'Same price all day')+'</small></span><b>'+eur(l.ac)+'</b></div>'; }).join(''); }
 $('deals').innerHTML = sampleDeals();
-var PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
+var PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent};
 /* Real published network tariffs for the page's country (tariffs.json, checked weekly); sample figures only where there are none */
 function tarIn(c){ var t = typeof TAR === "object" && TAR && TAR[c]; return t && t.nets && t.nets.length ? t : null; }
 function tarNow(){ return tarIn(ctry); }
@@ -4459,7 +4459,7 @@ function drawPricing(){ var t = tarNow(), r = $('alert-price');
   $('tar-real').hidden = !t; $('tar-src').hidden = !t; $('tar-sample').hidden = true;
   $('pr-code').textContent = t ? 'Prices · published network tariffs' : 'Prices'; $('pr-h').textContent = t ? 'What charging costs today' : 'Charging prices'; $('pr-lead').hidden = !t;
   $('pr-lead').textContent = t ? 'Per-kWh prices that the main networks publish, checked every day. They change, so confirm on the network\'s own page or app before you plug in.' : PR0.lead;
-  $('ph-code').textContent = t ? 'Price hunter · published tariffs' : PR0.ph; $('ph-h').textContent = t ? 'Cheapest network today' : PR0.phh; $('alert-l').textContent = t ? 'Tell me when a charge drops below' : PR0.al;
+  $('ph-code').textContent = t ? 'Price hunter · published tariffs' : PR0.ph; $('ph-h').textContent = t ? 'Cheapest network today' : PR0.phh;
   $('c-net-f').hidden = !t; $('c-stay-f').hidden = !!t; $('c-mem-f').hidden = !!t; $('c-park-l').hidden = !!t;
   if (t){ var nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); }), all = [];
     nets.forEach(function(n){ if (n[1]) all.push(n[1]); if (n[2]) all.push(n[2]); });
@@ -4473,10 +4473,10 @@ function drawPricing(){ var t = tarNow(), r = $('alert-price');
   drawBest(); alertMsg(); calc(); drawIdles(); billNets(); billCheck(); feat(); }
 function alertMsg(){ var v = +$('alert-price').value, t = tarNow();
   if (t){ $('alert-val').textContent = cfmt(v, t); var hits = t.nets.filter(function(n){ return netMin(n) <= v; });
-    $('alert-msg').textContent = hits.length ? Tf('Already at or below that today: %s.', hits.map(function(n){ return n[0]; }).join(', ')) : Tf('No network is that low today. The app will tell you when one is.'); return; }
+    $('alert-msg').textContent = hits.length ? Tf('Already at or below that today: %s.', hits.map(function(n){ return n[0]; }).join(', ')) : Tf('No network is that low today.'); return; }
   $('alert-val').textContent = eur(v);
   var hits = LOCS.filter(function(l){ return l.off <= v; });
-  $('alert-msg').textContent = hits.length ? Tf(hits.length > 1 ? '%s sites already at or below that off-peak: %s.' : '%s site already at or below that off-peak: %s.', hits.length, hits.map(function(l){ return i18(l.n); }).join(', ')) : 'Nothing that low today. At launch this sends a message the moment a site drops under your price.'; }
+  $('alert-msg').textContent = hits.length ? Tf(hits.length > 1 ? '%s sites already at or below that off-peak: %s.' : '%s site already at or below that off-peak: %s.', hits.length, hits.map(function(l){ return i18(l.n); }).join(', ')) : 'Nothing that low today.'; }
 $('alert-price').addEventListener('input', alertMsg); alertMsg();
 
 var idleT = null;

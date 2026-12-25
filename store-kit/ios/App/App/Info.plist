@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera guide shows what is in front of you: places around you and nearby chargers. The picture is not recorded or sent.</string>
+	<string>The camera guide shows what is in front of you: places around you and nearby chargers. That picture is not recorded or sent. A photo you take of your parking spot stays on your phone.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>The compass tells the camera guide which way the phone points.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark does not store it.</string>
+	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark stores your exact location only when you report a speed camera (30 days, without your name).</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark does not store it.</string>
+	<string>Your location sorts charging stations by distance on your phone. The weather, the solar estimate and the camera guide send it to weather and map services to answer your request. Navigation sends it to Evpark's route server to plan your route, also while the screen is locked. Evpark stores your exact location only when you report a speed camera (30 days, without your name).</string>
 	<!-- Alerts (the push flag, store-kit/push): Firebase Cloud Messaging topics. Nothing registers with Firebase until the person turns the
 	     first alert on; the app then registers itself under a Firebase installation ID. Until then AppDelegate.swift keeps Apple's push token. -->
 	<key>FirebaseMessagingAutoInitEnabled</key>

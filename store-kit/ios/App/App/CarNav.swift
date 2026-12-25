@@ -252,7 +252,7 @@ extension CarText {
         "Start": ["Başla", "Los geht's", "Empezar", "Commencer", "Inizia", "Começar", "Beginnen", "Zaczynamy", "Начать", "ابدأ", "시작하기", "開始", "はじめる"],
         "Route": ["Rota", "Route", "Ruta", "Itinéraire", "Percorso", "Rota", "Route", "Trasa", "Маршрут", "المسار", "경로", "路線", "ルート"],
         // The car screen only (written for it, 21 Dec 2026)
-        "Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone.": ["Araç ekranında navigasyon Evpark Plus’a dahildir. Telefonunuzdaki Evpark’tan açabilirsiniz.", "Die Navigation auf dem Autodisplay gehört zu Evpark Plus. Sie können es in Evpark auf Ihrem Handy aktivieren.", "La navegación en la pantalla del coche forma parte de Evpark Plus. Puedes activarlo en Evpark en tu móvil.", "La navigation sur l’écran de la voiture fait partie d’Evpark Plus. Vous pouvez l’activer dans Evpark sur votre téléphone.", "La navigazione sullo schermo dell’auto fa parte di Evpark Plus. Puoi attivarlo in Evpark sul telefono.", "A navegação no ecrã do carro faz parte do Evpark Plus. Pode ativá-lo no Evpark, no seu telemóvel.", "Navigatie op het autoscherm hoort bij Evpark Plus. Je kunt het aanzetten in Evpark op je telefoon.", "Nawigacja na ekranie samochodu jest częścią Evpark Plus. Możesz ją włączyć w Evpark na telefonie.", "Навигация на экране автомобиля входит в Evpark Plus. Включить её можно в Evpark на телефоне.", "التنقل على شاشة السيارة جزء من Evpark Plus. يمكنك تفعيله من Evpark على هاتفك.", "차량 화면 내비게이션은 Evpark Plus에 포함됩니다. 휴대폰의 Evpark에서 켤 수 있습니다.", "車機螢幕導航包含在 Evpark Plus 中，可在手機上的 Evpark 開啟。", "車の画面でのナビは Evpark Plus に含まれます。スマートフォンの Evpark でオンにできます。"],
+        "Navigation on the car screen comes with Evpark Plus.": ["Araç ekranında navigasyon Evpark Plus’a dahildir.", "Die Navigation auf dem Autodisplay gehört zu Evpark Plus.", "La navegación en la pantalla del coche forma parte de Evpark Plus.", "La navigation sur l’écran de la voiture fait partie d’Evpark Plus.", "La navigazione sullo schermo dell’auto fa parte di Evpark Plus.", "A navegação no ecrã do carro faz parte do Evpark Plus.", "Navigatie op het autoscherm hoort bij Evpark Plus.", "Nawigacja na ekranie samochodu jest częścią Evpark Plus.", "Навигация на экране автомобиля входит в Evpark Plus.", "التنقل على شاشة السيارة جزء من Evpark Plus.", "차량 화면 내비게이션은 Evpark Plus에 포함됩니다.", "車機螢幕導航包含在 Evpark Plus 中。", "車の画面でのナビは Evpark Plus に含まれます。"],
         // The first trips without Plus (21 Dec 2026: drivers and the App Review can try guidance in the car)
         "Free trip %s of %s": ["Ücretsiz yolculuk: %s/%s", "Kostenlose Fahrt %s von %s", "Viaje gratis %s de %s", "Trajet gratuit %s sur %s", "Viaggio gratuito %s di %s", "Viagem gratuita %s de %s", "Gratis rit %s van %s", "Darmowa trasa %s z %s", "Бесплатная поездка %s из %s", "رحلة مجانية %s من %s", "무료 주행 %s/%s", "免費導航 %s/%s", "無料ナビ %s/%s"],
         "You have used the 3 free trips on the car screen.": ["Araç ekranındaki 3 ücretsiz yolculuğu kullandınız.", "Sie haben die 3 kostenlosen Fahrten auf dem Autodisplay genutzt.", "Has usado los 3 viajes gratis en la pantalla del coche.", "Vous avez utilisé les 3 trajets gratuits sur l’écran de la voiture.", "Hai usato i 3 viaggi gratuiti sullo schermo dell’auto.", "Já usou as 3 viagens gratuitas no ecrã do carro.", "Je hebt de 3 gratis ritten op het autoscherm gebruikt.", "Wykorzystano 3 darmowe trasy na ekranie samochodu.", "Вы использовали 3 бесплатные поездки на экране автомобиля.", "لقد استخدمت الرحلات المجانية الثلاث على شاشة السيارة.", "차량 화면의 무료 주행 3회를 모두 사용했습니다.", "您已用完車機螢幕上的 3 次免費導航。", "車の画面での無料ナビ3回を使い切りました。"],
@@ -1388,7 +1388,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
         guard let ic = ic else { return }
         guard let c = here?.coordinate else {
             let off = loc.authorizationStatus == .denied || loc.authorizationStatus == .restricted
-            alert(CarText.t(off ? "Location is off. Open Evpark on your phone and allow location." : "Waiting for GPS…"))
+            alert(CarText.t(off ? "Location is not available." : "Waiting for GPS…"))
             return
         }
         let data = CarData.shared
@@ -1581,7 +1581,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
     private func startGuidance(_ tr: CPTrip) {
         guard let gd = g, gd.r != nil else { return }
         guard CarState.mayGuide(to: gd.dest) else {
-            alert(CarText.t("You have used the 3 free trips on the car screen.") + " " + CarText.t("Navigation on the car screen comes with Evpark Plus. You can turn it on in Evpark on your phone."))
+            alert(CarText.t("You have used the 3 free trips on the car screen.") + " " + CarText.t("Navigation on the car screen comes with Evpark Plus."))
             return
         }
         mapT.hideTripPreviews()
@@ -1656,7 +1656,7 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
         case .denied, .restricted:
-            if !alerted { alerted = true; alert(CarText.t("Location is off. Open Evpark on your phone and allow location.")) }
+            if !alerted { alerted = true; alert(CarText.t("Location is not available.")) }
         case .authorizedWhenInUse, .authorizedAlways:
             manager.startUpdatingLocation()
         default:
