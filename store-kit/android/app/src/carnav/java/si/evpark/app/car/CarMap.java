@@ -56,6 +56,7 @@ final class CarMap implements SurfaceCallback {
 
     private final CarContext ctx;
     private final Moved moved;
+    private Surface surface;
     private VirtualDisplay vd;
     private Presentation pres;
     private MapView view;
@@ -90,7 +91,8 @@ final class CarMap implements SurfaceCallback {
     public void onSurfaceAvailable(@NonNull SurfaceContainer sc) {
         Surface s = sc.getSurface();
         if (s == null) return;
-        release();
+        release(s);
+        surface = s;
         w = sc.getWidth();
         h = sc.getHeight();
         DisplayManager dm = ctx.getSystemService(DisplayManager.class);
@@ -132,7 +134,11 @@ final class CarMap implements SurfaceCallback {
     }
 
     @Override
-    public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) { release(); }
+    public void onSurfaceDestroyed(@NonNull SurfaceContainer sc) {
+        release(null);
+        Surface s = sc.getSurface();
+        if (s != null) s.release(); // Delivered again for this call: may be another object than the one drawn on
+    }
 
     /** The part of the screen the host's panels leave free */
     @Override
@@ -167,7 +173,7 @@ final class CarMap implements SurfaceCallback {
     }
 
     void close() {
-        release();
+        release(null);
         try {
             ctx.getCarService(AppManager.class).setSurfaceCallback(null);
         } catch (RuntimeException ignored) {
@@ -175,7 +181,8 @@ final class CarMap implements SurfaceCallback {
         }
     }
 
-    private void release() {
+    /** next: the surface about to be drawn on, null when there is none */
+    private void release(Surface next) {
         map = null;
         style = null;
         if (view != null) {
@@ -192,6 +199,9 @@ final class CarMap implements SurfaceCallback {
             vd.release();
             vd = null;
         }
+        // The host hands over ownership: every surface it delivered is ours to release, after the display that drew on it
+        if (surface != null && surface != next) surface.release();
+        surface = null;
         credit = null;
     }
 
