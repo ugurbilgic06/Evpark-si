@@ -3220,7 +3220,7 @@ function rtPick(out, k){ if (out.length <= 8) return out; var max = myCar && car
    by itself. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather:
    on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
-function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
+function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() && (NV || !plusGate() || myCar[6] === 1) || !(k > 0)) return null;
   var R = myCar[2] * (d.sf || 1), st = cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
     tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
@@ -3257,10 +3257,11 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
   var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
-  /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus */
+  /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus.
+     Until the driver enters the charge, the trip is reckoned from the 80% that the slider starts at and no number is shown. */
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
     return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b>'+
-      '<small data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small>'+'<i>Plus</i></button>'+box; }
+      (cockpit && !cockpit.entered() ? '' : '<small data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
@@ -3990,7 +3991,9 @@ function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info &
 /* Stars everywhere follow the list after a favourite is added from the Plus sheet */
 function favMarks(){ rtFav(); [].forEach.call(document.querySelectorAll('button[data-fav]'), function(b){ var on = favHas(b.dataset.fav.split(',').map(Number), b.dataset.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   var sd = $('site'); if (sd && sd.open) siteDraw(); }
-$('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last; plusOpen('route', function(){ if (a && RT === a[1]) rtAlong(a[0], a[1]); }); });
+/* Without the charge, the sheet says that the trip needs a stop only where a full battery would not do either; once Plus is on, the plan asks for the charge */
+$('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last, ask = cockpit && !cockpit.entered();
+  plusOpen(ask && !(RT && rtPlan([], Object.assign({}, RT, {level:100}))) ? '' : 'route', function(){ if (!a || RT !== a[1]) return; rtAlong(a[0], a[1]); if (cockpit && !cockpit.entered()) $('ev-route-level').click(); }); });
 if (NATIVE) plusInit();
 /* ---------- The car screen (CarPlay navigation builds, flag car; store-kit/ios/App/App/CarNav.swift): the app tells it what the phone
    knows (Plus, language, units, the camera warning choice, favourites, the route server), hands it the trip the phone starts and
