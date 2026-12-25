@@ -44,9 +44,9 @@ CarPlay satırları Xcode içindeki `iPhoneSimulator27.3.sdk/System/Library/Fram
 
 ## Açık kalan (tabanda da var, bu turda değiştirilmedi)
 
-13. **CarPlay manevraları.** iOS 17.4 ve üstünde `CPNavigationSession.h` 105–109, `upcomingManeuvers` atamasından önce `addManeuvers:` çağrısı istiyor. Mevcut kod doğrudan atıyor. BMW’de reddedilme veya çökme doğrulanmadı.
-14. **Android Auto yüzeyi.** `SurfaceCallback.java` 31–37 her teslim edilen `Surface` için `release()` istiyor. `CarMap` sanal ekranı kapatırken bu çağrıyı yapmıyor. Tekrarlanan bağlantılarda kaynak birikebilir.
-15. **Android ses odağı.** `GuidanceVoice` odak isteğinin sonucunu denetlemiyor ve odak kaybında kuyruğu yönetmiyor. Odak reddinde anons duyulmayabilir.
+13. **CarPlay manevraları: düzeltildi, derlenmedi, cihazda doğrulanmadı.** iOS 17.4 ve üstünde `upcomingManeuvers` atamasından önce `add(_:)` çağrılıyor (Apple: `CPNavigationSession.add(_:)`, iOS 17.4+). Swift Linux'ta derlenemedi. Aynı manevra art arda iki adımda yeni nesneyle eklenebiliyor; BMW ve benzeticide bakılmalı.
+14. **Android Auto yüzeyi: düzeltildi, derlendi, cihazda doğrulanmadı.** `CarMap` teslim edilen her `Surface` için, sanal ekran kapandıktan sonra `release()` çağırıyor.
+15. **Android ses odağı: düzeltildi, derlendi, taklit servislerle çalıştırıldı, cihazda doğrulanmadı.** Odak reddedilirse anons okunmuyor; odak kaybında sıradaki anonslar siliniyor. Deneme: `node scripts/arac-ses-test.mjs` (JDK gerekir).
 
 ## Denemeler ve kalanlar
 

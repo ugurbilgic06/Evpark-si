@@ -3035,9 +3035,9 @@ function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpi
   if (!(R > 0) || st - E >= 10) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
-  var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
+  var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], Q = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
   out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0) + (x[5] || o[2] ? 0 : 12)};
-    q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); });
+    q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); Q.push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
   /* s: minutes so far (c), charge on arrival (a), and the stop before it with what it charged to. A state that is later and emptier than another is dropped. */
@@ -3049,6 +3049,10 @@ function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpi
         for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = 10 + e; if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
   run(70); if (!best) run(78);
+  /* Before it says that no plan gets there: from the farthest charger within reach to the next farthest, of all of them, not only the picked ones.
+     On a nearly empty battery the nearest can be the only one within reach. */
+  if (!best){ for (var lv = st, u0 = 0, f;;){ f = null; Q.forEach(function(q){ if (q.u > u0 && lv - (q.u - u0) >= 10 && (!f || q.u > f.u)) f = q; }); if (!f || lv - (f.u - u0) > 79) break; if (N.indexOf(f) < 0) N.push(f); u0 = f.u; lv = 80; }
+    N.sort(function(a, b){ return a.u - b.u; }); run(79); }
   var stop = function(q, a, to){ return {o:q.o, arr:a, to:to, t:w ? q.t : null, min:min(q, a, to)}; }, stops = [];
   if (best){ for (var b = best; b.s; b = b.s) stops.unshift(stop(N[b.i], b.s.a, b.to)); return {stops:stops, left:best.to - (E - N[best.i].u)}; }
   /* No plan gets there: from one charger to the farthest next one */

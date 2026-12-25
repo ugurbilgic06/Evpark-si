@@ -1753,6 +1753,8 @@ final class CarNav: NSObject, CPMapTemplateDelegate, CPSearchTemplateDelegate, C
             ms.append(m)
         }
         shown = ms
+        // CPNavigationSession.h: from iOS 17.4 a maneuver must be added to the session before it is set as upcoming
+        if #available(iOS 17.4, *) { ss.add(ms) }
         ss.upcomingManeuvers = ms
     }
 
