@@ -4,7 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 const W = (await import(new URL('./worker.js', import.meta.url))).default;
 const db = new DatabaseSync(':memory:');
-db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('./migrate-forum.sql', import.meta.url), 'utf8');
+db.exec(schema);
 class Stmt { constructor(sql, args = []) { this.sql = sql; this.args = args; }
   bind(...a) { return new Stmt(this.sql, a); }
   async all() { return { results: db.prepare(this.sql).all(...this.args), success: true, meta: {} }; }
@@ -138,9 +140,12 @@ ok((await call('POST', '/c/report', { c: C3, k: 'abuse', d: D1 })).st === 204, '
 ok((await call('POST', '/c/report', { c: C3, k: 'abuse', d: D1 })).st === 204, 'same device again');
 ok((await call('POST', '/c/report', { c: C3, k: 'nope', d: D2 })).st === 400, 'bad kind');
 ok((await call('POST', '/c/report', { c: 99999, k: 'spam', d: D2 })).st === 404, 'no comment');
-ok((await call('POST', '/c/report', { c: C3, k: 'spam', d: D2 })).st === 204, 'report 2');
+ok((await call('POST', '/c/report', { c: C3, k: 'spam', d: D2 },undefined,'1.2.3.5')).st === 204, 'report 2');
 ok(db.prepare('SELECT s FROM comments WHERE id = ?').get(C3).s === 'ok', 'two reports keep it');
-await call('POST', '/c/report', { c: C3, k: 'hate', d: D3 });
+await call('POST','/c/report',{c:C3,k:'spam',d:D4});
+ok(db.prepare('SELECT s FROM comments WHERE id=?').get(C3).s==='ok' &&
+   db.prepare('SELECT count(*) n FROM reports WHERE c=?').get(C3).n===3,'#9 news keeps three reports from two IPs for manual review');
+await call('POST', '/c/report', { c: C3, k: 'hate', d: D3 },undefined,'1.2.3.6');
 ok(db.prepare('SELECT s, why FROM comments WHERE id = ?').get(C3).why === 'reports', 'three reports hold it');
 // Blocks
 r = await call('POST', '/c/block', { u: pidA }, G); ok(r.st === 204, 'block');
@@ -154,6 +159,8 @@ r = await call('DELETE', '/c/c/' + C1, undefined, A); ok(r.st === 204 && db.prep
 r = await call('GET', '/c/c?i=' + I1); ok(r.j.c.find(c => c[0] === C1)[4] === '', 'empty text shown');
 await call('DELETE', '/c/c/' + R2, undefined, A); ok(db.prepare('SELECT COUNT(*) AS n FROM comments WHERE id = ?').get(C1).n === 1, 'other reply keeps empty top');
 await call('DELETE', '/c/c/' + R1, undefined, G); ok(db.prepare('SELECT COUNT(*) AS n FROM comments WHERE id = ?').get(C1).n === 0, 'empty top goes with last reply');
+ok((await call('POST','/c/c',{i:I2,l:'tr',x:'deleted quota'},A)).st===429,'#11 deleted comments still count');
+db.exec('UPDATE traffic SET t=t-61');
 // Ban and account deletion
 r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Yeni yorum' }, G); ok(r.j.s === 'ok', 'G comments'); const CG = r.j.id;
 r = await call('POST', '/c/c', { i: I2, l: 'tr', x: 'Cevabım', p: CG }, A); ok(r.j.s === 'ok', 'A replies to G');
@@ -236,5 +243,210 @@ ok(r.st === 200 && r.j.s === 'ok' && pushCalls.length === 3, 'no PUSH binding: n
 ok((await callP('DELETE', '/c/c/' + T1, undefined, P1)).st === 204 && db.prepare('SELECT s FROM comments WHERE id = ?').get(T1).s === 'del', 'top deleted, kept for its replies');
 r = await callP('POST', '/c/c', { i: I3, l: 'tr', x: 'Silinene cevap', p: T1 }, P2);
 ok(pushCalls.length === 3, 'deleted top: no push', r);
+
+// Forum shares the global comment id space and moderation infrastructure.
+ok(schema.endsWith(migration),'upgrade matches clean schema');
+const old = new DatabaseSync(':memory:');
+old.exec(schema.slice(0,-migration.length));
+old.exec("INSERT INTO comments(i,l,u,x,s,t) VALUES('a1b2c3d4e5f60718','tr','a','önce','ok',1)");
+old.exec(migration);
+old.exec(migration);
+ok(old.prepare('PRAGMA integrity_check').get().integrity_check==='ok' && !old.prepare('PRAGMA foreign_key_check').get(),'upgrade integrity and foreign keys');
+ok(old.prepare('SELECT x FROM comments').get().x==='önce' && !old.prepare('SELECT 1 FROM topics').get(),'repeatable migration preserves news');
+old.close();
+const F = '/c/forum', topic = { l:'tr', section:2, title:'Kış menzili', x:'Kışın menziliniz nasıl?', car:'BMW i5 eDrive40' };
+const post = (body,tok) => call('POST',F,body,tok);
+const read = (query='',tok) => call('GET',F+'?l=tr'+query,undefined,tok);
+const author = await gIn('forum-a','f1'), otherUser = await gIn('forum-b','f2');
+ok((await post(topic)).st===401,'anonymous cannot publish');
+ok((await post(topic,author)).j.e==='setup','setup first');
+await call('POST','/c/me',{n:'Kutup'},author);
+ok((await post(topic,author)).st===403,'rules first');
+await call('POST','/c/me',{r:1},author);
+await call('POST','/c/me',{n:'Mavi',r:1},otherUser);
+for (const bad of [{l:'xx'},{section:0},{section:6},{section:'1'},{title:[]},{title:'  '},{title:'a'.repeat(91)},
+  {x:'x'.repeat(1501)},{x:42},{x:' '},{p:0},{p:'1'},{car:'<img>'},{car:['Tesla']},{photo:'x'},{p:null}])
+  ok((await post({...topic,...bad},author)).st===400,'invalid topic '+Object.keys(bad));
+for (const q of ['&section=9','&before=-1','&id=NaN','&car=%3C']) ok((await read(q)).st===400,'bad query '+q);
+rlOk=false;
+ok((await post(topic,author)).st===429 && (await call('POST','/c/useful',{c:1,d:D1})).st===429,'address limit');
+rlOk=true;
+const published=await post(topic,author), tid=published.j.id, detail='&id='+tid;
+ok(published.j.s==='ok' && db.prepare('SELECT ip FROM traffic WHERE c=?').get(tid).ip==='1.2.3.4','topic and traffic');
+const top=(await read('&section=2&car=BMW%20i5%20eDrive40')).j.rows[0];
+ok(top.id===tid && !top.mine && top.nick==='Kutup' && !top.u && top.title===topic.title,'topic fields');
+ok(!(await read('&section=4')).j.rows.length && !(await read('&car=Tesla')).j.rows.length,'filters');
+ok((await call('GET',F+'?l=en'+detail)).st===404,'isolated');
+const reply={l:'tr',p:tid,x:'Azaldı.'};
+ok((await post({...reply,l:'en'},otherUser)).st===404,'language mismatch');
+ok((await post({...reply,x:'x'.repeat(501)},otherUser)).st===400,'long reply');
+ok((await post({...reply,p:T1},otherUser)).st===404,'news cannot receive forum reply');
+const rid=(await post(reply,otherUser)).j.id;
+ok((await post({...reply,p:rid},author)).st===404,'single level');
+ok((await read(detail)).j.rows[0].id===rid && (await read()).j.rows[0].replies===1,'reply count');
+const respondent=(await read(detail)).j.rows[0].pid;
+await call('POST','/c/block',{u:respondent},author);
+ok(!(await read(detail,author)).j.rows.length && !(await read('',author)).j.rows[0].replies,'blocked replies excluded from thread and count');
+await call('POST','/c/block',{u:respondent,off:1},author);
+const held=(await post({...topic,title:'defol'},author)).j;
+ok(held.s==='held' && (await read('&id='+held.id)).st===404 && (await read('&id='+held.id,author)).j.topic.why==='insult','model title and visibility');
+ok((await post({...topic,title:'www.example.com'},author)).j.s==='held','pre title');
+ok((await post({...topic,x:'defol'},author)).j.s==='held','model body');
+ok((await post({...topic,car:'defol'},author)).j.s==='held','model car label');
+const maxTopic=(await post({...topic,title:'ş'.repeat(90),x:'😀'.repeat(1500)},author)).j;
+ok(maxTopic.s==='ok','inclusive limits by code point');
+ok((await call('DELETE','/c/c/'+maxTopic.id,undefined,author)).st===204 &&
+   (await read('&id='+maxTopic.id,author)).st===404,'delete own topic');
+ok((await post({...reply,p:held.id},otherUser)).st===404,'cannot reply to held topic');
+const ownReply=await post(reply,author);
+ok((await call('DELETE','/c/c/'+ownReply.j.id,undefined,author)).st===204 &&
+  !db.prepare('SELECT id FROM comments WHERE id=?').get(ownReply.j.id),'delete own reply');
+ok((await post({...reply,x:'www.example.com'},otherUser)).j.s==='held' && (await read(detail)).j.rows.length===1 &&
+  (await read(detail,otherUser)).j.rows.length===2,'held reply');
+const vote=(c,d,off=0,ip)=>call('POST','/c/useful',{c,d,off},undefined,ip);
+await vote(tid,D1);
+ok((await vote(tid,D1)).j.votes===1 && (await vote(tid,D2,0,'1.2.3.5')).j.votes===2 && (await vote(tid,D1,1)).j.votes===1,'anonymous unique votes and undo');
+ok((await vote(rid,D1)).st===404 && (await vote(held.id,D1)).st===404 && (await vote(tid,[D1])).st===400,'invalid votes');
+const reportUser=(u,k,d)=>call('POST','/c/user-report',{u,k,d});
+await reportUser(top.pid,'abuse',D1);
+ok((await reportUser(top.pid,'hate',D1)).st===204 && db.prepare('SELECT count(*) n FROM user_reports').get().n===1,'unique user report');
+ok((await reportUser(top.pid,'bogus',D1)).st===400 && (await reportUser('bad','spam',D1)).st===400,'invalid user report');
+await call('POST','/c/block',{u:top.pid},otherUser);
+ok((await read(detail,otherUser)).st===404 && (await post(reply,otherUser)).st===404,'blocked topic');
+await call('POST','/c/block',{u:top.pid,off:1},otherUser);
+ok((await read(detail)).j.topic.s==='ok' && db.prepare("SELECT count(*) AS n FROM log WHERE a='user-report'").get().n===1,'user reports independent of posts');
+for (const d of [D1,D3,D4]) await vote(tid,d);
+ok((await vote(tid,D1,0,'192.0.2.1')).j.votes===2,'#9 same key on a second IP remains one vote');
+ok((await read(detail)).j.topic.votes===2 && (await read()).j.rows[0].votes===2,'#9 three keys on one IP add only one vote');
+ok((await post({...reply,x:'This reply must disappear with the topic'},author)).j.s==='ok','public reply before moderation');
+for (const c of [rid,tid]) {
+  for (const d of [D1,D2,D3]) await call('POST','/c/report',{c,d,k:'spam'});
+  ok(db.prepare('SELECT s FROM comments WHERE id=?').get(c).s==='ok','#9 three keys on one IP cannot hide a post');
+  for (const d of [D1,D2]) await call('POST','/c/report',{c,d:d+'x',k:'spam'},undefined,d===D1?'1.2.3.5':'1.2.3.6');
+  ok(db.prepare('SELECT s FROM comments WHERE id=?').get(c).s==='held','three reports hold '+c);
+}
+ok((await read(detail)).st===404 && (await read(detail,author)).j.topic.s==='held','held by reports');
+ok(!(await read('&car=BMW%20i5%20eDrive40',otherUser)).j.rows.length,'#1 hidden topic cannot reveal car via filter');
+const masked=(await read(detail,otherUser)).j;
+ok(masked.topic.s==='hidden' && !masked.topic.title && !masked.topic.pid && !masked.topic.car && !masked.topic.x &&
+  (await read('',otherUser)).j.rows.some(t=>t.id===tid && t.s==='hidden'),'#1 respondent can find anonymous placeholder');
+const ownHeld=masked.rows.find(t=>t.why==='link');
+ok(ownHeld?.mine && ownHeld.s==='held' && masked.rows.every(t=>t.mine) &&
+  (await call('DELETE','/c/c/'+ownHeld.id,undefined,otherUser)).st===204,'#1 respondent sees and deletes held reply');
+ok((await call('DELETE','/c/c/'+tid,undefined,otherUser)).st===404,'owner only');
+await call('DELETE','/c/me',undefined,author);
+ok(db.prepare('SELECT title,car FROM topics WHERE c=?').get(tid).title==='' && !db.prepare('SELECT 1 FROM useful WHERE c=?').get(tid) &&
+  (await read(detail,otherUser)).j.topic.pid===null,'account deletion clears title, votes and car association');
+await call('DELETE','/c/me',undefined,otherUser);
+ok(!db.prepare('SELECT 1 FROM topics WHERE c=?').get(tid),'empty thread removed');
+const writer=await gIn('writer','writer');
+await call('POST','/c/me',{n:'Kırmızı',r:1},writer);
+for (let i=0;i<21;i++) {
+  if(i%10===0) db.exec('UPDATE traffic SET t=t-61');
+  await post({...topic,title:'Başlık '+i},writer);
+  if(i===9) ok((await post(topic,writer)).st===429,'forum rate limit');
+}
+const pageOne=(await read()).j, pageTwo=(await read('&before='+pageOne.next)).j;
+ok(pageOne.rows.length===20 && pageTwo.rows.length===1 && pageTwo.rows[0].id<pageOne.next && !pageTwo.next,'keyset pagination');
+for (let i=0;i<21;i++) {
+  if(i%10===0) db.exec('UPDATE traffic SET t=t-61');
+  await post({...reply,p:pageOne.rows[0].id},writer);
+}
+const threadQuery='&id='+pageOne.rows[0].id, firstPage=(await read(threadQuery)).j;
+ok(firstPage.rows.length===20 && (await read(threadQuery+'&before='+firstPage.next)).j.rows.length===1,'reply pagination');
+db.exec("UPDATE users SET ban=1 WHERE nick='Kırmızı'; UPDATE user_reports SET t=0");
+ok((await post(topic,writer)).j.e==='ban','forum ban');
+await W.scheduled({},env);
+ok(!db.prepare('SELECT 1 FROM user_reports').get(),'purge user reports');
+// A session can disappear while the AI request is in flight.
+for (const forum of [true,false]) {
+  const user=await gIn('race','race');
+  await call('POST','/c/me',{n:'Onceki',r:1},user);
+  const entered=Promise.withResolvers(), finish=Promise.withResolvers(), ai=env.AI;
+  env.AI={run:()=>{entered.resolve(); return finish.promise;}};
+  const x=forum?'ilk konu':'ilk yorum';
+  const inFlight=forum?post({...topic,x},user):call('POST','/c/c',{i:I1,l:'tr',x},user);
+  await entered.promise;
+  env.AI=ai;
+  await call('DELETE','/c/me',undefined,user);
+  if (forum) await call('POST','/c/me',{n:'Sonraki',r:1},await gIn('race','race2'));
+  const count=db.prepare('SELECT count(*) n FROM traffic').get().n;
+  finish.resolve({response:'OK'});
+  ok((await inFlight).st===409 && !db.prepare('SELECT 1 FROM comments WHERE x=?').get(x) &&
+     count===db.prepare('SELECT count(*) n FROM traffic').get().n,forum?'#7 recreated account':'#8 deleted account');
+}
+const quotaUser=await gIn('quota','quota');
+await call('POST','/c/me',{n:'Limit',r:1},quotaUser);
+for(let i=0;i<10;i++){
+  const sent=await post({...topic,title:'Model yılı 2026',x:'100000 km sonra durum nasıl?'},quotaUser);
+  if (!i) ok(sent.j.s==='ok','#12 separate fields do not make a phone number');
+  await call('DELETE','/c/c/'+sent.j.id,undefined,quotaUser);
+}
+ok((await post(topic,quotaUser)).st===429 && (await call('POST','/c/c',{i:I1,l:'tr',x:'yeni'},quotaUser)).st===429,'#11 shared quota after ten deletions');
+
+// Run the actual sheet functions with deferred requests, no browser or network.
+const html=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+const css=readFileSync(new URL('../app-design.css',import.meta.url),'utf8');
+function sheetFunctions(...names){
+  return names.map(name=>{
+    const start=html.indexOf('function '+name+'(');
+    if(start<0) throw Error(name);
+    return html.slice(start,html.indexOf('\nfunction ',start)).split('\n/*')[0];
+  }).join('\n');
+}
+const {runInNewContext}=await import('node:vm');
+const nodes={'cm-list':{querySelector:()=>null,appendChild(){}},'cm-comp':{},'fo-list':{},'cm-ta':{value:'ilk'}};
+const drafts=new Map(), pushed=[], CM={s:{pid:'A'},item:I1,n:{},blk:[],hid:[]};
+const FORUM={sheet:null,rows:[],sections:[],serial:0};
+const ui={CM,FORUM,lang:'tr',URLSearchParams,$:k=>nodes[k],Tf:x=>x,hesc:String,esc:String,nf:String,
+  document:{querySelector:()=>null,createElement:()=>({setAttribute(){}})}, cmRow:()=>({t:'haber',u:'https://example.org'}),
+  cmGet:(key,fallback)=>drafts.get(key)??fallback,cmPut:(key,v)=>drafts.set(key,v),unesc:String,
+  cmAgo:()=>'',cmTa(){},cmTo(){},cmLoad(){},cmSave(){},cmComp(){},cmAccDraw(){},forumRefresh(){},
+  PUSHON:true,pushS:()=>({cm:1}),pushOn:key=>pushed.push(key)};
+runInNewContext(sheetFunctions('cmDraftKey','cmSend','pushCmAsk','cmCount','cmMe','cmC','forumThread',
+  'forumList','forumMore','forumPage','forumVisible','forumCard'),ui);
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const msg={parentNode:null,isConnected:false}, button={parentNode:{parentNode:{querySelector:()=>msg}}};
+for (const close of [true,false]){
+  CM.item=I1;
+  const req=Promise.withResolvers(), key=ui.cmDraftKey();
+  ui.cmApi=()=>req.promise;
+  drafts.set(key,{x:'ilk'});
+  ui.cmSend(button);
+  if(close) CM.item='';
+  else {nodes['cm-ta'].value='ikinci'; drafts.set(key,{x:'ikinci'});}
+  req.resolve({id:close?13:14,s:'ok'}); await settle();
+  if(close) ok(CM.n[I1].k===1 && pushed[0]==='cm_13','#4 close during comment send');
+  else ok(nodes['cm-ta'].value==='ikinci' && drafts.get(key)?.x==='ikinci','#5 later comment draft survives');
+}
+FORUM.sheet={id:0};
+drafts.set(ui.cmDraftKey(),{x:'private'});
+const profile=Promise.withResolvers();
+ui.cmApi=()=>profile.promise; ui.cmMe();
+CM.s=null; CM.s={pid:'B',s:'new'};
+profile.resolve({pid:'A',b:[['blocked','name']]}); await settle();
+ok(CM.s.pid==='B' && !drafts.has(ui.cmDraftKey()) && !CM.blk.length,'#6 stale profile cannot switch draft owner');
+const replyRow={id:4,x:'text',s:'ok',mine:1,pid:'B'};
+for(const s of ['del','hidden','ok']){
+  FORUM.sheet={id:3,topic:{s,id:3},rows:[replyRow]};
+  ui.forumThread();
+  ok(nodes['cm-list'].innerHTML.includes('data-a="reply"')===(s==='ok') && nodes['cm-list'].innerHTML.includes('data-a="del"'),'#2 reply button under '+s);
+}
+for(const before of [0,4]){
+  FORUM.sheet={id:3,serial:0,topic:{id:3,title:'old'},rows:[replyRow],page:4};
+  FORUM.rows=[FORUM.sheet.topic];
+  nodes['cm-list'].textContent='old';
+  ui.cmApi=()=>Promise.reject({status:404}); ui.forumPage(true,before); await settle();
+  ok(!FORUM.rows.length && !FORUM.sheet.topic && !FORUM.sheet.rows.length && !FORUM.sheet.page &&
+    nodes['cm-list'].textContent==='This post is unavailable.' && nodes['cm-comp'].hidden,'#10 404 clears thread and card '+before);
+}
+function luminance(rgb){
+  const channels=rgb.match(/../g).map(hex=>parseInt(hex,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+  return channels.reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+}
+const ink=css.match(/--on-accent:#([\da-f]{6})/i)[1];
+ok(css.includes('html.native .cm-dlg .cm-send{color:var(--on-accent)}') && html.includes('.cm-send svg{') &&
+  ['ffc629','ffab24'].every(bg=>(luminance(bg)+.05)/(luminance(ink)+.05)>=4.5),'#3 send icon contrast in both themes');
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

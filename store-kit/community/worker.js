@@ -1,9 +1,11 @@
-// Evpark Community (the app's Topluluk tab, flag "comm"): reactions and comments under the daily EV news.
+// Evpark Community (the app's Topluluk tab, flag "comm"): news reactions, comments and per-language forums.
+// Upgrade existing databases with migrate-forum.sql. The moderation queue and actions are at the top of schema.sql.
+// A topic or reply uses one comments row, with the same id for reports, logs, traffic and ownership checks.
 // Reading and reacting need no account. A reaction is kept as the SHA-256 of the news item and a random device key, so one
 // device cannot be followed from item to item. Commenting needs Sign in with Apple (iOS) or Google (Android), accepted
 // community rules and a nickname; the provider's user id is kept only as a SHA-256 hash. Every comment passes a word list
 // and an automatic check (Workers AI) before others see it; a held comment waits for review, and so does a comment that
-// three devices report. Users can block other users and delete their account with everything they wrote.
+// three devices on distinct IP addresses report. Users can block other users and delete their account with everything they wrote.
 // Turkish law 5651 asks hosts to keep traffic data for one to two years: the address and minute of each comment stay in
 // "traffic" for 400 days, apart from the comment text. Reports and the moderation log go after 400 days too.
 // Deployed as the Cloudflare Worker "evpark-community" at https://evpark-community.vardan.systems (workers.dev off, logs off)
@@ -11,6 +13,9 @@
 // Optional service binding PUSH to the Worker "evpark-push" (store-kit/push): an alert to a comment's author on a reply.
 // Variables: APPLE_AUD (the app's bundle id), GOOGLE_AUD (OAuth client ids, comma separated). To revoke Apple's tokens when an
 // account is deleted, Apple requires the Sign in with Apple key: secrets SIWA_KEY (.p8 text) and variables SIWA_KID, APPLE_TEAM.
+//   GET    /c/forum?l=tr[&section=1&car=...][&before=id] or &id=topic for replies, newest first
+//   POST   /c/forum {l,section:1..5,title,x,car?} or {l,p:topic,x}. Delete and report via /c/c/<id> and /c/report.
+//   POST   /c/useful {c:topic,d,off?:1}  |  /c/user-report {u:pid,d,k}. See schema.sql for moderation SQL.
 //   GET    /c/n?i=id,id,...                     -> {"r":{id:[useful, like, surprised, dislike]}, "k":{id:comments}}
 //   POST   /c/r {"i","r":0-3 or -1,"d"}         -> 204
 //   GET    /c/c?i=id                             -> {"now":minute, "c":[[id, top, pid, nick, text, minute, mine, state, why], ...]}
@@ -27,7 +32,7 @@ const LANGS = new Set(['en', 'tr', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'ru
 const ITEM = /^[0-9a-f]{16}$/, DEV = /^[A-Za-z0-9_-]{16,64}$/, PID = /^[A-Za-z0-9_-]{11}$/, BEARER = /^Bearer ([A-Za-z0-9_-]{43})$/;
 const KINDS = new Set(['abuse', 'hate', 'sexual', 'spam', 'illegal', 'other']);
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const RULE = "You check short comments that people post under electric-car news in a phone app. They write in any language, often Turkish. " +
+const RULE = "You check short comments that people post in an electric-car forum (including the title and optional car) or under electric-car news in a phone app. They write in any language, often Turkish. " +
   'Answer with one line only: OK, or BLOCK:<reason> where reason is one of insult, hate, sexual, violence, selfharm, illegal, personal, spam. ' +
   'Opinions, complaints, criticism of brands, companies or politicians, mild slang and disagreement are OK. Block insults or harassment aimed at a person, ' +
   "slurs or hate against a group, sexual content, threats or praise of violence, self-harm, illegal offers, someone else's personal data " +
@@ -114,18 +119,113 @@ async function apple(env, path, form) {
     body: new URLSearchParams({ client_id: env.APPLE_AUD, client_secret: jwt + '.' + b64u(sig), ...form }) });
 }
 
-// Removes comments; one that others replied to stays as an empty "deleted" line (without its author when forget is set).
-async function drop(env, ids, forget) {
-  for (const id of ids) {
-    const c = await env.DB.prepare('SELECT p, (SELECT COUNT(*) FROM comments k WHERE k.p = ?1) AS n FROM comments WHERE id = ?1').bind(id).first();
-    if (!c) continue;
-    if (c.n) await env.DB.prepare(`UPDATE comments SET s = 'del', x = '', why = NULL${forget ? ", u = ''" : ''} WHERE id = ?1`).bind(id).run();
-    else {
-      await env.DB.prepare('DELETE FROM comments WHERE id = ?1').bind(id).run();
-      // An empty top comment goes too once its last reply is deleted.
-      if (c.p) await env.DB.prepare("DELETE FROM comments WHERE id = ?1 AND s = 'del' AND NOT EXISTS (SELECT 1 FROM comments k WHERE k.p = ?1)").bind(c.p).run();
-    }
+// Keep an empty parent only while replies from other people remain. Use one transaction
+// for account removal, even if the author has more posts than the D1 per-request query limit.
+function removePosts(db, uid, id) {
+  const match = id ? 'u=?1 AND id=?2' : 'u=?1';
+  const args = id ? [uid,id] : [uid];
+  return [
+    db.prepare(`DELETE FROM comments WHERE ${match} AND p IS NOT NULL`).bind(...args),
+    db.prepare(`UPDATE comments SET s='del',x='',why=NULL,
+      u=CASE WHEN i GLOB 'f:*' OR ${id ? 0 : 1} THEN '' ELSE u END WHERE ${match}`).bind(...args),
+    db.prepare("DELETE FROM comments WHERE s='del' AND NOT EXISTS (SELECT 1 FROM comments r WHERE r.p=comments.id)")
+  ];
+}
+
+const validId = n => Number.isSafeInteger(n) && n >= 1 && n <= 999999999999;
+const carName = s => typeof s === 'string' && s === s.trim() && /^[\p{L}\p{M}\p{N} °()/.:+&#!-]{0,100}$/u.test(s);
+const visible = "(c.s='ok' OR c.u=?2) AND c.u NOT IN (SELECT b FROM blocks WHERE u=?2)";
+const postFields = "c.id,c.x,c.t,c.s,u.pid,u.nick,(c.u=?2) AS mine,CASE WHEN c.u=?2 THEN c.why END AS why";
+const topicFields = `SELECT ${postFields},f.title,f.section,f.car,
+  (SELECT count(DISTINCT origin) FROM useful WHERE c=f.c) AS votes,
+  (SELECT count(*) FROM comments r WHERE r.p=f.c AND r.s='ok' AND r.u NOT IN (SELECT b FROM blocks WHERE u=?2)) AS replies
+  FROM comments c JOIN topics f ON f.c=c.id LEFT JOIN users u ON u.id=c.u
+  WHERE c.l=?1 AND c.p IS NULL AND c.i GLOB 'f:*' AND ((${visible} AND c.s!='del') OR
+    (c.s IN ('held','gone') AND c.u NOT IN (SELECT b FROM blocks WHERE u=?2)
+      AND EXISTS (SELECT 1 FROM comments r WHERE r.p=f.c AND r.u=?2)) OR
+    (c.s='del' AND EXISTS (SELECT 1 FROM comments c2 WHERE c2.p=f.c AND (c2.s='ok' OR c2.u=?2) AND c2.u NOT IN (SELECT b FROM blocks WHERE u=?2))))`;
+
+// A respondent can still find and delete their own replies under a moderated topic.
+function publicTopic(t) {
+  if (t.mine || t.s==='ok' || t.s==='del') return t;
+  return {id:t.id,section:t.section,s:'hidden'};
+}
+
+async function forumRead(db, params, me, now) {
+  const l = params.get('l'), uid = me?.id || '#', car = params.get('car') || '';
+  const section = params.get('section') ?? '0', before = params.get('before') ?? '999999999999', id = params.get('id');
+  if (!LANGS.has(l) || !carName(car) || !/^[0-5]$/.test(section) ||
+      !/^[1-9]\d{0,11}$/.test(before) || (id !== null && !/^[1-9]\d{0,11}$/.test(id))) return none(400);
+  const page = rows => ({ now, rows: rows.slice(0,20), next: rows.length > 20 ? rows[19].id : 0 });
+  if (id === null) {
+    const result = await db.prepare(topicFields + ` AND c.id<?3 AND (?4=0 OR f.section=?4) AND (?5='' OR (f.car=?5 AND (c.u=?2 OR c.s='ok')))
+      ORDER BY c.id DESC LIMIT 21`).bind(l,uid,+before,+section,car).all();
+    return json(page(result.results.map(publicTopic)));
   }
+  const [head, replies] = await db.batch([
+    db.prepare(topicFields + ' AND c.id=?3').bind(l,uid,+id),
+    db.prepare(`SELECT ${postFields} FROM comments c JOIN users u ON u.id=c.u
+      WHERE c.l=?1 AND c.p=?3 AND c.id<?4 AND ${visible}
+        AND (c.u=?2 OR EXISTS (SELECT 1 FROM comments t WHERE t.id=?3 AND (t.u=?2 OR t.s IN ('ok','del'))))
+      ORDER BY c.id DESC LIMIT 21`).bind(l,uid,+id,+before)
+  ]);
+  if (!head.results.length) return none(404);
+  return json({ topic: publicTopic(head.results[0]), ...page(replies.results) });
+}
+
+const forumParent = "SELECT 1 FROM topics f JOIN comments t ON t.id=f.c WHERE f.c=?1 AND t.l=?2 AND t.s='ok' AND t.u NOT IN (SELECT b FROM blocks WHERE u=?3)";
+
+// Both writers use deletion-independent traffic counts. Recheck the same session,
+// parent and quota inside the write transaction after waiting for the model.
+async function savePost(req, env, me, sess, {i,l,p,x,title,section,car,h,link}) {
+  const db = env.DB, start = minute();
+  const lim = await db.prepare("SELECT count(*) AS d, sum(t>?2) AS h FROM traffic WHERE u=?1 AND t>?3")
+    .bind(me.id,start-60,start-1440).first();
+  if (lim.h >= 10 || lim.d >= 50) return null;
+  const fields = [title,x,car].filter(Boolean);
+  const why = fields.map(pre).find(Boolean) || await judge(env, RULE, fields.join('\n'));
+  const s = why ? 'held' : 'ok', now = minute();
+  // A private key identifies this insert for all dependent writes in the batch.
+  // For news replace it with the public item id before committing.
+  const key = 'f:' + rand(16);
+  const parent = i ? 'SELECT 1 FROM comments WHERE id=?1 AND i=?10 AND p IS NULL' : forumParent;
+  const args = [p,l,me.id,key,x,s,why||null,now,sess];
+  if (i) args.push(i);
+  const ops = [
+    db.prepare(`INSERT INTO comments (i,l,p,u,x,s,why,t) SELECT ?4,?2,?1,?3,?5,?6,?7,?8
+      WHERE EXISTS (SELECT 1 FROM users u JOIN sessions a ON a.u=u.id
+        WHERE u.id=?3 AND a.h=?9 AND u.ban=0 AND u.rules>0 AND u.nick IS NOT NULL)
+      AND (?1 IS NULL OR EXISTS (${parent}))
+      AND (SELECT count(*) FROM traffic WHERE u=?3 AND t>?8-60)<10
+      AND (SELECT count(*) FROM traffic WHERE u=?3 AND t>?8-1440)<50`).bind(...args),
+    db.prepare('INSERT INTO traffic(c,u,ip,t) SELECT id,u,?2,t FROM comments WHERE i=?1').bind(key,req.headers.get('CF-Connecting-IP')||''),
+    db.prepare('SELECT id FROM comments WHERE i=?1').bind(key)
+  ];
+  if (!i || why) ops.push(db.prepare("INSERT INTO log(t,a,c,u,note) SELECT t,CASE WHEN s='held' THEN 'held' WHEN p IS NULL THEN 'topic' ELSE 'reply' END,id,u,why FROM comments WHERE i=?1").bind(key));
+  if (i) {
+    if (h && /^https:\/\/\S{1,2000}$/.test(link)) ops.push(db.prepare('INSERT OR IGNORE INTO items(i,l,h,u,t) SELECT ?2,l,?3,?4,t FROM comments WHERE i=?1').bind(key,i,h,link));
+    ops.push(db.prepare('UPDATE comments SET i=?2 WHERE i=?1').bind(key,i));
+  } else if (!p) ops.push(db.prepare('INSERT INTO topics(c,section,title,car) SELECT id,?2,?3,?4 FROM comments WHERE i=?1').bind(key,section,title,car));
+  const row = (await db.batch(ops))[2].results[0];
+  return row ? {id:row.id,s} : false;
+}
+
+const writeError = row => row === null ? json({e:'slow'},429) : none(409);
+
+async function forumWrite(req, env, me, b, sess) {
+  if (!me) return none(401);
+  if (me.ban || !me.rules || !me.nick) return json({ e: me.ban ? 'ban' : 'setup' },403);
+  const { l, section, car = '', p = null } = b, reply = p !== null;
+  if (Object.keys(b).some(k => !(reply ? ['l','p','x'] : ['l','section','title','x','car']).includes(k))) return none(400);
+  const clean = s => typeof s === 'string' ? s.replace(/\r/g,'').replace(/\n{3,}/g,'\n\n').trim() : '';
+  const title = clean(b.title), x = clean(b.x);
+  if (!LANGS.has(l) || !x || [...x].length > (reply ? 500 : 1500) || !carName(car) ||
+      (reply ? !validId(p) :
+        ![1,2,3,4,5].includes(section) || !title || title.includes('\n') || [...title].length > 90)) return none(400);
+  const db = env.DB;
+  if (reply && !await db.prepare(forumParent).bind(p,l,me.id).first()) return none(404);
+  const row = await savePost(req,env,me,sess,{l,p,x,title,section,car});
+  return row ? json(row) : writeError(row);
 }
 
 async function handle(req, env, ctx) {
@@ -144,6 +244,33 @@ async function handle(req, env, ctx) {
   }
   const auth = (req.headers.get('Authorization') || '').match(BEARER), sess = auth ? await sha(auth[1]) : '';
   const me = sess ? await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.u WHERE s.h = ?1').bind(sess).first() : null;
+
+  if (path === '/c/forum') {
+    if (M === 'GET') return forumRead(env.DB,url.searchParams,me,now);
+    if (M === 'POST') return forumWrite(req,env,me,b,sess);
+  }
+  if (path === '/c/useful' && M === 'POST') {
+    const {c,d,off=0} = b;
+    if (!validId(c) || typeof d !== 'string' || !DEV.test(d) || ![0,1].includes(off)) return none(400);
+    const h = await sha('useful:'+c+':'+d), origin = await sha('vote-ip:'+c+':'+(req.headers.get('CF-Connecting-IP')||''));
+    const change = off ? env.DB.prepare('DELETE FROM useful WHERE c=?1 AND d=?2').bind(c,h) :
+      env.DB.prepare("INSERT OR IGNORE INTO useful(c,d,origin) SELECT f.c,?2,?3 FROM topics f JOIN comments t ON t.id=f.c WHERE f.c=?1 AND t.s='ok'").bind(c,h,origin);
+    const [head,,votes] = await env.DB.batch([
+      env.DB.prepare("SELECT 1 FROM topics f JOIN comments t ON t.id=f.c WHERE f.c=?1 AND t.s='ok'").bind(c),
+      change,
+      env.DB.prepare('SELECT count(DISTINCT origin) AS votes FROM useful WHERE c=?1').bind(c)
+    ]);
+    return head.results.length ? json(votes.results[0]) : none(404);
+  }
+  if (path === '/c/user-report' && M === 'POST') {
+    const {u,d,k} = b;
+    if (typeof u !== 'string' || !PID.test(u) || typeof d !== 'string' || !DEV.test(d) || !KINDS.has(k)) return none(400);
+    if (!await env.DB.prepare('SELECT 1 FROM users WHERE pid=?1').bind(u).first()) return none(404);
+    const result = await env.DB.prepare('INSERT OR IGNORE INTO user_reports(pid,d,k,t) VALUES(?1,?2,?3,?4)')
+      .bind(u,await sha('user:'+u+':'+d),k,now).run();
+    if (result.meta.changes) await env.DB.prepare("INSERT INTO log(t,a,note) VALUES(?1,'user-report',?2)").bind(now,u+':'+k).run();
+    return none();
+  }
 
   if (path === '/c/n' && M === 'GET') {
     const ids = [...new Set((url.searchParams.get('i') || '').split(',').filter(x => ITEM.test(x)))].slice(0, 60), out = { r: {}, k: {} };
@@ -190,16 +317,10 @@ async function handle(req, env, ctx) {
       if (!top || top.i !== i) return none(400);
       if (top.p) p = top.p;  // a reply to a reply goes under the same top comment
     }
-    const lim = await env.DB.prepare('SELECT COALESCE(SUM(t > ?2), 0) AS h, COUNT(*) AS d FROM comments WHERE u = ?1 AND t > ?3').bind(me.id, now - 60, now - 1440).first();
-    if (lim.h >= 10 || lim.d >= 50) return json({ e: 'slow' }, 429);
-    const h = String(b.h || '').trim().slice(0, 300), link = String(b.u || '');
-    if (h && /^https:\/\/\S{1,2000}$/.test(link)) await env.DB.prepare('INSERT OR IGNORE INTO items (i, l, h, u, t) VALUES (?1, ?2, ?3, ?4, ?5)').bind(i, l, h, link, now).run();
-    const why = pre(x) || await judge(env, RULE, x), s = why ? 'held' : 'ok';
-    const row = await env.DB.prepare('INSERT INTO comments (i, l, p, u, x, s, why, t) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) RETURNING id')
-      .bind(i, l, p || null, me.id, x, s, why || null, now).first();
-    const add = [env.DB.prepare('INSERT INTO traffic (c, u, ip, t) VALUES (?1, ?2, ?3, ?4)').bind(row.id, me.id, req.headers.get('CF-Connecting-IP') || '', now)];
-    if (why) add.push(env.DB.prepare("INSERT INTO log (t, a, c, u, note) VALUES (?1, 'held', ?2, ?3, ?4)").bind(now, row.id, me.id, why));
-    await env.DB.batch(add);
+    const h = String(b.h || '').trim().slice(0,300), link = String(b.u || '');
+    const row = await savePost(req,env,me,sess,{i,l,p:p||null,x,h,link});
+    if (!row) return writeError(row);
+    const { s } = row;
     // A reply others can see: the push Worker alerts the top comment's author if they follow it (service binding PUSH),
     // unless the reply is their own, their comment is gone, or they blocked the one replying.
     if (s === 'ok' && p && env.PUSH && ctx) ctx.waitUntil((async () => {
@@ -216,25 +337,26 @@ async function handle(req, env, ctx) {
     if (!me) return none(401);
     const id = Number(del[1]), c = await env.DB.prepare('SELECT u FROM comments WHERE id = ?1').bind(id).first();
     if (!c || c.u !== me.id) return none(404);
-    await drop(env, [id]);
-    await env.DB.prepare("INSERT INTO log (t, a, c, u) VALUES (?1, 'delete', ?2, ?3)").bind(now, id, me.id).run();
+    await env.DB.batch([...removePosts(env.DB,me.id,id),
+      env.DB.prepare("INSERT INTO log (t,a,c,u) VALUES (?1,'delete',?2,?3)").bind(now,id,me.id)]);
     return none();
   }
 
   if (path === '/c/report' && M === 'POST') {
     const c = b.c, k = String(b.k || 'other'), d = String(b.d || '');
-    if (!Number.isInteger(c) || c < 1 || !KINDS.has(k) || !DEV.test(d)) return none(400);
+    if (!validId(c) || typeof b.d !== 'string' || !KINDS.has(k) || !DEV.test(d)) return none(400);
     const row = await env.DB.prepare('SELECT s FROM comments WHERE id = ?1').bind(c).first();
     if (!row) return none(404);
-    const ins = await env.DB.prepare('INSERT OR IGNORE INTO reports (c, k, d, t) VALUES (?1, ?2, ?3, ?4)').bind(c, k, await sha(c + ':' + d), now).run();
-    if (ins.meta.changes) {
-      await env.DB.prepare("INSERT INTO log (t, a, c, note) VALUES (?1, 'report', ?2, ?3)").bind(now, c, k).run();
-      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE c = ?1 AND done = 0').bind(c).first();
-      // Three reports from different devices take a comment off the page until a moderator looks at it.
-      if (row.s === 'ok' && n.n >= 3) await env.DB.batch([
-        env.DB.prepare("UPDATE comments SET s = 'held', why = 'reports' WHERE id = ?1").bind(c),
-        env.DB.prepare("INSERT INTO log (t, a, c, note) VALUES (?1, 'held', ?2, 'reports')").bind(now, c)]);
-    }
+    const device = await sha(c + ':' + d), origin = await sha('report-ip:'+c+':'+(req.headers.get('CF-Connecting-IP')||''));
+    // Keep every report for review. Only distinct per-post IP hashes advance the automatic hold.
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO reports(c,k,d,t) VALUES(?1,?2,?3,?4)').bind(c,k,device,now),
+      env.DB.prepare('INSERT INTO report_origins(r,origin) SELECT id,?3 FROM reports WHERE c=?1 AND d=?2 AND changes()=1').bind(c,device,origin),
+      env.DB.prepare("INSERT INTO log(t,a,c,note) SELECT ?1,'report',?2,?3 WHERE changes()=1").bind(now,c,k),
+      env.DB.prepare(`UPDATE comments SET s='held',why='reports' WHERE id=?1 AND s='ok' AND changes()=1
+        AND (SELECT count(DISTINCT o.origin) FROM reports r JOIN report_origins o ON o.r=r.id WHERE r.c=?1 AND r.done=0)>=3`).bind(c),
+      env.DB.prepare("INSERT INTO log(t,a,c,note) SELECT ?1,'held',?2,'reports' WHERE changes()=1").bind(now,c)
+    ]);
     return none();
   }
 
@@ -300,13 +422,12 @@ async function handle(req, env, ctx) {
 
   if (path === '/c/me' && M === 'DELETE') {
     if (!me) return none(401);
-    const mine = await env.DB.prepare('SELECT id FROM comments WHERE u = ?1 ORDER BY p IS NULL, id').bind(me.id).all();
-    await drop(env, mine.results.map(x => x.id), true);
     let apl = me.rt ? 'not revoked' : '';
     if (me.rt && env.SIWA_KEY) {
       try { const r = await apple(env, 'revoke', { token: me.rt, token_type_hint: 'refresh_token' }); apl = r.ok ? 'revoked' : 'not revoked ' + r.status; } catch (e) { apl = 'not revoked, no answer'; }
     }
     await env.DB.batch([
+      ...removePosts(env.DB,me.id),
       env.DB.prepare('DELETE FROM blocks WHERE u = ?1 OR b = ?1').bind(me.id),
       env.DB.prepare('DELETE FROM sessions WHERE u = ?1').bind(me.id),
       env.DB.prepare('DELETE FROM users WHERE id = ?1').bind(me.id),
@@ -330,6 +451,7 @@ export default {
     const now = minute();
     await env.DB.batch([
       env.DB.prepare('DELETE FROM traffic WHERE t < ?1').bind(now - 400 * 1440),
+      env.DB.prepare('DELETE FROM user_reports WHERE t < ?1').bind(now - 400 * 1440),
       env.DB.prepare('DELETE FROM reports WHERE t < ?1').bind(now - 400 * 1440),
       env.DB.prepare('DELETE FROM log WHERE t < ?1').bind(now - 400 * 1440),
       env.DB.prepare('DELETE FROM reactions WHERE t < ?1').bind(now - 365 * 1440),
