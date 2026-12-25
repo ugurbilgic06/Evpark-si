@@ -1719,6 +1719,10 @@ html.native .rt-al > a small{white-space:normal}
 #rt-holiday input:checked:before{margin-inline-start:18px;background:var(--on-accent)}
 #rt-holiday p,#rt-holiday strong:not(:empty){display:block;margin:5px 0 0;font:inherit;color:inherit}
 #rt-holiday strong:not(:empty){font-weight:650}
+#rt-holiday small{display:block;font-size:13px;color:var(--muted)}
+#rt-holiday summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+#rt-holiday summary:after{content:"›"}
+#rt-holiday details[open] summary:after{transform:rotate(90deg)}
 .rt-details,#si-places{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .rt-details>span:not(:empty){display:block;margin:6px 0}
 #rt .rt-details button,#si-wait{display:block;max-width:100%;margin:5px 0;padding:7px 10px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--key,var(--surface));color:var(--brass,var(--ink));font:inherit;font-weight:650;text-align:start;white-space:normal;cursor:pointer}
@@ -3241,7 +3245,7 @@ function holidayCard(d, k){
   d.holiday = d.holidayChoice == null ? h.active : d.holidayChoice;
   if (!box){
     box = document.createElement('section'); box.id = 'rt-holiday'; box.dataset.raw = '';
-    box.innerHTML = '<b></b><label><input type="checkbox" role="switch"><span></span></label><div></div><p></p><strong role="status"></strong>';
+    box.innerHTML = '<b></b><label><input type="checkbox" role="switch"><span></span></label><small></small><p></p><details><summary></summary><div></div></details><strong role="status"></strong>';
     ($('rt').querySelector('.ev-line') || $('rt-al')).before(box);
     box.querySelector('input').onchange = function(){ if (RT){ RT.holidayChoice = this.checked; rtAgain(); } };
   }
@@ -3249,6 +3253,8 @@ function holidayCard(d, k){
   box.querySelector('b').textContent = holidayTitle(h);
   box.querySelector('input').checked = d.holiday;
   box.querySelector('span').textContent = Tf('This trip is during the holiday');
+  box.querySelector('small').textContent = Tf('On: you reach every stop and the destination with at least 20% charge.');
+  box.querySelector('summary').textContent = Tf('Queues possible (details)');
   box.querySelector('div').textContent = Tf('There may be queues at chargers on long trips. This warning is based on the holiday calendar. Evpark cannot see live occupancy.');
   box.querySelector('p').textContent = (level < 80 && (!cockpit || cockpit.entered()) ? Tf('Your charge is at %s. Charge before you leave.',pct(level)) : Tf('Charge before you leave.')) + ' ' + Tf('Consider leaving early in the morning at the start and end of the holiday.');
   box.querySelector('strong').textContent = '';
@@ -3283,7 +3289,7 @@ function stopDetails(s, out, d){
     if (o){
       var delta = o[0] - s.o[0], x = o[1];
       html += stopButton(o, cln(Tf('Backup')) + [x[5] || o[2] || Tf('Charging station'), x[2]+' kW',
-        Tf(delta < 0 ? '%s before' : '%s after', dist(Math.abs(delta)))].join(' · '));
+        Tf(delta < 0 ? '%s before' : '%s after', dist(Math.abs(delta)))].join(' · ') + ' ›');
     } else html += '<span>'+hesc(Tf('No other fast charger nearby. Allow time to wait if there is a queue.'))+'</span>';
   }
   return '<div class="rt-details" data-raw>'+html+stopButton(s.o,Tf('While you wait'),true)+'</div>';

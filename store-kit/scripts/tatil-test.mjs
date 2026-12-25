@@ -103,7 +103,7 @@ assert.equal(pick([station(175)],20,x=>x),undefined);
 assert.equal(pick([station(175),station(165)])[0],165);
 ctx.ST={tr:{s:[[39,32],[39.0004,32]]}};
 assert.equal(ctx.repKey(ctx.siteOf(1,'tr'),'tr'),'39.0000,32.0000');
-assert.equal(ctx.reportText({queue:2,broken:1}),'Son 24 saatte sürücü bildirimi: Sıra 2 · Arızalı 1');
+assert.equal(ctx.reportText({queue:2,broken:1}),'Son 24 saatte sürücü bildirimi: sıra bildirimi 2 · arıza bildirimi 1');
 assert.equal(ctx.reportText({ok:3,price:1}),'');
 assert.equal(ctx.reportText(undefined),'');
 report('yedek mesafesi, güç, nokta, %5 ve bildirim anahtarı',true,11);
@@ -266,7 +266,7 @@ async function cards(browser,size){
     await page.waitForFunction(()=>fixture.map?.getLayer('st-pt'));
     await date('2027-03-05');
     await route();
-    await rows.getByText(/Sıra 2 · Arızalı 1/).waitFor();
+    await rows.getByText(/sıra bildirimi 2 · arıza bildirimi 1/).waitFor();
     assert.ok(await toggle.isChecked());
     assert.match(await box.innerText(),/Ramazan Bayramı.*Tahmin/s);
     assert.match(await box.innerText(),/%75/);
@@ -285,7 +285,7 @@ async function cards(browser,size){
     }
     await toggle.click();
     assert.equal(await rows.locator('.rt-backup').count(),0);
-    assert.match(await rows.innerText(),/Sıra 2 · Arızalı 1/);
+    assert.match(await rows.innerText(),/sıra bildirimi 2 · arıza bildirimi 1/);
     await page.evaluate(()=>tatilTest.again());
     assert.equal(await box.count(),1);
     assert.ok(!await toggle.isChecked());
