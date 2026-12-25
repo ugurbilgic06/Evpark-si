@@ -235,6 +235,16 @@ test('Android Auto ve CarPlay/sürüş/tr kaynak denetimi',()=>{
   assert.match(swift,/plus \? 50 : 3/);
   return 12;
 });
+test('CarPlay/manevra/tr ekleme sırası ve Android Auto/yüzey bırakma kaynak denetimi',()=>{
+  // Source order only: neither file can be compiled or run here
+  inOrder(swift,'func showManeuvers(','if #available(iOS 17.4, *) { ss.add(ms) }','ss.upcomingManeuvers = ms');
+  assert.equal(swift.split('.upcomingManeuvers =').length,2,'a second place sets upcomingManeuvers');
+  const java=read(android+'CarMap.java');
+  inOrder(java,'void onSurfaceAvailable(','release(s);','surface = s;','createVirtualDisplay(');
+  inOrder(java,'void onSurfaceDestroyed(','release(null);','sc.getSurface()','s.release()');
+  inOrder(java,'private void release(Surface next)','vd.release()','surface != next','surface.release()','surface = null;');
+  return 5;
+});
 test('Android Auto ve CarPlay/metin/14 dil',()=>{
   for(const key of ['Add to favourites','Recentre','No','Fastest']){
     const s=swift.split('"'+key+'": [')[1].split(']')[0];
