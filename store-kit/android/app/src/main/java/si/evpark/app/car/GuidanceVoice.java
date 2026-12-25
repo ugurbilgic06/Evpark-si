@@ -35,7 +35,8 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
     GuidanceVoice(Context c) {
         ctx = c.getApplicationContext();
         audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build();
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs)
+                .setOnAudioFocusChangeListener(this::focusChanged, main).build();
         try { tts = new TextToSpeech(ctx, this); }
         catch (RuntimeException e) { failed = true; }
     }
@@ -102,12 +103,24 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
             return;
         }
         choose(locale);
-        audio.requestAudioFocus(focus);
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // A phone call, say: nothing may be played now, and the fallback voice must not talk over it either
+            if (!after) tts.stop();
+            done.accept(true);
+            return;
+        }
         int mode = after ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
         if (tts.playEarcon("evpark", mode, null, "cue" + (++n)) == TextToSpeech.SUCCESS) mode = TextToSpeech.QUEUE_ADD;
         boolean accepted = tts.speak(text, mode, null, "evp" + n) == TextToSpeech.SUCCESS;
         if (!accepted) release();
         done.accept(accepted);
+    }
+
+    /** A call or another app took the sound: what is queued would be out of date by the time it comes back */
+    private void focusChanged(int change) {
+        if (change != AudioManager.AUDIOFOCUS_LOSS && change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) return;
+        if (tts != null && ready) tts.stop();
+        audio.abandonAudioFocusRequest(focus);
     }
 
     void hush() {
@@ -118,9 +131,12 @@ class GuidanceVoice implements TextToSpeech.OnInitListener {
 
     /** Music back to full volume once nothing is being said */
     private void release() {
-        main.postDelayed(() -> {
-            if (tts == null || !tts.isSpeaking()) audio.abandonAudioFocusRequest(focus);
-        }, 400);
+        main.post(() -> {
+            int last = n; // A prompt given in the meantime has asked for the sound again and gives it back itself
+            main.postDelayed(() -> {
+                if (last == n && (tts == null || !tts.isSpeaking())) audio.abandonAudioFocusRequest(focus);
+            }, 400);
+        });
     }
 
     void shutdown() {
