@@ -2095,7 +2095,7 @@ if (NATIVE){
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
     if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
-    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
+    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) return plusManage(); adim('teklif_arabam'); plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
     document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'sources' && /^(de|fr|nl)$/.test(lang) ? '#sources-' + lang : k === 'plus' || k === 'queue' || k === 'sources' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
@@ -3264,7 +3264,7 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus.
      Until the driver enters the charge, the trip is reckoned from the 80% that the slider starts at and no number is shown. */
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
-    var where = hesc(Tf('Where to stop and for how long'));
+    var where = hesc(Tf('Where to stop and for how long')); if (RT === d) adim('teklif_kutu');
     return '<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
       '<small class="rt-gain" data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
@@ -3591,7 +3591,7 @@ function remNative(p, msg){ var LN = window.Capacitor.Plugins && window.Capacito
     var w = remDlAt(p); if (w) n.push({id:104, title:remDlT(p), body:p.op, schedule:{at:w, allowWhileIdle:true}});
     LN.cancel({notifications:[{id:101},{id:102},{id:104}]}).catch(function(){}).then(function(){ return LN.schedule({notifications:n}); }).then(function(){ msg.textContent = remSay(p); }); });
   return true; }
-function remGo(){ if (plusGate()) return plusOpen('alert', remGo); var p = remPlan(), msg = $('si-rem-msg'); if (NATIVE && remNative(p, msg)) return;
+function remGo(){ if (plusGate()){ adim('teklif_uyari'); return plusOpen('alert', remGo); } var p = remPlan(), msg = $('si-rem-msg'); if (NATIVE && remNative(p, msg)) return;
   if (!('Notification' in window)){ msg.textContent = Tf('This browser cannot show alerts: use Add to calendar.'); return; }
   Notification.requestPermission().then(function(ok){ if (ok !== 'granted'){ msg.textContent = Tf('Alerts are blocked for this site: use Add to calendar.'); return; }
     remT.forEach(clearTimeout); remT = [setTimeout(function(){ remNote(Tf('Charging done: move the car'), p.op); }, p.m * 60000)];
@@ -3764,7 +3764,7 @@ function favName(l){ var d = ST[l], a = favs(), hit = 0; if (d) a.forEach(functi
     var n = v[0][5].slice(0, 60); if (n !== f.n && (!f.n || f.n === Tf('Charging station') || f.n === String(d.ops[v[0][4]] || '').slice(0, 60) || f.n.slice(0, 40) === f.op || /[A-Z]{3}-\d{5}/.test(f.n))){ f.n = n; hit = 1; } }); if (hit) favSave(a); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
 function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
-  if (i < 0 && a.length >= 3 && plusGate()) return plusOpen('fav', function(){ favToggle(c, n, op); favMarks(); });
+  if (i < 0 && a.length >= 3 && plusGate()){ adim('teklif_favori'); return plusOpen('fav', function(){ favToggle(c, n, op); favMarks(); }); }
   if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
 function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn.hidden = !a.length; fn.textContent = a.length; $('fav-open').classList.toggle('on', !!a.length); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
   box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(f.n, f.op), (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
@@ -3911,7 +3911,7 @@ if (PUSHON){
    location allowed in the welcome, route drawn, navigation started, Plus opened) and, once a day, that the app was opened.
    Each count carries what is counted, iPhone or Android and the region set on the phone (an iPhone gives it to the page as
    EVP_REGION). The phone keeps only the day an opening was last counted, in Turkish time as our totals are. ---------- */
-function cnt(e, no){ if (!NATIVE || !window.fetch) return; try { var r = String(window.EVP_REGION || (navigator.language || '').split('-')[1] || '').toUpperCase();
+function cnt(e, no, bare){ if (!NATIVE || !window.fetch) return; try { var r = bare ? '' : String(window.EVP_REGION || (navigator.language || '').split('-')[1] || '').toUpperCase();
   fetch('https://evpark-count.vardan.systems/c', {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'},
     body:JSON.stringify({e:e, p:plusIos() ? 'ios' : 'android', r:/^[A-Z]{2}$/.test(r) ? r : ''})}).catch(no || function(){}); } catch(x){} }
 /* The day is noted before the count goes out, so a phone never counts twice; without a connection the note goes and the next return counts */
@@ -3919,6 +3919,19 @@ function cntDay(){ if (!NATIVE) return; var k = 'evpark-cnt-day', d = new Date(D
   try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch(x){ return; }
   cnt('open', function(){ try { localStorage.removeItem(k); } catch(x){} }); }
 cntDay(); document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') cntDay(); });
+/* Steps of the welcome and of Plus (flag adim, off; the counter's ADIM_SAY goes on first): each goes once per installation, only its name
+   and iPhone or Android. The phone notes which ones went; one that found no connection goes at the next start. */
+var ADIMON = NATIVE && !!NAVF.adim, ADIMK = 'evpark-adim';
+function adim(e){ if (!ADIMON) return; var a = cmGet(ADIMK, {}); if (a[e]) return; a[e] = 1; cmPut(ADIMK, a); if (!cmGet(ADIMK, {})[e]) return;
+  cnt(e, function(){ var b = cmGet(ADIMK, {}); b[e] = 0; cmPut(ADIMK, b); }, 1); }
+/* What came of a purchase: given up, failed or waiting for approval */
+function adimAl(P){ return !ADIMON ? P : {purchasePackage:function(x){ adim('satin_al'); var r = P.purchasePackage(x);
+  r.then(function(k){ var en = k && k.customerInfo && k.customerInfo.entitlements; if (!(en && en.active && en.active[PLUS.ent])) adim('onay_bekliyor'); },
+    function(e){ var c = plusErr(e); adim(c === '1' ? 'vazgec' : c === '20' ? 'onay_bekliyor' : 'alim_hata'); }); return r; }}; }
+if (ADIMON){ Object.keys(cmGet(ADIMK, {})).forEach(adim);
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.rt-plus')) adim('teklif_rota'); }, true);
+  /* Location turned down, wherever the app asked for it */
+  if (navigator.geolocation) try { (function(G, ask){ G.getCurrentPosition = function(ok, no, o){ return ask.call(G, ok, function(x){ if (x && x.code === 1) adim('konum_ret'); if (no) no(x); }, o); }; })(navigator.geolocation, navigator.geolocation.getCurrentPosition); } catch(x){} }
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
    load from the store, so Plus stays hidden until the store products exist. ---------- */
@@ -3986,6 +3999,7 @@ function plusClose(){ var dl = $('plus'); PLUS.then = null; if (dl && dl.open) d
 /* After a purchase or a restore the sheet thanks you, closes, and finishes what you were doing */
 function plusDone(msg){ var t = PLUS.then; PLUS.then = null; plusBody(msg); setTimeout(function(){ var dl = $('plus'); if (dl && dl.open) dl.close(); if (t) t(); }, calm ? 700 : 1300); }
 function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || PLUS.busy) return; PLUS.busy = true; plusBody('');
+  P = adimAl(P);
   P.purchasePackage({aPackage:p}).then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Welcome to Evpark Plus.')); else plusBody(Tf('Waiting for approval. Plus starts as soon as the payment is approved.')); },
     function(e){ PLUS.busy = false; var c = plusErr(e); plusBody(c === '1' ? '' : c === '20' ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : Tf('The purchase did not go through. Please try again.')); }); }
 function plusRestore(){ var P = plusP(); if (!P || PLUS.busy) return; PLUS.busy = true; plusBody('');
@@ -4004,6 +4018,7 @@ function favMarks(){ rtFav(); [].forEach.call(document.querySelectorAll('button[
 $('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last, ask = cockpit && !cockpit.entered();
   plusOpen(ask && !(RT && rtPlan([], Object.assign({}, RT, {level:100}))) ? '' : 'route', function(){ if (!a || RT !== a[1]) return; rtAlong(a[0], a[1]); if (cockpit && !cockpit.entered()) $('ev-route-level').click(); }); });
 if (NATIVE) plusInit();
+if (ADIMON) setTimeout(function(){ if (plusP() && !PLUS.ready && !PLUS.on && navigator.onLine !== false) adim('urun_yok'); }, 2e4);
 /* ---------- The car screen (CarPlay navigation builds, flag car; store-kit/ios/App/App/CarNav.swift): the app tells it what the phone
    knows (Plus, language, units, the camera warning choice, favourites, the route server), hands it the trip the phone starts and
    stays quiet while the car screen guides. Turn-by-turn on the car screen is part of Plus; the car screen never sells it. ---------- */
@@ -5320,7 +5335,7 @@ function bqClick(e){ var d = $('bq-dlg'), b = e.target.closest('button'), me = b
 function bqInput(e){ var t = e.target, id = t.id; if (id === 'bq-from' || id === 'bq-to'){ if (id === 'bq-from') siFrom = +t.value; else siTo = +t.value; bqCalc(); }
   else if (id === 'bq-e') bqTyped(t.value);
   else if (t.hasAttribute('data-k')) BQ.f[+t.getAttribute('data-k')] = +t.value;
-  else if (id === 'bq-r'){ if (t.checked && plusGate()){ t.checked = false; plusOpen('alert', function(){ var c = $('bq-r'); if (c) c.checked = true; BQ.s.rem = 1; bqSave(); }); return; } BQ.s.rem = t.checked ? 1 : 0; bqSave(); } }
+  else if (id === 'bq-r'){ if (t.checked && plusGate()){ t.checked = false; adim('teklif_uyari'); plusOpen('alert', function(){ var c = $('bq-r'); if (c) c.checked = true; BQ.s.rem = 1; bqSave(); }); return; } BQ.s.rem = t.checked ? 1 : 0; bqSave(); } }
 /* The pages this phone knows; and coming back to the app or the tab reads the open page again */
 function bqBoot(){ var s = cmGet('evpark-bq', null); if (s && Array.isArray(s.l)){ s.l = s.l.filter(function(e){ return e && /^[2-9A-HJKMNP-Z]{7}$/.test(e.id); }); BQ.s = s; }
   document.addEventListener('visibilitychange', function(){ var d = $('bq-dlg'); if (document.visibilityState === 'visible' && d && d.open && BQ.v === 'page' && BQ.id) bqLoad(); }); }
@@ -5455,7 +5470,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
   /* In the app no car is chosen for you: it is asked on first launch and under My car */
   $('car-make').innerHTML = (none ? '<option value="">'+hesc(Tf('Choose your car'))+'</option>' : '')+CARS.map(function(m, i){ return '<option value="'+i+'"'+(!none && m[0] === def ? ' selected' : '')+'>'+hesc(m[0])+'</option>'; }).join('');
   if (!none){ carModels(sv[1] || 'Model Y'); carYears(sv[2]); } $('car-open').hidden = false; carPrice();
-  $('car-make').addEventListener('change', function(){ if (this.value === '') return; carModels(); carYears(); carPick(); }); $('car-model').addEventListener('change', function(){ carYears($('car-year').value); carPick(); }); $('car-year').addEventListener('change', carPick);
+  $('car-make').addEventListener('change', function(){ if (this.value === '') return; if (!myCar) adim('secim'); carModels(); carYears(); carPick(); }); $('car-model').addEventListener('change', function(){ carYears($('car-year').value); carPick(); }); $('car-year').addEventListener('change', carPick);
   ['car-start','car-trip','car-from','car-to','car-price','car-speed'].forEach(function(id){ $(id).addEventListener('input', carDraw); });
   if (none) tripCar(); else carPick();
 }).catch(function(){});
@@ -5562,7 +5577,7 @@ if (NATIVE) (function(){
     box.innerHTML = '<button type="button" class="onb-row onb-back" data-make="' + i + '">' + ico('<path d="M15 6l-6 6 6 6"/>') + '<span data-raw>' + hesc(m[0] + ' ' + c[0]) + '</span></button>' +
       '<p class="onb-yq">' + hesc(Tf('Model year')) + '</p><div class="onb-yrs">' + o.map(function(x){ return '<button type="button" class="onb-yr" data-car="' + i + ',' + j + '" data-y="' + x[0] + '" data-raw>' + hesc(x[1]) + '</button>'; }).join('') + '</div>';
     box.scrollTop = 0; }
-  function pick(i, j, y){ $('car-make').value = i; carModels(); $('car-model').value = j; carYears(y); carPick(); show(2); if (cockpit) cockpit.refresh(); }
+  function pick(i, j, y){ if (!myCar) adim('secim'); $('car-make').value = i; carModels(); $('car-model').value = j; carYears(y); carPick(); show(2); if (cockpit) cockpit.refresh(); }
   $('onb-res').addEventListener('click', function(e){ var y = e.target.closest('.onb-yr'); if (!y) return; var p = y.getAttribute('data-car').split(','); pick(+p[0], +p[1], y.getAttribute('data-y')); });
   /* Location: one Continue button, then the system question, once, through the same path as "Stations near me" (without its compass prompt).
      Apple turns down a screen before the system question that offers a way out or says "Allow". */
@@ -5582,7 +5597,7 @@ if (NATIVE) (function(){
     ov.classList.toggle('onb-kb', kb); ov.style.top = kb ? Math.round(v.offsetTop) + 'px' : ''; ov.style.height = kb ? Math.round(v.height) + 'px' : ''; ov.style.bottom = kb ? 'auto' : ''; }
   if (window.visualViewport){ visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
   $('mc-onb').addEventListener('click', open);
-  var seen = ''; try { seen = localStorage.getItem(KEY) || ''; } catch(e){} if (!seen) open();
+  var seen = ''; try { seen = localStorage.getItem(KEY) || ''; } catch(e){} if (!seen){ open(); adim('karsilama'); }
   applyLang();
 })();
 
