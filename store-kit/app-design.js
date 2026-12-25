@@ -176,7 +176,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const mapBox = one('.mapbox');
   const deck = add(wrap,'div','ev-deck ev-near');
   let size='closed';
-  const grip = button('Charging stations','<i></i>',()=>setSheet(size==='closed'?'half':size==='half'?'full':'closed'),'ev-grip');
+  const grip = button('Charging stations','<i></i>',()=>setSheet(size==='min'?'closed':size==='closed'?'half':size==='half'?'full':'closed'),'ev-grip');
   grip.setAttribute('aria-expanded','false');
   deck.append(grip);
   const sheetWindow=add(deck,'div','ev-sheet-window');
@@ -463,7 +463,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   // The sheet stays as tall as the usable viewport. Its resting positions
   // depend on real translated content, including safe areas and wrapped rows.
   const scroller=()=>detail?sectionBody:list;
-  const snapY={full:0,half:0,closed:0};
+  // closed: car, nearest station. min: the car row only, the rest of the screen is map.
+  const snapY={full:0,half:0,closed:0,min:0};
+  const low=()=>size==='closed'||size==='min';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const translate=(el,dy)=>{ el.style.transform='translate3d(0,'+dy+'px,0)'; };
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -498,16 +500,18 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       count++;
     }
     snapY.closed=Math.max(0,height-closed);
+    const min=Math.min(closed,44+summary.offsetHeight+8);
+    snapY.min=Math.max(0,height-min);
     snapY.half=clamp(height-half,0,Math.max(0,snapY.closed-1));
     sheetY=snapY[size];
     if (size==='half' && local) rows.slice(count).forEach(row=>row.hidden=true);
     drawSheet();
     // Leave the map rendered down to the lowest stop, even behind the
     // preview. Pulling it down never exposes an empty strip or resizes GL.
-    const inset=Math.max(0,closed-12)+'px';
+    const inset=Math.max(0,min-12)+'px';
     const changed=mapBox.style.getPropertyValue('--sheet-inset')!==inset;
     if (changed) mapBox.style.setProperty('--sheet-inset',inset);
-    const cover=size==='half'?snapY.closed-sheetY:0;
+    const cover=size==='full'?0:snapY.min-sheetY;
     mapBox.style.setProperty('--sheet-cover',cover+'px');
     if (changed && !NV && !RT) MAP?.resize();
     // Centre on the exposed map. Restore the home camera before route fitting.
@@ -525,7 +529,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   // consumes these offsets. The controls never reflow at a sheet stop.
   function drawMapControls(closed){
     const room=sheetY-safeTop;
-    const offset=sheetY-snapY.closed;
+    const offset=sheetY-snapY.min;
     const fade=clamp((room-68)/40,0,1);
     mapBox.style.setProperty('--controls-y',offset+'px');
     mapBox.style.setProperty('--controls-opacity',fade);
@@ -558,6 +562,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     // and list and rolls out through the clip below the handle.
     translate(sheetWindow,inset);
     translate(stack,peekHeight*closed);
+    // Below the closed stop only the car row stays: fade out what would peek above the tabs.
+    const under=snapY.min>snapY.closed?clamp((sheetY-snapY.closed)/(snapY.min-snapY.closed),0,1):0;
+    for (const el of peek.children) if (el!==summary){
+      el.style.opacity=under?1-under:'';
+      el.style.visibility=under===1?'hidden':'';
+    }
   }
 
   function rest(next){
@@ -572,9 +582,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       closeDetail();
       list.scrollTop=0;
     }
-    size=deck.dataset.size=next;
+    size=next;
+    deck.dataset.size=next==='min'?'closed':next;
     delete deck.dataset.motion;
-    const full=size==='full', closed=size==='closed';
+    const full=size==='full', closed=low();
     grip.setAttribute('aria-expanded',String(!closed));
     grip.setAttribute('aria-label',Tf(full?'Map':'Charging stations'));
     mapBox.inert=full;
@@ -611,7 +622,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const start=performance.now(), offset=sheetY-end, k=.019;
     function tick(now){
       const t=Math.max(0,now-start);
-      sheetY=clamp(end+(offset+(v+k*offset)*t)*Math.exp(-k*t),0,snapY.closed);
+      sheetY=clamp(end+(offset+(v+k*offset)*t)*Math.exp(-k*t),0,snapY.min);
       if (Math.abs(sheetY-end)<.35 || t>600) return rest(next);
       drawSheet();
       frame=requestAnimationFrame(tick);
@@ -680,10 +691,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     // A pull from anywhere in the fixed header bypasses the list offset.
     // A body drag consumes that offset before moving the sheet.
     const old=listY, previous=sheetY;
-    if (drag.header) sheetY=clamp(sheetY+dy,0,snapY.closed);
+    if (drag.header) sheetY=clamp(sheetY+dy,0,snapY.min);
     else {
       const delta=sheetY+dy;
-      sheetY=clamp(delta,0,snapY.closed);
+      sheetY=clamp(delta,0,snapY.min);
       if (delta<0) listY=Math.min(maxScroll,listY-delta);
       else if (listY>0){
         sheetY=Math.max(0,delta-listY);
@@ -769,7 +780,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (!locked && size==='full' && (e.deltaY>0 || scroller().scrollTop>0)) return;
     e.preventDefault();
     wheelEnd=now+160;
-    if (!locked && !drag) setSheet(e.deltaY>0?'full':size==='full'?'half':'closed');
+    if (!locked && !drag) setSheet(e.deltaY>0?(size==='min'?'closed':'full'):size==='full'?'half':size==='closed'||size==='min'?'min':'closed');
   },{passive:false});
   arrange();
   const battery = add(document.body,'dialog','ev-modal ev-deck');
@@ -1621,7 +1632,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function plan(d){
     clearWays();
-    if (d && (size!=='closed' || drag || frame)) rest('closed');
+    if (d && (!low() || drag || frame)) rest('closed');
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
     strip.hidden=!d?.inf;
@@ -2538,7 +2549,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (location.hash!=='#locations') return false;
     if (RT){ rtClear(); return true; }
     if (detail){ closeDetail(); return true; }
-    if (size!=='closed' || frame || drag){ setSheet('closed'); return true; }
+    if (!low() || frame || drag){ setSheet('closed'); return true; }
     return false;
   }
   return {scheduleSlides,tapWay,ways,routeLevel,driveLevel,isPlace,carFavourites,routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeUsed,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,
