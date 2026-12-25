@@ -38,8 +38,13 @@ for (const [lang,locked] of [['tr',true],['de',true],['tr',false],['en',false]])
   }catch(e){report(`${locked?'teklif':'harita'}/${lang}`,false,1,e.stack);process.exitCode=1;}
   await s.context.close();
 }
-// The charge not entered yet: the offer without a number, the sheet, the purchase, the question for the charge, then the plan
-for (const [name,to,offer,say] of [['Sivas',[37.01,39.75],true,true],['Kırıkkale',[33.51,39.84],true,false],['Bolu',[31.6,40.73],false]]){
+// The charge not entered yet: where a full battery would not do, the offer without a number, the sheet, the purchase, the question
+// for the charge, then the plan. Where it would do (Kırıkkale, Bolu) there is no offer until the driver enters less than the trip needs.
+const enter=async (page,level)=>{
+  await page.fill('#ev-level',String(level));
+  await page.click('.ev-modal[open] .ev-yellow');
+};
+for (const [name,to,offer,at80] of [['Sivas, %100 yetmiyor',[37.01,39.75],true],['Kırıkkale, %100 yetiyor',[33.51,39.84],false,true],['Bolu, %80 de yetiyor',[31.6,40.73],false,false]]){
   const s=await open(browser,{store:'ok'}), page=s.page;
   try{
     await page.addInitScript(()=>localStorage.removeItem('evpark-level'));
@@ -54,16 +59,19 @@ for (const [name,to,offer,say] of [['Sivas',[37.01,39.75],true,true],['Kırıkka
       assert.doesNotMatch(await el.innerText(),/\d/);
       assert.deepEqual(await firstLine(page),{text:'Nerede durup ne kadar şarj edeceğiniz',seen:true});
       await el.click();
-      // The sheet names the stop only when a full battery would not reach either
-      assert.equal(await page.locator('#plus-ctx').isVisible(),say);
+      assert.match(await page.locator('#plus-ctx').innerText(),/^Bu yolculukta şarj molası gerekiyor/);
       await page.click('#plus-go');
       await page.locator('#ev-level').waitFor({state:'visible'});
       assert.equal(await page.locator('dialog[open]').count(),1);
       assert.equal(await el.count(),0);
-      await page.fill('#ev-level','60');
-      await page.click('.ev-modal[open] .ev-yellow');
+      await enter(page,60);
       await page.locator('.ev-suggestion').first().waitFor();
       assert.ok(await page.locator('#rt-al .rt-plan').count());
+    } else for (const [level,n] of [[80,at80?1:0],[100,0]]){
+      await page.click('#ev-route-level');
+      await enter(page,level);
+      await page.waitForFunction(n=>document.querySelectorAll('#rt-al .rt-plus').length===n,n);
+      if (n) assert.match(await el.innerText(),/^Şarj durağı: \d/);
     }
     assert.deepEqual(s.errors.filter(e=>!/404/.test(e)),[]);
     report('şarj girilmemiş/'+name,true,1);
