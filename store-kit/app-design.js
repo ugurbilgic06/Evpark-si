@@ -1410,6 +1410,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       return;
     }
     const d = {...navPlace(RT),me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
+    if (RT.holidayId){ d.holidayId=RT.holidayId; d.holidayChoice=RT.holidayChoice; }
     routeTo(d);
   }
   // A station card has no projection along the route. Compare the added
@@ -1741,15 +1742,15 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     charges.stops.forEach((s,i)=>{
       const a=rows[i]?.querySelector('a'); if (!a) return;
-      const at=s.o[0]*1000, x=s.o[1];
+      const at=s.o[0]*1000, x=s.o[1], content=rows[i].innerHTML;
       // Preserve the directions link in the merged row. Refreshes reuse the source plan.
-      const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+a.outerHTML+'</div>');
+      const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+content+'</div>');
       item.dataset.charge=s.o[0];
       const target={la:x[0],lo:x[1],at,n:a.dataset.n};
       const existing=(d.stops||[]).findIndex(p=>same(p,target));
       if(existing!==-1){
         const stop=line.querySelectorAll('[data-at]')[existing];
-        stop.children[1].innerHTML=a.outerHTML; item.remove();
+        stop.children[1].innerHTML=content; item.remove();
       } else {
         const before=[...line.querySelectorAll('[data-at]')].find(row=>Number(row.dataset.at)>at);
         item.append(button('Add stop',icon('plus'),()=>addStop(target)));

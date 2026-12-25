@@ -1710,6 +1710,26 @@ html.native .rt-al > .code{margin-top:6px}
 html.native .rt-al > a{flex-direction:column;align-items:flex-start;gap:3px}
 html.native .rt-al a span{min-width:0;font-weight:600;overflow-wrap:anywhere}
 html.native .rt-al > a small{white-space:normal}
+/* Tatil ve bayram yoğunluğu */
+#rt-holiday{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:14px;background:var(--tint,var(--surface));font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#rt-holiday label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:650;cursor:pointer}
+#rt-holiday input{appearance:none;flex:none;margin:0;width:40px;height:24px;border:1px solid var(--muted);border-radius:24px;background:var(--surface);cursor:pointer}
+#rt-holiday input:checked{background:var(--accent);border-color:transparent}
+#rt-holiday input:before{content:"";display:block;margin:2px;width:18px;height:18px;background:var(--muted);border-radius:50%}
+#rt-holiday input:checked:before{margin-inline-start:18px;background:var(--on-accent)}
+#rt-holiday p,#rt-holiday strong:not(:empty){display:block;margin:5px 0 0;font:inherit;color:inherit}
+#rt-holiday strong:not(:empty){font-weight:650}
+.rt-details,#si-places{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.rt-details>span:not(:empty){display:block;margin:6px 0}
+#rt .rt-details button,#si-wait{display:block;max-width:100%;margin:5px 0;padding:7px 10px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--key,var(--surface));color:var(--brass,var(--ink));font:inherit;font-weight:650;text-align:start;white-space:normal;cursor:pointer}
+#si-wait{margin:12px 0;width:100%;text-align:center}
+#si-places ul{list-style:none;padding:0;margin:2px 0 10px}
+#si-places li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+#si-places li span{flex:none;color:var(--muted)}
+#si-places small{display:block;margin:6px 0;color:var(--muted)}
+html:not(.native) #rt-al:has(.rt-details){grid-template-columns:minmax(0,1fr)}
+html:not(.native) .rt-plan:has(.rt-details) a{flex-direction:column;overflow-wrap:anywhere}
+html:not(.native) .rt-plan:has(.rt-details) small{white-space:normal}
 html.native .rt-plan{margin-bottom:6px}
 html.native .rt-plan > .code{display:block;margin-bottom:4px}
 html.native .rt-plan ol{list-style:none;margin:0;padding:0}
@@ -2330,7 +2350,7 @@ function lvGet(l, fn){ if (!LVC[l]){ LV[l] = null; return fn && fn(null); }
     if (!j || !j.p || !(Date.now() - Date.parse(j.d) < 3*3600e3)) throw 0;
     j.__t = Date.now(); j.g = {}; j.p.forEach(function(p, i){ var k = Math.floor(p[0]*100)+':'+Math.floor(p[1]*100); (j.g[k] = j.g[k] || []).push(i); });
     LV[l] = j; fn && fn(j); }).catch(function(){ if (!LV[l]) LV[l] = null; fn && fn(LV[l]); }); }
-function liveAt(c, r){ var j = LV[stShown], o = {f:0, b:0, o:0, u:0, df:0, dn:0, n:0}; if (!j) return null; r = r || .15;
+function liveAt(c, r, country){ var j = LV[country || stShown], o = {f:0, b:0, o:0, u:0, df:0, dn:0, n:0}; if (!j) return null; r = r || .15;
   var a = Math.floor(c[0]*100), b = Math.floor(c[1]*100);
   for (var x = a-1; x <= a+1; x++) for (var y = b-1; y <= b+1; y++) (j.g[x+':'+y] || []).forEach(function(i){ var p = j.p[i]; if (km(c, p) > r) return;
     o.f += p[2]; o.b += p[3]; o.o += p[4]; o.u += p[5]; o.df += p[6]; o.dn += p[7]; o.n++; });
@@ -2431,22 +2451,22 @@ function repGet(l, cb){ var r = REP[l]; if (r && Date.now() - r.at < 120000) ret
   fetch(REPU + '?c=' + l).then(function(x){ if (!x.ok) throw 0; return x.json(); }).then(function(j){ var m = {};
     (j.s || []).forEach(function(e){ var o = m[e[0]] = m[e[0]] || {t:0}; o[e[1]] = e[2]; o.t = Math.max(o.t, e[3]); });
     REP[l] = {at:Date.now(), now:j.now, m:m, cam:j.cam || []}; if (cb) cb(REP[l]); }).catch(function(){}); }
-function repKey(ids){ var x = ST[stShown].s[Math.min.apply(null, ids)]; return x[0].toFixed(4) + ',' + x[1].toFixed(4); }
+function repKey(ids, country){ var x = ST[country || stShown].s[Math.min.apply(null, ids)]; return x[0].toFixed(4) + ',' + x[1].toFixed(4); }
 function repSent(id){ try { return Date.now() - (+localStorage.getItem('evpark-rep-' + id) || 0) < 86400000; } catch(e){ return false; } }
 function repMark(id){ try { localStorage.setItem('evpark-rep-' + id, String(Date.now())); } catch(e){} }
 function repPost(l, k, s){ return fetch(REPU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({c:l, k:k, s:s})}).then(function(x){ if (!x.ok) throw 0; }); }
 function repBox(){ return '<h4>'+hesc(Tf('How is this station now?'))+'</h4><div class="si-rep"><p class="si-rep-sum" id="si-rep-sum" data-raw></p><div class="si-rep-b">'+
   REPK.map(function(r){ return '<button type="button" class="btn sm" data-rep="'+r[0]+'">'+hesc(Tf(r[1]))+'</button>'; }).join('')+
   '</div><p class="note" id="si-rep-msg" role="status" data-raw>'+hesc(Tf('Reports carry no name or account, and they show for 24 hours.'))+'</p></div>'; }
-function repFill(k){ var el = $('si-rep-sum'); if (!el) return; var r = REP[stShown], o = r && r.m[k];
+function repFill(k){ var el = $('si-rep-sum'); if (!el) return; var r = REP[siCountry], o = r && r.m[k];
   if (!o){ el.textContent = r ? Tf('No driver has reported this station in the last 24 hours.') : ''; return; }
   var ago = Math.max(1, r.now - o.t + (Date.now() - r.at) / 60000);
   el.textContent = cln(Tf('Drivers in the last 24 hours')) + REPK.filter(function(x){ return o[x[0]]; }).map(function(x){ return Tf(x[1]) + ' ' + o[x[0]]; }).join(' · ') + ' · ' + Tf('latest %s ago', fmtMin(ago)); }
-function repWire(ids){ var k = repKey(ids), l = stShown; repFill(k); repGet(l, function(){ if (l === stShown) repFill(k); });
+function repWire(ids){ var l = siCountry, k = repKey(ids,l), el = $('si-rep-sum'); repFill(k); repGet(l, function(){ if (el.isConnected) repFill(k); });
   [].forEach.call(document.querySelectorAll('#si-body [data-rep]'), function(b){ b.addEventListener('click', function(){ var s = b.dataset.rep, id = l + ':' + k + ':' + s, msg = $('si-rep-msg');
     if (repSent(id)){ msg.textContent = Tf('You reported this a short while ago. Thanks.'); return; }
     b.disabled = true; repPost(l, k, s).then(function(){ repMark(id); msg.textContent = Tf('Thanks. Other drivers will see it.'); var r = REP[l];
-      if (r){ var o = r.m[k] = r.m[k] || {t:0}; o[s] = (o[s] || 0) + 1; o.t = r.now + (Date.now() - r.at) / 60000; } repFill(k); })
+      if (r){ var o = r.m[k] = r.m[k] || {t:0}; o[s] = (o[s] || 0) + 1; o.t = r.now + (Date.now() - r.at) / 60000; } if (el.isConnected) repFill(k); if (TATIL) planReports(); })
       .catch(function(){ msg.textContent = Tf('Could not send. Check your connection and try again.'); }).then(function(){ b.disabled = false; }); }); }); }
 /* A speed camera where you are: only where the camera layer is allowed and switched on */
 function camRepShow(){ var b = $('cam-rep'); if (!b) return; b.hidden = !(REPON && LAY.cam && camOk()); if (b.hidden) $('cam-rep-msg').textContent = ''; }
@@ -3131,7 +3151,8 @@ $('rt-ways').addEventListener('click', function(e){ var b = e.target.closest('bu
 function rtV(k, min){ return Math.min(dk(+$('car-speed').value || 120), k / (min / 60) * 1.15); }
 /* The speeds are reckoned against the WLTP range; America's EPA test is about a tenth stricter */
 function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min)) * (myCar && myCar[3] === 'epa' ? 1.1 : 1)); }
-function rtInfo(k, min){ if (cockpit){ $('rt-go').disabled = false; cockpit.eta(min); } if (RT) RT.inf = [k, min]; var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
+function rtInfo(k, min){ if (cockpit){ $('rt-go').disabled = false; cockpit.eta(min); } if (RT) RT.inf = [k, min]; if (TATIL) holidayCard(RT, min == null ? 0 : k);
+  var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
   if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
   if (myCar && (!cockpit || cockpit.entered())){ var f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = cockpit ? +$('car-start').value : +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
     s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
@@ -3182,6 +3203,168 @@ function rtWxSay(w){ var p = Math.round((1 - w.F) * 100), u = function(t){ retur
   if (!parts.length){ var m = Math.max(w.T, w.W, w.R); parts.push(p < 0 ? Tf('tailwind') : m === w.W ? Tf('headwind') : m === w.R ? Tf(w.snow > w.wet ? 'snow' : 'rain') : w.lo < 20 ? Tf('%s at the coldest', u(w.lo)) : Tf('%s at the hottest', u(w.hi))); }
   list = parts.join(lang === 'ar' ? '، ' : /^(zh|ja)$/.test(lang) ? '、' : ', ');
   return Tf(p > 0 ? 'Weather on the way: about %s less range (%s).' : 'Weather on the way: about %s more range (%s).', pct(Math.abs(p)), list); }
+/* ---------- Tatil ve bayram yoğunluğu · EVP_FLAGS.tatil (web + app) ----------
+   Local travel windows, not occupancy data. Diyanet 2027, MEB 2026–27 and Law 2429. */
+var TATIL = !!NAVF.tatil, holidays = [
+  ['2026-12-31','2027-01-03','New Year holiday'],
+  ['2027-01-22','2027-02-07','School semester break'],
+  ['2027-03-05','2027-03-14','Eid al-Fitr'],
+  ['2027-04-22','2027-04-25','2027-04-23'],
+  ['2027-04-30','2027-05-02','2027-05-01'],
+  ['2027-05-14','2027-05-19','Eid al-Adha'],
+  ['2027-06-25','2027-06-27','Start of the summer holidays'],
+  ['2027-07-14','2027-07-18','2027-07-15'],
+  ['2027-08-27','2027-08-30','2027-08-30'],
+  ['2027-10-28','2027-10-31','2027-10-29'],
+  ['2027-12-31','2028-01-02','New Year holiday']
+];
+function holidayDate(s){ return new Date(s+'T00:00:00'); }
+function holidayWindow(country, k, today){
+  if (country !== 'tr' || !(k >= 150)) return null;
+  var day = new Date(today.getFullYear(), today.getMonth(), today.getDate()), soon = new Date(day);
+  soon.setDate(day.getDate() + 14);
+  for (var h of holidays){
+    var from = holidayDate(h[0]), to = holidayDate(h[1]);
+    if (day <= to && from <= soon) return {id:h[0], name:h[2], from:from, to:to, active:day >= from};
+  }
+  return null;
+}
+function holidayTitle(h){
+  var fmt = new Intl.DateTimeFormat(nvLang(), {calendar:'gregory', day:'numeric', month:'short', year:'numeric'});
+  var name = /^\d/.test(h.name) ? holidayDate(h.name).toLocaleDateString(nvLang(), {calendar:'gregory', day:'numeric', month:'long'}) : Tf(h.name);
+  return [name, fmt.formatRange ? fmt.formatRange(h.from,h.to) : fmt.format(h.from)+' – '+fmt.format(h.to), Tf('Forecast')].join(' · ');
+}
+function holidayCard(d, k){
+  var box = $('rt-holiday'), h = d && holidayWindow(stShown || ctry, k, new Date());
+  if (!h){ if (box) box.remove(); if (d) d.holiday = false; return; }
+  if (d.holidayId !== h.id){ d.holidayId = h.id; d.holidayChoice = null; }
+  d.holiday = d.holidayChoice == null ? h.active : d.holidayChoice;
+  if (!box){
+    box = document.createElement('section'); box.id = 'rt-holiday'; box.dataset.raw = '';
+    box.innerHTML = '<b></b><label><input type="checkbox" role="switch"><span></span></label><div></div><p></p><strong role="status"></strong>';
+    ($('rt').querySelector('.ev-line') || $('rt-al')).before(box);
+    box.querySelector('input').onchange = function(){ if (RT){ RT.holidayChoice = this.checked; rtAgain(); } };
+  }
+  var level = d.level == null ? +$('car-start').value : d.level;
+  box.querySelector('b').textContent = holidayTitle(h);
+  box.querySelector('input').checked = d.holiday;
+  box.querySelector('span').textContent = Tf('This trip is during the holiday');
+  box.querySelector('div').textContent = Tf('There may be queues at chargers on long trips. This warning is based on the holiday calendar. Evpark cannot see live occupancy.');
+  box.querySelector('p').textContent = (level < 80 && (!cockpit || cockpit.entered()) ? Tf('Your charge is at %s. Charge before you leave.',pct(level)) : Tf('Charge before you leave.')) + ' ' + Tf('Consider leaving early in the morning at the start and end of the holiday.');
+  box.querySelector('strong').textContent = '';
+}
+function holidayBackup(s, out, use){
+  var at = s.o[0], before, after;
+  out.forEach(function(o){
+    var x = o[1], delta = o[0] - at;
+    if (x[2] < 50 || !delta || Math.abs(delta) > 30 || x === s.o[1] || km(x,s.o[1]) <= .15) return;
+    var best = delta < 0 ? before : after;
+    if (best && (Math.abs(delta) > Math.abs(best[0]-at) ||
+        o[0] === best[0] && (x[6] || x[3]) <= (best[1][6] || best[1][3]))) return;
+    if (delta < 0) before = o;
+    else if (s.arr - (use(o[0]) - use(at)) >= 5) after = o;
+  });
+  return before || after;
+}
+// Keep the station's country and index, even on a route across a border.
+function stopButton(o, label, wait){
+  var place = stationRefs.get(o[1]);
+  if (!place) return '';
+  return '<button type="button" data-station="'+place.i+'" data-country="'+hesc(place.country)+'" class="'+(wait ? 'rt-wait' : 'rt-backup')+'">'+hesc(label)+'</button>';
+}
+function stopDetails(s, out, d){
+  var place = stationRefs.get(s.o[1]), html = '';
+  if (REPON && place){
+    var key = repKey(siteOf(place.i,place.country),place.country);
+    html += '<span data-reports="'+place.country+'" data-key="'+key+'"></span>';
+  }
+  if (d.holiday){
+    var o = holidayBackup(s, out, rtEnergy(d).use);
+    if (o){
+      var delta = o[0] - s.o[0], x = o[1];
+      html += stopButton(o, cln(Tf('Backup')) + [x[5] || o[2] || Tf('Charging station'), x[2]+' kW',
+        Tf(delta < 0 ? '%s before' : '%s after', dist(Math.abs(delta)))].join(' · '));
+    } else html += '<span>'+hesc(Tf('No other fast charger nearby. Allow time to wait if there is a queue.'))+'</span>';
+  }
+  return '<div class="rt-details" data-raw>'+html+stopButton(s.o,Tf('While you wait'),true)+'</div>';
+}
+function reportText(o){
+  return o && (o.queue || o.broken) ? cln(Tf('Driver reports in the last 24 hours')) +
+    Tf('Queue %s',o.queue || 0)+' · '+Tf('Out of order %s',o.broken || 0) : '';
+}
+function planReports(){
+  var rows = $('rt').querySelectorAll('[data-reports]');
+  new Set(Array.from(rows,function(row){ return row.dataset.reports; })).forEach(function(l){
+    repGet(l,function(r){ rows.forEach(function(row){
+      if (row.isConnected && row.dataset.reports === l) row.textContent = reportText(r.m[row.dataset.key]);
+    }); });
+  });
+}
+var stationRefs = new WeakMap();
+if (TATIL) $('rt').addEventListener('click',function(e){
+  var b = e.target.closest('button[data-station]');
+  if (!b) return;
+  siteOpen(+b.dataset.station,b.dataset.country);
+  if (b.classList.contains('rt-wait')) $('si-wait').click();
+});
+
+// Only a tap sends the public station coordinates. Cache pending and successful lookups in memory.
+var waitCache = new Map(), waitKinds = [
+  ['Food','amenity',{restaurant:'Restaurant', fast_food:'Fast food', food_court:'Food court'}],
+  ['Coffee','amenity',{cafe:'Café'}],
+  ['Toilets','amenity',{toilets:'Toilets'}],
+  ['Groceries','shop',{supermarket:'Supermarket', convenience:'Convenience store'}],
+  ['Park or playground','leisure',{park:'Park', playground:'Playground'}],
+  ['Place of worship','amenity',{place_of_worship:'Place of worship'}]
+];
+function waitList(c, elements){
+  var html = '';
+  waitKinds.forEach(function(group){
+    var items = [];
+    elements.forEach(function(e){
+      var t = e.tags || {}, type = t[group[1]], p = e.center || e;
+      if (!Object.prototype.hasOwnProperty.call(group[2],type) || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return;
+      var m = km(c,[p.lat,p.lon])*1000;
+      if (m <= 500) items.push({m:m, name:t['name:'+lang] || t.name || Tf(group[2][type])});
+    });
+    if (!items.length) return;
+    html += '<b>'+hesc(Tf(group[0]))+'</b><ul>'+items.sort(function(a,b){ return a.m-b.m; }).slice(0,3).map(function(v){
+      return '<li><bdi>'+hesc(v.name)+'</bdi><span>'+hesc(Tf('≈ %s on foot', fmtMin(v.m*1.3/80)))+'</span></li>';
+    }).join('')+'</ul>';
+  });
+  return (html || hesc(Tf('No matching places found within 500 m on OpenStreetMap.'))) +
+    '<small>'+hesc(Tf('© OpenStreetMap contributors'))+'</small>';
+}
+function waitGet(c){
+  var key = c[0]+','+c[1];
+  if (waitCache.has(key)) return waitCache.get(key);
+  var q = '[out:json][timeout:12];('+waitKinds.map(function(g){
+    return 'nwr(around:500,'+key+')["'+g[1]+'"~"^('+Object.keys(g[2]).join('|')+')$"];';
+  }).join('')+');out center;';
+  var ctl = new AbortController(), timer = setTimeout(function(){ ctl.abort(); },15000);
+  var result = fetch('https://overpass-api.de/api/interpreter',{method:'POST',signal:ctl.signal,
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)})
+    .then(function(r){ if (!r.ok) throw Error(); return r.json(); })
+    .then(function(j){ if (j.remark || !Array.isArray(j.elements)) throw Error(); return j.elements; })
+    .catch(function(e){ waitCache.delete(key); throw e; }).finally(function(){ clearTimeout(timer); });
+  waitCache.set(key,result); return result;
+}
+function waitWire(c){
+  var button = $('si-wait'), list = $('si-places');
+  button.onclick = function(){
+    if (!list.hidden){ list.hidden = true; button.setAttribute('aria-expanded','false'); return; }
+    list.hidden = false; button.setAttribute('aria-expanded','true');
+    list.textContent = Tf('Loading…');
+    waitGet(c).then(function(items){
+      if (list.isConnected) list.innerHTML = waitList(c,items);
+    }).catch(function(){
+      if (!list.isConnected) return;
+      list.innerHTML = hesc(Tf('Unavailable right now'))+' <button type="button" class="btn sm">'+hesc(Tf('Try again'))+'</button>';
+      list.querySelector('button').onclick = function(){ list.hidden = true; button.click(); };
+    });
+  };
+}
+/* ---------- End of holiday and station extras ---------- */
 /* Fast chargers within about 1.5 km of a longer route, in the order you reach them: from every country the route runs through for more than
    about 15 km (or a tenth of it) */
 function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid = {}, cell = function(la, lo){ return Math.floor(la * 20) + ',' + Math.floor(lo * 10); };
@@ -3190,18 +3373,21 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   var ks = Object.keys(by).filter(function(k){ return by[k] > 3 || by[k] > all / 10; }), wait = ks.length;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
     if ((!driving && RT !== d) || !ks.some(function(k){ return got[k]; })) return; var seen = {}, out = [];
-    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x){ if (x[2] < 50) return; var best = 9, at = 0;
+    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (x[2] < 50) return; var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
-      if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return; out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
+      if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return;
+      if (TATIL && !driving) stationRefs.set(x,{country:k,i:i});
+      out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
     if (driving){ cockpit.charge(d, out); return; }
     if (cockpit && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d) + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : '');
-    if (cockpit){ d.fast = pick; cockpit.mergePlan(d); } };
+    if (cockpit){ d.fast = pick; cockpit.mergePlan(d); }
+    if (TATIL && REPON) planReports(); };
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
 /* At most eight for the list, spread over the trip: from each eighth of the road the one that charges this car best (its power up to what the
    car takes; fewer than four points, and a charger that nobody has given a name or an operator, count less), then the best of the rest, not
@@ -3214,46 +3400,61 @@ function rtPick(out, k){ if (out.length <= 8) return out; var max = myCar && car
   for (var b = 0; b < 8; b++) best(function(q){ return q.b === b; });
   [k / 20, 0].forEach(function(gap){ while (pick.length < 8 && best(function(q){ return pick.every(function(z){ return Math.abs(z.at - q.at) >= gap; }); })); });
   return pick.sort(function(a, b){ return a.i - b.i; }).map(function(q){ return out[q.i]; }); }
-/* Charging plan: the stops that get you there soonest, each reached with at least 10% left. A stop costs its charging time (the charger's
+/* Charging plan: the stops that get you there soonest, with a 10% reserve (20% on holidays). A stop costs its charging time (the charger's
    power, the car's charging curve, the temperature there), 15 minutes for leaving the road, plugging in and the bother of one more stop,
    a little more where only one to three points can be taken, and more where the map knows neither a name nor an operator. A fuller battery charges slower, so the plan stops late and leaves early
    by itself. You charge what the next stretch needs plus a little, at most 80%. Factory range, the route's highway speed and the weather:
    on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
-function rtPlan(out, d, confirmed){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
-  var R = myCar[2] * (d.sf || 1), st = cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80, t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
-    use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
-    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(k);
-  if (!(R > 0) || st - E >= 10) return null; if (myCar[6] === 1) return {no:1};
+function rtPlan(out, d, confirmed){
+  // The confirmed subset can still need suggestions. Only the full set decides the reserve.
+  if (!d.holiday || confirmed) return rtSearch(out,d,confirmed,d.holiday && !d.holidayFallback);
+  var plan = rtSearch(out,d,false,true);
+  d.holidayFallback = !!(plan && plan.fail);
+  return d.holidayFallback ? rtSearch(out,d,false,false) : plan;
+}
+function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
+  var reserve = strict ? 20 : 10;
+  var model = rtEnergy(d), R = model.R, E = model.E, use = model.use, tAt = model.tAt;
+  var st = cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
+  if (!(R > 0) || st - E >= reserve) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], Q = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? 6 : n < 4 ? 3 : 0) + (x[5] || o[2] ? 0 : 12)};
+  out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? (strict ? 15 : 6) : n < 4 ? (strict ? 8 : 3) : 0) + (x[5] || o[2] ? 0 : 12)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); Q.push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
   /* s: minutes so far (c), charge on arrival (a), and the stop before it with what it charged to. A state that is later and emptier than another is dropped. */
-  var put = function(j, s){ if (s.a < 10 || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
+  var put = function(j, s){ if (s.a < reserve || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
     run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
       N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full || best && s.c >= best.c) return;
-        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = 10 + E - q.u;
+        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = reserve + E - q.u;
         if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
-        for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = 10 + e; if (n > 80) break; if (n <= s.a) continue;
+        for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = reserve + e; if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
   run(70); if (!best) run(78);
   /* Before it says that no plan gets there: from the farthest charger within reach to the next farthest, of all of them, not only the picked ones.
      On a nearly empty battery the nearest can be the only one within reach. */
-  if (!best){ for (var lv = st, u0 = 0, f;;){ f = null; Q.forEach(function(q){ if (q.u > u0 && lv - (q.u - u0) >= 10 && (!f || q.u > f.u)) f = q; }); if (!f || lv - (f.u - u0) > 79) break; if (N.indexOf(f) < 0) N.push(f); u0 = f.u; lv = 80; }
+  if (!best){ for (var lv = st, u0 = 0, f;;){ f = null; Q.forEach(function(q){ if (q.u > u0 && lv - (q.u - u0) >= reserve && (!f || q.u > f.u)) f = q; }); if (!f || lv - (f.u - u0) > 79) break; if (N.indexOf(f) < 0) N.push(f); u0 = f.u; lv = 80; }
     N.sort(function(a, b){ return a.u - b.u; }); run(79); }
   var stop = function(q, a, to){ return {o:q.o, arr:a, to:to, t:w ? q.t : null, min:min(q, a, to)}; }, stops = [];
   if (best){ for (var b = best; b.s; b = b.s) stops.unshift(stop(N[b.i], b.s.a, b.to)); return {stops:stops, left:best.to - (E - N[best.i].u)}; }
   /* No plan gets there: from one charger to the farthest next one */
-  for (var soc = st, at = 0, c;; ){ c = null; N.forEach(function(q){ if (q.u > at && soc - (q.u - at) >= 10) c = q; }); if (!c || stops.length > 5 || soc - (c.u - at) > 78) return {stops:stops, fail:true};
+  for (var soc = st, at = 0, c;; ){ c = null; N.forEach(function(q){ if (q.u > at && soc - (q.u - at) >= reserve) c = q; }); if (!c || stops.length > 5 || soc - (c.u - at) > 78) return {stops:stops, fail:true};
     stops.push(stop(c, soc - (c.u - at), 80)); at = c.u; soc = 80; } }
+function rtEnergy(d){ var w = d.wx;
+  var R = myCar[2] * (d.sf || 1), t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
+    use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
+    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(d.km);
+  return {R:R, E:E, use:use, tAt:tAt}; }
 /* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
-function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtPlan(out,d); if (!p) return '';
+function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtPlan(out,d);
+  if (TATIL && d === RT && $('rt-holiday')) $('rt-holiday').querySelector('strong').textContent =
+    d.holiday && d.holidayFallback ? Tf('No plan with a 20% reserve was found. Using the usual 10% reserve.') : '';
+  if (!p) return '';
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
   var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
@@ -3266,7 +3467,7 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
       return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+nm+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+(s.suggested ? hesc(cln(Tf('Suggestion'))) : '')+nm+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
         (cockpit ? cockpit.chargeRow(s, pay ? cfmt(pay, tar) : '') : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈\u00a0'+cfmt(pay, tar) : '')))+'</small>'+
-        (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a></li>'; }).join('') +
+        (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a>'+(TATIL && d === RT ? stopDetails(s,out,d) : '')+'</li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.incomplete ? Tf('Add a suggested charging stop to complete the plan.') : p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
       (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'+planLinks(p, d); }
 /* The whole plan, stops and destination, in the phone's map app. Not offered when the trip has a stop of the driver's own that is not one of the plan's: its place in the order is not known here */
@@ -3277,13 +3478,13 @@ function planUrl(p, d, app){ var w = p.stops.map(function(s){ return s.o[1][0]+'
 function appleStops(ua){ var v = /(?:iPhone|iPad).*? OS (\d+)_(\d+)/.exec(ua); return v ? +v[1] > 18 || +v[1] === 18 && +v[2] >= 4 : /Macintosh/.test(ua); }
 function planLinks(p, d){ if (p.fail && !p.incomplete || !p.stops.length || (d.stops || []).some(function(u){ return !p.stops.some(function(s){ return s.o[1][0] === u.la && s.o[1][1] === u.lo; }); })) return '';
   return '<div class="rt-exp">'+(appleStops(navigator.userAgent) ? ['a','g'] : ['g']).map(function(a){ return '<a class="btn" target="_blank" rel="noopener" href="'+hesc(planUrl(p, d, a))+'">'+hesc(Tf(a === 'a' ? 'Whole plan in Apple Maps' : 'Whole plan in Google Maps'))+'</a>'; }).join('')+'</div>'; }
-function rtClear(){ RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
-function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
+function rtClear(){ if (TATIL) holidayCard(null); RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
+function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) holidayCard(null); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (NATIVE && (r.distance > 30000 || cockpit && myCar && cockpit.entered())) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (NATIVE && (r.distance > 30000 || cockpit && myCar && cockpit.entered()) || TATIL && $('rt-holiday')) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })
@@ -3456,7 +3657,7 @@ window.addEventListener('hashchange', function(){ if (location.hash === '#locati
 document.addEventListener('visibilitychange', function(){ if (document.hidden) meStop(); else if (location.hash === '#locations' && meList) meTrack(); });
 /* end of near-me */
 /* ---------- Station sheet: what is at this place, what your car gets there, what it costs, and the idle fees ---------- */
-var siIdx = -1, siFrom = 20, siTo = 80, siIdle = 30;
+var siCountry, siIdx = -1, siFrom = 20, siTo = 80, siIdle = 30;
 /* Which network of our price list an operator belongs to. A first word that says too little by itself ("e-POwer", "K-Şarj", "Charge AD") is
    read with the next one, so that Enyakıt or KES never get another network's price; one of two letters (bp, SP) has to stand as a word;
    Tesla's hotel chargers (Tesla Destination) are not Superchargers. The same rule stands in CarPlay.swift and Android's CarData.java. */
@@ -3465,8 +3666,8 @@ function netIs(op, net){ var o = netWords(op), w = netWords(net), a = o.join('')
   return !!a && !!k && o.indexOf('destination') < 0 && (o[0] === k || a.indexOf(w.join('')) === 0 || (k.length > 2 && a.indexOf(k) === 0)); }
 function netUrl(n, t){ t = t || tarNow(); var u = n && t && t.links && t.links[n[0]]; return u && /^https:\/\//.test(u) ? u : ''; }
 function netA(n, txt, t){ var u = netUrl(n, t); return u ? '<a class="netlnk" href="'+hesc(u)+'" target="_blank" rel="noopener">'+hesc(txt || Tf('Check the price on their site'))+' <span aria-hidden="true">↗</span></a>' : ''; }
-/* A station has the prices of the country it stands in (stShown), also when that is not the country chosen in the page */
-function netFor(op){ var t = tarIn(stShown); return t && t.nets.filter(function(n){ return netIs(op, n[0]); })[0] || null; }
+/* A station has the prices of the country it stands in (siCountry), also when that is not the country chosen in the page */
+function netFor(op){ var t = tarIn(siCountry); return t && t.nets.filter(function(n){ return netIs(op, n[0]); })[0] || null; }
 /* Some countries publish the price of every station (the Netherlands): d.pr holds the prices, x[9] (AC) and x[10] (DC) say which one, from 1 on. A price is
    [a kWh, the lowest of the day, to start, a minute, from which minute on, 1 = also while it charges], with VAT and without a subscription */
 function ownPr(d, x, dc){ var i = x[dc ? 10 : 9]; return i && d && d.pr && d.pr[i - 1] || null; }
@@ -3498,9 +3699,9 @@ function carDc(car){ return car[4] || car[1] * 1.6; }
 function chargeMin(kwh, from, to, peak, dc, kw){ if (!peak || !(to > from)) return 0; if (!dc) return kwh * (to - from) / 100 / (peak * .95) * 60;
   var T = dcTab(kwh, peak, kw || Infinity); return dcAt(T, to) - dcAt(T, from); }
 function fmtMin(m){ return m < 60 ? Math.max(1, Math.round(m)) + ' ' + Tf('min') : Math.floor(m / 60) + ' ' + Tf('h') + ' ' + (Math.round(m % 60) ? Math.round(m % 60) + ' ' + Tf('min') : ''); }
-function siteOf(i){ var d = ST[stShown], c = d.s[i], out = [];
+function siteOf(i, country){ var d = ST[country || stShown], c = d.s[i], out = [];
   d.s.forEach(function(x, j){ if (Math.abs(x[0] - c[0]) < .002 && Math.abs(x[1] - c[1]) < .003 && km(c, x) <= .15) out.push(j); }); return out; }
-function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids = siteOf(siIdx), c = d.s[siIdx], t = tarIn(stShown), by = {}, cold = wx && wx.live ? wx.t : null;
+function siteDraw(){ var d = ST[siCountry]; if (!d || siIdx < 0) return; var ids = siteOf(siIdx,siCountry), c = d.s[siIdx], t = tarIn(siCountry), by = {}, cold = wx && wx.live ? wx.t : null;
   [siIdx].concat(ids.filter(function(j){ return j !== siIdx; })).forEach(function(j){ var x = d.s[j], op = d.ops[x[4]] || Tf('Charging station'), g = by[op] = by[op] || {op:op, dc:0, ac:0, dkw:0, akw:0, n:0}; g.pa = g.pa || ownPr(d, x, 0); g.pd = g.pd || ownPr(d, x, 1);
     var dp = x[6] != null ? x[6] : (x[2] >= 50 ? x[3] : 0); g.n++; g.dc += dp; g.ac += Math.max(0, x[3] - dp);
     if (dp) g.dkw = Math.max(g.dkw, x[2]); if (x[3] - dp > 0) g.akw = Math.max(g.akw, x[7] || (x[2] < 50 ? x[2] : 22)); });
@@ -3514,14 +3715,14 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   h += '</div>'; if (gs.some(function(g){ return g.pa || g.pd; })) h += '<p class="note" data-raw>'+hesc(Tf('Price at this station without a subscription, source: %s', d.src))+'</p>';
   if (document.documentElement.classList.contains('native')) h += '<p class="note"><a href="legal.html#sources">'+hesc(Tf('Not a government app. Official sources'))+'</a></p>'; var pay = 0; ids.forEach(function(j){ pay |= d.s[j][8] || 0; });
   if (pay) h += '<p class="si-pay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span>'+hesc(pay & 1 ? Tf('Pay here with a bank card') : Tf('Pay here without an app (QR code or website)'))+'</span></p>';
-  var lv = liveAt(c), lj = LV[stShown];
+  var lv = liveAt(c,null,siCountry), lj = LV[siCountry];
   if (lv && lv.f + lv.b + lv.o){ var ago = Math.max(1, Math.round((Date.now() - Date.parse(lj.d)) / 60000));
     h += '<h4>'+hesc(Tf('Right now'))+'</h4><div class="si-now"><div class="si-bar" aria-hidden="true"><i class="f" style="flex:'+lv.f+'"></i><i class="b" style="flex:'+lv.b+'"></i><i class="o" style="flex:'+lv.o+'"></i><i class="u" style="flex:'+lv.u+'"></i></div>'+
       '<p data-raw><b>'+hesc(Tf('Free: %s', lv.f))+'</b> · '+hesc(Tf('In use: %s', lv.b))+' · '+hesc(Tf('Out of order: %s', lv.o))+(lv.u ? ' · '+hesc(Tf('Unknown: %s', lv.u)) : '')+'</p>'+
       (lv.dn ? '<p data-raw>'+hesc(Tf('Fast DC: %s of %s free', lv.df, lv.dn))+'</p>' : '')+
       '<small data-raw>'+hesc(Tf('Live from %s, updated %s min ago. A charger can be taken while you drive there.', lj.src, ago))+'</small></div>'; }
   else if (lj) h += '<p class="si-live">'+hesc(Tf('This station does not send its live status to the national feed yet, so check the operator\'s app before you go.'))+'</p>';
-  else if (LVC[stShown]) h += '<p class="si-live">'+hesc(Tf('Live status is not available right now, so check the operator\'s app before you go.'))+'</p>';
+  else if (LVC[siCountry]) h += '<p class="si-live">'+hesc(Tf('Live status is not available right now, so check the operator\'s app before you go.'))+'</p>';
   else h += '<p class="si-live">'+hesc(Tf('Free or busy right now, and any faults: the official open data for this country does not carry them yet, so check the operator\'s app or Google Maps before you go.'))+'</p>';
   if (REPON) h += repBox();
   var cs = RP && RP.sites.filter(function(x){ return km([x.la, x.lo], c) < .2 && x.near && x.near.length; })[0];
@@ -3545,14 +3746,16 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   if (t && t.idleSrc && featOn().idle) h += '<p class="note">'+hesc(Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc))+'</p>';
   h += chgBox(gs, t);
   var qk = '<div class="si-quick"><a class="btn primary sm go-rt" data-la="'+c[0]+'" data-lo="'+c[1]+'" data-n="'+hesc(c[5] || d.ops[c[4]] || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>'+hesc(Tf('Directions'))+'</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+c[0]+','+c[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><span data-raw>Google Maps</span></a></div>';
-  var sn = c[5] || d.ops[c[4]] || '', fv = favHas(c, sn); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + (PUSHON && REPON && fv ? '<button type="button" class="fav-b" id="si-push" data-raw></button><p class="note" id="si-push-m" role="status" data-raw></p>' : '') + qk + h;
+  var sn = c[5] || d.ops[c[4]] || '', fv = favHas(c, sn); h = '<button type="button" class="fav-b" id="si-fav" aria-pressed="'+fv+'">'+(fv ? '★ ' + hesc(Tf('In favourites')) : '☆ ' + hesc(Tf('Add to favourites')))+'</button>' + (PUSHON && REPON && fv ? '<button type="button" class="fav-b" id="si-push" data-raw></button><p class="note" id="si-push-m" role="status" data-raw></p>' : '') + qk +
+    (TATIL ? '<button type="button" id="si-wait" aria-expanded="false" aria-controls="si-places" data-raw>'+hesc(Tf('What is nearby while you wait?'))+'</button><div id="si-places" data-raw role="status" hidden></div>' : '') + h;
+  var waiting = TATIL && remKeepI === siIdx && $('si-places') && !$('si-places').hidden;
   var rk = remKeepI === siIdx && $('si-rem-op') ? {op:$('si-rem-op').value, m:remEdited ? $('si-rem-m').value : null, lim:$('si-rem-lim').value, cl:$('si-rem-cl').value} : null;
-  $('si-body').innerHTML = h; if (cockpit) cockpit.site(c, sn, prAt(d,c,stShown)); siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
+  $('si-body').innerHTML = h; if (cockpit) cockpit.site(c, sn, prAt(d,c,siCountry)); siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
   if (rk && $('si-rem-op')){ if ([].some.call($('si-rem-op').options, function(o){ return o.value === rk.op; })) $('si-rem-op').value = rk.op;
     $('si-rem-lim').value = rk.lim; $('si-rem-cl').value = rk.cl; if (rk.m != null){ $('si-rem-m').value = rk.m; remEdited = true; } }
-  siCalc(); chgWire(gs, t, c); if (REPON) repWire(ids);
-  $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : ''); siteDraw(); });
-  if ($('si-push')){ var pk = repKey(ids); pushStBtn($('si-push'), !!pushStBase(stShown, pk)); $('si-push').addEventListener('click', function(){ pushSt(this, stShown, pk, [c[0], c[1], sn]); }); }
+  siCalc(); chgWire(gs, t, c); if (TATIL){ waitWire(c); if (waiting && waitCache.has(c[0]+','+c[1])) $('si-wait').click(); } if (REPON) repWire(ids);
+  $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : '',siCountry); siteDraw(); });
+  if ($('si-push')){ var pk = repKey(ids,siCountry); pushStBtn($('si-push'), !!pushStBase(siCountry, pk)); $('si-push').addEventListener('click', function(){ pushSt(this, siCountry, pk, [c[0], c[1], sn]); }); }
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
   ['si-from','si-to','si-idle'].forEach(function(id){ var el = $(id); if (el) el.addEventListener('input', function(){ if (id === 'si-from') siFrom = +this.value; else if (id === 'si-to') siTo = +this.value; else siIdle = +this.value; siCalc(); }); });
@@ -3603,7 +3806,7 @@ function remIcs(){ var p = remPlan(), z = function(d){ return d.toISOString().re
   L.push('END:VCALENDAR'); var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], {type:'text/calendar'})); a.download = 'evpark-charge.ics'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   $('si-rem-msg').textContent = remSay(p); }
 function siSlow(cold){ return cold != null && cold < 5 ? .7 : cold != null && cold < 15 ? .85 : 1; }
-function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && wx.live ? wx.t : null, slow = siSlow(cold);
+function siCalc(){ var car = myCar, t = tarIn(siCountry), gs = siGs, cold = wx && wx.live ? wx.t : null, slow = siSlow(cold);
   if ($('si-from')){ $('si-from').previousElementSibling.lastChild.textContent = pct(siFrom); $('si-to').previousElementSibling.lastChild.textContent = pct(siTo); }
   if (car && $('si-rows')){ var batt = car[1], rows = '', kwh = batt * Math.max(0, siTo - siFrom) / 100;
     gs.forEach(function(g){ var n = netFor(g.op);
@@ -3623,7 +3826,7 @@ function siCalc(){ var car = myCar, t = tarIn(stShown), gs = siGs, cold = wx && 
     h += '<tr><td data-raw><b>'+hesc(g.op)+'</b>'+(rule ? '<small>'+hesc(rule)+'</small>' : '')+'</td><td data-raw>'+hesc(txt)+'</td></tr>'; });
   $('si-idles').innerHTML = h; }
 function stNearest(la, lo){ var d = ST[stShown], bi = -1, bd = .25; if (!d) return -1; d.s.forEach(function(x, j){ if (Math.abs(x[0] - la) > .01 || Math.abs(x[1] - lo) > .01) return; var k = km([la, lo], x); if (k < bd){ bd = k; bi = j; } }); return bi; }
-function siteOpen(i){ siIdx = i; remKeepI = -1; siteDraw(); var dlg = $('site'); if (dlg.showModal && !dlg.open) dlg.showModal(); else dlg.setAttribute('open', ''); }
+function siteOpen(i, country){ siCountry = country || stShown; siIdx = i; remKeepI = -1; siteDraw(); var dlg = $('site'); if (dlg.showModal && !dlg.open) dlg.showModal(); else dlg.setAttribute('open', ''); }
 $('site-x').addEventListener('click', function(){ var dlg = $('site'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
 $('site').addEventListener('click', function(e){ if (e.target === this && this.close) this.close(); });
 /* ---------- The app: install from the browser (PWA) ---------- */
@@ -3757,9 +3960,9 @@ function favName(l){ var d = ST[l], a = favs(), hit = 0; if (d) a.forEach(functi
     var v = d.s.filter(function(x){ return Math.abs(f.la - x[0]) < 1e-4 && Math.abs(f.lo - x[1]) < 1e-4; }); if (v.length !== 1 || !v[0][5]) return;
     var n = v[0][5].slice(0, 60); if (n !== f.n && (!f.n || f.n === Tf('Charging station') || f.n === String(d.ops[v[0][4]] || '').slice(0, 60) || f.n.slice(0, 40) === f.op || /[A-Z]{3}-\d{5}/.test(f.n))){ f.n = n; hit = 1; } }); if (hit) favSave(a); }
 function favHas(c, n){ return favs().some(function(f){ return favIs(f, c, n); }); }
-function favToggle(c, n, op){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
-  if (i < 0 && a.length >= 3 && plusGate()) return plusOpen('fav', function(){ favToggle(c, n, op); favMarks(); });
-  if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:stShown}); favSave(a); }
+function favToggle(c, n, op, country){ var a = favs(), i = a.findIndex(function(f){ return favIs(f, c, n); });
+  if (i < 0 && a.length >= 3 && plusGate()) return plusOpen('fav', function(){ favToggle(c, n, op, country); favMarks(); });
+  if (i > -1) a.splice(i, 1); else a.unshift({la:c[0], lo:c[1], n:String(n || '').slice(0, 60), op:String(op || '').slice(0, 40), c:country || stShown}); favSave(a); }
 function favDraw(){ var a = favs(), box = $('fav-list'); var fn = $('fav-n'); fn.hidden = !a.length; fn.textContent = a.length; $('fav-open').classList.toggle('on', !!a.length); $('fav-empty').hidden = !!a.length; if (!a.length){ box.innerHTML = ''; return; }
   box.innerHTML = a.map(function(f, i){ return '<div class="fav-r"><button type="button" data-i="'+i+'"><b data-raw>★ '+hesc(f.n || f.op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(f.n, f.op), (f.c || '').toUpperCase()].filter(Boolean).join(' · '))+'</small></button><button type="button" class="fav-x" data-x="'+i+'">'+hesc(Tf('Remove'))+'</button></div>'; }).join(''); }
 $('fav-list').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var a = favs();
