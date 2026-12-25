@@ -57,6 +57,27 @@ function csv(s, sep) {
 const num = v => parseFloat(String(v || '').replace(',', '.'));
 const okPos = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) > .1 && Math.abs(lo) > .01 && Math.abs(la) < 90 && Math.abs(lo) < 180;
 
+// ---------- Which country a place is in. ----------
+// Geofabrik's country files reach some kilometres over the border (Poland's had 84 stations of Görlitz, Zittau and Schwedt, which stood in
+// Germany's file too), and the registers hold places abroad and slips of the pen: a station of Toulouse off Africa, one of Oregon in Canada.
+// Left out is who stands in another country that has a file of its own, more than 300 m over the border, or 20 km from its own country.
+// A neighbour without a file (Czechia, Ireland, San Marino) keeps its places near the border: no other list has them.
+let LINES;
+function abroad(lang) {
+  if (LINES === undefined) { const f = '.github/scripts/borders.json'; LINES = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; if (LINES) for (const k in LINES) LINES[k] = LINES[k].map(l => { let w = 1e9, s = 1e9, e = -1e9, n = -1e9; for (let i = 0; i < l.length; i += 2) { w = Math.min(w, l[i]); e = Math.max(e, l[i]); s = Math.min(s, l[i + 1]); n = Math.max(n, l[i + 1]); } return { l, w, s, e, n }; }); }
+  if (!LINES || !LINES[lang]) return () => '';
+  const inside = (k, x, y) => LINES[k].some(({ l, w, s, e, n }) => { if (x < w || x > e || y < s || y > n) return false; let c = false; for (let i = 0, j = l.length - 2; i < l.length; j = i, i += 2) if (l[i + 1] > y !== l[j + 1] > y && x < (l[j] - l[i]) * (y - l[i + 1]) / (l[j + 1] - l[i + 1]) + l[i]) c = !c; return c; });
+  const km = (k, x, y) => { const kx = .1112 * Math.cos(y * Math.PI / 180000), ky = .1112; let best = 1e9; for (const { l, w, s, e, n } of LINES[k]) { if (Math.max((w - x) * kx, (x - e) * kx, (s - y) * ky, (y - n) * ky) > best) continue;
+    for (let i = 0, j = l.length - 2; i < l.length; j = i, i += 2) { const x1 = (l[j] - x) * kx, y1 = (l[j + 1] - y) * ky, dx = (l[i] - x) * kx - x1, dy = (l[i + 1] - y) * ky - y1, q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / q)) : 0; best = Math.min(best, Math.hypot(x1 + t * dx, y1 + t * dy)); } } return best; };
+  return (la, lo) => { const x = lo * 1000, y = la * 1000; if (inside(lang, x, y)) return ''; const d = km(lang, x, y); if (d <= .3) return ''; const k = Object.keys(LINES).find(o => o !== lang && inside(o, x, y)); return k || (d > 20 ? 'far' : ''); };
+}
+// The Antilles, Guyane, La Réunion, Mayotte, New Caledonia, Polynesia, Saint-Pierre: France, but not in its outline
+const oversea = (a, o) => [[14, 18.6, -63.5, -60.5], [2, 6, -55, -51], [-21.6, -20.7, 55, 56], [-13.2, -12.5, 44.9, 45.4], [-23, -19, 163, 169], [-28, -7, -155, -134], [46.5, 47.3, -56.6, -56]].some(b => a > b[0] && a < b[1] && o > b[2] && o < b[3]);
+function atHome(lang, d) { const f = abroad(lang), out = new Map(), s = d.s.filter(r => { if (lang === 'fr' ? oversea(r[0], r[1]) : lang === 'us' && r[0] < 19 && r[1] > -68) return true; // and Puerto Rico
+    const k = f(r[0], r[1]); if (k) (out.get(k) || out.set(k, []).get(k)).push(r[5] + ' ' + r[0] + ',' + r[1]); return !k; });
+  if (out.size) console.log('  ' + lang + ' abroad', [...out].map(([k, v]) => k + ' ' + v.length + ': ' + v.slice(0, 6).join(' | ')).join(' // '));
+  if (s.length < d.s.length * .9) { console.log('  ' + lang + ' abroad: too many, all stay'); return d; } d.s = s; return d; }
+
 // ---------- Names: what a driver reads in a list. Where the source gives a company or a code instead of a name, the street and the town say more. ----------
 const tidy = s => String(s || '').replace(/[\s_]+/g, ' ').replace(/ \|(?=,)| (?=[,;])/g, '').replace(/,{2,}/g, ',').trim(), words = s => tidy(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // "Vattenfall Smarter Living GmbH", "Mercedes-Benz AG - Niederlassung Hamburg", "ubitricity Gesellschaft für ...": the words before the company form
@@ -116,15 +137,34 @@ function siteName(names, op) {
 // The registers list every device: "Ludwigstr. 6, Köln" stood in the list three times. For a driver the chargers of one operator with
 // the same name or address, up to 150 m apart, are one station; without a name only what stands within 40 m. The strongest charger gives
 // the place and the name. In America, where every device has a name of its own, one operator within 60 m is one station.
-function oneSite(list, america) {
-  const cell = new Map(), out = [], f = x => Math.floor(x * 500), nm = v => v.n && v.n !== v.op ? v.n.toLowerCase() : '', far = (a, b) => Math.hypot((a.la - b.la) * 111200, (a.lo - b.lo) * 111200 * Math.cos(a.la * Math.PI / 180));
+// "Talstraße 97" and "Talstr. 97" are one name, as are "Cc Equinocio" and "Cc. Equinocio"; Turkey's operators number their devices ("Shell Yeniköy-1", "-2", "... AC").
+const spelt = (n, lang) => { let t = n.toLowerCase().replace(/i\u0307/g, 'i').replace(/stra(?:ß|ss)e(?![\p{L}])|str\./gu, 'str '); if (lang === 'tr') { const u = t.replace(/(?:[\s,_/#(–-]+(?:\d{1,2}|\d+\s?kw|ac|dc)\)?)+$/, ''); if (/\p{L}{3}/u.test(u)) t = u; } return words(t).join(' ') || t; };
+function oneSite(list, america, lang) {
+  const cell = new Map(), out = [], f = x => Math.floor(x * 500), nm = v => v.n && v.n !== v.op ? v.key ??= spelt(v.n, lang) : '', far = (a, b) => Math.hypot((a.la - b.la) * 111200, (a.lo - b.lo) * 111200 * Math.cos(a.la * Math.PI / 180));
   for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
     for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) || (america && v.op && stem(nm(g)) === stem(nm(v))) : v.at && g.at === v.at, d = far(g, v);
       if (d <= (same ? 150 : america && v.op ? 60 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
     if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; to.ap = dear(to.ap, v.ap); to.dq = dear(to.dq, v.dq); if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
     const g = { ...v, all: nm(v) ? [v.n] : [] }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
   if (america) for (const g of out) if (g.all.length > 1) g.n = siteName(g.all, g.op);
+  if (lang === 'tr') for (const g of out) for (const n of g.all) if (n.length < g.n.length && spelt(n, lang) === g.key) g.n = n; // the site without the number of a device
   return out;
+}
+// One station that two companies report: the owner and the one who runs it, an old name and a new one ("AlterBase" is Seolis now, "Iberdrola" and
+// "Iberdrola | bp pulse"). They stand on the very same spot with as many points of the same kind, and share the first word of the operator or
+// the words of the name or address. The one with the higher power stays: the other is the older report, or has none.
+// Not in Turkey, where the state gives each operator's own chargers, and not in North America, where one row may hold two kinds.
+const CLASS = v => v.kw >= 50 ? 2 : v.kw ? 1 : 0;
+function twice(list) {
+  const at = new Map(), gone = new Set(), k = v => v.la.toFixed(5) + ',' + v.lo.toFixed(5), bare = (t, a, b) => words(t).filter(w => /^\p{L}{3,}$/u.test(w) && !words(a.op).includes(w) && !words(b.op).includes(w)),
+    akin = (x, y) => { const [a, b] = x.length < y.length ? [x, y] : [y, x]; return a.some(w => w.length > 3) && a.every(w => b.includes(w)); };
+  for (const v of list) (at.get(k(v)) || at.set(k(v), []).get(k(v))).push(v);
+  for (const l of at.values()) for (const a of l) for (const b of l) { if (a === b || a.op === b.op || gone.has(a) || gone.has(b) || a.p !== b.p || (CLASS(a) && CLASS(b) && CLASS(a) !== CLASS(b))) continue;
+    const brand = words(a.op)[0] && words(a.op)[0] === words(b.op)[0] && words(a.op)[0].length > 3 && a.kw === b.kw;
+    if (!brand && !akin(bare(a.n, a, b), bare(b.n, a, b)) && !(a.at && b.at && akin(bare(a.at, a, b), bare(b.at, a, b)))) continue;
+    const [stay, go] = b.kw > a.kw ? [b, a] : [a, b]; stay.pay |= go.pay; stay.ap = stay.ap || go.ap; stay.dq = stay.dq || go.dq; stay.ak = stay.ak || go.ak; stay.dp = stay.dp || go.dp; if (!stay.n) stay.n = go.n; gone.add(go); }
+  if (gone.size) console.log('  reported twice', gone.size, [...gone].slice(0, 5).map(v => v.op + ': ' + v.n).join(' | '));
+  return list.filter(v => !gone.has(v));
 }
 // Merge rows that share a place and operator into one station. Where a station has a price of its own (Netherlands), the row ends with two numbers more:
 // the place of its AC and of its DC price in the list "pr", from 1 on (0 = none); two prices at one place give the higher.
@@ -134,8 +174,8 @@ function pack(rows, lang) {
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
     const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; s.ap = dear(s.ap, r.ap); s.dq = dear(s.dq, r.dq); if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, ap: r.ap || '', dq: r.dq || '', at: (r.at || '').toLowerCase() }); }
-  // An AC socket gives 22 kW, a cable 43 at most: 44 and 47 are the sum of two sockets
-  for (const v of by.values()) { if (v.ak > 43) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
+  // An AC plug gives 22 kW (32 A) or, as a cable, 41 to 43 (63 A) and nothing between or above: 44 is the sum of two sockets, 36 the power of the grid connection
+  for (const v of by.values()) { if (v.ak > 43.9 || (v.ak >= 23.5 && v.ak < 41)) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
   // "ELECTRA" and "Electra": the more frequent spelling
   const say = new Map(); for (const v of by.values()) { const k = v.op.toLowerCase(), m = say.get(k) || say.set(k, new Map()).get(k); m.set(v.op, (m.get(v.op) || 0) + 1); }
   for (const v of by.values()) { const m = say.get(v.op.toLowerCase()); if (m.size > 1) v.op = [...m].sort((a, b) => b[1] - a[1])[0][0]; }
@@ -145,7 +185,7 @@ function pack(rows, lang) {
   // "Shell Recharge Shell Pettelaar", "Eneco eMobility Eneco Staven": the brand once
   for (const v of by.values()) { const b = v.op.split(' ')[0].toLowerCase(), w = v.n.split(' '); if (b.length > 2 && w.length > 3 && w[0].toLowerCase() === b && w[2].toLowerCase() === b) v.n = w.slice(2).join(' '); }
   calm([...by.values()], lang);
-  const ops = [], oi = new Map(), s = [], all = oneSite([...by.values()], lang === 'us' || lang === 'ca'), used = new Map();
+  const ops = [], oi = new Map(), s = [], america = lang === 'us' || lang === 'ca', sites = oneSite([...by.values()], america, lang), all = america || lang === 'tr' ? sites : twice(sites), used = new Map();
   for (const v of all) for (const p of [v.ap, v.dq]) if (p) used.set(p, (used.get(p) || 0) + 1);
   const pr = [...used].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]), at = new Map(pr.map((p, i) => [p, i + 1])); // the most used first: short numbers
   for (const v of all) { let i = oi.get(v.op); if (i === undefined) { i = ops.length; ops.push(v.op); oi.set(v.op, i); }
@@ -194,6 +234,9 @@ function astray(rows) {
   return rows.filter(r => { const z = r.z.slice(0, 3), m = r.z && (at.get(z) || at.get(r.z.slice(0, 2))), t = town(r); return m && km(r, m[0], m[1]) > 75 && !near(r, by.get(z), 40)
     && !(t.length > 2 && near(r, towns.get(t.slice(0, 5)).filter(o => { const x = town(o); return x.length > 2 && (x.startsWith(t) || t.startsWith(x)); }), 20)); });
 }
+function sameEvse(rows) { const by = new Map(), dup = new Set(); for (const r of rows) if (r.ev) (by.get(r.ev) || by.set(r.ev, []).get(r.ev)).push(r);
+  for (const l of by.values()) if (l.length > 1) { const best = l.find(r => r.shown) || l[0]; for (const r of l) if (r.op !== best.op && Math.hypot((r.la - best.la) * 111.2, (r.lo - best.lo) * 111.2 * Math.cos(r.la * Math.PI / 180)) < .3) dup.add(r); }
+  return dup; }
 async function de() {
   console.log('  bnetza page'); const page = await (await get('https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/DownloadundKontakt.html')).text();
   const href = [...page.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(h => /ladesaeulenregister/i.test(h) && /\.csv/i.test(h));
@@ -202,7 +245,7 @@ async function de() {
   const t = text(new Uint8Array(await (await get(url)).arrayBuffer())), all = csv(t, ';');
   const h = all.findIndex(r => r.some(c => /Breitengrad/i.test(c))); if (h < 0) throw new Error('BNetzA: header not found');
   const H = all[h].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
-  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cZip = col(/^Postleitzahl/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]);
+  const cLa = col(/Breitengrad/i), cLo = col(/L.ngengrad/i), cOp = col(/^Betreiber/i), cKw = col(/Nennleistung Ladeeinrichtung|Anschlussleistung/i), cP = col(/Anzahl.*Ladepunkte/i), cSt = col(/^Status/i), cN = col(/Anzeigename/i), cStr = col(/^Stra(ß|ss)e/i), cNo = col(/^Hausnummer/i), cOrt = col(/^Ort$/i), cZip = col(/^Postleitzahl/i), cId = col(/Ladeeinrichtungs-ID/i), cArt = col(/Art der Lade/i), cPay = col(/^Bezahlsysteme/i), cSite = [col(/^Standortbezeichnung/i), col(/^Adresszusatz/i)], plugs = [1, 2, 3, 4, 5, 6].map(i => [col(new RegExp('^Steckertypen' + i + '$')), col(new RegExp('^Nennleistung Stecker' + i + '$'))]), cEv = [1, 2, 3, 4, 5, 6].map(i => col(new RegExp('^EVSE-ID' + i + '$'))).filter(c => c > -1);
   // Bezahlsysteme, e.g. "Kreditkarte (NFC), Onlinezahlungsverfahren, RFID-Karte" (RFID cards are charge cards: not counted).
   const payDe = v => (/kreditkarte|debitkarte|girocard|ec-karte/i.test(v) ? 1 : 0) | (/onlinezahlung|bargeld|(^|,)\s*kostenlos\s*(,|$)/i.test(v) ? 2 : 0);
   // One row is a device with up to six charge points; each point lists its plugs and their power ("DC CHAdeMO; AC Typ 2 Steckdose", "50; 43").
@@ -217,10 +260,13 @@ async function de() {
     // The display name is the brand on the charger ("Aral Pulse" for BP Europa SE): the operator as a driver knows it. The place gives the name.
     // An abbreviation says less than a short company name: "Stadtwerke Stuttgart", not "SWS".
     const co = firm(r[cOp]), br = cN > -1 ? firm(r[cN]) : '', op = br && !(/^(?:\p{Lu}{2,5}|\p{Ll}{2,4})$/u.test(br) && co.length < 29 && !words(co).includes(br.toLowerCase())) ? br : co;
-    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), z: cZip > -1 && /^\s*\d{4,5}\s*$/.test(r[cZip]) ? r[cZip].trim().padStart(5, '0') : '', ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0 }); }
-  const lost = new Set(astray(rows)); if (lost.size > rows.length / 200) { console.log('  de astray', lost.size, 'is too many: all stay'); lost.clear(); }
+    rows.push({ la: num(r[cLa]), lo: num(r[cLo]), z: cZip > -1 && /^\s*\d{4,5}\s*$/.test(r[cZip]) ? r[cZip].trim().padStart(5, '0') : '', ...one, p: Math.max(1, n), op: clip(op, 40), n: '', at: cStr > -1 ? place(r[cStr], cNo > -1 ? r[cNo] : '', cOrt > -1 ? { Cologne: 'Köln', Munich: 'München' }[tidy(r[cOrt])] || r[cOrt] : '') : '', pay: cPay > -1 ? payDe(String(r[cPay] || '')) : 0,
+      ev: cEv.map(c => String(r[c] || '').toUpperCase().replace(/[^A-Z\d]/g, '')).filter(x => x.length > 7).sort().join(), shown: !!br }); }
+  // The house owner and the company that runs the chargers both report them (Vonovia and GLS Mobility): the same EVSE ids at the same place. The one with a display name stays.
+  const dup = sameEvse(rows);
+  const lost = new Set(astray(rows)); console.log('  de reported by two companies', dup.size); if (lost.size > rows.length / 200) { console.log('  de astray', lost.size, 'is too many: all stay'); lost.clear(); }
   console.log('  de rows', rows.length, 'for trucks only', lorry, 'far from their postcode', lost.size, [...new Set([...lost].map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.op + ', ' + r.at))].slice(0, 90).join(' | ')); if (rows.length < 5000) throw new Error('BNetzA: only ' + rows.length + ' rows');
-  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows.filter(r => !lost.has(r)))) };
+  return { src: 'Bundesnetzagentur, Ladesäulenregister', url: 'https://www.bundesnetzagentur.de/ladesaeulenkarte', lic: 'CC BY 4.0', pay: cPay > -1 ? 2 : 0, ...pack(named(rows.filter(r => !lost.has(r) && !dup.has(r)))) };
 }
 
 // ---------- France: national IRVE base on data.gouv.fr (one row per charging point) ----------
@@ -240,7 +286,7 @@ async function fr() {
   const buf = new Uint8Array(await (await get(res[0].url)).arrayBuffer()); console.log('  fr bytes', buf.length);
   const all = csv(text(buf), ','); console.log('  fr rows', all.length);
   const H = all[0].map(c => c.trim()), col = n => H.indexOf(n);
-  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cId = col('id_station_itinerance'), cN = col('nom_station'), cAd = col('adresse_station'), cCb = col('paiement_cb'), cActe = col('paiement_acte');
+  const cXY = col('coordonneesXY'), cOp = col('nom_operateur'), cEn = col('nom_enseigne'), cKw = col('puissance_nominale'), cCcs = col('prise_type_combo_ccs'), cCha = col('prise_type_chademo'), cId = col('id_station_itinerance'), cN = col('nom_station'), cAd = col('adresse_station'), cCb = col('paiement_cb'), cActe = col('paiement_acte');
   // paiement_cb: bank card at the charger; paiement_acte: pay per session without a subscription (QR code, website or card).
   const yes = v => /^(true|1|oui|vrai)$/i.test(String(v || '').trim());
   if (cXY < 0) throw new Error('IRVE: coordonneesXY missing');
@@ -260,10 +306,12 @@ async function fr() {
   // TotalEnergies Marketing runs chargers of hotels and shops, which have other prices than TotalEnergies' own: the sign stays there.
   const signs = new Map(); for (const r of all.slice(1)) { const e = tidy(unmoji(r[cEn])); (signs.get(e) || signs.set(e, new Set()).get(e)).add(r[cId]); }
   // Some write the latitude first: a hundred chargers of Guadeloupe lay in the Southern Ocean
-  const low0 = new Map(), inFr = (a, o) => (a > 41 && a < 51.6 && o > -5.6 && o < 9.9) || [[14, 18.6, -63.5, -60.5], [2, 6, -55, -51], [-21.6, -20.7, 55, 56], [-13.2, -12.5, 44.9, 45.4], [-23, -19, 163, 169], [-28, -7, -155, -134], [46.5, 47.3, -56.6, -56]].some(b => a > b[0] && a < b[1] && o > b[2] && o < b[3]);
+  const lost = new Set(), low0 = new Map(), inFr = (a, o) => (a > 41 && a < 51.6 && o > -5.6 && o < 9.9) || oversea(a, o);
   const rows = [];
-  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2] || /(?:^|[_\s-])TEST(?:[_\s-]|$)/.test(r[cEn] + ' ' + r[cN])) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
-    let k = num(r[cKw]); if (k > 1000) k /= 1000; if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
+  for (const r of all.slice(1)) { let m = String(r[cXY] || '').match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m || m[1] === m[2] || /(?<![\p{L}\d])test(?![\p{L}\d])/iu.test(r[cEn] + ' ' + r[cN])) continue; if (!inFr(+m[2], +m[1]) && inFr(+m[1], +m[2])) m = [m[0], m[2], m[1]];
+    if (!inFr(+m[2], +m[1])) { lost.add(r[cN] + ' ' + m[2] + ',' + m[1]); continue; } // 3.77 for 43.77: off Africa
+    // A wall box with CCS gives 24 or 30 kW and is DC all the same: a car's own charger does not count there
+    let k = num(r[cKw]); if (k > 1000) k /= 1000; const dc = k >= 50 || (k > 22.3 && [cCcs, cCha].some(c => c > -1 && yes(r[c]))); if (!(k >= 1.5)) low0.set(r[cKw] + ' ' + r[cOp], (low0.get(r[cKw] + ' ' + r[cOp]) || 0) + 1);
     const en = tidy(unmoji(r[cEn])).replace(/^\d{5}\s\p{L}.*$/u, ''), co = tidy(unmoji(r[cOp])).split(' | ')[0], op = firm(!en || (co && (isCode(en, '') || (signs.get(en).size < 3 && words(en).length > 2 && !isCode(co, '') && !/^TotalEnergies Marketing/i.test(co)))) ? co || en : en).replace(/^50five\b.*$/i, '50five');
     let n = tidy(unmoji(r[cN])).replace(/^(?:(?!R[ND]\d)[A-Z]{2,5}\d{1,4}[A-Z]?\s-\s*(?=[\p{L}\d])|\d{5}(?:-[A-Z]\d{2})?\s+(?=\p{L}))/u, '').replace(/,\s*France$/i, '').replace(/\s-\s\d{4,}$/, '').replace(/\s\|\s/g, ', '); n = zero(n, r[cTown]); if (/\s\d{5}(?:\s+\p{L}|$)/u.test(n)) n = at(n, r[cTown]);
     if (/^50five-/i.test(n)) n = ''; // "50five-S FR Agen, Av. Du General De Gaulle": the address says the same
@@ -271,9 +319,10 @@ async function fr() {
     const tn = towns.get(com(r[cTown])); if (tn && n.includes(' - ')) n = n.split(' - ').map(x => x === x.toUpperCase() && key(x) === key(tn) ? tn : x).join(' - '); // "DEOLS - Place Lafayette" -> "Déols - Place Lafayette"
     if (low(n) === n) n = french(n, r[cTown]);
     if (/^partage ma borne$/i.test(op)) n = ''; // home chargers that people share: the name is often the owner's own
-    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', c: r[cTown], la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? french(at(r[cAd], r[cTown]), r[cTown]) : '', dp: k >= 50 ? 1 : 0, ak: k >= 50 ? 0 : k || 0,
+    rows.push({ id: r[cId] ? 'fr' + r[cId] : '', c: r[cTown], la: +m[2], lo: +m[1], kw: k || 0, p: 1, op: clip(op, 40), n, at: cAd > -1 ? french(at(r[cAd], r[cTown]), r[cTown]) : '', dp: dc ? 1 : 0, ak: dc ? 0 : k || 0,
       pay: (cCb > -1 && yes(r[cCb]) ? 1 : 0) | (cActe > -1 && yes(r[cActe]) ? 2 : 0) }); }
   console.log('  fr without a power', [...low0].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x.join(' x ')).join(' | '));
+  if (lost.size) console.log('  fr in the sea', lost.size, [...lost].slice(0, 12).join(' | '));
   if (rows.length < 5000) throw new Error('IRVE: only ' + rows.length + ' rows');
   return { src: 'Base nationale des IRVE, data.gouv.fr', url: 'https://www.data.gouv.fr/datasets/685965d0ab901919e14a4a1b', lic: 'Licence Ouverte 2.0', pay: cCb > -1 ? 2 : 0, ...pack(named(rows).map(r => ({ ...r, n: french(r.n, r.c) }))) };
 }
@@ -354,6 +403,8 @@ function osmRow(e, lang) {
   if (!dk && !ak && /supercharger/i.test([t.name, t.brand, t.operator, t.network].join(' '))) dk = 150;
   const say = [t.name, t.brand, t.operator, t.network].join(' | ');
   if (!dk && !ak && !dc && FASTNAME.test(say)) dk = Math.min(400, Math.max(50, kw((say.match(/\d+\s?kW/i) || [])[0])));
+  // 7 kW from a "CCS" socket, as on the lamp posts of Wenea in Britain: the mapper took the wrong plug, it is AC
+  if (dk && dk < 20) { ak = Math.max(ak, dk); dk = 0; dc = false; dp = 0; }
   if (dc && !dk) dk = 50; if (dk && !dp) dp = p; // no car takes 50 kW AC
   const op = clip([lang === 'pt' && t.brand, t.operator, t.brand, t.network, /supercharger|\btesla\b|テスラ|特斯拉|테슬라/i.test(t.name) && 'Tesla'].map(x => tidy(String(x || '').split(';')[0]).replace(/,?\s+(?:Inc\.?|Ltd\.?|Limited|plc|g?GmbH(?:\s*&\s*Co\.?\s*KG)?|S\.?\s?[pr]\.?\s?[AlL]\.?|B\.?V\.?|N\.?V\.?|OÜ|Sp\.\s?z\s?o\.\s?o\.?|A\/S|ApS)$/, '').replace(/^(?:ПАО|ОАО|ЗАО|АО|ООО|ИП)\s+(?=[«"\p{L}])/u, '').replace(/^[«"]([^«»"]+)[»"]$/, '$1')).find(x => /[\p{L}\p{N}]{2}/u.test(x)) || '', 40); // Portugal: the brand on the charger ("Galp electric"), not the company
   return { id: 'o' + e.type[0] + e.id, la, lo, kw: Math.max(dk, ak), p, op,
@@ -454,7 +505,7 @@ async function nl() {
   try { for (const t of await fromGz('charging_point_tariffs_ocpi.json.gz')) { const p = ocpiPrice(t, day); if (p) tar.set((t.country_code || '') + (t.party_id || '') + '|' + t.id, JSON.stringify(p)); } console.log('  tariffs with a price', tar.size); }
   catch (e) { console.log('  no prices today:', String(e.message || e)); }
   for (const l of await fromGz('charging_point_locations_ocpi.json.gz')) { const c = l.coordinates || {}, ev = (l.evses || []).filter(e => !/REMOVED|PLANNED/.test(e.status || ''));
-    if (!ev.length || !(c.latitude > 50.7 && c.latitude < 53.7 && c.longitude > 3.2 && c.longitude < 7.3)) continue; // a few stand in Vietnam and in Kansas
+    if (!ev.length || !(c.latitude > 50.7 && c.latitude < 53.7 && c.longitude > 3.2 && c.longitude < 7.3) || (c.latitude > 52.6 && c.longitude < 4.6)) continue; // a few stand in Vietnam and in Kansas, five of Alphen aan den Rijn in the North Sea
     const pr = [[], []], con = ev.map(e => { const cs = e.connectors || [], w = Math.max(0, ...cs.map(ocpiKw)), dc = cs.some(x => /DC/.test(x.power_type || '')) || w >= 50;
       for (const x of cs) for (const id of x.tariff_ids || []) { const p = tar.get((l.country_code || '') + (l.party_id || '') + '|' + id); if (p) pr[/DC/.test(x.power_type || '') || (dc && cs.length < 2) ? 1 : 0].push(p); } return { w, dc }; });
     // OCPI capabilities: only some operators report card terminals, so a missing one does not mean "no card".
@@ -462,28 +513,32 @@ async function nl() {
     // "NL, Willibrorduslaan 29, 2171 VB, Sassenheim", "TNLP005749 - Mallorcastraat 2, Almere", "LDL-0176 Meerpaal 308": without the code and the postcode
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
       n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,8}-?\d{3,}[A-Z]?(?:\s*[-,]\s*(?=[\p{L}'\d])|\s+(?=[\p{L}']))/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
-    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)),
+    rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)), z: (/^\s*(\d{4})\s?[A-Z]{2}\s*$/i.exec(l.postal_code || '') || [])[1] || '',
       dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0, ap: often(pr[0]), dq: often(pr[1]) }); }
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
-  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows)) };
+  const off = new Set(astray(rows)); if (off.size > rows.length / 200) off.clear(); console.log('  nl far from their postcode', off.size, [...off].slice(0, 12).map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.op + ', ' + r.at).join(' | '));
+  return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows.filter(r => !off.has(r)))) };
 }
 
 // ---------- United States and Canada: NREL Alternative Fuels Data Center (public domain, U.S. DOE) ----------
 const NETN = { 'Non-Networked': '', 'NON_NETWORKED': '', 'EVGO': 'EVgo', 'eVgo Network': 'EVgo', 'ChargePoint Network': 'ChargePoint', 'CHARGEPOINT': 'ChargePoint', 'Blink Network': 'Blink', 'BLINK': 'Blink',
   'ELECTRIFY_AMERICA': 'Electrify America', 'ELECTRIFY_CANADA': 'Electrify Canada', 'CIRCUIT_ELECTRIQUE': 'Circuit électrique', 'BCHYDRO': 'BC Hydro', 'FLO': 'FLO', 'IONNA': 'IONNA', 'TESLA': 'Tesla', 'TESLA_DESTINATION': 'Tesla Destination', 'PETROCAN': 'Petro-Canada' };
 const netName = x => { const s = String(x || '').trim(); return s in NETN ? NETN[s] : s.replace(/_/g, ' ').replace(/\s+Network$/i, ''); };
-// Highest power anywhere in the record's charging units, where the feed gives it.
-function topKw(o, d = 0) { let m = 0; if (!o || typeof o !== 'object' || d > 5) return 0;
-  for (const [k, v] of Object.entries(o)) { if (typeof v === 'number' && /power_kw|^kw$|_kw$/i.test(k) && v > 0 && v <= 1000) m = Math.max(m, v); else if (typeof v === 'object') m = Math.max(m, topKw(v, d + 1)); } return m; }
+// The best plug of a station: DC from the units marked so and from CCS and CHAdeMO, AC from the others. J1772 gives 19 kW at most (80 A at 240 V).
+// Without this split a fast charger with no power in the feed took the 12 kW of the AC post beside it, and an AC post's "40" (two sockets) stood as it was.
+function plugsUs(units) { let dc = 0, ac = 0, n = 0;
+  for (const u of Array.isArray(units) ? units : []) { let fast = 0; for (const [k, c] of Object.entries((u && u.connectors) || {})) { const w = +(c && c.power_kw) || 0; if (!(w > 0 && w <= 1000)) continue;
+    if (w >= 20 && (/COMBO|CHADEMO/i.test(k) || /dc/i.test(u.charging_level || '') || (w >= 100 && !/destination/i.test(u.network || '')))) { dc = Math.max(dc, w); fast = 1; } else ac = Math.max(ac, w > 22 ? 19 : w); } n += fast; }
+  return { dc, ac, n }; }
 async function nrel(lang) {
   const cc = OSM[lang], key = process.env.NREL_API_KEY || 'DEMO_KEY';
   try { console.log('  nrel', cc);
     const j = await (await get('https://developer.nlr.gov/api/alt-fuel-stations/v1.json?fuel_type=ELEC&status=E&access=public&country=' + cc + '&limit=all&api_key=' + key, { timeout: 900000 })).json(), rows = [];
     for (const r of j.fuel_stations || []) { if (r.country && r.country !== cc) continue;
-      const dc = parseInt(r.ev_dc_fast_num, 10) || 0, l2 = parseInt(r.ev_level2_evse_num, 10) || 0, l1 = parseInt(r.ev_level1_evse_num, 10) || 0, top = topKw(r.ev_charging_units);
+      const w = plugsUs(r.ev_charging_units), all = ['ev_dc_fast_num', 'ev_level2_evse_num', 'ev_level1_evse_num'].reduce((n, k) => n + (parseInt(r[k], 10) || 0), 0), dc = parseInt(r.ev_dc_fast_num, 10) || Math.min(w.n, all), top = dc ? w.dc : w.ac;
       // cards_accepted: A, D, M, V (card brands), Debit, CREDIT, APPLE_PAY, ANDROID_PAY ... (filled for about one station in nine).
       const card = lang === 'us' && /(^|\s)(A|D|M|V|Debit|CREDIT|APPLE_PAY|ANDROID_PAY)(\s|$)/.test(String(r.cards_accepted || ''));
-      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: dc + l2 + l1 || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0, pay: card ? 1 : 0 }); }
+      rows.push({ id: 'n' + r.id, la: num(r.latitude), lo: num(r.longitude), kw: top || (dc ? 50 : 0), p: all || 1, op: clip(netName(r.ev_network), 40), n: unmoji(r.station_name), dp: dc, ak: 0, pay: card ? 1 : 0 }); }
     if (rows.length < 1000) throw new Error('only ' + rows.length + ' stations');
     return { src: 'NREL Alternative Fuels Data Center', url: 'https://afdc.energy.gov/stations', lic: 'Public domain, U.S. Department of Energy', pay: lang === 'us' ? 1 : 0, ...pack(rows, lang) };
   } catch (e) { console.log('  nrel', String(e.message || e), '- using OpenStreetMap'); return osm(lang); }
@@ -621,7 +676,7 @@ async function main() {
   const langs = process.argv.slice(2).filter(l => SRC[l] || OSM[l]);
   for (const lang of langs.length ? langs : ['tr', 'de', 'fr', ...Object.keys(OSM)]) {
     const file = 'stations/' + lang + '.json';
-    try { const t0 = Date.now(), d = forCars(lang, await (SRC[lang] || osm)(lang));
+    try { const t0 = Date.now(), d = atHome(lang, forCars(lang, await (SRC[lang] || osm)(lang)));
       const prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
       const had = prev ? oneSite(prev.s.filter(x => !OSM[lang] || SRC[lang] || !NOTCAR.test(x[5] + ' | ' + prev.ops[x[4]])).map(x => ({ la: x[0], lo: x[1], kw: x[2], p: x[3], op: prev.ops[x[4]], n: x[5], dp: x[6], ak: x[7], pay: 0 }))).length : 0;
       if (had > 500 && d.s.length < had * .7) throw new Error('only ' + d.s.length + ' stations, previous file had ' + had + '; keeping it');
