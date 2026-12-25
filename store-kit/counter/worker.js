@@ -3,7 +3,8 @@
 // Deployed as the Cloudflare Worker "evpark-count" at https://evpark-count.vardan.systems (workers.dev off),
 // with the D1 database "evpark-count-db" bound as DB. Table: schema.sql. The app sends POST /c {"e","p","r"}.
 // GET /api/panel-ozet gives the Vardan panel daily totals (format v2: Turkish days, the last 35 days, oldest first) and
-// answers only the panel server's address; everyone else gets the same 404 as any unknown path. Besides DB it reads,
+// answers only the panel server's address; everyone else gets the same 404 as any unknown path. ADIM (below) are more steps, taken only
+// while the variable ADIM_SAY is "1": off by default, and on only once the privacy page names them. Besides DB it reads,
 // when they are bound, the station report database (RDB, "evpark-report-db": reports per day, which hold no personal data)
 // and the Community database (CDB, "evpark-community-db": comments, reactions and new accounts per day). Bind CDB only once
 // the privacy page says that the Community is counted. Only numbers leave: no ID, nickname, text, place or address.
@@ -24,6 +25,10 @@ const NAMES = {
   yorum: 'Topluluk yorumu', tepki: 'Haber tepkisi', topluluk_hesap: 'Topluluk hesabı açılışı'
 };
 const TRD = "date((t + 180) * 60, 'unixepoch')";
+// Steps of the welcome and of Plus, each sent once per installation (index.html, adim). They carry no region.
+const ADIM = ['karsilama', 'secim', 'konum_ret', 'teklif_kutu', 'teklif_rota', 'teklif_uyari', 'teklif_favori', 'teklif_arabam',
+  'satin_al', 'vazgec', 'alim_hata', 'onay_bekliyor', 'urun_yok'];
+const SAYILAN = { open: 'acilis', onb: 'karsilama_bitti', ...FROM_EV };
 
 // ---------- Vardan paneli: açılışı kim yaptı (dışarıdan / biz / robot) ----------
 // Sayılan her açılış üç sınıftan birine de yazılır: "biz" (panel_ekip tablosundaki ekip ağları), "robot" (mağaza incelemesi,
@@ -93,6 +98,36 @@ async function ayrimOku(env, ilk) {
     return o;
   };
 }
+// Sayılan her olay sınıfıyla da toplanır (gün, platform, olay, sınıf); tablo yoksa atlanır (goc-adim.sql).
+async function adimYaz(env, g, platform, olay, sinif) {
+  if (!sinif) return;
+  try {
+    await env.DB.prepare(
+      "INSERT INTO panel_adim_ayrim (gun, platform, adim, sinif, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(gun, platform, adim, sinif) DO UPDATE SET n = n + 1"
+    ).bind(g, platform, olay, sinif).run();
+  } catch (e) {
+    console.log("adim", String(e));
+  }
+}
+// Panel özeti: gün → { rota: { dis, biz, robot: { ios, android } }, ... }. Ölçülmeyen gün ve hiç açılmamış adımlar yazılmaz.
+async function adimOku(env, ilk) {
+  let satirlar, baslar;
+  try {
+    satirlar = (await env.DB.prepare("SELECT gun, platform, adim, sinif, n FROM panel_adim_ayrim WHERE gun >= ?").bind(ilk).all()).results || [];
+    baslar = (await env.DB.prepare("SELECT adim, MIN(gun) AS gun FROM panel_adim_ayrim GROUP BY adim").all()).results || [];
+  } catch {
+    return () => null;
+  }
+  const bas = (l) => baslar.filter((r) => l.includes(r.adim)).map((r) => r.gun).sort()[0];
+  const eski = Object.keys(SAYILAN), b1 = bas(eski), b2 = bas(ADIM);
+  return (g) => {
+    const l = [...(b1 && g >= b1 ? eski : []), ...(b2 && g >= b2 ? ADIM : [])];
+    if (!l.length) return null;
+    const o = Object.fromEntries(l.map((a) => [a, Object.fromEntries(["dis", "biz", "robot"].map((s) => [s, { ios: 0, android: 0 }]))]));
+    for (const r of satirlar) if (r.gun === g && o[r.adim]?.[r.sinif]) o[r.adim][r.sinif][r.platform] = r.n;
+    return Object.fromEntries(l.map((a) => [SAYILAN[a] || a, o[a]]));
+  };
+}
 
 async function summary(env, now) {
   const today = trDay(now);
@@ -159,8 +194,8 @@ async function summary(env, now) {
     return { gun: d, aktif: active(d), yeni: { ios: n(d, 'onb', 'ios'), android: n(d, 'onb', 'android') }, kullanim };
   });
   // TestFlight and team phones cannot be told apart from users.
-  const ayrim = await ayrimOku(env, first);
-  return { v: 2, olcum_ts: Math.floor(now / 1000), olcum_bas: START, ekip_dahil: true, ayrim_bas: AYRIM_BAS, gunler: gunler.map(x => ({ ...x, ayrim: ayrim(x.gun) })), adlar };
+  const ayrim = await ayrimOku(env, first), adimlar = await adimOku(env, first);
+  return { v: 2, olcum_ts: Math.floor(now / 1000), olcum_bas: START, ekip_dahil: true, ayrim_bas: AYRIM_BAS, gunler: gunler.map(x => ({ ...x, ayrim: ayrim(x.gun), adimlar: adimlar(x.gun) })), adlar };
 }
 
 export default {
@@ -176,10 +211,13 @@ export default {
     if (t.length > 200) return new Response(null, { status: 413 });
     let b; try { b = JSON.parse(t); } catch (e) { return new Response(null, { status: 400 }); }
     const e = String(b && b.e || ''), p = b && (b.p === 'ios' || b.p === 'android') ? b.p : '', r = /^[A-Z]{2}$/.test(String(b && b.r || '')) ? b.r : 'XX';
-    if (!EV.has(e) || !p) return new Response(null, { status: 400 });
+    const adim = env.ADIM_SAY === '1' && ADIM.includes(e);
+    if (!EV.has(e) && !adim || !p) return new Response(null, { status: 400 });
     const day = trDay(Date.now());
-    await env.DB.prepare('INSERT INTO counts (day, event, platform, region, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (day, event, platform, region) DO UPDATE SET n = n + 1').bind(day, e, p, r).run();
-    if (e === 'open' || e === 'onb') await ayrimYaz(env, day, p, await ayrimSinifi(req, env), e === 'open' ? 1 : 0, e === 'onb' ? 1 : 0);
+    await env.DB.prepare('INSERT INTO counts (day, event, platform, region, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT (day, event, platform, region) DO UPDATE SET n = n + 1').bind(day, e, p, adim ? 'XX' : r).run();
+    const sinif = await ayrimSinifi(req, env);
+    if (e === 'open' || e === 'onb') await ayrimYaz(env, day, p, sinif, e === 'open' ? 1 : 0, e === 'onb' ? 1 : 0);
+    await adimYaz(env, day, p, e, sinif);
     return new Response(null, { status: 204 });
   }
 };
