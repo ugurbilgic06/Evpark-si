@@ -10,9 +10,11 @@ const workspace=resolve(root,'..');
 export const base=resolve(process.env.TABAN || resolve(workspace,'taban'));
 export const approved=resolve(process.env.ONAYLI || resolve(workspace,'onayli'));
 export const out=resolve(workspace,'cikti',process.env.EVP_ARAC_CHECK==='1'?'arac':'');
-export const sizes=[[360,640],[390,844],[820,1180]];
-export const themes=['gun','gece'];
-export const languages='tr de es fr it pt nl pl ru ar ko zh ja'.split(' ');
+// A part of the matrix: BOYUT=320x568,360x640 TEMA=gun DIL=de,ar node scripts/tasarim-check.mjs
+const part=(name,all)=>process.env[name] ? process.env[name].split(',') : all;
+export const sizes=part('BOYUT',['360x640','390x844','820x1180']).map(s=>s.split('x').map(Number));
+export const themes=part('TEMA',['gun','gece']);
+export const languages=part('DIL','tr de es fr it pt nl pl ru ar ko zh ja'.split(' '));
 export const origin=[29.0068,41.0611], stop=[29.0148,41.0651], end=[29.0328,41.0741];
 export const flags={rep:1,nav:1,design:1,comm:1,car:1,rwx:1,bq:1,push:1};
 const host='http://127.0.0.1:8127';
