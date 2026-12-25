@@ -1725,6 +1725,9 @@ html.native .rt-plus{all:unset;box-sizing:border-box;display:grid;grid-template-
 html.native .rt-plus .code{grid-column:1}
 html.native .rt-plus b{grid-column:1;margin-top:2px;font-weight:700}
 html.native .rt-plus small{grid-column:1;margin-top:2px}
+/* What the plan brings stands on the first line, next to the Plus mark */
+html.native :is(#rt-al,#ev-charging) .rt-plus .rt-gain{grid-column:1;margin:0;color:inherit;font-size:inherit;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+html.native :is(#rt-al,#ev-charging) .rt-plus .rt-gain + b{font-size:13px;font-weight:500;color:var(--sub,var(--muted))}
 .rt-exp{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.rt-exp .btn{min-height:48px}#ev-charging .rt-exp{display:none}
 html.native .rt-plus i{grid-column:2;grid-row:1 / span 2;padding:7px 12px;border-radius:999px;background:#F5B800;color:#0B0D10;font:800 .78rem/1 var(--body);font-style:normal}
 html.native .rt-plus:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
@@ -3260,8 +3263,9 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus.
      Until the driver enters the charge, the trip is reckoned from the 80% that the slider starts at and no number is shown. */
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
-    return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b>'+
-      (cockpit && !cockpit.entered() ? '' : '<small data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small>')+'<i>Plus</i></button>'+box; }
+    var where = hesc(Tf('Where to stop and for how long'));
+    return '<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
+      '<small class="rt-gain" data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }

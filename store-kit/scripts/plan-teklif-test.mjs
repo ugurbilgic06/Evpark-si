@@ -4,6 +4,15 @@ import {chromium} from 'playwright';
 import {open,origin,report} from './check-browser.mjs';
 import {scene} from './check-screens.mjs';
 
+// What the plan brings is the first line of the offer and shows without scrolling
+async function firstLine(page){
+  await page.waitForTimeout(400);
+  return page.evaluate(()=>{
+    const line=document.querySelector('#rt-al .rt-plus').firstElementChild;
+    const box=document.querySelector('.ev-plan-scroll');
+    return {text:line.innerText,seen:box.scrollTop===0 && line.getBoundingClientRect().bottom<=box.getBoundingClientRect().bottom};
+  });
+}
 const browser=await chromium.launch();
 for (const [lang,locked] of [['tr',true],['de',true],['tr',false],['en',false]]){
   const s=await open(browser,{}), page=s.page;
@@ -15,6 +24,9 @@ for (const [lang,locked] of [['tr',true],['de',true],['tr',false],['en',false]])
     await el.waitFor();
     if (locked){
       assert.match(await el.locator('small').innerText(),/\d/);
+      const line=await firstLine(page);
+      assert.match(line.text,/\d/);
+      if (lang==='tr') assert.ok(line.seen); // the card's foot takes one line more in German
       assert.equal(await page.locator('#rt-al .rt-exp').count(),0);
     } else {
       const href=await el.locator('a').last().getAttribute('href');
@@ -40,6 +52,7 @@ for (const [name,to,offer,say] of [['Sivas',[37.01,39.75],true,true],['Kırıkka
     assert.equal(await el.count(),offer?1:0);
     if (offer){
       assert.doesNotMatch(await el.innerText(),/\d/);
+      assert.deepEqual(await firstLine(page),{text:'Nerede durup ne kadar şarj edeceğiniz',seen:true});
       await el.click();
       // The sheet names the stop only when a full battery would not reach either
       assert.equal(await page.locator('#plus-ctx').isVisible(),say);
