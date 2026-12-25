@@ -18,8 +18,9 @@ Dal: `claude/hesapa-evpark`. Taban: `claude/project-thread-njfgk8`. Birleştirme
 
 ## 2.3 Diller ve taşma (bitti)
 - 1.488 metin 13 dilde eksiksiz. Düzeltilen: üç Çince metin basit yazıdan geleneksel yazıya, 24 İspanyolca metinde hitap, 4 Türkçe hava metninde hız birimi. Deneme: `node store-kit/probe/dil.mjs`.
-- `tasarim-check.mjs` artık seçilen boyut, tema ve dille de çalışıyor: `BOYUT=320x568 TEMA=gun DIL=de,ar`. 320 px'te 34 ekran, 13 dil: 3.100 denetimin 3.076'sı geçti, kalan 24'ü 17 ekran ve hepsi yalnız rapor:
-  - Sürüş ve kamera ekranında harita kaynağı yazısı açılınca bir düğmenin üstüne geliyor (harita kısmı; 16 ekran).
+- `tasarim-check.mjs` artık seçilen boyut, tema ve dille de çalışıyor: `BOYUT=320x568 TEMA=gun DIL=de,ar`. 320 px'te 34 ekran, 13 dil: 3.100 denetimin 3.076'sı geçti. Kalan 24'ü yalnız rapor edildi, düzeltilmedi:
+  - 13 dilde sürüş, 3 dilde kamera ekranı: harita kaynağı yazısı bir düğmenin üstüne geliyor (harita kısmı).
+  - 7 dilde şarj planı ekranı (de, es, fr, pt, nl, pl, ru): ana düğme alt sekmelerin arkasında kalıyor, kaydırınca görünüyor (harita kısmı).
   - Hollandaca favorilerde "Verwijderen" düğmesi 2 piksel taşıyor.
 - Bakılamadı: rehber, haber ve yasal metin çevirileri; ana dili konuşan birinin okuması.
 
@@ -38,4 +39,4 @@ Dal: `claude/hesapa-evpark`. Taban: `claude/project-thread-njfgk8`. Birleştirme
 - Tarayıcı denemeleri için `PW_CHROMIUM` kurulu tarayıcıyı, `TABAN` taban dalın ayrı kopyasını göstermeli.
 
 ## Sırada
-- Bölüm 2 eleştirisi.
+- Bölüm 2 bitti, dal birleştirilmeyi bekliyor.
