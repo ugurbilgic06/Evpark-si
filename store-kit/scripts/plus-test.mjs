@@ -35,6 +35,8 @@ await run(async browser=>{
         assert.equal(await text(page,'#mc-plus-s'),row);
         await page.click('#mc-plus');
         assert.equal(await page.locator('#plus-go').innerText()===row,row!=='');
+        // The sheet also says what stays free
+        await page.locator('#plus .plus-d',{hasText:/^Şarj bulma, fiyatlar, rotalar .* ücretsizdir/}).waitFor();
         await language(page,'de');
         assert.equal(await text(page,'#mc-plus-s'),row && row.split(' ')[0]+' Tage kostenlos testen');
         await language(page,'tr');
