@@ -115,13 +115,14 @@ function inspect({name,main,lang,driving}){
           (!keyboard && rect.height<height*(quick ? .29 : .4))) functional.push('panel '+JSON.stringify(rect));
       if (cs(list).overflowY!=='auto' || list.clientHeight<56 || list.getBoundingClientRect().bottom>rect.bottom+1)
         functional.push('liste '+list.clientHeight);
-      const required=['#nav-ic','#nav-d','#nav-i','.ev-speed'];
+      const guidance=$('#nav-i').classList.contains('sr')?'#nav-r':'#nav-i';
+      const required=['#nav-ic','#nav-d',guidance,'.ev-speed'];
       if(camera) required.push('#nav-cam');
       for (const selector of required){
         const el=$(selector), r=el.getBoundingClientRect();
         if (!shown(el) || r.top<offsetTop-.5 || r.bottom>rect.top+.5 || !inside(r)) functional.push(selector+' '+JSON.stringify(r));
       }
-      if (!$('#nav-sp b')?.textContent || overlap($('.ev-speed'),$('#nav-i')) ||
+      if (!$('#nav-sp b')?.textContent || overlap($('.ev-speed'),$(guidance)) ||
           (camera && overlap($('.ev-speed'),$('#nav-cam')))) functional.push('hız');
       if (mode==='text' && (!shown($('#nav-q')) || $('#nav-q').getBoundingClientRect().bottom>rect.bottom)) functional.push('klavye');
     }

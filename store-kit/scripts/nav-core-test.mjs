@@ -214,11 +214,15 @@ verify('arama/uzunluk ve emoji',()=>{
 });
 verify('sürüş/ok ve alt kontroller',()=>{
   const rect=(top,height=60)=>({getBoundingClientRect:()=>({top,bottom:top+height,height})});
-  ctx.one=()=>rect(0,210);
-  ctx.$=id=>rect(id==='ev-next'?438:470);
-  const p=ctx.drivePadding(640),center=(640+p.top-p.bottom)/2;
-  assert.ok(center-41>210 && center+41<438);
-  return center+' px';
+  const cases=[[640,72,484],[844,131,648],[640,210,438,true],[640,280,398,true]];
+  for(const [h,top,bottom,stop] of cases){
+    ctx.one=s=>s==='#nav .nav-hd'?rect(0,top):rect(stop?bottom+74:bottom);
+    ctx.$=()=>stop?rect(bottom):rect(0,0);
+    const p=ctx.drivePadding(h),center=(h+p.top-p.bottom)/2;
+    assert.ok(center-41>top && center+41<bottom);
+    if(bottom-top>=160) assert.ok(Math.abs(center-(top+.7*(bottom-top)))<=.5);
+  }
+  return cases.length;
 });
 verify('harici navigasyon/ara noktalar',()=>{
   const d={...to(end),stops:via.map(to)};

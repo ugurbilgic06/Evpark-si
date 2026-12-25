@@ -193,8 +193,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const grip = button('Charging stations','<i></i>',()=>setSheet(size==='closed'?'half':size==='half'?'full':'closed'),'ev-grip');
   grip.setAttribute('aria-expanded','false');
   deck.append(grip);
-  const summary = add(deck,'div','ev-summary');
-  const nearbySlides=carousel(deck);
+  const sheetWindow=add(deck,'div','ev-sheet-window');
+  const stack=add(sheetWindow,'div','ev-stack');
+  const head=add(stack,'div','ev-sheet-head');
+  const peek=add(head,'div','ev-peek');
+  const summary = add(peek,'div','ev-summary');
+  const nearbySlides=carousel(peek);
   let introSlides, scheduled=false, slideSource;
   function carousel(parent){
     const box=add(parent,'div','ev-carousel');
@@ -209,7 +213,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     function schedule(ms=4500){
       clearTimeout(timer);
-      if (parent===deck || motion.matches || rail.children.length<2) return;
+      if (parent===peek || motion.matches || rail.children.length<2) return;
       timer=setTimeout(()=>{
         if (rail.clientWidth && !document.hidden && !document.querySelector('dialog[open]') &&
             !rail.querySelector(':focus-visible')){
@@ -219,7 +223,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         schedule();
       },ms);
     }
-    if (parent!==deck){
+    if (parent!==peek){
       motion.addEventListener?.('change',()=>schedule());
       for (const event of ['pointerdown','pointerup','touchend','wheel','keydown']){
         rail.addEventListener(event,()=>schedule(10000),{passive:true});
@@ -237,7 +241,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return cards=>{
       rail.replaceChildren(); dots.replaceChildren();
       box.hidden=!cards.length;
-      const tabbed=parent===deck && cards.length>1;
+      const tabbed=parent===peek && cards.length>1;
       for (const {kind,label,tab,value,detail,caption,criterion,iconId,i,target} of cards){
         const station=i!=null;
         const card=add(rail,'div','ev-highlight');
@@ -252,7 +256,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           info.onclick=()=>{ schedule(10000); siteOpen(i); };
           card.append(button('Directions','',()=>{
             schedule(10000);
-            if (parent!==deck) $('ev-start').click();
+            if (parent!==peek) $('ev-start').click();
             routeTo({...target});
           },'ev-directions'));
         }
@@ -265,7 +269,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         } else if (cards.length>1) add(dots,'i','');
       }
       box.classList.toggle('ev-tabbed',tabbed);
-      if (parent===deck) select(cards.some(c=>c.kind===selected)?selected:cards[0]?.kind);
+      if (parent===peek) select(cards.some(c=>c.kind===selected)?selected:cards[0]?.kind);
       else { rail.scrollLeft=0; active(); schedule(); }
     };
   }
@@ -314,6 +318,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     scheduled=true;
     function render(){
       scheduled=false;
+      if (drag || frame){ pendingSlides=true; return; }
       if ((RT || NV) && $('onb').hidden) return;
       const data=ST[stShown], tar=tarIn(stShown);
       const source=[data,tar,stShown,lang,dSym(),mi(),...(NEARME||[])];
@@ -323,22 +328,22 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       arrange();
       introSlides?.(national);
       nearbySlides(NEARME?nearby:national);
-      if (!NV && !RT) MAP?.resize();
     }
     if (window.requestIdleCallback) window.requestIdleCallback(render,{timeout:1600});
     else requestAnimationFrame(()=>setTimeout(render,0));
   }
-  const search = button('Search places or stations',brand+'<span class="ev-well">'+icon('find')+'<span>Search places or stations</span></span>',()=>openSearch(),'ev-search ev-key');
+  const searchField='<span class="ev-well">'+icon('find')+'<span>Search places or stations</span></span>';
+  const search=button('Search places or stations',brand+searchField,()=>openSearch(),'ev-search ev-key');
+  const sheetSearch=button('Search places or stations',searchField,()=>openSearch(),'ev-sheet-search ev-key');
+  head.append(sheetSearch);
   const shortcuts=add(wrap,'div','ev-place-pills');
   const planBox = $('rt');
   wrap.prepend(search,mapBox,planBox);
   const stations=$('st-list'), locate=one('.st-bar',wrap);
-  const sort=add(deck,'div','ev-sort');
-  const list=add(deck,'div','ev-list');
+  const sort=add(head,'div','ev-sort');
+  const list=add(stack,'div','ev-list');
   list.append(stations);
-  deck.insertBefore(locate,sort);
-  const more=button('Charging stations','<span>Charging stations</span>'+icon('chev',18),()=>setSheet('full'),'ev-key ev-all');
-  deck.append(more);
+  sheetSearch.before(locate);
   // Keep the original list nodes, indices and delegated station actions.
   let order='nearest';
   for (const [id,label] of [['nearest','Nearest'],['cheapest','Cheapest'],['power','Top power']]){
@@ -352,16 +357,15 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   const stationUpdates=new MutationObserver(arrange);
   function arrange(){
+    if (drag || frame){ pendingRows=true; return; }
+    pendingRows=false;
     stationUpdates.disconnect();
     const rows=[...stations.querySelectorAll('.st-row')];
     const country=nearFrom.country || stShown, data=ST[country];
     const hasRows=!stations.hidden && rows.length>0;
     deck.classList.toggle('ev-local',hasRows);
-    const action=hasRows?'Charging stations':'Discover';
-    more.setAttribute('aria-label',Tf(action));
-    one('span',more).textContent=action;
     if (hasRows && locate.parentNode!==list) stations.after(locate);
-    else if (!hasRows && locate.parentNode!==deck) sort.before(locate);
+    else if (!hasRows && locate.parentNode!==head) sheetSearch.before(locate);
     for (const key of sort.children) key.setAttribute('aria-pressed',String(key.dataset.sort===order));
     if (hasRows && data && NEARME){
       const ranked=rows.map(row=>{
@@ -380,19 +384,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       if (ranked.some(({row},i)=>row!==rows[i])) stations.append(...ranked.map(r=>r.row));
     }
     stationUpdates.observe(stations,{childList:true,attributes:true,attributeFilter:['hidden']});
-    if (size==='half') fitRows();
+    measureSheet();
   }
-  arrange();
-  // A half-open sheet is a preview. Only whole rows can receive focus here.
-  function fitRows(){
-    if (size!=='half' || !list.clientHeight) return;
-    const rows=[...stations.querySelectorAll('.st-row')];
-    for (const row of rows) row.hidden=false;
-    const bottom=list.getBoundingClientRect().bottom;
-    const fits=rows.map(row=>row.getBoundingClientRect().bottom<=bottom+.5);
-    rows.forEach((row,i)=>row.hidden=!fits[i]);
-  }
-  new ResizeObserver(fitRows).observe(list);
 
   const discover=add(list,'div','ev-discover','<h3>Discover</h3>');
   const detailHead=add(deck,'div','ev-section-head');
@@ -426,6 +419,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const key=button(label,icon(symbol)+'<span>'+label+'</span>'+icon('chev',18),()=>{
       if (id==='guide'){ guide.click(); return; }
       if (id==='sights') one('[data-c="sights"]',$('g-cats')).click();
+      if (frame) rest('full');
       detail=key;
       returnTop=list.scrollTop;
       deck.dataset.section=id;
@@ -478,73 +472,320 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     list.scrollTop=returnTop;
     detail.focus({preventScroll:true});
     detail=null;
+    measureSheet();
+  }
+  // The sheet stays as tall as the usable viewport. Its resting positions
+  // depend on real translated content, including safe areas and wrapped rows.
+  const scroller=()=>detail?sectionBody:list;
+  const snapY={full:0,half:0,closed:0};
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const translate=(el,dy)=>{ el.style.transform='translate3d(0,'+dy+'px,0)'; };
+  const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+  let sheetY=0, safeTop=0, peekHeight=0, listY=0, maxScroll=0, drag, frame=0, wheelEnd=0;
+  let scrollDirty=false, pendingLayout=false, pendingSlides=false;
+  let paintLabels, pendingPaint=false, pendingRows=false, mapPadding=0;
+  deck.dataset.size=size;
+
+  function measureSheet(){
+    if (drag || frame){ pendingLayout=true; return; }
+    pendingLayout=false;
+    const height=deck.clientHeight;
+    if (!height || detail) return;
+    const local=deck.classList.contains('ev-local');
+    const rows=[...stations.querySelectorAll('.st-row')];
+    for (const row of rows) if (row.hidden) row.hidden=false;
+    safeTop=grip.offsetTop;
+    peekHeight=peek.offsetHeight;
+    const closed=44+peekHeight+(local?0:locate.offsetHeight+8);
+    const headerHeight=44+head.offsetHeight;
+    // Measure the entire scroll range even when the closed list is clipped.
+    const top=list.getBoundingClientRect().top-list.scrollTop;
+    const content=discover.getBoundingClientRect().bottom-top;
+    maxScroll=Math.max(0,Math.round(content+16-(height-safeTop-headerHeight)));
+    const available=Math.min(innerHeight*.62,height-safeTop-144);
+    const items=local?rows:[...discover.querySelectorAll('button')];
+    let half=headerHeight, count=0;
+    for (const item of items){
+      const next=Math.ceil(headerHeight+item.getBoundingClientRect().bottom-top+8);
+      if (count && next>available && half>=closed+48) break;
+      half=next;
+      count++;
+    }
+    snapY.closed=Math.max(0,height-closed);
+    snapY.half=clamp(height-half,0,Math.max(0,snapY.closed-1));
+    sheetY=snapY[size];
+    if (size==='half' && local) rows.slice(count).forEach(row=>row.hidden=true);
+    drawSheet();
+    // Leave the map rendered down to the lowest stop, even behind the
+    // preview. Pulling it down never exposes an empty strip or resizes GL.
+    const inset=Math.max(0,closed-12)+'px';
+    const changed=mapBox.style.getPropertyValue('--sheet-inset')!==inset;
+    if (changed) mapBox.style.setProperty('--sheet-inset',inset);
+    const cover=size==='half'?snapY.closed-sheetY:0;
+    mapBox.style.setProperty('--sheet-cover',cover+'px');
+    if (changed && !NV && !RT) MAP?.resize();
+    // Centre on the exposed map. Restore the home camera before route fitting.
+    const bottom=cover?Math.max(0,cover+12-safeTop):0;
+    if (MAP && !NV && bottom!==mapPadding){
+      mapPadding=bottom;
+      pendingPaint=false; // MapLibre will redraw labels on idle.
+      MAP.setPadding({bottom});
+    }
+  }
+  const sheetLayout=new ResizeObserver(measureSheet);
+  for (const el of [deck,peek,head,stations,discover]) sheetLayout.observe(el);
+
+  // MapLibre reuses this canvas for routes and driving. Only the home map
+  // consumes these offsets. The controls never reflow at a sheet stop.
+  function drawMapControls(closed){
+    const room=sheetY-safeTop;
+    const offset=sheetY-snapY.closed;
+    const fade=clamp((room-68)/40,0,1);
+    mapBox.style.setProperty('--controls-y',offset+'px');
+    mapBox.style.setProperty('--controls-opacity',fade);
+    mapBox.style.setProperty('--controls-visibility',fade?'inherit':'hidden');
+    const pills=clamp((room-180)/64,0,1);
+    // The map keys start 56px above the sheet. Leave 12px between the two 44px rows.
+    translate(shortcuts,sheetY-112);
+    shortcuts.style.opacity=pills;
+    shortcuts.style.visibility=pills?'':'hidden';
+    // The search in the sheet takes over as the map search leaves the viewport.
+    translate(search,(closed-1)*(safeTop+80));
+  }
+  function drawSheet(){
+    if (scrollDirty){
+      scroller().scrollTop=listY;
+      scrollDirty=false;
+    }
+    if (deck.dataset.motion==='scroll' && size==='full') return;
+    const closed=clamp((sheetY-snapY.half)/Math.max(1,snapY.closed-snapY.half),0,1);
+    const inset=Math.max(0,safeTop-sheetY);
+    translate(deck,sheetY);
+    translate(grip,inset-safeTop);
+    drawMapControls(closed);
+    if (detail){
+      translate(detailHead,inset-safeTop);
+      translate(sectionBody,inset-safeTop);
+      return;
+    }
+    // One continuous strip. The preview sits immediately above the search
+    // and list and rolls out through the clip below the handle.
+    translate(sheetWindow,inset);
+    translate(stack,peekHeight*closed);
+  }
+
+  function rest(next){
+    cancelAnimationFrame(frame);
+    frame=0; drag=null; scrollDirty=false;
+    if (next==='full' && size==='full' && deck.dataset.motion==='scroll'){
+      delete deck.dataset.motion;
+      return flushSheetUpdates();
+    }
+    if (next!==size) pendingPaint=true;
+    if (next!=='full'){
+      closeDetail();
+      list.scrollTop=0;
+    }
+    size=deck.dataset.size=next;
+    delete deck.dataset.motion;
+    const full=size==='full', closed=size==='closed';
+    grip.setAttribute('aria-expanded',String(!closed));
+    grip.setAttribute('aria-label',Tf(full?'Map':'Charging stations'));
+    mapBox.inert=full;
+    search.hidden=!closed;
+    search.classList.toggle('ev-search',closed);
+    sheetSearch.classList.toggle('ev-search',!closed);
+    measureSheet();
+    if (detail) { sheetY=0; drawSheet(); }
+    flushSheetUpdates();
+  }
+  function flushSheetUpdates(){
+    if (pendingRows) arrange();
+    else if (pendingLayout) measureSheet();
+    if (pendingSlides){ pendingSlides=false; scheduleSlides(); }
+    if (pendingPaint && size!=='full'){ pendingPaint=false; paintLabels?.(); }
+  }
+  function prepareSheet(){
+    cancelAnimationFrame(frame);
+    frame=0;
+    deck.dataset.motion='drag';
+    search.classList.add('ev-search');
+    search.hidden=false;
+    for (const row of stations.querySelectorAll('.st-row[hidden]')) row.hidden=false;
+  }
+  function nearest(projected){
+    return Object.keys(snapY).reduce((a,b)=>
+      Math.abs(projected-snapY[a])<Math.abs(projected-snapY[b])?a:b);
+  }
+  function settle(next,v=0){
+    const end=snapY[next];
+    if (reduced.matches || Math.abs(sheetY-end)<.5) return rest(next);
+    deck.dataset.motion='spring';
+    // Exact critically damped solution, with finger velocity in px/ms.
+    const start=performance.now(), offset=sheetY-end, k=.019;
+    function tick(now){
+      const t=Math.max(0,now-start);
+      sheetY=clamp(end+(offset+(v+k*offset)*t)*Math.exp(-k*t),0,snapY.closed);
+      if (Math.abs(sheetY-end)<.35 || t>600) return rest(next);
+      drawSheet();
+      frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
   }
   function setSheet(next){
-    closeDetail();
-    const full=next==='full';
-    size=next;
-    deck.dataset.size=size;
-    deck.classList.toggle('ev-expanded',size!=='closed');
-    grip.setAttribute('aria-expanded',String(size!=='closed'));
-    grip.setAttribute('aria-label',Tf(full?'Map':'Charging stations'));
-    if (full) grip.after(search);
-    else if (search.parentNode!==wrap) wrap.prepend(search);
-    list.scrollTop=0;
-    for (const row of stations.querySelectorAll('.st-row')) row.hidden=false;
-    fitRows();
-    MAP?.resize();
+    if (detail) closeDetail();
+    if (!deck.clientHeight || reduced.matches) return rest(next);
+    prepareSheet();
+    settle(next);
   }
-  deck.dataset.size=size;
-  let mouseY;
-  grip.addEventListener('pointerdown',e=>{
-    if (e.pointerType!=='mouse' || e.button) return;
-    mouseY=e.clientY;
-    grip.setPointerCapture(e.pointerId);
-  });
-  grip.addEventListener('pointerup',e=>{
-    if (mouseY==null) return;
-    const dy=e.clientY-mouseY;
-    mouseY=null;
-    if (Math.abs(dy)<=18) return;
-    const cancel=e=>e.stopImmediatePropagation();
-    grip.addEventListener('click',cancel,{once:true,capture:true});
-    setTimeout(()=>grip.removeEventListener('click',cancel,true),0);
-    pull(dy);
-  });
-  grip.addEventListener('pointercancel',()=>{mouseY=null;});
-  $('st-near').addEventListener('click',e=>{ if (e.isTrusted) setSheet('full'); });
-  // Consume the opening gesture. The next gesture belongs to the full list.
-  let drag, wheelEnd=0;
-  const scroller=()=>detail?sectionBody:list;
-  function pull(dy){
-    if (dy<0 && size!=='full') setSheet('full');
-    else if (dy>0 && size!=='closed') setSheet(size==='full'?'half':'closed');
+  function coast(v){
+    deck.dataset.motion='scroll';
+    let last=performance.now();
+    function tick(now){
+      const decay=Math.exp(-Math.max(0,now-last)/280);
+      last=now;
+      listY=clamp(listY-v*280*(1-decay),0,maxScroll);
+      scroller().scrollTop=listY;
+      v*=decay;
+      if (!listY || listY===maxScroll || Math.abs(v)<.02) return rest('full');
+      frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
   }
-  deck.addEventListener('touchstart',e=>{
-    const t=e.touches[0];
-    drag=e.touches.length===1?{x:t.clientX,y:t.clientY,header:!scroller().contains(e.target),top:scroller().scrollTop<=0}:null;
-  },{passive:true});
-  deck.addEventListener('touchmove',e=>{
-    if (!drag || e.touches.length!==1) return;
-    const t=e.touches[0],dy=t.clientY-drag.y;
-    if (Math.abs(dy)<=Math.abs(t.clientX-drag.x)) return;
-    if (size==='full' && !drag.header && (dy<0 || !drag.top)){ drag=null; return; }
-    if (e.cancelable) e.preventDefault();
-    drag.dy=dy;
-  },{passive:false});
-  deck.addEventListener('touchcancel',()=>{drag=null;});
-  deck.addEventListener('touchend',()=>{
-    if (Math.abs(drag?.dy)>32) pull(drag.dy);
+
+  // One vertical gesture owns both surfaces. Never ask WebKit to hand a
+  // native pan back midway through a touch sequence.
+  let blockClick=false;
+  function begin(id,p,target,time){
+    if (drag) return;
+    blockClick=false;
+    if (target.closest('input,select,textarea')) return;
+    // Read the resting scroll offset once. No geometry reads on move or spring frames.
+    const box=scroller(), header=!box.contains(target);
+    // A tap in the header still activates its button while the list coasts.
+    if (header && deck.dataset.motion==='scroll'){
+      cancelAnimationFrame(frame);
+      frame=0;
+      delete deck.dataset.motion;
+    }
+    const interrupted=!!frame;
+    listY=Math.max(0,box.scrollTop);
+    if (size==='full' || interrupted) maxScroll=Math.max(0,box.scrollHeight-box.clientHeight);
+    if (interrupted){
+      cancelAnimationFrame(frame);
+      frame=0;
+      if (deck.dataset.motion==='spring') deck.dataset.motion='drag';
+    }
+    drag={id,x:p.clientX,y:p.clientY,time,velocity:0,interrupted,
+      header:header && (!sheetY || listY>0),moved:false};
+  }
+  function move(id,p,time){
+    if (drag?.id!==id) return;
+    const dy=p.clientY-drag.y;
+    if (!drag.moved){
+      if (Math.abs(dy)<4 || Math.abs(dy)<Math.abs(p.clientX-drag.x)) return;
+      if (!drag.interrupted && size==='full') deck.dataset.motion='scroll';
+      drag.moved=blockClick=true;
+    }
+    const dt=Math.max(1,time-drag.time);
+    const speed=clamp(dy/dt,-4,4);
+    drag.velocity=dt>80?speed:drag.velocity+(speed-drag.velocity)*(1-Math.exp(-dt/24));
+    drag.time=time; drag.y=p.clientY;
+    // A pull from anywhere in the fixed header bypasses the list offset.
+    // A body drag consumes that offset before moving the sheet.
+    const old=listY, previous=sheetY;
+    if (drag.header) sheetY=clamp(sheetY+dy,0,snapY.closed);
+    else {
+      const delta=sheetY+dy;
+      sheetY=clamp(delta,0,snapY.closed);
+      if (delta<0) listY=Math.min(maxScroll,listY-delta);
+      else if (listY>0){
+        sheetY=Math.max(0,delta-listY);
+        listY=Math.max(0,listY-delta);
+      }
+    }
+    if (previous!==sheetY && deck.dataset.motion!=='drag') prepareSheet();
+    if (listY!==old) scrollDirty=true;
+    if (!frame && (scrollDirty || previous!==sheetY)) frame=requestAnimationFrame(()=>{
+      frame=0;
+      drawSheet();
+    });
+  }
+  function release(id,time,cancelled=false){
+    if (drag?.id!==id) return;
+    const {moved,interrupted,header,velocity,time:last}=drag;
     drag=null;
-  });
+    if (!moved && !interrupted) return flushSheetUpdates();
+    blockClick=true;
+    cancelAnimationFrame(frame);
+    frame=0;
+    drawSheet();
+    const v=cancelled?0:velocity*clamp((90-(time-last))/60,0,1);
+    if (!sheetY){
+      if (!header && listY>0 && !reduced.matches && Math.abs(v)>.06){
+        if (deck.dataset.motion!=='scroll') rest('full');
+        return coast(v);
+      }
+      return rest('full');
+    }
+    let projected=sheetY+v*150;
+    if (size==='full' && sheetY<snapY.half) projected=Math.min(projected,snapY.half);
+    settle(nearest(projected),v);
+  }
+  deck.addEventListener('click',e=>{
+    if (!blockClick || !e.detail) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    blockClick=false;
+  },true);
+  // WebKit may cancel a button's pointer stream when a native pan starts.
+  // Own touch moves in capture phase, leaving an unmoved tap to the button.
+  const touchEvents='ontouchstart' in window || !window.PointerEvent;
+  if (window.PointerEvent){
+    deck.addEventListener('pointerdown',e=>{
+      if (!e.isPrimary || e.button || (touchEvents && e.pointerType==='touch')) return;
+      begin(e.pointerId,e,e.target,e.timeStamp);
+      // Capture on the original control so a tap still reaches it and a
+      // child losing implicit touch capture cannot end the drag prematurely.
+      if (drag?.id===e.pointerId && !e.target.hasPointerCapture(e.pointerId)) e.target.setPointerCapture(e.pointerId);
+    });
+    deck.addEventListener('pointermove',e=>move(e.pointerId,e,e.timeStamp));
+    deck.addEventListener('pointerup',e=>{
+      if (drag?.id===e.pointerId && drag.moved && e.clientY!==drag.y) move(e.pointerId,e,e.timeStamp);
+      release(e.pointerId,e.timeStamp);
+    });
+    for (const event of ['pointercancel','lostpointercapture']){
+      deck.addEventListener(event,e=>release(e.pointerId,e.timeStamp,true));
+    }
+  }
+  if (touchEvents){
+    deck.addEventListener('touchstart',e=>{
+      if (e.touches.length===1) begin('touch',e.touches[0],e.target,e.timeStamp);
+      else release('touch',e.timeStamp,true);
+    },{capture:true,passive:true});
+    deck.addEventListener('touchmove',e=>{
+      if (drag?.id!=='touch' || e.touches.length!==1) return;
+      move('touch',e.touches[0],e.timeStamp);
+      if (drag.moved && e.cancelable) e.preventDefault();
+    },{capture:true,passive:false});
+    deck.addEventListener('touchend',e=>{
+      const t=e.changedTouches[0];
+      if (drag?.id==='touch' && drag.moved && t && t.clientY!==drag.y) move('touch',t,e.timeStamp);
+      release('touch',e.timeStamp);
+    },true);
+    deck.addEventListener('touchcancel',e=>release('touch',e.timeStamp,true),true);
+  }
+  window.addEventListener('blur',()=>{ if (drag) release(drag.id,0,true); });
+  $('st-near').addEventListener('click',e=>{ if (e.isTrusted) setSheet('full'); });
   deck.addEventListener('wheel',e=>{
     if (!e.deltaY || e.ctrlKey || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
     const now=performance.now(), locked=now<wheelEnd;
     if (!locked && size==='full' && (e.deltaY>0 || scroller().scrollTop>0)) return;
     e.preventDefault();
     wheelEnd=now+160;
-    if (!locked) pull(-e.deltaY);
+    if (!locked && !drag) setSheet(e.deltaY>0?'full':size==='full'?'half':'closed');
   },{passive:false});
+  arrange();
   const battery = add(document.body,'dialog','ev-modal ev-deck');
   battery.setAttribute('aria-labelledby','ev-level-title');
   battery.innerHTML = '<form method="dialog"><div class="ev-dialog-head"><label for="ev-level" id="ev-level-title">Battery level</label><button type="button" class="ev-key" aria-label="Close">×</button></div>'+
@@ -761,6 +1002,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     const pins = [];
     function paint(){
+      if (frame || drag || size==='full'){ pendingPaint=true; return; }
       pins.splice(0).forEach(p => p.remove());
       const data = ST[stShown];
       if (!data || NV || RT || !LAY.st || !m.getLayer('st-pt')) return;
@@ -790,7 +1032,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     // Without a station file there is no station layer click handler.
     m.on('click',e=>{ if (!m.getLayer('st-pt')) tapWay(e); });
+    paintLabels=paint;
     m.on('idle',paint);
+    if (size==='half') measureSheet();
     m.on('idle',wayLabels);
     document.fonts.ready.then(paint);
     m.on('moveend',()=>fastPins(RT));
@@ -1390,7 +1634,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function plan(d){
     clearWays();
-    if (d && size!=='closed') setSheet('closed');
+    if (d && (size!=='closed' || drag || frame)) rest('closed');
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
     strip.hidden=!d?.inf;
@@ -2058,35 +2302,50 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       photonSuggestions(q,request.signal).then(draw).catch(()=>draw([])).finally(request.finish);
     },220);
   }
+  // MapLibre centres the vehicle in the padded viewport. Aim 70% down
+  // the exposed road, allowing for the 82px marker on very short maps.
   function drivePadding(h){
     const top=one('#nav .nav-hd').getBoundingClientRect().bottom;
-    const bottom=Math.min(...['ev-next','ev-edit-stops','nav-k'].map(id=>{
-      const rect=$(id).getBoundingClientRect();
-      return rect.height ? rect.top : h;
-    }));
-    const delta=Math.round(top+bottom-h);
+    // Only the centre stop card can obscure the puck above the dashboard.
+    const next=$('ev-next').getBoundingClientRect();
+    const bottom=next.height?next.top:one('#nav .nav-bot').getBoundingClientRect().top;
+    const road=Math.max(0,bottom-top);
+    const target=top+Math.min(.7*road,Math.max(road/2,road-48));
+    const delta=Math.round(2*target-h);
     return {top:Math.max(0,delta),bottom:Math.max(0,-delta),left:0,right:0};
   }
   function drive(el){
     clearWays();
     const hd = one('.nav-hd',el), find=$('nav-search');
     const bottom=one('.nav-bot',el);
+    const instruction=add(one('.nav-tx',hd),'div','ev-maneuver');
+    instruction.append($('nav-i'),$('nav-r'));
+    $('nav-r').dir='auto';
+    $('nav-i').dir='auto';
     const resize=new ResizeObserver(()=>{
       fit();
-      el.style.setProperty('--footer-height',bottom.offsetHeight+'px');
+      const header=hd.offsetHeight, footer=bottom.offsetHeight;
+      const room=el.clientHeight-header-footer;
+      el.style.setProperty('--header-height',header+'px');
+      el.style.setProperty('--footer-height',footer+'px');
+      // Allow for the 184px tool column, the 60px stop row and their gaps.
+      el.classList.toggle('ev-tools-row',room<278);
+      el.classList.toggle('ev-credits-top',room<214);
+      el.classList.toggle('ev-tools-inline',room<150);
       if (NV?.last && NV.mk) navFollow(NV.mk.getLngLat(),NV.mk.getRotation());
     });
     const gauge=button('Enter charge','',changeLevel,'ev-energy');
     gauge.id='ev-drive-energy'; gauge.dataset.raw=''; bottom.append(gauge);
-    resize.observe(hd); resize.observe(bottom);
-    hd.append(find);
+    resize.observe(el); resize.observe(hd); resize.observe(bottom);
+    const tools=add(hd,'div','ev-drive-tools');
+    tools.append($('nav-cmp'),find,$('nav-v'));
     const assumed=add(hd,'div','ev-assumed','<span role="status" data-raw></span>');
     assumed.id='ev-assumed'; assumed.hidden=true;
     assumed.append(button('Enter battery level',icon('edit'),changeLevel),button('Close','×',()=>{
       delete NV.assumed; showAssumption(NV);
     }));
-    find.innerHTML=icon('find',26)+'<span>Search along route</span>';
-    find.setAttribute('aria-label','Search along route');
+    find.innerHTML=icon('find',26);
+    find.setAttribute('aria-label',Tf('Search along route'));
     find.onclick=()=>quick();
     const edit=button('Stops',icon('route',28),editor); edit.id='ev-edit-stops';
     const next=button('Stop','',editor); next.id='ev-next'; next.hidden=true; next.dataset.raw='';
@@ -2292,7 +2551,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (location.hash!=='#locations') return false;
     if (RT){ rtClear(); return true; }
     if (detail){ closeDetail(); return true; }
-    if (size!=='closed'){ setSheet('closed'); return true; }
+    if (size!=='closed' || frame || drag){ setSheet('closed'); return true; }
     return false;
   }
   return {scheduleSlides,tapWay,ways,routeLevel,driveLevel,isPlace,carFavourites,routeFavourites,receiveFavourites,leaveDrive,progress,arrivalDelay,pickWay,theme,nightAt,back,clearEditError,editError,externalNotice,locationOff,cancelForm,submitRoute,suggest,drivePadding,editorTime,mergePlan,consume,chargeUsed,chargeSeconds,vehicle:icon('vehicle',62),refresh,welcome,map,mapMode,palette,tabs,credits,chargingPlan,radar:icon('radar',23),chargeRow,site,plan,planError,eta,drive,editor,cancel,replan,charge,arrived,

@@ -192,6 +192,10 @@ html.native #ev-start,html.native #rt-go{width:100%;min-height:58px;font-size:18
 html.native #ev-start{margin-top:0;position:sticky;bottom:0}
 html.native #ev-start>span:first-of-type{flex:none}
 html.native[dir=rtl] :is(#ev-start,.ev-transition) svg{transform:scaleX(-1)}
+/* On the map the sheet and tab bar share one surface up to the safe inset. */
+html.native:has(#locations.on){--tabs:calc(72px + var(--b))}
+html.native:has(#locations.on) nav.tabs{padding-block:0 var(--b);background:var(--bg)}
+html.native:has(#locations.on) nav.tabs>div{box-shadow:none}
 html.native #locations>section{padding:0}
 html.native #locations .wrap{position:relative;height:calc(100dvh - var(--tabs));max-width:none;padding:0;display:flex;flex-direction:column}
 html.native #locations .mapbox{position:relative;flex:1;min-height:100px;margin:0;border-radius:0;width:100%;height:auto}
@@ -203,20 +207,13 @@ html.native .ev-route-kw{display:flex;align-items:center;gap:3px;color:#14181c;b
 html.native #locations .maplibregl-ctrl-bottom-left{bottom:12px}
 html.native #locations .maplibregl-ctrl-bottom-right{bottom:14px}
 html.native #locations .mapbox{container-type:size}
-/* The credits fit below the shortcuts even with the horizontal zoom bar. */
-@container (min-height:300px){
- html.native #locations .wrap:not(.ev-routing) .mapbox.live .maplibregl-ctrl-bottom-left{bottom:auto;top:calc(var(--t) + 118px)}
- html.native #locations .wrap:not(.ev-routing) .mapbox.live .maplibregl-ctrl-attrib-button{top:0;bottom:auto}
-}
 @container (max-height:344px){
- html.native #locations .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex;width:max-content;margin-right:max(18px,var(--g))}
- html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-bottom-right button{flex:none;width:44px}
- html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-bottom-right button+button{border-top:0;border-left:1px solid #ddd}
- html.native #locations .maplibregl-ctrl-top-right{top:calc(var(--t) + 78px);bottom:auto;right:0}
- html.native #locations .maplibregl-ctrl-top-right .maplibregl-ctrl-group{margin-top:0}
+ html.native #locations .ev-routing .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex;width:max-content;margin-right:max(18px,var(--g))}
+ html.native #locations .ev-routing .maplibregl-ctrl-top-right{top:calc(var(--t) + 78px);bottom:auto;right:0}
+ html.native #locations .ev-routing .maplibregl-ctrl-top-right .maplibregl-ctrl-group{margin-top:0}
 }
 @container (max-height:208px){
- html.native #locations .maplibregl-ctrl-top-right{top:auto;bottom:24px;right:154px}
+ html.native #locations .ev-routing .maplibregl-ctrl-top-right{top:auto;bottom:24px;right:154px}
 }
 html.native #locations .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px)}
 html.native #locations .maplibregl-ctrl-attrib a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:#16191c}
@@ -234,10 +231,8 @@ html.native .ev-tag svg{color:var(--gold)}
 html.native #locations .mapbox{--gold:#f5b800}
 /* Preserve the original badge with the native 44 px minimum tap target. */
 html.native .ev-tag{min-height:44px;min-width:44px}
-html.native .ev-near{position:relative;flex:none;z-index:2;display:flex;flex-direction:column;margin-top:-12px}
-html.native .ev-near[hidden]{display:none}
 html.native #rt:before{content:"";width:44px;height:4px;align-self:center;border-radius:5px;background:var(--floor);margin:8px auto 0;flex:none}
-html.native .ev-summary{display:flex;align-items:center;gap:10px;min-height:82px;padding:2px 14px 6px 10px}
+html.native .ev-summary{display:flex;align-items:center;gap:8px;min-height:84px;padding:0 var(--g) 8px}
 html.native .ev-summary>*{padding:0}
 html.native :is(.ev-range,.ev-name,.ev-add){border:0;background:none;box-shadow:none;color:var(--ink);font:600 16px var(--body)}
 html.native .ev-add{color:var(--brass)}
@@ -251,49 +246,83 @@ html.native .ev-range em{font:600 18px var(--body)}
 html.native .ev-dial{position:relative;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--gauge);border:1px solid var(--edge);box-shadow:0 0 0 1px var(--edge),0 8px 20px var(--shade)}
 html.native .ev-cell{width:76px;height:76px;gap:1px;font:700 20px/1 var(--din);letter-spacing:-1px;padding:10px 0 0}
 html.native .ev-arc,html.native .ev-dial>svg:first-child:not(:only-child){position:absolute;inset:0;width:100%;height:100%}
-/* The map owns the remaining space at both resting heights. In full view
-   it stays mounted below an opaque sheet, outside the focus/hit area. */
-html.native .ev-near:not([data-size=full]){touch-action:pan-x pinch-zoom}
-html.native .ev-near[data-size=half]{height:min(58dvh,calc(100% - var(--t) - 168px));padding-top:34px}
-html.native .ev-near[data-size=half]:not(.ev-local){height:auto;padding-top:0}
-html.native .ev-near[data-size=half]:not(.ev-local) .ev-list{flex:none}
-html.native #locations .ev-near[data-size=full]{
- position:absolute;inset:0;margin:0;padding-top:calc(var(--t) + 44px);background:var(--bg) var(--metal);border-radius:0
+/* Clip the translated sheet at the tab bar. Its layout, the map canvas and
+   the scroll viewport are independent of the finger position. */
+html.native #locations .wrap:not(.ev-routing){overflow:clip}
+html.native #locations .wrap:not(.ev-routing)>.mapbox{margin-bottom:var(--sheet-inset,0px)}
+/* Keep location, zoom and attribution on a single baseline. The map canvas
+   extends 12px under the sheet for its rounded corners. */
+html.native #locations .wrap:not(.ev-routing) :is(.maplibregl-ctrl-top-right,.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left){
+ top:auto;bottom:24px;transform:translate3d(0,var(--controls-y,0px),0);
+ opacity:var(--controls-opacity,1);visibility:var(--controls-visibility,inherit)
 }
-html.native #locations .wrap:has(>.ev-near[data-size=full])>.mapbox{visibility:hidden}
-html.native .ev-near[data-size=full] .ev-grip{top:var(--t);touch-action:none}
-html.native .ev-near[data-size=closed] :is(.ev-list,.ev-sort),
-html.native #locations .ev-near[data-size=full] :is(.ev-summary,.ev-carousel),
-html.native #locations .ev-near.ev-local[data-size=half] :is(.ev-summary,.ev-carousel),
-html.native .ev-near:not([data-size=half]) .ev-all,
-html.native .ev-near:not([data-size=full]) .ev-discover,
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-bottom-right{right:var(--g)}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-top-right{right:calc(var(--g) + 144px)}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-bottom-left{left:var(--g)}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl{margin:0}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-group{display:flex;width:max-content}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-group button{flex:none;width:44px;height:44px}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-group button+button{border-top:0;border-left:1px solid #ddd}
+html.native #locations .wrap:not(.ev-routing) .maplibregl-ctrl-attrib.maplibregl-compact-show{max-width:calc(100vw - 2 * var(--g) - 196px)}
+/* At rest keep markers below the sheet out of hit testing. */
+html.native #locations .wrap:has(>.ev-near[data-size=half]:not([data-motion],[hidden]))>.mapbox{
+ clip-path:inset(0 0 var(--sheet-cover,0px))
+}
+html.native #locations .wrap:has(>.ev-near[data-size=full]:not([data-motion=drag],[data-motion=spring]))>.mapbox{visibility:hidden}
+html.native #locations .ev-near{
+ position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+ padding-top:calc(var(--t) + 44px);touch-action:none;overscroll-behavior:none;
+ background:var(--bg);box-shadow:0 -3px 10px var(--shade),inset 0 1px var(--edge);
+ will-change:transform;transition:none;-webkit-user-select:none;user-select:none
+}
+html.native #locations .ev-near[hidden]{display:none}
+html.native #locations .ev-near[data-size=full]:not([data-motion=drag],[data-motion=spring]){border-radius:0}
+html.native .ev-sheet-window{position:absolute;inset:44px 0 var(--t);overflow:clip}
+html.native .ev-stack{display:flex;flex-direction:column;height:100%}
+html.native .ev-peek{position:absolute;inset:auto 0 100%;display:flow-root}
+html.native .ev-sheet-head{position:relative;z-index:1;flex:none;display:flex;flex-direction:column;background:var(--bg)}
+html.native .ev-sheet-head:after,html.native .ev-section-head:after{
+ content:"";position:absolute;inset:100% 0 auto;height:8px;pointer-events:none;
+ border-top:1px solid var(--line);background:linear-gradient(var(--bg),transparent)
+}
+html.native .ev-near:not([data-motion]):not([data-size=closed]) .ev-peek,
+html.native .ev-near:not([data-motion])[data-size=closed] :is(.ev-sheet-search,.ev-sort),
+html.native .ev-near.ev-local:not([data-motion])[data-size=half] :is(.ev-discover,.ev-list .st-bar){visibility:hidden}
+html.native .ev-near:not([data-motion])[data-size=closed] .ev-list{
+ flex:none;height:0;padding-block:0;overflow:clip;visibility:hidden
+}
 html.native .ev-near:not(.ev-local) .ev-sort,
-html.native .ev-near.ev-local[data-size=half] .st-bar,
 html.native .ev-near:not([data-section]) :is(.ev-section-body,.ev-section-head),
-html.native .ev-near[data-section] > :is(.ev-list:not(.ev-section-body),.ev-search,.ev-sort,.st-bar),
+html.native .ev-near[data-section]>.ev-sheet-window,
 html.native .ev-near #st-list>.code,html.native .ev-near .st-row[hidden]{display:none}
-html.native #locations .ev-near .ev-search{
- position:static;flex:none;margin:0 var(--g) 10px;max-width:none;height:auto;min-height:50px;padding:2px 12px
+html.native #locations .ev-near .ev-sheet-search{
+ position:static;flex:none;margin:0 var(--g) 8px;max-width:none;height:56px;min-height:56px;padding:0 12px
 }
-html.native #locations .ev-near .ev-search .ev-brand{display:none}
-html.native #locations .ev-near .ev-search .ev-well{border:0;padding:4px}
+html.native #locations .ev-near .ev-sheet-search .ev-well{
+ min-height:44px;flex:1;display:flex;min-width:0;align-items:center;gap:8px;border:0;padding:4px;
+ background:none;box-shadow:none;text-align:start;color:var(--sub);font-size:16px
+}
+html.native .ev-sheet-search svg{color:var(--brass)}
 html.native #locations .ev-near .ev-well span{white-space:normal;overflow:visible}
-html.native .ev-near .st-bar{flex:none;margin:0 var(--g) 10px}
+html.native .ev-near .st-bar{flex:none;margin:0 var(--g) 8px}
 html.native .ev-near.ev-local .st-bar{margin:12px 0 0}
-html.native .ev-sort{display:flex;flex:none;margin:0 var(--g) 12px;gap:4px;padding:4px;border-radius:20px;background:var(--base)}
+html.native .ev-near .st-bar .btn{box-shadow:none}
+html.native .ev-sort{display:flex;flex:none;margin:0 var(--g) 4px;gap:4px;padding:4px;border-radius:20px;background:var(--base)}
 html.native .ev-sort button{flex:1;min-height:44px;font:600 14px/1.2 var(--body);padding:4px;border:0;border-radius:16px;background:none;overflow-wrap:anywhere}
 html.native .ev-sort [aria-pressed=true]{background:var(--gold);color:#231709;box-shadow:var(--sh)}
-html.native .ev-all{margin:8px var(--g) 10px;flex:none}
-html.native .ev-all svg{transform:rotate(-90deg)}
-html.native .ev-list{overflow:auto;padding:0 var(--g) 20px;overscroll-behavior:contain;overflow-anchor:none}
-html.native .ev-near[data-size=half] .ev-list{overflow:clip;padding-bottom:0}
-html.native .ev-list #st-list{gap:10px;margin:0;grid-template-columns:minmax(0,1fr)}
+/* WebKit must not start a native pan on a nested button or its icon. */
+html.native #locations .ev-near :is(.ev-grip,.ev-sheet-head,.ev-section-head,button,a),
+html.native #locations .ev-near :is(.ev-grip,.ev-sheet-head,.ev-section-head) *{
+ touch-action:none;-webkit-touch-callout:none
+}
+html.native .ev-near[data-motion] :is(button,a):active{filter:none}
+html.native .ev-list{overflow:auto;padding:0 var(--g) 16px;touch-action:none;overscroll-behavior:none;overflow-anchor:none}
+html.native .ev-near[data-size=half]:not([data-motion]) .ev-list{overflow:clip}
+html.native .ev-list #st-list{padding-top:4px;gap:8px;margin:0;grid-template-columns:minmax(0,1fr)}
 html.native .ev-list .st-row{
- grid-template-columns:minmax(0,1fr) 44px;gap:6px 8px;padding:10px 12px;
+ grid-template-columns:minmax(0,1fr) 44px;gap:4px 8px;padding:4px 12px;
  background:var(--metal) var(--surface);border:1px solid var(--edge);border-radius:18px;box-shadow:inset 0 1px var(--lit)
 }
-html.native .ev-near[data-size=half] #st-list{gap:7px}
-html.native .ev-near[data-size=half] .st-row{padding-block:3px;row-gap:0}
 html.native .ev-list .st-row .kw-c+span{grid-area:1/1;min-width:0}
 html.native .ev-list .st-row b{display:block;font-size:16px;font-weight:610;line-height:1.3;margin-bottom:3px}
 html.native .ev-list .st-row small{display:block;font-size:13px;color:var(--sub);overflow-wrap:anywhere;line-height:1.35}
@@ -309,10 +338,10 @@ html.native .ev-list .st-row a{
 html.native .ev-discover{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 html.native .ev-discover h3{margin:16px 2px 4px;font-size:21px}
 html.native .ev-discover button{min-height:56px;gap:12px;padding:10px 14px;text-align:start;border-radius:16px}
-html.native .ev-discover span{flex:1}
+html.native .ev-discover span{flex:1;min-width:0}
 html.native .ev-discover svg,html.native .ev-section-back svg{color:var(--brass);flex:none}
-html.native .ev-section-head{display:flex;align-items:center;gap:16px;padding:0 var(--g) 12px}
-html.native .ev-section-head h3{margin:0;font-size:19px}
+html.native .ev-section-head{position:relative;z-index:1;background:var(--bg);display:flex;flex:none;align-items:center;gap:12px;padding:0 var(--g) 12px}
+html.native .ev-section-head h3{min-width:0;margin:0;font-size:19px}
 html.native .ev-section-back svg,html.native[dir=rtl] .ev-discover svg:last-child{transform:scaleX(-1)}
 html.native[dir=rtl] .ev-section-back svg{transform:none}
 html.native .ev-section-body>.card{margin-bottom:12px}
@@ -407,19 +436,39 @@ html.native .ev-result>b{font-size:19px}
 html.native .ev-result small{display:block;color:var(--sub);font-size:14px;margin-top:4px}
 html.native .ev-actions{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
 html.native .ev-actions button{min-height:56px}
-html.native #nav{--pad:calc(var(--t) + 10px);--dash:calc(104px + var(--b))}
+html.native #nav{--pad:calc(var(--t) + 8px);--dash:calc(104px + var(--b))}
 html.native #nav :is(button,input,.rt-plus){min-width:56px;min-height:56px}
-html.native #nav .nav-hd{inset:0 0 auto;gap:2px;border-radius:0 0 25px 25px;background:var(--panel);box-shadow:0 3px var(--floor),0 7px 17px var(--shade);padding:calc(var(--pad) + 65px) var(--g) 8px;pointer-events:auto}
-html.native #nav .nav-top{padding:0;gap:10px;min-height:94px;border-radius:0;background:none;color:var(--ink);box-shadow:none}
-html.native #nav-ic{width:clamp(76px,23vw,96px);height:88px;border-radius:20px;background:radial-gradient(#292d31,#101316);border:3px solid var(--edge)}
-html.native #nav-ic svg{width:80%;height:80%;stroke:#ffcb2e}
-html.native #nav-d{font:700 clamp(38px,12vw,56px)/1 var(--din);letter-spacing:-.045em}
-html.native #nav-i{font:600 21px/1.15 var(--body);overflow-wrap:anywhere}
-html.native #nav-r{font-size:16px;color:var(--sub);opacity:1}
+html.native #nav .nav-hd{inset:0 0 auto;gap:4px;border-radius:0 0 20px 20px;padding:var(--pad) var(--g) 8px;pointer-events:auto}
+html.native #nav .nav-top{position:static;padding:0;gap:8px;min-height:56px;border-radius:0;background:#111a27;color:var(--ink);box-shadow:none}
+html.native #nav-ic{width:56px;height:56px;border-radius:16px;border:1px solid var(--edge)}
+html.native #nav-ic svg{width:84%;height:84%}
+html.native #nav .nav-tx{flex:1;gap:1px}
+html.native #nav-d{
+ direction:ltr;unicode-bidi:isolate;align-self:flex-start;white-space:nowrap;
+ font:700 clamp(30px,8.5vw,36px)/1 var(--din);letter-spacing:-.045em
+}
+html.native #nav .ev-maneuver{
+ display:flex;align-items:baseline;font:600 clamp(16px,4.5vw,19px)/1.2 var(--body)
+}
+html.native #nav .ev-maneuver:has(#nav-r:not([hidden],:empty)):before{content:"·";margin-inline:5px;color:var(--sub)}
+html.native #nav :is(#nav-i,#nav-r){
+ min-width:0;font:inherit;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+html.native #nav #nav-i{order:-1}
+html.native #nav #nav-r{flex:1 1 0;color:var(--sub);text-align:match-parent}
 html.native #nav :is(.nav-b,.nav-cmp,.nav-3d,#ev-edit-stops){padding:0;width:60px;height:60px;z-index:3}
-html.native #nav #nav-search,html.native #nav-cam{position:absolute;top:var(--pad);bottom:auto;left:auto;right:auto;inset-inline:var(--g) calc(var(--g) + 70px);width:auto;height:60px;display:flex;gap:10px;padding:0 12px;border-radius:13px;font:600 18px/1.15 var(--body);background:var(--well);box-shadow:inset 0 2px 4px var(--shade);border:1px solid var(--edge);justify-content:flex-start}
+html.native #nav .ev-drive-tools{
+ position:absolute;top:calc(100% + 12px);inset-inline-end:var(--g);display:flex;flex-direction:column;gap:8px
+}
+html.native #nav .ev-drive-tools :is(#nav-cmp,#nav-search,#nav-v){position:static;width:56px;height:56px;border-radius:50%}
 html.native #nav #nav-search svg{color:var(--brass)}
-html.native #nav #nav-cam{max-width:none;background:var(--surface) var(--metal);color:var(--danger);font-size:clamp(14px,4vw,17px);gap:6px;border:1px solid var(--danger);border-inline-start:5px solid #cb3327;padding:4px 8px;box-shadow:var(--sh)}
+/* Without the design toolbar, search and voice still belong to the footer. */
+html.native #nav .nav-top #nav-cmp{inset-inline:auto var(--g)}
+html.native #nav .nav-bot #nav-search,
+html.native #nav .nav-bot #nav-v{inset:auto;inset-inline-end:var(--g);bottom:calc(100% + 14px)}
+html.native #nav .nav-bot #nav-v{bottom:calc(100% + 82px)}
+html.native #nav .maplibregl-ctrl-bottom-right{inset-inline:var(--g) auto}
+html.native #nav #nav-cam{width:100%;max-width:none;min-height:46px;background:var(--surface) var(--metal);color:var(--danger);font-size:clamp(14px,4vw,17px);gap:6px;border:1px solid var(--danger);border-inline-start:5px solid #cb3327;padding:4px 8px;box-shadow:var(--sh)}
 html.native #nav #nav-cam span{margin-inline-start:auto;font:700 21px/1 var(--din);white-space:nowrap}
 html.native #nav #nav-cam .nav-lim{width:34px;height:34px}
 html.native #nav #nav-cam b{min-width:0;overflow-wrap:anywhere}
@@ -428,18 +477,11 @@ html.native #nav #nav-cam b{min-width:0;overflow-wrap:anywhere}
  html.native #nav #nav-cam span{font-size:18px}
 }
 html.native #nav #nav-cam span,html.native #nav .nav-lim{flex:none}
-html.native #nav:has(#nav-cam:not([hidden])) #nav-search{inset:auto;inset-block-start:calc(100% + 92px);inset-inline-end:var(--g);width:60px;justify-content:center;background:var(--key)}
-html.native #nav:has(#nav-cam:not([hidden])) #nav-search span{display:none}
-html.native #nav #nav-v{position:fixed;inset:auto;inset-block-start:var(--pad);inset-inline-end:var(--g);z-index:4}
-/* The two floating map buttons hang below the whole guidance band, so a row
-   added to it (warning, notice, assumed charge) is never covered. */
-html.native #nav .nav-top{position:static}
-html.native #nav #nav-cmp{border-radius:50%;top:calc(100% + 16px);inset-inline:auto var(--g)}
-html.native #nav #nav-3d{top:calc(100% + 16px);inset-inline:calc(var(--g) * 2) auto}
+html.native #nav #nav-3d{top:calc(100% + 12px);inset-inline:var(--g) auto}
 html.native #nav #nav-k{inset:auto;inset-inline-start:var(--g);bottom:calc(100% + 14px)}
 html.native #nav #ev-edit-stops{position:absolute;inset-inline-end:var(--g);bottom:calc(100% + 14px);color:var(--brass)}
-html.native #nav-c{bottom:calc(var(--footer-height,var(--dash)) + 14px);left:50%;transform:translateX(-50%)}
-html.native #nav .nav-bot{inset:auto 0 0;min-height:var(--dash);padding:10px var(--g) calc(var(--b) + 10px);gap:9px}
+html.native #nav-c{bottom:calc(var(--footer-height,var(--dash)) + 14px);inset-inline:calc(var(--g) + 68px);margin-inline:auto;width:auto;max-width:max-content}
+html.native #nav .nav-bot{inset:auto 0 0;min-height:var(--dash);padding:10px var(--g) max(var(--b),8px);gap:9px}
 html.native #nav .ev-speed{order:-1;width:clamp(88px,26vw,108px);aspect-ratio:1;margin-top:-18px}
 html.native #nav-sp{background:none;border:none;display:grid}
 html.native #nav-sp b{font:700 38px/1 var(--din)}
@@ -449,7 +491,7 @@ html.native #nav-rem{border-top:1px solid var(--line);font:500 16px/1.15 var(--b
 html.native #nav-x{color:white;background:#801b17 linear-gradient(#a13126,#801b17);border:1px solid #ba5145;box-shadow:inset 0 1px #ffaca25e,inset 0 -2px #601511,0 2px var(--floor);font:700 18px var(--body);max-width:27%;padding:6px;min-height:60px}
 /* The visible icon stays small inside a 56px driving target. Keep the
    credits in their own corner above the measured bottom controls. */
-html.native #nav .maplibregl-ctrl-bottom-left{bottom:calc(var(--footer-height,var(--dash)) + 82px);left:var(--g)}
+html.native #nav .maplibregl-ctrl-bottom-left{bottom:calc(var(--footer-height,var(--dash)) + 82px);inset-inline:var(--g) auto}
 html.native #nav:has(#nav-panel[data-mode]:not([hidden])) .maplibregl-ctrl-bottom-left{
  top:var(--panel-top);bottom:auto;transform:translateY(-100%);left:auto;right:var(--g)
 }
@@ -466,11 +508,7 @@ html.native #nav .nav-puck svg{width:100%;height:100%}
 /* While a sheet is open, keep guidance in the visible viewport, including
    when the keyboard pans the layout viewport. */
 html.native #nav:has(#nav-panel[data-mode]:not([hidden])) .nav-hd{top:var(--visible-top);padding-top:var(--pad)}
-html.native #nav:has(#nav-panel[data-mode]:not([hidden])) :is(.nav-bot,#nav-3d,#nav-cmp,#nav-c,#nav-search){visibility:hidden}
-html.native #nav:has(#nav-panel[data-mode]:not([hidden])) .nav-top{min-height:72px}
-html.native #nav:has(#nav-panel[data-mode]:not([hidden])) #nav-ic{width:68px;height:68px}
-html.native #nav:has(#nav-panel[data-mode]:not([hidden])) #nav-i{font-size:18px}
-html.native #nav:has(#nav-panel[data-mode]:not([hidden])) #nav-d{font-size:40px}
+html.native #nav:has(#nav-panel[data-mode]:not([hidden])) :is(.nav-bot,#nav-3d,.ev-drive-tools,#nav-c){visibility:hidden}
 html.native #nav:has(#nav-panel[data-mode]:not([hidden])) #nav-cam{position:static;width:100%;max-width:none;height:auto;min-height:48px}
 html.native #nav .nav-hd>.ev-speed{position:absolute;inset-inline-start:var(--g);top:calc(100% + 9px);margin:0}
 html.native #nav .nav-hd #nav-sp:empty:before{content:"—"}
@@ -481,9 +519,9 @@ html.native #nav:has(#nav-panel[data-mode=quick]:not([hidden])) .nav-top{padding
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) .nav-hd{padding-block:calc(var(--t) + 4px) 4px}
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) .nav-top{min-height:60px;padding-inline-end:74px}
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-ic{width:52px;height:52px}
-html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-d{font-size:29px}
-html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-i{font-size:16px}
-html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) :is(#nav-then,#nav-r){display:none}
+html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-d{font-size:22px}
+html.native #nav:has(#nav-panel[data-mode]:not([hidden])) #nav-d{font-size:clamp(20px,6vw,28px)}
+html.native #nav:has(#nav-panel[data-mode]:not([hidden])) :is(#nav-i,#nav-r){font-size:16px}
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) .ev-speed{inset:auto;inset-inline-end:var(--g);top:calc(var(--t) + 4px);width:62px}
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-sp b{font-size:24px}
 html.native #nav:has(#nav-panel[data-mode].compact:not([hidden])) #nav-sp small{font-size:11px}
@@ -600,15 +638,11 @@ html.native #pricing .acc,html.native #mycar .mc-list>*{scroll-margin-top:12px}
  html.native #rt .ev-plan-scroll{padding-bottom:6px}
  html.native #rt .ev-suggestion .ev-transition{font-size:14px;gap:3px}
  html.native #rt .ev-point .ev-duration{font-size:12px}
- html.native #nav .nav-top{min-height:72px}
- html.native #nav-i{font-size:18px}
- html.native #nav-ic{height:70px;width:70px}
  html.native #nav-results [data-category]{font-size:16px}
 }
 
-html.native .ev-grip{position:absolute;inset:-12px 0 auto;margin:auto;width:76px;height:44px;padding:20px 16px;background:none;border:none;z-index:1}
+html.native .ev-grip{position:absolute;inset:var(--t) 0 auto;margin:auto;width:76px;height:44px;padding:20px 16px;background:none;border:none;z-index:1}
 html.native .ev-grip i{display:block;background:var(--floor);height:4px;border-radius:4px;box-shadow:0 1px var(--lit)}
-html.native .ev-summary{padding-top:12px;min-height:94px}
 html.native .ev-summary .ev-name{align-self:flex-end}
 html.native .ev-summary :is(.ev-range,.ev-yellow){max-width:calc(50% - 40px)}
 html.native #rt-al .ev-merged li:not(.end){display:none}
@@ -639,8 +673,6 @@ html.native #plus .plus-p{color:var(--ink);background:var(--surface)}
 html.native #plus .plus-p[aria-checked=true]{border-color:var(--brass)}
 html.native #plus :is(.plus-d,.plus-sub,.plus-p small,.plus-f a){color:var(--sub)}
 
-html.native #nav .nav-bot #nav-search{inset:auto;inset-inline-end:var(--g);bottom:calc(100% + 14px);width:60px}
-html.native #nav #nav-search span{min-width:0;overflow-wrap:anywhere}
 html.native #nav #nav-rem{overflow-wrap:anywhere}
 html.native #nav .nav-bot .ev-speed:has(#nav-sp:empty){display:none}
 
@@ -659,7 +691,8 @@ html.native #locations #map-off{
 }
 html.native #locations #map-off:not([hidden]){background:var(--surface);border-radius:16px;max-height:9em;margin-block:auto}
 html.native #locations .mapbox.live #map-off{display:none}
-html.native #locations .wrap:not(.ev-routing):not(:has(.ev-expanded)) #map-off{top:calc(var(--t) + 128px);bottom:84px}
+html.native #locations .wrap:not(.ev-routing) #map-off{inset:calc(var(--t) + 124px) var(--g) 76px}
+html.native #locations .wrap:has(.mapbox:not(.live) #map-off:not([hidden])) .ev-place-pills{top:calc(var(--t) + 74px);transform:none!important}
 html.native #ev-weather{width:100%;justify-content:space-between;margin-top:12px}
 html.native .ev-weather :is(section,.wrap){padding:0;margin:0;width:100%}
 html.native .ev-weather .wrap>:is(.code,h2,.lead){display:none}
@@ -700,9 +733,8 @@ html.native .ev-question button{min-height:56px;overflow-wrap:anywhere}
 html.native #nav #nav-c{background:var(--gold);color:#16191e;font-weight:750;min-height:56px;padding-inline:22px}
 html.native .ev-way-time{min-width:52px;min-height:44px;max-width:120px;padding:5px 10px;border:2px solid white;border-radius:13px;color:white;background:#4a515c;box-shadow:var(--sh);font:700 16px/1.15 var(--body);overflow-wrap:anywhere;cursor:pointer}
 
-/* Leave the right-hand edge of the map free for MapLibre's location control. */
-html.native .ev-place-pills{pointer-events:none;position:absolute;z-index:3;top:calc(var(--t) + 74px);left:var(--g);right:74px;max-width:528px;margin:auto;display:flex;gap:7px}
-html.native :is(.ev-routing,.wrap:has(.ev-expanded))>.ev-place-pills,
+html.native .ev-place-pills{pointer-events:none;position:absolute;z-index:3;top:0;inset-inline:var(--g);max-width:528px;margin:auto;display:flex;gap:7px}
+html.native .ev-routing>.ev-place-pills,
 html.native.nav-on .ev-place-pills{display:none}
 html.native.onb-open .ev-place-pills,html.native:has(dialog[open]) .ev-place-pills{visibility:hidden}
 html.native .ev-place-pills button{pointer-events:auto;border-radius:25px;min-height:44px;padding:5px 13px;gap:6px;font-size:15px;max-width:50%;white-space:nowrap}
@@ -794,9 +826,53 @@ html.native #nav .nav-bot{flex-wrap:wrap;row-gap:6px}
 html.native #nav #ev-drive-energy{order:1;flex:0 0 100%;min-height:56px;font-size:16px}
 html.native #nav #ev-drive-energy bdi{font-size:19px}
 
+/* When the column no longer fits, put the tools beside 3D. Move credits
+   into that row too if there is no longer a free slot above the camera. */
+html.native #nav.ev-tools-row{--tools-top:calc(var(--header-height) + 8px)}
+html.native #nav.ev-tools-row .ev-drive-tools{flex-direction:row;top:var(--tools-top)}
+html.native #nav.ev-tools-row #nav-3d{top:var(--tools-top)}
+html.native #nav.ev-tools-row .maplibregl-ctrl-attrib-inner{max-height:56px}
+html.native #nav.ev-credits-top:has(#nav-panel[hidden]) .maplibregl-ctrl-bottom-left{
+ top:var(--tools-top);bottom:auto;inset-inline:calc(var(--g) + 68px) auto
+}
+html.native #nav.ev-credits-top .maplibregl-ctrl-attrib.maplibregl-compact-show{
+ max-width:calc(100vw - 2 * var(--g) - 260px)
+}
+@media(min-width:540px) and (max-height:540px){
+ html.native #nav{--dash:calc(74px + var(--b))}
+ html.native #nav .nav-bot{flex-wrap:nowrap}
+ html.native #nav #ev-drive-energy{flex:0 1 38%}
+ html.native #nav:has(#nav-panel[hidden]) .nav-hd:has(#nav-cam:not([hidden])){
+  display:grid;grid-template-columns:minmax(0,1fr) 48%;align-items:center
+ }
+ html.native #nav .nav-hd>:is(#nav-then,#nav-msg,#nav-ext,#ev-assumed){grid-column:1/-1}
+ /* Without the toolbar, leave the outer slots to 3D, credits and compass. */
+ html.native #nav:has(.nav-bot #nav-search) .maplibregl-ctrl-bottom-right{
+  margin:0;bottom:calc(var(--dash) + 14px);inset-inline-start:calc(var(--g) + 68px)
+ }
+ html.native #nav .nav-bot #nav-search{inset-inline-end:calc(var(--g) + 68px)}
+ html.native #nav .nav-bot #nav-v{inset-inline-end:calc(var(--g) + 136px);bottom:calc(100% + 14px)}
+ html.native #nav:has(.nav-bot #nav-search){--end-space:204px}
+ /* A single row on a very short map, including expanded attribution. */
+ html.native #nav.ev-tools-inline{--tools-top:calc(100dvh - var(--footer-height) - 74px);--end-space:260px}
+ html.native #nav:is(.ev-tools-inline,:has(.nav-bot #nav-search)){
+  --credits-width:56px;--camera-start:calc(var(--g) + 76px + var(--credits-width))
+ }
+ html.native #nav:is(.ev-tools-inline,:has(.nav-bot #nav-search)):has(.maplibregl-compact-show){
+  --credits-width:clamp(56px,100vw - 2 * var(--g) - 460px,260px)
+ }
+ html.native #nav:is(.ev-tools-inline,:has(.nav-bot #nav-search)) .maplibregl-ctrl-attrib.maplibregl-compact-show{max-width:var(--credits-width)}
+ html.native #nav:is(.ev-tools-inline,:has(.nav-bot #nav-search)) #nav-k{inset-inline-start:var(--camera-start)}
+ html.native #nav.ev-tools-inline #ev-edit-stops{inset-inline-end:calc(var(--g) + 192px)}
+ html.native #nav.ev-tools-inline #ev-next small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html.native #nav:is(.ev-tools-inline,:has(.nav-bot #nav-search)) :is(#ev-next,#nav-c){
+  inset-inline:calc(var(--camera-start) + 68px) calc(var(--g) + var(--end-space));padding-inline:6px
+ }
+}
+
 @media(max-height:690px){
  /* Keep the map controls above the deck and clear of price labels. */
- html.native .ev-near .ev-summary{min-height:84px;padding-block:12px 4px}
+ html.native .ev-near .ev-summary{min-height:76px}
  html.native .ev-summary .ev-cell{height:66px;width:66px;font-size:18px}
  html.native .ev-summary .ev-range strong{font-size:30px}
  html.native #rt.ev-options:not(.ev-expanded){height:min(396px,calc(100% - var(--t) - 124px))}
@@ -818,7 +894,7 @@ html.native #nav #ev-drive-energy bdi{font-size:19px}
  html.native #rt .ev-energy{min-height:44px;font-size:14px;gap:4px}
  html.native #rt .ev-line .ev-point:not([data-at]){min-height:34px;padding-block:1px}
  html.native #rt .ev-line .ev-point:not([data-at]) small{display:inline;margin-inline-start:6px}
- html.native #nav .nav-bot{padding-block:6px calc(var(--b) + 6px)}
+ html.native #nav .nav-bot{padding-block:6px max(var(--b),6px)}
  html.native #nav .ev-speed{width:76px;margin-top:-8px}
  html.native #nav #nav-sp b{font-size:29px}
  html.native #nav #nav-sp small{font-size:11px}
@@ -864,11 +940,11 @@ html.native .ev-highlight .ev-directions{border-radius:22px;box-shadow:inset 0 1
 html.native .ev-tabbed .ev-dots button{border-radius:18px;font-weight:510;white-space:normal;overflow-wrap:anywhere;line-height:1.12}
 html.native .ev-highlight b{font-weight:550}
 html.native .ev-name,html.native .ev-range{min-height:44px}
-html.native .ev-search.ev-key{
+html.native :is(.ev-search,.ev-sheet-search).ev-key{
  background:var(--glass) var(--metal);box-shadow:var(--sh);padding-inline:14px;
  justify-content:start;border-radius:18px
 }
-html.native #locations .ev-search .ev-well{
+html.native #locations :is(.ev-search,.ev-sheet-search) .ev-well{
  background:none;border:none;border-inline-start:1px solid var(--line);border-radius:0;
  box-shadow:none;color:var(--sub);font-size:17px;font-weight:400
 }
@@ -878,7 +954,7 @@ html.native #locations .ev-routing .ev-search .ev-well{border:0}
  html.native #locations .wrap:not(.ev-routing)>.ev-search .ev-well{font-size:15px;padding-inline:7px}
 }
 html.native .ev-place-pills button{background:var(--glass) var(--metal);box-shadow:var(--sh)}
-html.native #locations .ev-near.ev-deck,html.native #locations #rt:not([hidden]){background:var(--glass) var(--metal)}
+html.native #locations #rt:not([hidden]){background:var(--glass) var(--metal)}
 html.native #locations .maplibregl-ctrl-group{
  overflow:hidden;border-radius:18px;box-shadow:var(--sh);background:#fffaf1
 }
@@ -1035,7 +1111,6 @@ html.native.nav-on :is(dialog#site.sheet,#site .si-chg){background:var(--bg)}
  html.native #onb .ev-setup{padding-bottom:max(10px,var(--b))}
  html.native #onb .ev-setup button:not(.ev-yellow){min-height:56px}
  html.native #onb .ev-intro{margin-block:4px 8px}
- html.native .ev-near .ev-summary{min-height:86px}
  html.native .ev-profile .ev-cell{width:96px}
  html.native #rt .ev-foot{column-gap:3px}
 }

@@ -19,7 +19,7 @@ function cinema(flags,source){
   return html;
 }
 const frames=[], folder='harita/';
-const list='.ev-near > .ev-list:not(.ev-section-body)';
+const list='.ev-stack > .ev-list';
 const settle=p=>p.evaluate(async()=>{
   await document.fonts.ready;
   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
@@ -136,6 +136,7 @@ async function capture(browser,size,theme,mode){
     await p.click('.ev-grip');
     await state('half');
     await mapReady(app,prefix+'yarım');
+    const halfY=(await p.locator('.ev-near').boundingBox()).y;
     if(!small) await take('yarim','Yarım');
     const visible=await p.locator(list).evaluate(el=>{
       const r=el.getBoundingClientRect();
@@ -177,15 +178,18 @@ async function capture(browser,size,theme,mode){
       const y=await p.locator(list).evaluate(el=>el.scrollTop);
       report(prefix+'Keşfet dönüşü',y>0,y);
     }
-    // A drag on the grip must work even at the bottom of a scrolled list.
-    const grip=await p.locator('.ev-grip').boundingBox();
-    await p.mouse.move(grip.x+grip.width/2,grip.y+12);
-    await p.mouse.down();
-    await p.mouse.move(grip.x+grip.width/2,grip.y+110,{steps:6});
-    await p.mouse.up();
-    await state('half');
-    await p.click('.ev-all');
-    await state('full');
+    // Every header control must drag even when the list has scrolled.
+    for(const selector of ['.ev-grip','.ev-sheet-search','[data-sort=power]']){
+      await p.locator(list).evaluate(el=>el.scrollTop=el.scrollHeight);
+      const r=await p.locator(selector).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+      await p.mouse.move(x,y);
+      await p.mouse.down();
+      await p.mouse.move(x,y+halfY*.7,{steps:8});
+      await p.mouse.up();
+      await state('half');
+      await p.click('.ev-grip');
+      await state('full');
+    }
     await p.click('.ev-grip');
     await state('closed');
     return closed;

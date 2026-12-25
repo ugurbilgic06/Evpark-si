@@ -2612,7 +2612,8 @@ function navEdit(d, via, car){ var n = NV; if (!n || (n.arrived && !car)) return
     navCommit(n, d, via);
     if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]});
     ['nav-ic','nav-d','nav-r','nav-eta','nav-rem'].forEach(function(id){ $(id).textContent = ''; });
-    $('nav-then').hidden = $('nav-cam').hidden = $('nav-ext').hidden = true;
+    if (!cockpit) $('nav-then').hidden = true;
+    $('nav-cam').hidden = $('nav-ext').hidden = true;
     $('nav-i').textContent = d.n;
     navLive({}, '', Tf('Rerouting…'), d.n, '', '', '');
   }
@@ -2674,7 +2675,11 @@ function navShow(){ var n = NV; if (!n || !n.r) return; var st = n.r.st, s = st[
   var what = n.arrived ? Tf('You have arrived') : to || navTxt(s);
   $('nav-ic').innerHTML = navIcon(n.arrived ? {type:'arrive'} : s); $('nav-d').textContent = n.arrived ? '' : dist(dd / 1000); $('nav-i').textContent = what;
   var rd = to ? '' : s.type === 'arrive' ? n.d.n || '' : [s.name, s.ref].filter(function(x){ return x; }).join(' · '); $('nav-r').textContent = rd; $('nav-r').hidden = !rd;
-  var th = $('nav-then'); th.hidden = !(nx && s.type !== 'arrive' && s.type !== 'stop' && nx.at - s.at < 150 && dd < 600 && !n.arrived); if (!th.hidden) th.textContent = Tf('Then %s', nvLc(navTxt(nx)));
+  if (!cockpit){
+    var th = $('nav-then');
+    th.hidden = !(nx && s.type !== 'arrive' && s.type !== 'stop' && nx.at - s.at < 150 && dd < 600 && !n.arrived);
+    if (!th.hidden) th.textContent = Tf('Then %s', nvLc(navTxt(nx)));
+  }
   var sec = navRemT() + (cockpit ? cockpit.chargeSeconds(n) : 0), at = new Date(Date.now() + sec * 1000).toLocaleTimeString(nvLang(), {hour:'2-digit', minute:'2-digit'}), left = Math.max(0, n.r.dist - n.along);
   $('nav-eta').textContent = Tf('Arrival %s', at); $('nav-rem').textContent = Tf('%s without traffic', fmtMin(Math.max(1, sec / 60))) + ' · ' + dist(left / 1000);
   if (cockpit && !$('nav-panel').hidden) cockpit.editorTime();
@@ -2778,7 +2783,8 @@ function navSearchInit(){
 function navBuild(){ var el = document.createElement('div'); el.className = 'nav'; el.id = 'nav'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', Tf('Navigation'));
   el.innerHTML = '<div class="nav-hd"><div class="nav-top"><div class="nav-ic" id="nav-ic" aria-hidden="true"></div><div class="nav-tx"><b class="nav-d" id="nav-d" data-raw></b><span class="nav-i" id="nav-i" data-raw></span><span class="nav-r" id="nav-r" data-raw></span></div>' +
     '<button type="button" class="nav-cmp" id="nav-cmp" aria-pressed="false" aria-label="' + hesc(Tf('North up')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2.5l4.5 9.5h-9z"/><path class="s" d="M12 21.5L7.5 12h9z"/></svg></button><button type="button" class="nav-3d" id="nav-3d" aria-pressed="true" data-raw>3D</button></div>' +
-    '<p class="nav-then" id="nav-then" data-raw hidden></p><p class="nav-cam" id="nav-cam" role="alert" hidden></p><p class="nav-msg" id="nav-msg" role="status" data-raw hidden></p><button type="button" class="btn primary nav-ext" id="nav-ext" hidden></button></div>' +
+    (cockpit ? '' : '<p class="nav-then" id="nav-then" data-raw hidden></p>') +
+    '<p class="nav-cam" id="nav-cam" role="alert" hidden></p><p class="nav-msg" id="nav-msg" role="status" data-raw hidden></p><button type="button" class="btn primary nav-ext" id="nav-ext" hidden></button></div>' +
     '<button type="button" class="btn sm nav-c" id="nav-c" hidden>Recentre</button>' + /* the button texts stay English here: applyLang() translates them, also after a language change */
     '<div class="nav-bot"><span class="nav-sp" id="nav-sp"></span><div class="nav-eta"><b id="nav-eta" data-raw></b><span id="nav-rem" data-raw></span></div>' +
     '<button type="button" class="nav-b" id="nav-search" aria-label="' + hesc(Tf('Search places')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>' +

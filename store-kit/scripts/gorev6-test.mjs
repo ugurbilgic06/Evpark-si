@@ -619,7 +619,7 @@ export async function gorev6Tests(browser){
       await page.evaluate(()=>fixture.camera(true));
       const clear=await gauge.evaluate(el=>{
         const a=el.getBoundingClientRect();
-        return ['.ev-speed','#nav-cam','#nav-then','#nav-x'].every(s=>{
+        return !document.querySelector('#nav-then') && ['.ev-speed','#nav-cam','.nav-top','#nav-x'].every(s=>{
           const b=document.querySelector(s).getBoundingClientRect();
           return !b.width || a.bottom<=b.top || b.bottom<=a.top || a.right<=b.left || b.right<=a.left;
         });

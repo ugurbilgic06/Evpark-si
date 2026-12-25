@@ -27,11 +27,15 @@ export async function designTests(browser,navk){
     await check('güneş',async()=>{
       assert.deepEqual(await page.evaluate(()=>[0,10].map(h=>fixture.ui.nightAt([41,29],new Date(Date.UTC(2026,11,22,h))))),[true,false]);
     });
-    await check('kamera ve arama genişliği',async()=>{
-      const widths=await page.evaluate(()=>[false,true,false].map(v=>{
-        fixture.camera(v);return document.querySelector('#nav-search').getBoundingClientRect().width;
+    await check('kamera, arama ve ses düğmeleri',async()=>{
+      const states=await page.evaluate(()=>[false,true,false].map(v=>{
+        fixture.camera(v);
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const banner=rect('.nav-hd'),search=rect('#nav-search'),voice=rect('#nav-v');
+        return search.top>=banner.bottom && voice.top>=search.bottom && voice.left===search.left &&
+          [search,voice].every(r=>r.width===r.height && r.width>=56 && r.bottom<=rect('#ev-edit-stops').top);
       }));
-      assert.ok(widths[0]>widths[1] && widths[1]>=56 && widths[2]===widths[0],String(widths));
+      assert.deepEqual(states,[true,true,true]);
     });
     if(navk==='valhalla') await check('sapma beklerken liste değişimi ve kapatma',async()=>{
       await page.evaluate(()=>{
