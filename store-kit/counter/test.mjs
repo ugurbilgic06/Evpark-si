@@ -139,9 +139,21 @@ at('2027-02-01T10:00:00Z');
 ok((await sum()).adimlar === null, 'nothing counted yet: steps unmeasured');
 for (const env of [OFF, { DB: DB2, ADIM_SAY: '0' }, { DB: DB2, ADIM_SAY: '' }]) for (const e of STEPS) ok(await send(env, 'dis', e, 'ios') === 400, 'steps off by default: ' + e);
 ok(!rows('counts').length && !rows('panel_adim_ayrim').length, 'nothing written while the steps are off');
-for (const e of ['open', 'onb', 'loc', 'route', 'nav', 'plus']) { await send(OFF, 'dis', e, 'ios'); await send(OFF, 'ekip', e, 'ios'); await send(OFF, 'ekip6', e, 'android'); await send(OFF, 'robot', e, 'android'); }
-await send(OFF, 'dis', 'route', 'ios');
-let q = await sum(OFF);
+const TODAY = ['open', 'onb', 'loc', 'route', 'nav', 'plus'], actions = async env => { for (const e of TODAY) { await send(env, 'dis', e, 'ios'); await send(env, 'ekip', e, 'ios'); await send(env, 'ekip6', e, 'android'); await send(env, 'robot', e, 'android'); }
+  await send(env, 'dis', 'route', 'ios'); };
+// Off: the six actions count as before, and only openings and new users are split
+for (const env of [OFF, { DB: DB2, ADIM_SAY: '0' }, { DB: DB2, ADIM_SAY: 'true' }]) {
+  DB2.raw.exec('DELETE FROM counts; DELETE FROM panel_ayrim'); await actions(env);
+  const x = await sum(env);
+  ok(!rows('panel_adim_ayrim').length && x.adimlar === null, 'no split of the actions while the steps are off', rows('panel_adim_ayrim'));
+  ok(x.kullanim.rota.adet === 5 && x.kullanim.plus_ekrani.adet === 4 && x.aktif.ios === 2 && x.yeni.android === 2, 'the actions still count while the steps are off', x);
+  ok(JSON.stringify(x.ayrim) === JSON.stringify({ dis: { aktif: { ios: 1, android: 0 }, yeni: { ios: 1, android: 0 } }, biz: { aktif: { ios: 1, android: 1 }, yeni: { ios: 1, android: 1 } }, robot: { aktif: { ios: 0, android: 1 }, yeni: { ios: 0, android: 1 } } }), 'openings and new users are split while the steps are off', x.ayrim);
+}
+{ const seen = [], D = { prepare: s => { seen.push(s); return DB2.prepare(s); } }; await send({ DB: D }, 'dis', 'route', 'ios');
+  ok(seen.length === 1 && /^INSERT INTO counts/.test(seen[0]), 'an action writes one row and looks up no network while the steps are off', seen); }
+// On: the same actions with their split
+DB2.raw.exec('DELETE FROM counts; DELETE FROM panel_ayrim'); await actions(ON);
+let q = await sum();
 ok(JSON.stringify(Object.keys(q.adimlar)) === JSON.stringify(['acilis', 'karsilama_bitti', 'rota', 'navigasyon', 'plus_ekrani', 'konum_izni']), 'the six actions counted today, no new step', q.adimlar);
 ok(JSON.stringify(q.adimlar.plus_ekrani) === JSON.stringify({ dis: { ios: 1, android: 0 }, biz: { ios: 1, android: 1 }, robot: { ios: 0, android: 1 } }) && q.adimlar.rota.dis.ios === 2, 'outside, team and robot per action and platform', q.adimlar);
 ok(q.kullanim.rota.adet === 5 && q.kullanim.plus_ekrani.adet === 4 && q.aktif.ios === 2 && q.ayrim.dis.aktif.ios === 1 && q.ayrim.biz.yeni.android === 1, 'the totals and the split of openings stay as they were', q);
@@ -153,6 +165,10 @@ q = await sum();
 ok(STEPS.every(e => q.adimlar[e].dis.android === 1) && q.adimlar.satin_al.robot.ios === 1 && q.adimlar.rota.dis.ios === 0, 'steps in the summary', q.adimlar);
 ok(!('satin_al' in q.kullanim) && Object.keys(q.kullanim).length === 4, 'steps stay out of the usage sections', q.kullanim);
 ok((await call('GET', '/api/panel-ozet', undefined, PANEL, ON)).j.gunler.at(-2).adimlar.satin_al === undefined, 'the day before the steps were on has no zero for them');
+at('2027-02-03T10:00:00Z'); await actions(OFF); q = await sum(OFF);
+ok(q.adimlar === null && q.kullanim.rota.adet === 5 && q.ayrim.dis.aktif.ios === 1, 'turned off again: that day is unmeasured, not zero', q);
+ok((await call('GET', '/api/panel-ozet', undefined, PANEL, OFF)).j.gunler.at(-2).adimlar.satin_al.dis.android === 1, 'and the days before it keep their numbers');
+at('2027-02-02T10:00:00Z');
 ok(rows('counts').filter(x => STEPS.includes(x.event)).every(x => x.region === 'XX'), 'a step keeps no region');
 ok(!/9\.9\.9|10\.1\.2|8\.8\.8|34ff/.test(JSON.stringify([rows('counts'), rows('panel_adim_ayrim'), rows('panel_ayrim')])), 'no address is stored');
 DB2.raw.exec('DROP TABLE panel_adim_ayrim');
