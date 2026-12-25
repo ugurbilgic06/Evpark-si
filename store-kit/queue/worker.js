@@ -29,7 +29,7 @@ const CODE = /^[2-9A-HJKMNP-Z]{7}$/, MID = /^[a-km-np-z2-9]{4}$/, KEY = /^[A-Za-
 const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', MALPH = 'abcdefghijkmnpqrstuvwxyz23456789';
 // Minutes: a page and a resident go after 90 days unused; a plug-in ends by itself 12 hours after its expected end, a queue place after 12 hours
 const DAY = 1440, KEEP = 90 * DAY, STALE = 720, FLAGS = 400 * DAY;
-const MAXU = 12, MAXR = 300, MAXQ = 60, NEWCAP = 200;   // points a page, residents a page, places in the queue, new pages an hour from everyone
+const MAXU = 12, MAXR = 300, MAXQ = 60, NEWCAP = 200, FLAGCAP = 20;   // points a page, residents a page, places in the queue, new pages an hour from everyone, abuse reports a page a day of each kind
 const WHY = new Set(['abuse', 'personal', 'spam', 'other']);
 const OPEN = { 'Access-Control-Allow-Origin': '*' };
 const none = (status) => new Response(null, { status, headers: OPEN });
@@ -42,6 +42,12 @@ const BAD = new RegExp('(?<![\\p{L}\\p{N}])(amk|amq|aq|oç|orospu\\p{L}*|piç\\p
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|io|app|me|ru|xyz|top|info|biz|co|tr|nl|de|eu|ly|gl|gg|link|site|online|shop)\b)/i;
 const MAIL = /[\w.+-]+@[\w-]+\.[\w.]+/, PHONE = /\+?\d[\d\s().-]{8,}\d/;
 
+// The address a limit counts: an IPv6 customer holds a whole /64 (and can change the rest at will), so its first half is the key
+const who = req => { const a = req.headers.get('CF-Connecting-IP') || '-'; if (!a.includes(':')) return a;
+  const [h, t] = a.toLowerCase().split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [], full = t === undefined ? H : [...H, ...Array(Math.max(0, 8 - H.length - T.length)).fill('0'), ...T];
+  return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64'; };
+// A body that says it is too long is not read at all
+const long = (req, max) => +(req.headers.get('Content-Length') || 0) > max * 4;
 const enc = new TextEncoder();
 async function sha(s) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))); return [...d].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function pick(alph, n) { let s = ''; const top = 256 - 256 % alph.length;
@@ -103,7 +109,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), path = url.pathname, now = Math.floor(Date.now() / 60000);
     if (!path.startsWith('/q/')) return new Response('Not found', { status: 404 });
-    if (env.RL) { const { success } = await env.RL.limit({ key: req.headers.get('CF-Connecting-IP') || '-' }); if (!success) return none(429); }
+    if (env.RL) { const { success } = await env.RL.limit({ key: who(req) }); if (!success) return none(429); }
     if (req.method === 'GET') {
       const id = url.searchParams.get('id') || '';
       if (path !== '/q/s' || !CODE.test(id)) return none(path === '/q/s' ? 400 : 404);
@@ -116,12 +122,15 @@ export default {
       return json(page(id, s.v, s.d, now));
     }
     if (req.method !== 'POST') return none(405);
+    if (long(req, 2000)) return none(413);
     const t = await req.text(); if (t.length > 2000) return none(413);
     let b; try { b = JSON.parse(t); } catch (e) { return none(400); }
     if (!b || typeof b !== 'object') return none(400);
     const id = String(b.id || '');
 
     if (path === '/q/new') {
+      // Two new pages a minute per address, when bound as RLNEW: one address then makes 120 an hour at most and cannot use up everyone's 200
+      if (env.RLNEW) { const { success } = await env.RLNEW.limit({ key: who(req) }); if (!success) return none(429); }
       const n = text(b.n, 2, 40), u = points(b.u), pc = price(b.p, b.c), nick = text(b.nick, 1, 20), blk = text(b.b, 0, 12);
       if (n == null || !u || !pc || nick == null || blk == null) return none(400);
       const made = await env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE made > ?1').bind(now - 60).first('n');
@@ -139,7 +148,7 @@ export default {
 
     if (path === '/q/report') {
       if (!WHY.has(b.why)) return none(400);
-      if (await env.DB.prepare('SELECT 1 AS x FROM sites WHERE id = ?1').bind(id).first('x')) await env.DB.prepare('INSERT INTO flags (id, why, t) VALUES (?1, ?2, ?3)').bind(id, b.why, now).run();
+      if (await env.DB.prepare('SELECT 1 AS x FROM sites WHERE id = ?1').bind(id).first('x') && await env.DB.prepare('SELECT COUNT(*) AS n FROM flags WHERE id = ?1 AND t > ?2 AND why = ?3').bind(id, now - DAY, b.why).first('n') < FLAGCAP) await env.DB.prepare('INSERT INTO flags (id, why, t) VALUES (?1, ?2, ?3)').bind(id, b.why, now).run();
       return none(204);
     }
 

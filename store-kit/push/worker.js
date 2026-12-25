@@ -25,7 +25,15 @@ import { LANGS, TX, factor, deg } from './texts.js';
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const TOPIC = /^(st_[0-9a-f]{16}|cold_-?\d{1,2}\.\d_-?\d{1,3}\.\d|cm_\d{1,12}|sq_[2-9A-HJKMNP-Z]{7}_[a-km-np-z2-9]{4})$/;
 const DAY = 86400000, HOUR = 3600000;
+// cold_99.9_999.9 has the form of a place but is none: the forecast fails for it on every run
+const place = t => { const m = t.match(/^cold_(-?[\d.]+)_(-?[\d.]+)$/); return !m || (Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180); };
 const none = (status) => new Response(null, { status, headers: OPEN });
+// The address a limit counts: an IPv6 customer holds a whole /64 (and can change the rest at will), so its first half is the key
+const who = req => { const a = req.headers.get('CF-Connecting-IP') || '-'; if (!a.includes(':')) return a;
+  const [h, t] = a.toLowerCase().split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [], full = t === undefined ? H : [...H, ...Array(Math.max(0, 8 - H.length - T.length)).fill('0'), ...T];
+  return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64'; };
+// A body that says it is too long is not read at all
+const long = (req, max) => +(req.headers.get('Content-Length') || 0) > max * 4;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...OPEN, 'Content-Type': 'application/json' } });
 
 const fill = (s, o) => s.replace(/\{(\w)\}/g, (m, k) => o[k] != null ? String(o[k]) : m);
@@ -111,7 +119,13 @@ async function turn(env, b, now) {
 // each checked once a local day, at most MAX_COLD (default 12) places a run so a run stays within Workers' subrequest limit
 async function cold(env, now) {
   const day = Math.floor(now / DAY), max = +env.MAX_COLD || 12, sec = Math.floor(now / 1000);
-  const rows = (await env.DB.prepare("SELECT s.b AS b, GROUP_CONCAT(s.l) AS ls, x.t AS t, x.v AS v, x.c AS c FROM subs s LEFT JOIN sent x ON x.k = s.b WHERE s.b LIKE 'cold!_%' ESCAPE '!' AND s.seen >= ?1 GROUP BY s.b ORDER BY COALESCE(x.c, 0), s.b").bind(day - 60).all()).results || [];
+  // Only the places whose turn it is leave the database, at most as many as a run can check: the whole list would one day not fit in memory.
+  // The zones (15° of longitude each) where it is 17 or 18 o'clock, with their local day; the range on b uses the primary key.
+  const zones = []; for (let z = -12; z <= 12; z++) { const l = sec + z * 3600, h = Math.floor((l % 86400 + 86400) % 86400 / 3600); if (h === 17 || h === 18) zones.push([z, Math.floor(l / 86400)]); }
+  if (!zones.length) return [];
+  const lon = "CAST(substr(s.b, 6 + instr(substr(s.b, 6), '_')) AS REAL)", when = zones.map((q, i) => '(' + lon + ' >= ?' + (3 + i * 3) + ' AND ' + lon + ' < ?' + (4 + i * 3) + ' AND COALESCE(x.c, 0) < ?' + (5 + i * 3) + ')').join(' OR ');
+  const rows = (await env.DB.prepare("SELECT s.b AS b, GROUP_CONCAT(s.l) AS ls, x.t AS t, x.v AS v, x.c AS c FROM subs s LEFT JOIN sent x ON x.k = s.b WHERE s.b >= 'cold_' AND s.b < 'cold`' AND s.seen >= ?1 AND (" + when + ') GROUP BY s.b ORDER BY COALESCE(x.c, 0), s.b LIMIT ?2')
+    .bind(day - 60, max, ...zones.flatMap(([z, d]) => [z * 15 - 7.5, z * 15 + 7.5, d])).all()).results || [];
   const due = [];
   for (const r of rows) {
     const m = r.b.match(/^cold_(-?[\d.]+)_(-?[\d.]+)$/); if (!m) continue;
@@ -124,7 +138,8 @@ async function cold(env, now) {
   for (const d of due) {
     let j = null;
     try { const r = await (env.WX ? env.WX.fetch('https://evpark-wx.vardan.systems/w?la=' + d.la.toFixed(2) + '&lo=' + d.lo.toFixed(2)) : fetch('https://evpark-wx.vardan.systems/w?la=' + d.la.toFixed(2) + '&lo=' + d.lo.toFixed(2))); if (r.ok) j = await r.json(); } catch (e) {}
-    if (!j || !Array.isArray(j.h)) { out.push({ b: d.b, why: 'no forecast' }); continue; }
+    // No forecast: tried again today, but after every other place, so a few that never answer cannot take all the turns
+    if (!j || !Array.isArray(j.h)) { out.push({ b: d.b, why: 'no forecast' }); writes.push(env.DB.prepare('INSERT INTO sent (k, c) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET c = excluded.c').bind(d.b, d.lday - .5)); continue; }
     const z = Number.isFinite(+j.z) ? +j.z : d.z, mid = Math.floor((sec + z * 3600) / 86400) * 86400 - z * 3600, from = mid + 22 * 3600, to = mid + 32 * 3600;
     const night = j.h.filter(x => x[0] >= from && x[0] <= to).map(x => +x[1]).filter(Number.isFinite);
     writes.push(env.DB.prepare('INSERT INTO sent (k, c) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET c = excluded.c').bind(d.b, d.lday));
@@ -162,12 +177,13 @@ export default {
     if (url.pathname !== '/sub') return new Response('Not found', { status: 404, headers: OPEN });
     if (req.method === 'OPTIONS') return none(204);
     if (req.method !== 'POST') return none(405);
-    if (env.RL) { const { success } = await env.RL.limit({ key: req.headers.get('CF-Connecting-IP') || '-' }); if (!success) return none(429); }
+    if (env.RL) { const { success } = await env.RL.limit({ key: who(req) }); if (!success) return none(429); }
+    if (long(req, 2000)) return none(413);
     const t = await req.text();
     if (t.length > 2000) return none(413);
     let b; try { b = JSON.parse(t); } catch (e) { return none(400); }
     const s = b && Array.isArray(b.s) ? b.s : null;
-    if (!s || !s.length || s.length > 20 || !s.every(x => Array.isArray(x) && x.length === 2 && TOPIC.test(String(x[0])) && LANGS.includes(String(x[1])))) return none(400);
+    if (!s || !s.length || s.length > 20 || !s.every(x => Array.isArray(x) && x.length === 2 && TOPIC.test(String(x[0])) && place(String(x[0])) && LANGS.includes(String(x[1])))) return none(400);
     const day = Math.floor(now / DAY);
     await env.DB.batch(s.map(x => env.DB.prepare('INSERT INTO subs (b, l, seen) VALUES (?1, ?2, ?3) ON CONFLICT(b, l) DO UPDATE SET seen = excluded.seen').bind(String(x[0]), String(x[1]), day)));
     return none(204);

@@ -16,6 +16,10 @@ const UA = 'Evpark/1.0 (+https://evpark.si)';
 const OPEN = { 'Access-Control-Allow-Origin': '*' };
 const HOST = 'https://evpark-wx.vardan.systems';
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+// The address a limit counts: an IPv6 customer holds a whole /64 (and can change the rest at will), so its first half is the key
+const who = req => { const a = req.headers.get('CF-Connecting-IP') || '-'; if (!a.includes(':')) return a;
+  const [h, t] = a.toLowerCase().split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [], full = t === undefined ? H : [...H, ...Array(Math.max(0, 8 - H.length - T.length)).fill('0'), ...T];
+  return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64'; };
 const r1 = x => Math.round(x * 10) / 10;
 const none = (status, extra) => new Response(null, { status, headers: { ...OPEN, 'Cache-Control': 'no-store', ...extra } });
 
@@ -64,9 +68,11 @@ async function answer(key, ctx, env, req, make) {
   const cache = caches.default, hit = await cache.match(key);
   if (hit) return hit;
   if (env.RL) {
-    const { success } = await env.RL.limit({ key: req.headers.get('CF-Connecting-IP') || '-' });
+    const { success } = await env.RL.limit({ key: who(req) });
     if (!success) return none(429);
   }
+  // Everyone together, forecast and sunshine apart, when bound as RLALL: MET Norway shuts out an app that asks more than 20 times a second
+  if (env.RLALL) { const { success } = await env.RLALL.limit({ key: new URL(key.url).pathname }); if (!success) return none(503, { 'Retry-After': '10' }); }
   let made; try { made = await make(); } catch (e) { made = null; }
   if (!made) return none(502);
   const res = new Response(JSON.stringify(made.body), { headers: { ...OPEN, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + made.ttl } });
@@ -82,7 +88,7 @@ export default {
     if (url.pathname === '/w') {
       const p = place(url, 2); if (!p) return none(400);
       return answer(new Request(HOST + '/w?la=' + p[0] + '&lo=' + p[1]), ctx, env, req, async () => {
-        const r = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=' + p[0] + '&lon=' + p[1], { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+        const r = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=' + p[0] + '&lon=' + p[1], { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
         if (r.status !== 200 && r.status !== 203) return null;
         const now = Date.now() / 1000, body = forecast(await r.json(), p[1], now);
         if (!body.h.length) return null;
@@ -92,7 +98,7 @@ export default {
     }
     const p = place(url, 1); if (!p) return none(400);
     return answer(new Request(HOST + '/s?la=' + p[0] + '&lo=' + p[1]), ctx, env, req, async () => {
-      const r = await fetch('https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN,ALLSKY_SFC_SW_DIFF&community=RE&longitude=' + p[1] + '&latitude=' + p[0] + '&format=JSON', { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+      const r = await fetch('https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN,ALLSKY_SFC_SW_DIFF&community=RE&longitude=' + p[1] + '&latitude=' + p[0] + '&format=JSON', { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return null;
       const j = await r.json(), par = (j.properties && j.properties.parameter) || {}, units = ((j.parameters && j.parameters.ALLSKY_SFC_SW_DWN) || {}).units || '';
       const k = /MJ/i.test(units) ? 1 / 3.6 : 1, ok = a => a.every(v => typeof v === 'number' && v >= 0);

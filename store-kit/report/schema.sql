@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS reports_one ON reports (c, k, s, t);
 CREATE INDEX IF NOT EXISTS reports_ct ON reports (c, t);
+-- The cameras of a country without its other reports; the daily deletion without reading the whole table
+CREATE INDEX IF NOT EXISTS reports_cst ON reports (c, s, t);
+CREATE INDEX IF NOT EXISTS reports_t ON reports (t);

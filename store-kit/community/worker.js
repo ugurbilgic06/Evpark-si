@@ -53,6 +53,10 @@ const ISS = { apple: ['https://appleid.apple.com'], google: ['https://accounts.g
 
 const json = (o, status = 200, cache = 'no-store') => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': cache } });
 const none = (status = 204) => new Response(null, { status, headers: CORS });
+// The address a limit or a vote counts: an IPv6 customer holds a whole /64 (and can change the rest at will), so its first half is the key
+const who = req => { const a = req.headers.get('CF-Connecting-IP') || '-'; if (!a.includes(':')) return a;
+  const [h, t] = a.toLowerCase().split('::'), H = h ? h.split(':') : [], T = t ? t.split(':') : [], full = t === undefined ? H : [...H, ...Array(Math.max(0, 8 - H.length - T.length)).fill('0'), ...T];
+  return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64'; };
 const minute = () => Math.floor(Date.now() / 60000);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -70,6 +74,9 @@ function pre(x) {
   if (MAIL.test(a) || PHONE.test(a)) return 'personal';
   return '';
 }
+// A nickname with the app's own name is never allowed; one that sounds like staff is refused when the model cannot answer.
+const plain = n => n.toLocaleLowerCase('tr').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').replace(/ı/g, 'i');
+const OURS = /[e3]vp[a4]rk/, STAFF = /admin|moderat|official|resmi|destek|support|yonetici|yetkili/;
 // '' when the model finds nothing, its reason when it blocks, 'check' when it cannot answer (the comment then waits for review).
 async function judge(env, rule, text) {
   if (!env.AI) return 'check';
@@ -232,7 +239,12 @@ async function handle(req, env, ctx) {
   const url = new URL(req.url), path = url.pathname, now = minute(), M = req.method;
   if (M === 'OPTIONS') return none();
   if (M !== 'GET' && env.RL) {
-    const { success } = await env.RL.limit({ key: req.headers.get('CF-Connecting-IP') || '-' });
+    const { success } = await env.RL.limit({ key: who(req) });
+    if (!success) return none(429);
+  }
+  // Reading has a much wider limit of its own, when bound as RLGET
+  if (M === 'GET' && env.RLGET) {
+    const { success } = await env.RLGET.limit({ key: who(req) });
     if (!success) return none(429);
   }
   let b = {};
@@ -252,7 +264,7 @@ async function handle(req, env, ctx) {
   if (path === '/c/useful' && M === 'POST') {
     const {c,d,off=0} = b;
     if (!validId(c) || typeof d !== 'string' || !DEV.test(d) || ![0,1].includes(off)) return none(400);
-    const h = await sha('useful:'+c+':'+d), origin = await sha('vote-ip:'+c+':'+(req.headers.get('CF-Connecting-IP')||''));
+    const h = await sha('useful:'+c+':'+d), origin = await sha('vote-ip:'+c+':'+who(req));
     const change = off ? env.DB.prepare('DELETE FROM useful WHERE c=?1 AND d=?2').bind(c,h) :
       env.DB.prepare("INSERT OR IGNORE INTO useful(c,d,origin) SELECT f.c,?2,?3 FROM topics f JOIN comments t ON t.id=f.c WHERE f.c=?1 AND t.s='ok'").bind(c,h,origin);
     const [head,,votes] = await env.DB.batch([
@@ -347,7 +359,7 @@ async function handle(req, env, ctx) {
     if (!validId(c) || typeof b.d !== 'string' || !KINDS.has(k) || !DEV.test(d)) return none(400);
     const row = await env.DB.prepare('SELECT s FROM comments WHERE id = ?1').bind(c).first();
     if (!row) return none(404);
-    const device = await sha(c + ':' + d), origin = await sha('report-ip:'+c+':'+(req.headers.get('CF-Connecting-IP')||''));
+    const device = await sha(c + ':' + d), origin = await sha('report-ip:'+c+':'+who(req));
     // Keep every report for review. Only distinct per-post IP hashes advance the automatic hold.
     await env.DB.batch([
       env.DB.prepare('INSERT OR IGNORE INTO reports(c,k,d,t) VALUES(?1,?2,?3,?4)').bind(c,k,device,now),
@@ -409,8 +421,10 @@ async function handle(req, env, ctx) {
       n = String(b.n).normalize('NFKC').trim();
       if (!/^[\p{L}\p{N}._-]{3,20}$/u.test(n)) return json({ e: 'nick' }, 400);
       if (n.toLowerCase() !== (me.nick || '').toLowerCase()) {
-        const why = pre(n) || await judge(env, NICK, n);
-        if (why && why !== 'check') return json({ e: 'nick', why }, 400);
+        // Each new nickname asks the model: a few tries a minute per account, when bound as RLNICK
+        if (env.RLNICK) { const { success } = await env.RLNICK.limit({ key: me.id }); if (!success) return json({ e: 'slow' }, 429); }
+        const why = pre(n) || (OURS.test(plain(n)) ? 'impersonation' : await judge(env, NICK, n));
+        if (why && (why !== 'check' || STAFF.test(plain(n)))) return json({ e: 'nick', why: why === 'check' ? 'impersonation' : why }, 400);
         if (await env.DB.prepare('SELECT 1 FROM users WHERE nk = ?1 AND id != ?2').bind(n.toLowerCase(), me.id).first()) return json({ e: 'taken' }, 409);
       }
     }

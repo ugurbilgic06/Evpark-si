@@ -103,6 +103,18 @@ r = await call('POST', '/c/me', { n: 'orospucocugu' }, A); ok(r.st === 400 && r.
 r = await call('POST', '/c/me', { n: 'Şimşek_34', r: 1 }, A); ok(r.st === 200 && r.j.n === 'Şimşek_34' && r.j.r === 1, 'nick set', r.j);
 r = await call('POST', '/c/me', { n: 'şimşek_34', r: 1 }, G); ok(r.st === 409 && r.j.e === 'taken', 'nick taken any case', r.j);
 r = await call('POST', '/c/me', { n: 'Volt-Ayşe', r: 1 }, G); ok(r.st === 200, 'nick 2');
+// Staff names with and without the model, a limit on nickname tries, a limit on reading, IPv6 by its /64
+{ const ai = env.AI; env.AI = { run: async () => { throw new Error('down'); } };
+  for (const n of ['EvparkResmi', 'Ev.Park_TR', 'EVPARK', 'Destek_Ekibi', 'Yönetici1']) { r = await call('POST', '/c/me', { n }, G); ok(r.st === 400 && r.j.why === 'impersonation', 'staff nick without the model ' + n, r); }
+  r = await call('POST', '/c/me', { n: 'Volt-Ayşe2' }, G); ok(r.st === 200, 'ordinary nick without the model', r); env.AI = ai;
+  r = await call('POST', '/c/me', { n: 'EvparkResmi' }, G); ok(r.st === 400 && r.j.why === 'impersonation', 'our name with a model that says OK', r);
+  const keys = []; env.RLNICK = { limit: async o => { keys.push(o.key); return { success: false }; } }; let ask = aiCalls;
+  r = await call('POST', '/c/me', { n: 'Baska_Ad' }, G); ok(r.st === 429 && aiCalls === ask && /^g:/.test(keys[0]), 'nickname tries limited per account', r);
+  r = await call('POST', '/c/me', { r: 1 }, G); ok(r.st === 200, 'no limit without a new nickname', r); delete env.RLNICK;
+  r = await call('POST', '/c/me', { n: 'Volt-Ayşe' }, G); ok(r.st === 200, 'nick 2 back', r);
+  const got = []; env.RLGET = { limit: async o => { got.push(o.key); return { success: got.length < 3 }; } };
+  await call('GET', '/c/n?i=' + I1, undefined, undefined, '2001:db8:1:2:3:4:5:6'); await call('GET', '/c/n?i=' + I1, undefined, undefined, '2001:DB8:1:2::9');
+  r = await call('GET', '/c/n?i=' + I1, undefined, undefined, '1.2.3.4'); ok(r.st === 429 && got[0] === got[1] && got[2] === '1.2.3.4', 'reading limited, one IPv6 network one key', got); delete env.RLGET; }
 r = await call('GET', '/c/me', undefined, A); ok(r.j.n === 'Şimşek_34' && r.j.r === 1 && r.j.pid === pidA && r.j.b.length === 0, 'me', r.j);
 // Comments
 const aiBefore = aiCalls;

@@ -18,3 +18,4 @@ CREATE TABLE IF NOT EXISTS flags (
   t INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS flags_t ON flags (t);
+CREATE INDEX IF NOT EXISTS flags_id ON flags (id, t);
