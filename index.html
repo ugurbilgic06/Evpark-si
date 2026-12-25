@@ -2093,7 +2093,7 @@ if (NATIVE){
     if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
     $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
-    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'plus' || k === 'queue' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
+    document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'sources' && /^(de|fr|nl)$/.test(lang) ? '#sources-' + lang : k === 'plus' || k === 'queue' || k === 'sources' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
     var NOTE = {"An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.": 'An example from average sunshine in your country.', 'An example worked out from typical values. The report is made for your own car, home and fuse box.': 'An example worked out from typical values.'};
     [].forEach.call(document.querySelectorAll('p.note'), function(n){ var t = NOTE[n.textContent.trim()]; if (t) n.textContent = t; });
@@ -3511,7 +3511,8 @@ function siteDraw(){ var d = ST[stShown]; if (!d || siIdx < 0) return; var ids =
   gs.forEach(function(g){
     h += '<div class="si-op"><b data-raw>'+hesc(g.op)+'</b><span class="pr" data-raw>'+sitePr(g, t)+'</span>'+
       '<div class="si-chips">'+(g.dc ? '<span class="dc" data-raw>DC '+g.dc+' × '+g.dkw+' kW</span>' : '')+(g.ac ? '<span data-raw>AC '+g.ac+' × '+(g.akw || 22)+' kW</span>' : '')+'</div></div>'; });
-  h += '</div>'; if (gs.some(function(g){ return g.pa || g.pd; })) h += '<p class="note" data-raw>'+hesc(Tf('Price at this station without a subscription, source: %s', d.src))+'</p>'; var pay = 0; ids.forEach(function(j){ pay |= d.s[j][8] || 0; });
+  h += '</div>'; if (gs.some(function(g){ return g.pa || g.pd; })) h += '<p class="note" data-raw>'+hesc(Tf('Price at this station without a subscription, source: %s', d.src))+'</p>';
+  if (document.documentElement.classList.contains('native')) h += '<p class="note"><a href="legal.html#sources">'+hesc(Tf('Not a government app. Official sources'))+'</a></p>'; var pay = 0; ids.forEach(function(j){ pay |= d.s[j][8] || 0; });
   if (pay) h += '<p class="si-pay"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span>'+hesc(pay & 1 ? Tf('Pay here with a bank card') : Tf('Pay here without an app (QR code or website)'))+'</span></p>';
   var lv = liveAt(c), lj = LV[stShown];
   if (lv && lv.f + lv.b + lv.o){ var ago = Math.max(1, Math.round((Date.now() - Date.parse(lj.d)) / 60000));
