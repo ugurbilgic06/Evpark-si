@@ -1644,6 +1644,7 @@ html.native #ev-voice-plus small:not(:empty){display:block;margin-block:8px}
 .mc-list > :last-child{border-bottom:0}
 .mc-list svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mc-list .mc-n{margin-inline-start:auto;color:var(--muted);font-weight:500}
+#mc-plus span{white-space:nowrap}#mc-plus .mc-n{white-space:normal;text-align:end}
 html.onb-open,html.onb-open body{overflow:hidden}
 .onb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 16px)}
 .onb[hidden],.onb-s[hidden]{display:none}
@@ -3989,7 +3990,10 @@ function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || P
 function plusRestore(){ var P = plusP(); if (!P || PLUS.busy) return; PLUS.busy = true; plusBody('');
   P.restorePurchases().then(function(r){ PLUS.busy = false; plusSet(r && r.customerInfo); if (PLUS.on) plusDone(Tf('Evpark Plus is active again.')); else plusBody(Tf('No Evpark Plus subscription was found for this account.')); },
     function(){ PLUS.busy = false; plusBody(Tf("Couldn't restore. Check your connection and try again.")); }); }
-function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : ''; }
+function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : '';
+  if (s && !PLUS.on) s.textContent = trialSay(); }
+/* The row under My car: the free trial of the plan the sheet opens with, only while the store offers it to this person */
+function trialSay(){ var p = plusPkgs()[0], n = p && plusTrial(p.product); return n ? Tf('Try free for %s days', n) : ''; }
 function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info && PLUS.info.managementURL || (plusIos() ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=si.evpark.app');
   a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 /* Stars everywhere follow the list after a favourite is added from the Plus sheet */
@@ -5484,7 +5488,7 @@ function setLang(l, u){ var mk = !!l;
   if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); if (PUSHON) pushRelang(); if (BQON) bqRow(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
   if (COMMON){ if (FORUM.sheet && $('cm-dlg').open) $('cm-dlg').close(); forumRefresh(); }
   rtAgain();
-  if (cockpit) cockpit.refresh(); if (refreshVoice) refreshVoice(); applyLang(); moveInd(); carState(); }
+  if (cockpit) cockpit.refresh(); if (refreshVoice) refreshVoice(); if (NATIVE) plusRow(); applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
