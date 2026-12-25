@@ -2095,7 +2095,7 @@ if (NATIVE){
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
     if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
-    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) return plusManage(); adim('teklif_arabam'); plusOpen(''); });
+    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) return plusManage(); adim('teklif_arabam'); PLUS.sel = 0; plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
     document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'sources' && /^(de|fr|nl)$/.test(lang) ? '#sources-' + lang : k === 'plus' || k === 'queue' || k === 'sources' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */

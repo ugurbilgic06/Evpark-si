@@ -35,6 +35,14 @@ await run(async browser=>{
         assert.equal(await text(page,'#mc-plus-s'),row);
         await page.click('#mc-plus');
         assert.equal(await page.locator('#plus-go').innerText()===row,row!=='');
+        // After another plan was picked the row still opens the plan it speaks about
+        await page.click('.plus-p[data-i="1"]');
+        assert.notEqual(await page.locator('#plus-go').innerText(),row);
+        await page.click('#plus-x');
+        assert.equal(await text(page,'#mc-plus-s'),row);
+        await page.click('#mc-plus');
+        assert.equal(await page.locator('.plus-p[data-i="0"]').getAttribute('aria-checked'),'true');
+        assert.equal(await page.locator('#plus-go').innerText()===row,row!=='');
         // The sheet also says what stays free
         await page.locator('#plus .plus-d',{hasText:/^Şarj bulma, fiyatlar, rotalar .* ücretsizdir/}).waitFor();
         await language(page,'de');
