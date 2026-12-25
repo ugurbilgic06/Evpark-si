@@ -144,25 +144,29 @@ function oneSite(list, america, lang) {
   for (const v of [...list].sort((a, b) => b.kw - a.kw || b.p - a.p)) { let to = null; const w = Math.ceil(1 / Math.max(.2, Math.cos(v.la * Math.PI / 180)));
     for (let i = -1; i < 2 && !to; i++) for (let j = -w; j <= w && !to; j++) for (const g of cell.get((f(v.la) + i) + ',' + (f(v.lo) + j)) || []) if (g.op === v.op) { const same = nm(v) ? nm(g) === nm(v) || (v.at && g.at === v.at) || (america && v.op && stem(nm(g)) === stem(nm(v))) : v.at && g.at === v.at, d = far(g, v);
       if (d <= (same ? 150 : america && v.op ? 60 : nm(v) || nm(g) ? 0 : 40)) { to = g; break; } }
-    if (to) { to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; to.ap = dear(to.ap, v.ap); to.dq = dear(to.dq, v.dq); if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
+    if (to) { if (v.up != null) to.up = Math.max(to.up || 0, v.up); to.p += v.p; to.dp += v.dp; to.ak = Math.max(to.ak, v.ak); to.pay |= v.pay; to.ap = dear(to.ap, v.ap); to.dq = dear(to.dq, v.dq); if (!to.n) to.n = v.n; if (nm(v)) to.all.push(v.n); continue; }
     const g = { ...v, all: nm(v) ? [v.n] : [] }, k = f(v.la) + ',' + f(v.lo); out.push(g); (cell.get(k) || cell.set(k, []).get(k)).push(g); }
   if (america) for (const g of out) if (g.all.length > 1) g.n = siteName(g.all, g.op);
   if (lang === 'tr') for (const g of out) for (const n of g.all) if (n.length < g.n.length && spelt(n, lang) === g.key) g.n = n; // the site without the number of a device
   return out;
 }
 // One station that two companies report: the owner and the one who runs it, an old name and a new one ("AlterBase" is Seolis now, "Iberdrola" and
-// "Iberdrola | bp pulse"). They stand on the very same spot with as many points of the same kind, and share the first word of the operator or
-// the words of the name or address. The one with the higher power stays: the other is the older report, or has none.
+// "Iberdrola | bp pulse"). They stand on the very same spot with as many points of the same power, no other house number, and share the name of the
+// operator or the words of the name or address. The one with the higher power stays: the other is the older report, or has none.
+// Where the points say when they last reported (Netherlands), one of the two must have been silent for 30 days, and the other stays: 170 of
+// Vattenfall's old reports stand beside Velian's live ones. Two live reports are two stations.
 // Not in Turkey, where the state gives each operator's own chargers, and not in North America, where one row may hold two kinds.
 const CLASS = v => v.kw >= 50 ? 2 : v.kw ? 1 : 0;
 function twice(list) {
   const at = new Map(), gone = new Set(), k = v => v.la.toFixed(5) + ',' + v.lo.toFixed(5), bare = (t, a, b) => words(t).filter(w => /^\p{L}{3,}$/u.test(w) && !words(a.op).includes(w) && !words(b.op).includes(w)),
-    akin = (x, y) => { const [a, b] = x.length < y.length ? [x, y] : [y, x]; return a.some(w => w.length > 3) && a.every(w => b.includes(w)); };
+    akin = (x, y) => { const [a, b] = x.length < y.length ? [x, y] : [y, x]; return a.some(w => w.length > 3) && a.every(w => b.includes(w)); },
+    house = v => words(v.at || v.n).filter(w => /^\d{1,4}\p{L}?$/u.test(w)).map(w => w.replace(/^0+(?=\d)/, '')), other = (x, y) => x.length && y.length && !x.some(w => y.includes(w)),
+    like = (a, b) => { const [x, y] = [a, b].map(v => v.kw < 50 ? Math.min(v.kw, 22) : v.kw); return Math.min(x, y) >= Math.max(x, y) * .8; };
   for (const v of list) (at.get(k(v)) || at.set(k(v), []).get(k(v))).push(v);
-  for (const l of at.values()) for (const a of l) for (const b of l) { if (a === b || a.op === b.op || gone.has(a) || gone.has(b) || a.p !== b.p || (CLASS(a) && CLASS(b) && CLASS(a) !== CLASS(b))) continue;
-    const brand = words(a.op)[0] && words(a.op)[0] === words(b.op)[0] && words(a.op)[0].length > 3 && a.kw === b.kw;
-    if (!brand && !akin(bare(a.n, a, b), bare(b.n, a, b)) && !(a.at && b.at && akin(bare(a.at, a, b), bare(b.at, a, b)))) continue;
-    const [stay, go] = b.kw > a.kw ? [b, a] : [a, b]; stay.pay |= go.pay; stay.ap = stay.ap || go.ap; stay.dq = stay.dq || go.dq; stay.ak = stay.ak || go.ak; stay.dp = stay.dp || go.dp; if (!stay.n) stay.n = go.n; gone.add(go); }
+  for (const l of at.values()) for (const a of l) for (const b of l) { if (a === b || a.op === b.op || gone.has(a) || gone.has(b) || a.p !== b.p || (CLASS(a) && CLASS(b) && CLASS(a) !== CLASS(b)) || other(house(a), house(b))) continue;
+    const brand = akin(words(a.op), words(b.op)), dated = a.up != null && b.up != null; if (dated ? Math.abs(a.up - b.up) < 30 * 864e5 : a.kw && b.kw && !brand && !like(a, b)) continue;
+    if (!(brand && a.kw === b.kw) && !akin(bare(a.n, a, b), bare(b.n, a, b)) && !(a.at && b.at && akin(bare(a.at, a, b), bare(b.at, a, b)))) continue;
+    const [stay, go] = (dated ? b.up > a.up : b.kw > a.kw) ? [b, a] : [a, b]; stay.pay |= go.pay; stay.ap = stay.ap || go.ap; stay.dq = stay.dq || go.dq; stay.ak = stay.ak || go.ak; stay.dp = stay.dp || go.dp; if (!stay.n) stay.n = go.n; gone.add(go); }
   if (gone.size) console.log('  reported twice', gone.size, [...gone].slice(0, 5).map(v => v.op + ': ' + v.n).join(' | '));
   return list.filter(v => !gone.has(v));
 }
@@ -173,7 +177,7 @@ function pack(rows, lang) {
   const by = new Map();
   for (const r of rows) { if (!okPos(r.la, r.lo)) continue;
     const key = r.id || (r.la.toFixed(4) + ',' + r.lo.toFixed(4) + ',' + r.op);
-    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; s.ap = dear(s.ap, r.ap); s.dq = dear(s.dq, r.dq); if (!s.n && r.n) s.n = r.n; } else by.set(key, { la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, ap: r.ap || '', dq: r.dq || '', at: (r.at || '').toLowerCase() }); }
+    const s = by.get(key); if (s) { s.kw = Math.max(s.kw, r.kw); s.p += r.p || 1; s.dp += r.dp || 0; s.ak = Math.max(s.ak, r.ak || 0); s.pay |= r.pay || 0; s.ap = dear(s.ap, r.ap); s.dq = dear(s.dq, r.dq); if (!s.n && r.n) s.n = r.n; if (r.up != null) s.up = Math.max(s.up || 0, r.up); } else by.set(key, { up: r.up, la: r.la, lo: r.lo, kw: r.kw || 0, p: r.p || 1, op: r.op || '', n: r.n || '', dp: r.dp || 0, ak: r.ak || 0, pay: r.pay || 0, ap: r.ap || '', dq: r.dq || '', at: (r.at || '').toLowerCase() }); }
   // An AC plug gives 22 kW (32 A) or, as a cable, 41 to 43 (63 A) and nothing between or above: 44 is the sum of two sockets, 36 the power of the grid connection
   for (const v of by.values()) { if (v.ak > 43.9 || (v.ak >= 23.5 && v.ak < 41)) { if (v.kw === v.ak) v.kw = 22; v.ak = 22; } }
   // "ELECTRA" and "Electra": the more frequent spelling
@@ -514,7 +518,8 @@ async function nl() {
     const op = firm((l.operator && l.operator.name) || l.party_id), dutch = x => tidy(x).replace(/(^|[\s,])['`´’]?s[\s-]+(?=(?:Hertogen|Graven|Heeren)\p{Ll})/giu, "$1's-"),
       n = dutch(l.name).replace(/^(?:(?=\S*\d)[A-Z\d]+(?:-[A-Z\d]+){2,}\s+(?:&\s+)?)+(?=\p{L})/u, '').replace(/^NLD?(?=[,\s])[,\s]*(?=[\p{L}'])/u, '').replace(/(^|\s)[A-Z]{2,8}-?\d{3,}[A-Z]?(?:\s*[-,]\s*(?=[\p{L}'\d])|\s+(?=[\p{L}']))/u, '$1').replace(/[,\s]+\d{4}\s?[A-Z]{2}\b[,\s]*/, ', ').replace(/[,\s]+$/, '');
     rows.push({ id: 'nl' + (l.party_id || '') + (l.id || ''), la: num(c.latitude), lo: num(c.longitude), kw: Math.max(0, ...con.map(x => x.w)), p: ev.length, op: clip(op, 40), n, at: place(dutch(l.address), '', dutch(l.city)), z: (/^\s*(\d{4})\s?[A-Z]{2}\s*$/i.exec(l.postal_code || '') || [])[1] || '',
-      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0, ap: often(pr[0]), dq: often(pr[1]) }); }
+      dp: con.filter(x => x.dc).length, ak: Math.max(0, ...con.filter(x => !x.dc).map(x => x.w)), pay: card ? 1 : 0, ap: often(pr[0]), dq: often(pr[1]),
+      up: Math.max(0, ...ev.filter(e => e.status !== 'UNKNOWN').map(e => Date.parse(e.last_updated) || 0)) }); } // when a point last said how it is
   if (rows.length < 5000) throw new Error('DOT-NL: only ' + rows.length + ' locations');
   const off = new Set(astray(rows)); if (off.size > rows.length / 200) off.clear(); console.log('  nl far from their postcode', off.size, [...off].slice(0, 12).map(r => r.z + ' ' + r.la + ',' + r.lo + ' ' + r.op + ', ' + r.at).join(' | '));
   return { src: 'NDW DOT-NL', url: 'https://docs.ndw.nu/en/faq/DOT-NL/', lic: 'Open data (AFIR)', pay: 1, ...pack(named(rows.filter(r => !off.has(r)))) };

@@ -30,6 +30,11 @@ is('fast and slow at one spot are two', M.twice([st('Rungis Centre', 'Allego', {
 is('another number of points: two', M.twice([st('Rungis Centre', 'Allego'), st('Rungis Centre', 'Izivia', { p: 3 })]).length, 2);
 is('nothing in common: two', M.twice([st('Hôtel du Parc', 'Allego'), st('Mairie', 'Izivia')]).length, 2);
 is('ten metres apart: two', M.twice([st('Rungis Centre', 'Allego'), st('Rungis Centre', 'Izivia', { la: 47.0001 })]).length, 2);
+is('two houses of one street', M.twice([st('Industriestr. 4, Mülheim', 'Kaufland', { at: 'industriestr. 4, mülheim' }), st('Industriestr. 30, Mülheim', 'Lidl', { at: 'industriestr. 30, mülheim' })]).length, 2);
+is('two people of one first name', M.twice([st('', 'Thomas Beer', { at: 'an der warte, rehburg' }), st('', 'Thomas Gosewehr', { at: 'am bahnhof, rehburg' })]).length, 2);
+is('two fast chargers of another power', M.twice([st('Aalbek West, Neumünster', 'IONITY', { kw: 350, p: 4 }), st('Aalbek West, Neumünster', 'E.ON Drive', { kw: 50, p: 4 })]).length, 2);
+const day = 864e5, said = (a, b) => left(M.twice([st('Oksholm 52, Hoofddorp', 'Vattenfall', { up: a }), st('Oksholm 52, Hoofddorp', 'Velian', { kw: 3.68, up: b })])).map(x => x[0]);
+is('the silent report goes, whatever its power', said(100 * day, 200 * day), ['Velian']); is('never heard of', said(0, 200 * day), ['Velian']); is('two live reports are two stations', said(199 * day, 200 * day), ['Vattenfall', 'Velian']);
 const ev = (op, ids, shown, la = 51) => ({ op, ev: ids, shown, la, lo: 7 });
 is('the same EVSE ids of two companies', [...M.sameEvse([ev('Vonovia', 'DEGLSE1,DEGLSE2', false), ev('GLS Mobility', 'DEGLSE1,DEGLSE2', true), ev('GLS Mobility', 'DEGLSE1,DEGLSE2', true, 51.1), ev('X', '', false), ev('Y', '', false)])].map(r => r.op), ['Vonovia']);
 

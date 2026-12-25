@@ -44,6 +44,9 @@ for (let i = 0; i < COUNT; i++) {
     if (can) fault('says no plan though one exists', say + ' (' + Math.round(t.km) + ' km, ' + l.length + ' chargers)'); }
   else { plans++; if (level - (all - at) < 10 - 1e-6) fault('ends under 10%', say + ': ' + (level - (all - at)).toFixed(2)); if (Math.abs(level - (all - at) - p.left) > .02) fault('wrong charge left shown', say); }
 }
+// A thousand chargers and then 450 km without one: "no plan" has to come at once too
+{ const car = CARS.find(c => c[2] > 380 && c[2] < 420), out = Array.from({ length: 1000 }, (_, i) => [5 + .75 * i, [40 + i / 1e3, 30, [50, 120, 150, 180, 300][i % 5], 4, 0, 's' + i, 4, 0], 'op']), f = page(car, 80, null, false), before = performance.now(), p = f.rtPlan(out, { km: 1200, sf: .8 }), ms = performance.now() - before;
+  if (!p?.fail) fault('a plan over 450 km without a charger', car[0]); if (ms > 400) fault('slow', 'dense route without a plan: ' + Math.round(ms) + ' ms'); console.log('dense route without a plan: ' + Math.round(ms) + ' ms'); }
 console.log({ trips: COUNT, seed: SEED, enoughCharge: enough, plans, noPlan: none, stops, stopsWithin3km: close, msMean: +(total / COUNT).toFixed(2), msMax: Math.round(slow) });
 for (const k in kinds) { console.log('kaldı ' + kinds[k].length + ' ' + k); kinds[k].slice(0, 6).forEach(x => console.log('   ', x)); }
 if (Object.keys(kinds).length) process.exit(1); console.log('geçti');
