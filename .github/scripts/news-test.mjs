@@ -93,9 +93,19 @@ try {
     assert.equal(logs.filter(l=>l.includes(' HTTP ')).length,Object.values(sources).flat().length);
     assert.equal(logs.filter(l=>l.includes(' toplam ')).length,14);
     assert.equal(warnings.length,13);
-    assert.ok(warnings.some(l=>l.includes('fr yetersiz') && l.includes('Google News')));
+    assert.ok(warnings.some(l=>l.includes('fr yetersiz') && l.includes('İngilizce')));
+    const en=JSON.parse(readFileSync(join(dir,'en.json'))), fr=JSON.parse(readFileSync(file));
+    assert.equal(fr.from,'en');
+    assert.equal(fr.country,'FR');
+    assert.deepEqual(fr.items,en.items);
+    assert.equal(readdirSync(dir).length,14);
+    // Without enough English stories nothing is replaced.
+    globalThis.fetch=async()=>new Response('',{status:503});
+    writeFileSync(file,original);
+    warnings.length=0;
+    await refreshNews(dir);
     assert.equal(readFileSync(file,'utf8'),original);
-    assert.deepEqual(readdirSync(dir).sort(),['en.json','fr.json']);
+    assert.ok(warnings.some(l=>l.includes('fr yetersiz') && l.includes('Google News')));
   } finally {
     globalThis.fetch=saved.fetch; console.log=saved.log; console.warn=saved.warn;
   }

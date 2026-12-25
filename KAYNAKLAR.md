@@ -70,6 +70,10 @@
 | ko | [Motoya](https://www.motoya.co.kr/rss/S1N2.xml) | [RSS sayfası](https://www.motoya.co.kr/rssIndex.html) izinsiz dağıtımı yasaklıyor. |
 | ja | [Toyota](https://global.toyota/export/jp/allnews_rss.xml) | [Bağlantı kuralı](https://global.toyota/jp/terms-of-use/) ana sayfayı şart koşuyor. |
 
+## Yetersiz diller
+
+Mirac 25 Ara 2026: kendi dilinde beş haber çıkmayan dile İngilizce yayıncı haberleri yazılır (dosyada `from: "en"`). İngilizce de yetersizse önceki dosya korunur. Bu karar aşağıdaki eski dosya anlatımının yerine geçer.
+
 ## Dış çekim ve eski dosyalar
 
 İlk sürümün `cikti/haber.log` ölçümünde yalnız **en (18 geçen, 10 seçilen) ve pl (5, 5)** yeterliydi. Diğer 12 dilde eski dosyalar korundu. Geçen sayıları tr 4, de 4, it 3, es/pt/nl/ru/zh 1 ve fr/ar/ko/ja 0 idi. Bu sonuçlar aşağıdaki yeni yapılandırmanın ölçümü değildir.

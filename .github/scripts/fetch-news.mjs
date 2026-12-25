@@ -203,7 +203,7 @@ export function refreshLanguage(file,lang,country,all,old,now=Date.now()) {
 }
 export async function refreshNews(out=process.env.NEWS_OUT || 'news') {
   mkdirSync(out,{recursive:true});
-  let ok=0, latest=0;
+  let ok=0, latest=0, english=null;
   // Four feeds at a time so a slow publisher cannot stall every language.
   const jobs=Object.entries(sources).flatMap(([l,feeds])=>feeds.map(src=>[l,src]));
   const collected=Object.fromEntries(Object.keys(countries).map(l=>[l,[]]));
@@ -218,7 +218,14 @@ export async function refreshNews(out=process.env.NEWS_OUT || 'news') {
     const rows=collected[lang];
     const result=refreshLanguage(file,lang,country,rows,old);
     console.log(lang,'toplam',rows.length,'seçilen',result.count,'pencere',result.days,'gün');
-    if (result.kept) console.warn('::warning::'+lang+' yetersiz. '+(existsSync(file)
+    if (lang==='en' && !result.kept) english=JSON.parse(readFileSync(file,'utf8')).items;
+    // Too few stories in this language: show the English publishers' headlines (countries lists en first).
+    if (result.kept && english) {
+      if (old.from!=='en' || JSON.stringify(old.items)!==JSON.stringify(english))
+        writeFileSync(file,JSON.stringify({updated:new Date().toISOString(),country,from:'en',items:english}));
+      console.warn('::warning::'+lang+' yetersiz. İngilizce yayıncı haberleri yazıldı: '+file);
+    }
+    else if (result.kept) console.warn('::warning::'+lang+' yetersiz. '+(existsSync(file)
       ? 'Eski dosya korunuyor, Google News bağlantıları kalabilir: '+file+' ('+(old.updated || 'tarih yok')+')'
       : 'Önceki dosya yok, yeni dosya yazılmadı: '+file));
     else ok++;
