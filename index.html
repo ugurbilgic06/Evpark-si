@@ -3985,7 +3985,7 @@ function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null)
       Tf(plusIos() ? 'Payment is charged to your Apple account. Manage or cancel it in your App Store account settings.' : 'Payment is charged to your Google Play account. Manage or cancel it in Google Play under Subscriptions.')) + '</p>' + m;
   b.innerHTML = h; /* The message stands below the terms, with Restore purchases under it: on a small phone both would stay out of sight */ if (PLUS.msg) b.nextElementSibling.scrollIntoView({block:'nearest'}); }
 /* What stays on the card when it is opened again or the plan changes: a payment that could not be confirmed (PLUS.unsure holds the sentence), or one that waits for approval, for a day at most.
-   The store tells nobody that an approval was refused, and answers "no plan" while one is still awaited: only the buyer's own Restore purchases ends that note earlier */
+   The store tells nobody that an approval was refused, and answers "no plan" while one is still awaited: nothing but the plan itself ends that note earlier */
 function plusWait(){ return PLUS.unsure ? Tf(PLUS.unsure) : PLUS.wait && Date.now() - PLUS.wait < 864e5 ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : ''; }
 /* An offer that was drawn before Plus came on (a payment approved later) does what was asked instead of selling Plus again */
 function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } cnt('plus'); var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = plusWait();
