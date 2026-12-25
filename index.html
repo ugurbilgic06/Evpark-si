@@ -3967,7 +3967,7 @@ function plusDlg(){ var dl = $('plus'); if (dl) return dl; var ic = function(d){
     '<li>' + ic('<path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>') + '<span>Alerts when the charge is done and before idle fees start</span></li>' +
     '<li>' + ic('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Unlimited favourites</span></li></ul>' +
     '<div id="plus-body" data-raw aria-live="polite"></div>' +
-    '<p class="plus-d">Finding chargers, prices, routes and the city guides are free and need no account. There are no ads and no tracking.</p>' +
+    '<p class="plus-d">Finding chargers, prices, routes and the city guides are free and need no account.</p>' +
     '<div class="plus-f"><button type="button" id="plus-rs">Restore purchases</button><a id="plus-tos" target="_blank" rel="noopener">Terms of use</a><a href="privacy.html#plus">Privacy policy</a></div></div>';
   document.body.appendChild(dl);
   if (plusIos()) $('plus-tos').href = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'; else { $('plus-tos').href = 'legal.html#plus'; $('plus-tos').removeAttribute('target'); }

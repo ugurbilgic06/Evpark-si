@@ -44,8 +44,9 @@ await run(async browser=>{
         assert.equal(await page.locator('.plus-p[data-i="0"]').getAttribute('aria-checked'),'true');
         assert.equal(await page.locator('#plus-go').innerText()===row,row!=='');
         // The sheet also says what stays free
-        await page.locator('#plus .plus-d',{hasText:/^Şarj bulma, fiyatlar, rotalar .* ücretsizdir/}).waitFor();
+        assert.equal(await text(page,'.plus-s > .plus-d'),'Şarj bulma, fiyatlar, rotalar ve şehir rehberleri ücretsizdir ve hesap gerektirmez.');
         await language(page,'de');
+        assert.equal(await text(page,'.plus-s > .plus-d'),'Ladestationen, Preise, Routen und Stadtführer sind kostenlos und ohne Konto.');
         assert.equal(await text(page,'#mc-plus-s'),row && row.split(' ')[0]+' Tage kostenlos testen');
         await language(page,'tr');
         await page.click('#plus-go');
