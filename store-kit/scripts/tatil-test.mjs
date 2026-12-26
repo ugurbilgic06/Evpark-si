@@ -147,12 +147,13 @@ const fields={}, dom={
   'rt':{querySelector:()=>null}, 'rt-al':{before(el){dom[el.id]=el;}}, 'rt-m':{}, 'car-start':{value:75}
 };
 let locked=false, draws=0;
+const steps=[];
 Object.assign(ctx,{
   $:id=>dom[id], RT:{km:450,inf:[450,400]}, document:{createElement:()=>({
     dataset:{},querySelector:s=>fields[s]??={},remove(){delete dom[this.id];}
   })},
   Date:class extends Date {constructor(...args){super(...(args.length?args:['2027-03-05T00:01:00']));}},
-  plusGate:()=>locked, rtSf:()=>1, dist:k=>k+' km', dv:x=>x, dU:()=>'km',
+  adim:e=>steps.push(e), plusGate:()=>locked, rtSf:()=>1, dist:k=>k+' km', dv:x=>x, dU:()=>'km',
   opNew:()=>'', planLinks:()=>'', rtAlong(points,d){draws++; dom['rt-al'].innerHTML=ctx.rtPlanHtml(points,d);}
 });
 vm.runInContext([block('function rtInfo(','/* Weather on the way'), block('function rtAgain('),
@@ -177,7 +178,8 @@ assert.match(dom['rt-al'].innerHTML,/rt-wait/);
 locked=true;
 fields.input.checked=true;
 fields.input.onchange();
-assert.match(dom['rt-al'].innerHTML,/rt-plus/);
+assert.equal(dom['rt-al'].innerHTML.match(/id="rt-plus"/g)?.length,1);
+assert.deepEqual(steps,['teklif_kutu']);
 assert.doesNotMatch(dom['rt-al'].innerHTML,/rt-details|rt-backup|rt-wait/);
 assert.ok(fields.input.checked);
 ctx.RT.km=180;
@@ -187,6 +189,23 @@ assert.match(fields.strong.textContent,/%20.*%10/);
 ctx.holidayCard(ctx.RT,149);
 assert.equal(dom['rt-holiday'],undefined);
 report('anahtar, yeniden çizim, Plus ve geri dönüş metni',true,4);
+
+// With no charge entered, preview a full battery using the selected reserve.
+ctx.NV=null;
+ctx.cockpit={entered:()=>false,chargingPlan:ctx.rtPlan};
+const preview={km:255};
+assert.equal(ctx.rtPlanHtml(out,preview),'');
+preview.holiday=true;
+const offer=ctx.rtPlanHtml(out,preview);
+assert.equal(offer.match(/id="rt-plus"/g)?.length,1);
+assert.doesNotMatch(offer,/\d/);
+ctx.NV={};
+assert.equal(ctx.rtPlanHtml(out,preview),'');
+ctx.NV=null;
+locked=false;
+assert.equal(ctx.rtPlanHtml(out,preview),'');
+ctx.cockpit=null;
+report('şarj girilmeden tatil rezervi, tek teklif, sürüş ve Plus',true,5);
 
 const button={}, oldList={hidden:true,isConnected:true};
 dom['si-wait']=Object.assign(button,{setAttribute(){}});

@@ -884,7 +884,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <p class="lead web-only">The tools on this site are free and need no account. Evpark Plus is an optional subscription in the app. There is no charging commission and no advertising.</p>
     <div class="mk-grid web-only">
       <div class="mk-plan"><span class="code" data-raw>Evpark Plus</span><ul class="mk-ok"><li>A charging plan for every trip: where to stop and for how long</li><li>Alerts when the charge is done and before idle fees start</li><li>Unlimited favourites</li></ul></div>
-      <div class="mk-plan best"><span class="code">Yearly</span><span class="pr" data-raw data-plus="1">€29,99</span><small>per year, first 7 days free</small><a class="btn primary" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
+      <div class="mk-plan best"><span class="code">Yearly</span><span class="pr" data-raw data-plus="1">€29,99</span><small>per year</small><a class="btn primary" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
       <div class="mk-plan"><span class="code">Monthly</span><span class="pr" data-raw data-plus="0">€2,99</span><small>per month</small><a class="btn" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
     </div>
     <p class="note web-only" style="margin-top:12px">The App Store price in your country. You pay through the App Store. The Google Play version is on its way.</p>
@@ -1644,6 +1644,7 @@ html.native #ev-voice-plus small:not(:empty){display:block;margin-block:8px}
 .mc-list > :last-child{border-bottom:0}
 .mc-list svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mc-list .mc-n{margin-inline-start:auto;color:var(--muted);font-weight:500}
+#mc-plus span{white-space:nowrap}#mc-plus .mc-n{white-space:normal;text-align:end}
 html.onb-open,html.onb-open body{overflow:hidden}
 .onb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 16px)}
 .onb[hidden],.onb-s[hidden]{display:none}
@@ -1749,6 +1750,9 @@ html.native .rt-plus{all:unset;box-sizing:border-box;display:grid;grid-template-
 html.native .rt-plus .code{grid-column:1}
 html.native .rt-plus b{grid-column:1;margin-top:2px;font-weight:700}
 html.native .rt-plus small{grid-column:1;margin-top:2px}
+/* What the plan brings stands on the first line, next to the Plus mark */
+html.native :is(#rt-al,#ev-charging) .rt-plus .rt-gain{grid-column:1;margin:0;color:inherit;font-size:inherit;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+html.native :is(#rt-al,#ev-charging) .rt-plus .rt-gain + b{font-size:13px;font-weight:500;color:var(--sub,var(--muted))}
 .rt-exp{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.rt-exp .btn{min-height:48px}#ev-charging .rt-exp{display:none}
 html.native .rt-plus i{grid-column:2;grid-row:1 / span 2;padding:7px 12px;border-radius:999px;background:#F5B800;color:#0B0D10;font:800 .78rem/1 var(--body);font-style:normal}
 html.native .rt-plus:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
@@ -2115,7 +2119,7 @@ if (NATIVE){
     $('mc-car').appendChild(document.querySelector('.loc-car')); $('mc-car').appendChild($('fmc'));
     $('mc-fav').addEventListener('click', function(){ $('fav-open').click(); });
     if (PUSHON) $('mc-push').addEventListener('click', function(){ pushDlg(); });
-    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) plusManage(); else plusOpen(''); });
+    $('mc-plus').addEventListener('click', function(){ if (PLUS.on) return plusManage(); plusOpen(''); });
     /* Privacy and Legal notice open at their Turkish text when the app is in Turkish */
     document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href^="privacy.html"],a[href^="legal.html"]'); if (a){ var h = a.getAttribute('href').split('#'), k = (h[1] || '').replace(/-tr$/, ''); a.setAttribute('href', h[0] + (k === 'sources' && /^(de|fr|nl)$/.test(lang) ? '#sources-' + lang : k === 'plus' || k === 'queue' || k === 'sources' ? '#' + k + (lang === 'tr' ? '-tr' : '') : lang === 'tr' ? '#tr' : '')); } }, true);
     /* The reports are not sold in the app, so the notes under the two examples stop at the example */
@@ -3420,10 +3424,11 @@ function rtPlan(out, d, confirmed){
   d.holidayFallback = !!(plan && plan.fail);
   return d.holidayFallback ? rtSearch(out,d,false,false) : plan;
 }
-function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx; if (!myCar || cockpit && !cockpit.entered() || !(k > 0)) return null;
+function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = cockpit && !cockpit.entered();
+  if (!myCar || !(k > 0) || preview && (NV || !plusGate() || myCar[6] === 1)) return null;
   var reserve = strict ? 20 : 10;
   var model = rtEnergy(d), R = model.R, E = model.E, use = model.use, tAt = model.tAt;
-  var st = cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
+  var st = preview ? 100 : cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
   if (!(R > 0) || st - E >= reserve) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
@@ -3465,10 +3470,12 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
   var plug = myCar[6] === 2 && stShown !== 'ja' ? '<small data-raw>'+hesc(Tf("Your car needs a CHAdeMO plug. Check in the network's app that the stop has one."))+'</small>' : '';
-  /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus */
+  /* Free: offered only on a trip that needs a stop, with how many stops and how long this plan is; where to stop stays in Plus.
+     Until the driver enters the charge, it is offered only on a trip that a full battery would not do either, and no number is shown. */
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
-    return '<button type="button" class="rt-plus" id="rt-plus"><span class="code">'+hesc(Tf('Charging plan'))+'</span><b>'+hesc(Tf('Where to stop and for how long'))+'</b>'+
-      '<small data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small>'+'<i>Plus</i></button>'+box; }
+    var where = hesc(Tf('Where to stop and for how long')); if (RT === d) adim('teklif_kutu');
+    return '<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
+      '<small class="rt-gain" data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
@@ -4115,7 +4122,7 @@ if (PUSHON){
    location allowed in the welcome, route drawn, navigation started, Plus opened) and, once a day, that the app was opened.
    Each count carries what is counted, iPhone or Android and the region set on the phone (an iPhone gives it to the page as
    EVP_REGION). The phone keeps only the day an opening was last counted, in Turkish time as our totals are. ---------- */
-function cnt(e, no){ if (!NATIVE || !window.fetch) return; try { var r = String(window.EVP_REGION || (navigator.language || '').split('-')[1] || '').toUpperCase();
+function cnt(e, no, bare){ if (!NATIVE || !window.fetch) return; try { var r = bare ? '' : String(window.EVP_REGION || (navigator.language || '').split('-')[1] || '').toUpperCase();
   fetch('https://evpark-count.vardan.systems/c', {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain'},
     body:JSON.stringify({e:e, p:plusIos() ? 'ios' : 'android', r:/^[A-Z]{2}$/.test(r) ? r : ''})}).catch(no || function(){}); } catch(x){} }
 /* The day is noted before the count goes out, so a phone never counts twice; without a connection the note goes and the next return counts */
@@ -4123,6 +4130,14 @@ function cntDay(){ if (!NATIVE) return; var k = 'evpark-cnt-day', d = new Date(D
   try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch(x){ return; }
   cnt('open', function(){ try { localStorage.removeItem(k); } catch(x){} }); }
 cntDay(); document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') cntDay(); });
+/* Steps of the welcome and of Plus (flag adim, off; the counter's ADIM_SAY goes on first): each goes once per installation, only its name
+   and iPhone or Android. The phone notes which ones went; one that found no connection goes at the next start. */
+var ADIMON = NATIVE && !!NAVF.adim, ADIMK = 'evpark-adim';
+function adim(e){ if (!ADIMON) return; var a = cmGet(ADIMK, {}); if (a[e]) return; a[e] = 1; cmPut(ADIMK, a); if (!cmGet(ADIMK, {})[e]) return;
+  cnt(e, function(){ var b = cmGet(ADIMK, {}); b[e] = 0; cmPut(ADIMK, b); }, 1); }
+if (ADIMON){ Object.keys(cmGet(ADIMK, {})).forEach(adim);
+  /* A getCurrentPosition call that failed with code 1, location not allowed; other errors and watchPosition are not counted */
+  if (navigator.geolocation) try { (function(G, ask){ G.getCurrentPosition = function(ok, no, o){ return ask.call(G, ok, function(x){ if (x && x.code === 1) adim('konum_ret'); if (no) no(x); }, o); }; })(navigator.geolocation, navigator.geolocation.getCurrentPosition); } catch(x){} }
 /* ---------- Evpark Plus: the in-app subscription, sold by the App Store and Google Play through RevenueCat. App only.
    The keys are RevenueCat's public SDK keys, made to ship inside the app. Nothing is limited until the plans
    load from the store, so Plus stays hidden until the store products exist. ---------- */
@@ -4146,15 +4161,18 @@ function plusPkgs(){ var a = PLUS.off && PLUS.off.availablePackages || [], y = n
 /* A store that never answers must not leave the card at "Loading plans" or keep the plans from being asked for. The time limits only the wait: an answer that comes later is still used */
 function plusT(p, ms){ return Promise.race([p, new Promise(function(ok, no){ setTimeout(no, ms || 15e3); })]); }
 function plusLoad(){ var P = plusP(); PLUS.err = false; if (!P || !PLUS.cfg) return Promise.resolve(); PLUS.at = Date.now();
-  return plusT(P.getOfferings().then(function(o){ PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
-      if (PLUS.ready && plusIos()) return plusT(P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ if (r) PLUS.elig = r; plusBody(); })).catch(function(){}); })
-      .then(function(){ PLUS.err = !PLUS.ready; plusRow(); plusBody(); }))
-    .catch(function(){}).then(function(){ PLUS.err = !PLUS.ready; plusRow(); }); }
+  function draw(){ PLUS.err = !PLUS.ready; plusRow(); plusBody(); }
+  return plusT(P.getOfferings().then(function(o){ var offer = PLUS.off = o && o.current || null; PLUS.ready = plusPkgs().length > 0;
+    draw();
+    if (PLUS.ready && plusIos()) return P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:plusPkgs().map(function(p){ return p.product.identifier; })}).then(function(r){ if (r && PLUS.off === offer){ PLUS.elig = r; draw(); } });
+  })).catch(draw); }
+/* The row and the sheet use the same store prices and trial eligibility. */
+function plusRefresh(){ if (!PLUS.busy && (!PLUS.ready || Date.now() - PLUS.at > 36e5)) return plusLoad(); }
 /* What was heard after the question, such as a purchase, is newer than a late answer to it */
 function plusAsk(){ var was = PLUS.info; PLUS.ask = Date.now(); return plusT(plusP().getCustomerInfo().then(function(r){ if (PLUS.info === was || !PLUS.on) plusHear(r && r.customerInfo); })).catch(function(){}); }
 /* The store is asked again when the phone is back online, and on a later return: first for the subscription (it may have been renewed meanwhile), then for the plans, which a first
    start without a network (a garage) leaves unloaded and Plus out of sight */
-function plusAgain(e){ if (PLUS.cfg && !PLUS.busy && Date.now() - (PLUS.ask || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusAsk().then(function(){ if (PLUS.wait && !plusWait()){ PLUS.wait = 0; plusBody(''); } if (!PLUS.ready) return plusLoad(); }); }
+function plusAgain(e){ if (PLUS.cfg && !PLUS.busy && Date.now() - (PLUS.ask || 0) > (e && e.type === 'online' ? 3e3 : 3e5)) plusAsk().then(function(){ if (PLUS.wait && !plusWait()){ PLUS.wait = 0; plusBody(''); } return plusRefresh(); }); }
 /* Until the store has answered, the last known state holds */
 function plusInit(){ var P = plusP(), k = PLUS.keys[plusIos() ? 'ios' : 'android'], u = navPlusUntil(); if (!P || !k) return; PLUS.on = u === 0 || u > Date.now();
   P.configure({apiKey:k}).then(function(){ PLUS.cfg = true; Promise.resolve(P.addCustomerInfoUpdateListener(plusHear)).catch(function(){}); return plusAsk(); }, function(){}).then(plusLoad); }
@@ -4170,6 +4188,7 @@ function plusDlg(){ var dl = $('plus'); if (dl) return dl; var ic = function(d){
     '<li>' + ic('<path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2h15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>') + '<span>Alerts when the charge is done and before idle fees start</span></li>' +
     '<li>' + ic('<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.3 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/>') + '<span>Unlimited favourites</span></li></ul>' +
     '<div id="plus-body" data-raw aria-live="polite"></div>' +
+    '<p class="plus-d">Finding chargers, prices, routes and the city guides are free and need no account.</p>' +
     '<div class="plus-f"><button type="button" id="plus-rs">Restore purchases</button><a id="plus-tos" target="_blank" rel="noopener">Terms of use</a><a href="privacy.html#plus">Privacy policy</a></div></div>';
   document.body.appendChild(dl);
   if (plusIos()) $('plus-tos').href = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'; else { $('plus-tos').href = 'legal.html#plus'; $('plus-tos').removeAttribute('target'); }
@@ -4177,7 +4196,7 @@ function plusDlg(){ var dl = $('plus'); if (dl) return dl; var ic = function(d){
   dl.addEventListener('cancel', function(e){ e.preventDefault(); plusClose(); });
   dl.addEventListener('click', function(e){ if (e.target === dl) plusClose(); });
   $('plus-body').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.i != null){ PLUS.sel = +b.dataset.i; PLUS.msg = plusWait(); plusBody(); } else if (b.id === 'plus-go') plusBuy(); else if (b.id === 'plus-re'){ plusBody(); plusLoad().then(function(){ plusBody(); }); } });
+    if (b.dataset.i != null){ PLUS.sel = +b.dataset.i; PLUS.msg = plusWait(); plusBody(); } else if (b.id === 'plus-go') plusBuy(); else if (b.id === 'plus-re'){ plusLoad(); plusBody(); } });
   return dl; }
 function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null) PLUS.msg = msg; var k = plusPkgs(), m = PLUS.msg ? '<p class="plus-msg" role="status">' + hesc(PLUS.msg) + '</p>' : '', h;
   if (!k.length){ b.innerHTML = (PLUS.err ? '<p class="plus-st">' + hesc(Tf("Couldn't load the plans. Check your connection and try again.")) + '</p><button type="button" class="onb-b plus-go" id="plus-re">' + hesc(Tf('Try again')) + '</button>' : '<p class="plus-st">' + hesc(Tf('Loading plans…')) + '</p>') + m; return; }
@@ -4192,16 +4211,18 @@ function plusBody(msg){ var b = $('plus-body'); if (!b) return; if (msg != null)
   h += '<button type="button" class="onb-b plus-go" id="plus-go"' + (PLUS.busy || PLUS.on ? ' disabled' : '') + '>' + hesc(PLUS.busy ? Tf('One moment…') : td ? Tf('Try free for %s days', td) : Tf(yr ? 'Subscribe for %s a year' : 'Subscribe for %s a month', pr.priceString)) + '</button>' +
     '<p class="plus-d">' + hesc((td ? Tf(yr ? 'Free for %s days, then %s a year.' : 'Free for %s days, then %s a month.', td, pr.priceString) + ' ' : '') + Tf('Renews automatically at the same price unless you cancel at least 24 hours before the period ends.') + ' ' +
       Tf(plusIos() ? 'Payment is charged to your Apple account. Manage or cancel it in your App Store account settings.' : 'Payment is charged to your Google Play account. Manage or cancel it in Google Play under Subscriptions.')) + '</p>' + m;
-  b.innerHTML = h; /* The message stands below the terms, with Restore purchases under it: on a small phone both would stay out of sight */ if (PLUS.msg) b.nextElementSibling.scrollIntoView({block:'nearest'}); }
+  b.innerHTML = h; /* The message stands below the terms, with Restore purchases under it: on a small phone both would stay out of sight */ if (PLUS.msg) $('plus-rs').scrollIntoView({block:'nearest'}); }
 /* What stays on the card when it is opened again or the plan changes: a payment that could not be confirmed (PLUS.unsure holds the sentence), or one that waits for approval, for a day at most.
    The store tells nobody that an approval was refused, and answers "no plan" while one is still awaited: nothing but the plan itself ends that note earlier */
 function plusWait(){ return PLUS.unsure ? Tf(PLUS.unsure) : PLUS.wait && Date.now() - PLUS.wait < 864e5 ? Tf('Waiting for approval. Plus starts as soon as the payment is approved.') : ''; }
 /* An offer that was drawn before Plus came on (a payment approved later) does what was asked instead of selling Plus again */
-function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } cnt('plus'); var dl = plusDlg(), c = $('plus-ctx'); PLUS.then = then || null; PLUS.msg = plusWait();
+function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } var dl = plusDlg(), c = $('plus-ctx'); if (dl.open) return;
+  if (!ctx) PLUS.sel = 0;
+  adim(({route:'teklif_rota', fav:'teklif_favori', alert:'teklif_uyari'})[ctx] || 'teklif_arabam'); cnt('plus');
+  PLUS.then = then || null; PLUS.msg = plusWait();
   c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
-  /* In an app that stayed open, a free week may have been used and a price may have changed since */
-  if (!PLUS.busy && (!PLUS.ready || Date.now() - PLUS.at > 36e5)) plusLoad().then(function(){ plusBody(); });
-  plusBody(); if (!dl.open) dl.showModal(); if (PLUS.msg) plusBody(); else dl.querySelector('.plus-s').scrollTop = 0; }
+  plusRefresh();
+  dl.showModal(); plusBody(); if (!PLUS.msg) dl.querySelector('.plus-s').scrollTop = 0; }
 function plusClose(){ var dl = $('plus'); PLUS.then = null; if (dl && dl.open) dl.close(); }
 /* After a purchase or a restore the sheet thanks you, closes, and finishes what you were doing */
 function plusDone(msg){ var t = PLUS.then; PLUS.then = null; plusBody(msg); setTimeout(function(){ var dl = $('plus'); if (dl && dl.open) dl.close(); if (t) t(); }, calm ? 700 : 1300); }
@@ -4212,10 +4233,11 @@ function plusTold(r){ if (r && r.customerInfo) PLUS.unsure = ''; plusHear(r && r
 function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || PLUS.busy || PLUS.on) return; PLUS.busy = true; plusBody('');
   /* A payment in doubt: the store is asked first, and nothing is sold before it has answered */
   if (PLUS.unsure){ var sel = PLUS.sel; plusSeek().catch(function(){}).then(function(){ if (!PLUS.busy) return; PLUS.busy = false; if (!PLUS.unsure && $('plus').open && PLUS.sel === sel) plusBuy(); else plusBody(plusWait()); }); return; }
-  PLUS.own = false;
-  P.purchasePackage({aPackage:p}).then(function(r){ plusHear(r && r.customerInfo); if (PLUS.busy){ PLUS.busy = false; PLUS.wait = Date.now(); plusBody(plusWait()); } },
+  PLUS.own = false; adim('satin_al');
+  P.purchasePackage({aPackage:p}).then(function(r){ plusHear(r && r.customerInfo); if (PLUS.busy){ adim('onay_bekliyor'); PLUS.busy = false; PLUS.wait = Date.now(); plusBody(plusWait()); } },
     function(e){ var c = plusErr(e), own = PLUS.own = /^(6|7|13)$/.test(c), end = function(m){ if (PLUS.busy){ PLUS.busy = false; plusBody(m); } },
         doubt = function(){ if (PLUS.busy) PLUS.unsure = own ? "Couldn't restore. Check your connection and try again." : "Couldn't confirm the payment. Check your connection and tap Restore purchases before you buy again."; end(plusWait()); };
+      adim(c === '1' ? 'vazgec' : c === '20' ? 'onay_bekliyor' : 'alim_hata');
       if (c === '20'){ PLUS.wait = Date.now(); return end(plusWait()); }
       /* On the iPhone a cancel can also mean that this Apple account already has the plan */
       if (c === '1'){ end(plusWait()); if (plusIos()) plusSeek().catch(function(){}); return; }
@@ -4226,14 +4248,18 @@ function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || P
 function plusRestore(){ var P = plusP(), late = false, end = function(m){ if (PLUS.busy){ PLUS.busy = PLUS.own = false; plusBody(m); } }; if (!P || PLUS.busy || PLUS.on) return; PLUS.busy = PLUS.own = true; plusBody('');
   plusT(P.restorePurchases().then(function(r){ var e = r && r.customerInfo && r.customerInfo.entitlements; if (!late || e && e.active && e.active[PLUS.ent]) plusTold(r); }), 6e4).then(function(){ end(Tf('No Evpark Plus subscription was found for this account.')); },
     function(){ late = true; end(Tf("Couldn't restore. Check your connection and try again.")); }); }
-function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : ''; }
+function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : trialSay(); }
+/* The row under My car: the free trial of the plan the sheet opens with, only while the store offers it to this person */
+function trialSay(){ var p = plusPkgs()[0], n = p && plusTrial(p.product); return n ? Tf('Try free for %s days', n) : ''; }
 function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info && PLUS.info.managementURL || (plusIos() ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=si.evpark.app');
   a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 /* Stars everywhere follow the list after a favourite is added from the Plus sheet */
 function favMarks(){ rtFav(); [].forEach.call(document.querySelectorAll('button[data-fav]'), function(b){ var on = favHas(b.dataset.fav.split(',').map(Number), b.dataset.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   var sd = $('site'); if (sd && sd.open) siteDraw(); }
-$('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last; plusOpen('route', function(){ if (a && RT === a[1]) rtAlong(a[0], a[1]); }); });
+/* Once Plus is on, the plan asks for the charge if it is not entered yet */
+$('rt-al').addEventListener('click', function(e){ if (!e.target.closest('#rt-plus')) return; var a = rtAlong.last; plusOpen('route', function(){ if (!a || RT !== a[1]) return; rtAlong(a[0], a[1]); if (cockpit && !cockpit.entered()) $('ev-route-level').click(); }); });
 if (NATIVE) plusInit();
+if (ADIMON) setTimeout(function(){ if (plusP() && !PLUS.ready && !PLUS.on && navigator.onLine !== false) adim('urun_yok'); }, 2e4);
 /* ---------- The car screen (CarPlay navigation builds, flag car; store-kit/ios/App/App/CarNav.swift): the app tells it what the phone
    knows (Plus, language, units, the camera warning choice, favourites, the route server), hands it the trip the phone starts and
    stays quiet while the car screen guides. Turn-by-turn on the car screen is part of Plus; the car screen never sells it. ---------- */
@@ -5686,7 +5712,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
   /* In the app no car is chosen for you: it is asked on first launch and under My car */
   $('car-make').innerHTML = (none ? '<option value="">'+hesc(Tf('Choose your car'))+'</option>' : '')+CARS.map(function(m, i){ return '<option value="'+i+'"'+(!none && m[0] === def ? ' selected' : '')+'>'+hesc(m[0])+'</option>'; }).join('');
   if (!none){ carModels(sv[1] || 'Model Y'); carYears(sv[2]); } $('car-open').hidden = false; carPrice();
-  $('car-make').addEventListener('change', function(){ if (this.value === '') return; carModels(); carYears(); carPick(); }); $('car-model').addEventListener('change', function(){ carYears($('car-year').value); carPick(); }); $('car-year').addEventListener('change', carPick);
+  $('car-make').addEventListener('change', function(){ if (this.value === '') return; if (!myCar) adim('secim'); carModels(); carYears(); carPick(); }); $('car-model').addEventListener('change', function(){ carYears($('car-year').value); carPick(); }); $('car-year').addEventListener('change', carPick);
   ['car-start','car-trip','car-from','car-to','car-price','car-speed'].forEach(function(id){ $(id).addEventListener('input', carDraw); });
   if (none) tripCar(); else carPick();
 }).catch(function(){});
@@ -5720,7 +5746,7 @@ function setLang(l, u){ var mk = !!l;
   if (mk){ PL = ''; NEARME = null; } unitLabels(); prDraw(); drawPricing(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); if (PUSHON) pushRelang(); if (BQON) bqRow(); loadNews(); loadPlaces(); if (mk) loadStations(); else { stMeta(); feat(); if ($('site').open) siteDraw(); } loadGuide(); sims(); if (CARS){ if (myCar){ carYears($('car-year').value); carPick(); } carPrice(); carDraw(); } tripCar(); if (NATIVE) fmcDraw();
   if (COMMON){ if (FORUM.sheet && $('cm-dlg').open) $('cm-dlg').close(); forumRefresh(); }
   rtAgain();
-  if (cockpit) cockpit.refresh(); if (refreshVoice) refreshVoice(); applyLang(); moveInd(); carState(); }
+  if (cockpit) cockpit.refresh(); if (refreshVoice) refreshVoice(); if (NATIVE) plusRow(); applyLang(); moveInd(); carState(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null, ui = null; try { saved = localStorage.getItem('evpark-lang'); ui = localStorage.getItem('evpark-ui'); } catch(e){}
@@ -5793,7 +5819,7 @@ if (NATIVE) (function(){
     box.innerHTML = '<button type="button" class="onb-row onb-back" data-make="' + i + '">' + ico('<path d="M15 6l-6 6 6 6"/>') + '<span data-raw>' + hesc(m[0] + ' ' + c[0]) + '</span></button>' +
       '<p class="onb-yq">' + hesc(Tf('Model year')) + '</p><div class="onb-yrs">' + o.map(function(x){ return '<button type="button" class="onb-yr" data-car="' + i + ',' + j + '" data-y="' + x[0] + '" data-raw>' + hesc(x[1]) + '</button>'; }).join('') + '</div>';
     box.scrollTop = 0; }
-  function pick(i, j, y){ $('car-make').value = i; carModels(); $('car-model').value = j; carYears(y); carPick(); show(2); if (cockpit) cockpit.refresh(); }
+  function pick(i, j, y){ if (!myCar) adim('secim'); $('car-make').value = i; carModels(); $('car-model').value = j; carYears(y); carPick(); show(2); if (cockpit) cockpit.refresh(); }
   $('onb-res').addEventListener('click', function(e){ var y = e.target.closest('.onb-yr'); if (!y) return; var p = y.getAttribute('data-car').split(','); pick(+p[0], +p[1], y.getAttribute('data-y')); });
   /* Location: one Continue button, then the system question, once, through the same path as "Stations near me" (without its compass prompt).
      Apple turns down a screen before the system question that offers a way out or says "Allow". */
@@ -5813,7 +5839,7 @@ if (NATIVE) (function(){
     ov.classList.toggle('onb-kb', kb); ov.style.top = kb ? Math.round(v.offsetTop) + 'px' : ''; ov.style.height = kb ? Math.round(v.height) + 'px' : ''; ov.style.bottom = kb ? 'auto' : ''; }
   if (window.visualViewport){ visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
   $('mc-onb').addEventListener('click', open);
-  var seen = ''; try { seen = localStorage.getItem(KEY) || ''; } catch(e){} if (!seen) open();
+  var seen = ''; try { seen = localStorage.getItem(KEY) || ''; } catch(e){} if (!seen){ open(); adim('karsilama'); }
   applyLang();
 })();
 

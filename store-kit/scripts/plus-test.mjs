@@ -44,7 +44,8 @@ function magazaKur(ilk) {
   const duyur = () => { const i = bilgi(M.onbellek); dinleyen.forEach(f => f(i)); };
   const ode = urun => { M.kasa.push(urun); M.hesap.push({ urun, bitis: Date.now() + (/year/.test(urun) ? 365 : 30) * GUN }); M.bagli = 1; yaz(); };
   const urun = (id, yil) => ({ identifier: id, price: yil ? 29.99 : 2.99, priceString: yil ? M.yillik : M.aylik, pricePerMonthString: yil ? '€2,50' : M.aylik,
-    introPrice: yil && (M.platform === 'ios' || M.deneme) ? { price: 0, periodUnit: 'WEEK', periodNumberOfUnits: 1, cycles: 1 } : null });
+    introPrice: yil && M.gun ? { price: 0, periodUnit: 'DAY', periodNumberOfUnits: M.gun, cycles: 1 } :
+      yil && (M.platform === 'ios' || M.deneme) ? { price: 0, periodUnit: 'WEEK', periodNumberOfUnits: 1, cycles: 1 } : null });
   const Purchases = {
     async configure() { M.cagri.push('kur'); if (M.kurma) return hata(23); },
     async addCustomerInfoUpdateListener(f) { dinleyen.push(f); },
@@ -123,11 +124,46 @@ dene('mağaza hiç yanıt vermiyor: "Planlar yükleniyor" yazısı takılmaz, ye
   await s.js(() => { magaza.M.sus = 0; }); await s.bas('#plus-re'); await s.bekle(200); assert.match(await s.dugme(), /ücretsiz dene/); });
 
 ikisi('planlar geç gelir: Plus yine görünür, açık kart kendiliğinden yenilenir', { hizli: 1, gec: { teklif: 800 } }, async s => { await s.ac(); await s.bekle(350); assert.equal(await s.yazi('#plus-re'), 'Yeniden dene'); await s.bekle(700); const d = await s.durum(); assert(d.hazir, 'geç gelen planlar kullanılmadı'); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); assert(!await s.js(() => document.getElementById('mc-plus').hidden)); });
-dene('deneme hakkı geç gelir: planlar bekletilmez, açık kart sonra yenilenir', { hizli: 1, gec: { hak: 900 } }, async s => { await s.bekle(350); await s.ac(); assert.match(await s.dugme(), /^Yıllık €29,99 ile abone ol$/); await s.bekle(700); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); });
+dene('deneme hakkı geç gelir: planlar bekletilmez, açık kart sonra yenilenir', { hizli: 1, gec: { hak: 900 } }, async s => { await s.bekle(350); await s.ac(); assert.match(await s.dugme(), /^Yıllık €29,99 ile abone ol$/); await s.bekle(700); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); assert.equal(await s.yazi('#mc-plus-s'), await s.dugme()); });
 ikisi('abonelik yanıtı geç gelir: planlar onu beklemez, abone yanıt gelince Plus olur', { hizli: 1, gec: { bilgi: 900 }, hesap: [yil(200)], bagli: 1 }, async s => { await s.bekle(400); assert((await s.durum()).hazir, 'planlar yüklenmedi'); await s.bekle(700); const d = await s.durum(); assert(d.on && !d.kilit, 'geç gelen abonelik yanıtı kullanılmadı'); assert.equal(await s.yazi('#mc-plus-s'), 'Etkin'); });
 dene('satın almadan önce sorulmuş eski yanıt sonradan gelince Plus kapanmaz', { hizli: 1, gec: { bilgi: 1200 } }, async s => { await s.bekle(300); await s.ac(); await s.bas('#plus-go'); await s.bekle(200); assert((await s.durum()).on); await s.bekle(1000); assert((await s.durum()).on, 'eski yanıt Plus\'ı kapattı'); });
 for (const [ad, gec] of [['planlar yenilenirken', { teklif: 0 }], ['deneme hakkı yeniden sorulup yanıt gelmeyince', { hak: 0 }]]) dene(ad + ' "7 gün ücretsiz dene" kaybolmaz', { hizli: 1 }, async s => { await s.ac(); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); await s.bas('#plus-x');
   await s.js(g => { magaza.M.gec = g; }, gec); await s.saat(T0 + 2 * SAAT); await s.ac(); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); await s.bekle(700); assert.equal(await s.dugme(), '7 gün ücretsiz dene'); });
+
+// The row opens the plan it describes, including after a different plan was selected.
+for (const [name, ilk, row] of [
+  ['iPhone, hak var', { platform: 'ios', gun: 7 }, '7 gün ücretsiz dene'],
+  ['iPhone, hak bitmiş', { platform: 'ios', gun: 7, deneme: 0 }, ''],
+  ['Android, mağaza veriyor', { platform: 'android', gun: 14 }, '14 gün ücretsiz dene'],
+  ['Android, mağaza vermiyor', { platform: 'android', deneme: 0 }, ''],
+  ['ürün yok', { platform: 'ios', rc: 0 }, null]
+]) dene('Arabam satırı/' + name, ilk, async s => {
+  const { page } = s;
+  await s.js(() => { location.hash = '#home'; });
+  await page.waitForSelector('#home.on');
+  assert.equal(await page.locator('#mc-plus').isVisible(), row !== null);
+  if (row === null) return;
+  const checkRow = async () => {
+    assert.equal(await s.yazi('#mc-plus-s'), row);
+    await page.click('#mc-plus');
+    assert.equal(await page.locator('.plus-p[data-i="0"]').getAttribute('aria-checked'), 'true');
+    if (row) assert.equal(await s.dugme(), row);
+    else assert.match(await s.dugme(), /^Yıllık/);
+  };
+  await checkRow();
+  await page.click('.plus-p[data-i="1"]');
+  assert.notEqual(await s.dugme(), row);
+  await page.click('#plus-x');
+  await checkRow();
+  assert.equal(await s.yazi('.plus-s > .plus-d'), 'Şarj bulma, fiyatlar, rotalar ve şehir rehberleri ücretsizdir ve hesap gerektirmez.');
+  await s.js(() => plusDeneme.dil('de'));
+  assert.equal(await s.yazi('.plus-s > .plus-d'), 'Ladestationen, Preise, Routen und Stadtführer sind kostenlos und ohne Konto.');
+  assert.equal(await s.yazi('#mc-plus-s'), row && ilk.gun + ' Tage kostenlos testen');
+  await s.js(() => plusDeneme.dil('tr'));
+  await page.click('#plus-go');
+  await page.waitForFunction(() => plusDeneme.durum.on);
+  assert.equal(await s.yazi('#mc-plus-s'), 'Etkin');
+});
 
 // ---- one tap, one payment ----
 ikisi('çift dokunma tek ödeme', {}, async s => { await s.ac(); await s.js(() => { const b = document.getElementById('plus-go'); b.click(); b.click(); document.getElementById('plus-go').click(); }); await s.bekle(200); assert.equal((await s.M()).kasa.length, 1); });

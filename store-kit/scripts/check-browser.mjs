@@ -203,7 +203,7 @@ export async function open(browser,{dir=root,kind='app',size=[390,844],theme='gu
         EvparkCar:{state:async o=>{carStates.push(o);return {};},navigate:async o=>{handoffs.push(o);return {car:true,guiding:false};},
           addListener(key,fn){if(key==='car')window.carEvent=fn;}}};
       if(store) Plugins.Purchases={
-        configure:async()=>{},addCustomerInfoUpdateListener(){},getCustomerInfo:async()=>({customerInfo:{entitlements:{active:{}}}}),
+        configure:async()=>{},addCustomerInfoUpdateListener(){},syncPurchases:async()=>{},getCustomerInfo:async()=>({customerInfo:{entitlements:{active:{}}}}),
         async getOfferings(){
           if(store==='fail') throw Error('mock offline');
           return {current:{availablePackages:['MONTHLY','ANNUAL'].map(packageType=>({packageType,product:{identifier:packageType,priceString:'—'}}))}};

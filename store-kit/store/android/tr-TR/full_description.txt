@@ -16,7 +16,7 @@ DAHASI
 Üç ücretsiz favori istasyon, elektrikli araç haberleri ve topluluk (yorum için Google ile giriş; bildirme ve engelleme var), Türkiye için şarj fişi kontrolü.
 
 EVPARK PLUS (İSTEĞE BAĞLI)
-Her yolculuk için şarj planı, şarj ve işgaliye uyarıları, sınırsız favori ve ücretsiz yolculuklardan sonra araç ekranında yol tarifi. Aylık ya da yıllık; yıllık plan 1 haftalık ücretsiz denemeyle başlar. Dönem bitmeden iptal edilmezse kendiliğinden yenilenir; Google Play'deki Abonelikler bölümünden yönetilir.
+Her yolculuk için şarj planı, şarj ve işgaliye uyarıları, sınırsız favori ve ücretsiz yolculuklardan sonra araç ekranında yol tarifi. Aylık ya da yıllık. Deneme hakkınız varsa yıllık planı ücretsiz deneyebilirsiniz. Dönem bitmeden iptal edilmezse kendiliğinden yenilenir; Google Play'deki Abonelikler bölümünden yönetilir.
 Kullanım Koşulları: https://evpark.si/legal.html#plus-tr
 Gizlilik: https://evpark.si/privacy.html
 

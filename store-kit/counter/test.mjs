@@ -126,6 +126,55 @@ ok((await call('GET', '/api/panel-ozet', undefined, PANEL)).st === 503, 'counter
 DB.broken = false;
 ok((await call('GET', '/api/panel-ozet', undefined, PANEL, { DB })).st === 200, 'counter alone works');
 
+// Who counted (outside, team, robot) for every action, and the steps behind ADIM_SAY
+const DB2 = d1('./schema.sql'), ON = { DB: DB2, ADIM_SAY: '1' }, OFF = { DB: DB2 };
+DB2.raw.exec("INSERT INTO panel_ekip VALUES ('10.1.0.0/16', 'ofis'), ('2a02:abcd:12:3400::/56', 'ev')");
+const WHO = { dis: ['9.9.9.9', 1], ekip: ['10.1.2.3', 1], ekip6: ['2a02:abcd:12:34ff::7', 1], robot: ['8.8.8.8', 15169] };
+const send = async (env, who, e, p, r = 'TR') => { const req = new Request('https://evpark-count.vardan.systems/c', { method: 'POST', body: JSON.stringify({ e, p, r }), headers: { 'CF-Connecting-IP': WHO[who][0] } });
+  Object.defineProperty(req, 'cf', { value: { asn: WHO[who][1] } }); return (await W.fetch(req, env)).status; };
+const rows = t => DB2.raw.prepare('SELECT * FROM ' + t).all().map(x => ({ ...x }));
+const sum = async (env = ON) => (await call('GET', '/api/panel-ozet', undefined, PANEL, env)).j.gunler.at(-1);
+const STEPS = ['karsilama', 'secim', 'konum_ret', 'teklif_kutu', 'teklif_rota', 'teklif_uyari', 'teklif_favori', 'teklif_arabam', 'satin_al', 'vazgec', 'alim_hata', 'onay_bekliyor', 'urun_yok'];
+at('2027-02-01T10:00:00Z');
+ok((await sum()).adimlar === null, 'nothing counted yet: steps unmeasured');
+for (const env of [OFF, { DB: DB2, ADIM_SAY: '0' }, { DB: DB2, ADIM_SAY: '' }]) for (const e of STEPS) ok(await send(env, 'dis', e, 'ios') === 400, 'steps off by default: ' + e);
+ok(!rows('counts').length && !rows('panel_adim_ayrim').length, 'nothing written while the steps are off');
+const TODAY = ['open', 'onb', 'loc', 'route', 'nav', 'plus'], actions = async env => { for (const e of TODAY) { await send(env, 'dis', e, 'ios'); await send(env, 'ekip', e, 'ios'); await send(env, 'ekip6', e, 'android'); await send(env, 'robot', e, 'android'); }
+  await send(env, 'dis', 'route', 'ios'); };
+// Off: the six actions count as before, and only openings and new users are split
+for (const env of [OFF, { DB: DB2, ADIM_SAY: '0' }, { DB: DB2, ADIM_SAY: 'true' }]) {
+  DB2.raw.exec('DELETE FROM counts; DELETE FROM panel_ayrim'); await actions(env);
+  const x = await sum(env);
+  ok(!rows('panel_adim_ayrim').length && x.adimlar === null, 'no split of the actions while the steps are off', rows('panel_adim_ayrim'));
+  ok(x.kullanim.rota.adet === 5 && x.kullanim.plus_ekrani.adet === 4 && x.aktif.ios === 2 && x.yeni.android === 2, 'the actions still count while the steps are off', x);
+  ok(JSON.stringify(x.ayrim) === JSON.stringify({ dis: { aktif: { ios: 1, android: 0 }, yeni: { ios: 1, android: 0 } }, biz: { aktif: { ios: 1, android: 1 }, yeni: { ios: 1, android: 1 } }, robot: { aktif: { ios: 0, android: 1 }, yeni: { ios: 0, android: 1 } } }), 'openings and new users are split while the steps are off', x.ayrim);
+}
+{ const seen = [], D = { prepare: s => { seen.push(s); return DB2.prepare(s); } }; await send({ DB: D }, 'dis', 'route', 'ios');
+  ok(seen.length === 1 && /^INSERT INTO counts/.test(seen[0]), 'an action writes one row and looks up no network while the steps are off', seen); }
+// On: the same actions with their split
+DB2.raw.exec('DELETE FROM counts; DELETE FROM panel_ayrim'); await actions(ON);
+let q = await sum();
+ok(JSON.stringify(Object.keys(q.adimlar)) === JSON.stringify(['acilis', 'karsilama_bitti', 'rota', 'navigasyon', 'plus_ekrani', 'konum_izni']), 'the six actions counted today, no new step', q.adimlar);
+ok(JSON.stringify(q.adimlar.plus_ekrani) === JSON.stringify({ dis: { ios: 1, android: 0 }, biz: { ios: 1, android: 1 }, robot: { ios: 0, android: 1 } }) && q.adimlar.rota.dis.ios === 2, 'outside, team and robot per action and platform', q.adimlar);
+ok(q.kullanim.rota.adet === 5 && q.kullanim.plus_ekrani.adet === 4 && q.aktif.ios === 2 && q.ayrim.dis.aktif.ios === 1 && q.ayrim.biz.yeni.android === 1, 'the totals and the split of openings stay as they were', q);
+at('2027-02-02T10:00:00Z');
+for (const e of STEPS) ok(await send(ON, 'dis', e, 'android', 'DE') === 204, 'step counted when on: ' + e);
+await send(ON, 'robot', 'satin_al', 'ios');
+ok(await send(ON, 'dis', 'nope', 'ios') === 400 && await send(ON, 'dis', 'satin_al', 'web') === 400, 'unknown steps and platforms still turned away');
+q = await sum();
+ok(STEPS.every(e => q.adimlar[e].dis.android === 1) && q.adimlar.satin_al.robot.ios === 1 && q.adimlar.rota.dis.ios === 0, 'steps in the summary', q.adimlar);
+ok(!('satin_al' in q.kullanim) && Object.keys(q.kullanim).length === 4, 'steps stay out of the usage sections', q.kullanim);
+ok((await call('GET', '/api/panel-ozet', undefined, PANEL, ON)).j.gunler.at(-2).adimlar.satin_al === undefined, 'the day before the steps were on has no zero for them');
+at('2027-02-03T10:00:00Z'); await actions(OFF); q = await sum(OFF);
+ok(q.adimlar === null && q.kullanim.rota.adet === 5 && q.ayrim.dis.aktif.ios === 1, 'turned off again: that day is unmeasured, not zero', q);
+ok((await call('GET', '/api/panel-ozet', undefined, PANEL, OFF)).j.gunler.at(-2).adimlar.satin_al.dis.android === 1, 'and the days before it keep their numbers');
+at('2027-02-02T10:00:00Z');
+ok(rows('counts').filter(x => STEPS.includes(x.event)).every(x => x.region === 'XX'), 'a step keeps no region');
+ok(!/9\.9\.9|10\.1\.2|8\.8\.8|34ff/.test(JSON.stringify([rows('counts'), rows('panel_adim_ayrim'), rows('panel_ayrim')])), 'no address is stored');
+DB2.raw.exec('DROP TABLE panel_adim_ayrim');
+ok(await send(ON, 'dis', 'route', 'ios') === 204 && await send(ON, 'dis', 'vazgec', 'ios') === 204 && (await sum()).kullanim.rota.adet === 1, 'counts go on without the new table');
+ok((await sum()).adimlar === null, 'and the summary leaves the steps unmeasured');
+
 Date.now = realNow;
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

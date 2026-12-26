@@ -31,7 +31,7 @@ BEKLERKEN
 İstasyonun çevresindeki kafe, restoran ve gezilecek yerler.
 
 EVPARK PLUS (İSTEĞE BAĞLI)
-Her yolculuk için şarj planı (nerede ve ne kadar duracağınız); şarj bitince, işgaliye başlamadan ve çıkmanız gereken saatten önce uyarı; sınırsız favori. Aylık ya da yıllık; yıllık plan 1 haftalık ücretsiz denemeyle başlar. Ödeme, satın almayı onayladığınızda Apple Hesabınızdan alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; Apple Hesabı ayarlarınızdan yönetebilir ya da iptal edebilirsiniz.
+Her yolculuk için şarj planı (nerede ve ne kadar duracağınız); şarj bitince, işgaliye başlamadan ve çıkmanız gereken saatten önce uyarı; sınırsız favori. Aylık ya da yıllık. Deneme hakkınız varsa yıllık planı ücretsiz deneyebilirsiniz. Ödeme, satın almayı onayladığınızda Apple Hesabınızdan alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; Apple Hesabı ayarlarınızdan yönetebilir ya da iptal edebilirsiniz.
 Kullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Gizlilik Politikası: https://evpark.si/privacy.html
 
