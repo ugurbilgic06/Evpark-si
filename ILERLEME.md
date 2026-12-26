@@ -21,7 +21,9 @@ Dal: `claude/hesapa-evpark`. Taban: `claude/project-thread-njfgk8`. Birleştirme
 - `tasarim-check.mjs` artık seçilen boyut, tema ve dille de çalışıyor: `BOYUT=320x568 TEMA=gun DIL=de,ar`. 320 px'te 34 ekran, 13 dil: 3.100 denetimin 3.076'sı geçti. Kalan 24'ü yalnız rapor edildi, düzeltilmedi:
   - 13 dilde sürüş, 3 dilde kamera ekranı: harita kaynağı yazısı bir düğmenin üstüne geliyor (harita kısmı).
   - 7 dilde şarj planı ekranı (de, es, fr, pt, nl, pl, ru): ana düğme alt sekmelerin arkasında kalıyor, kaydırınca görünüyor (harita kısmı).
+    - Kapatıldı (26 Aralık 2026). Dar ekranda özet ve durak ekleme yan yana kaldığı için başlatma düğmesi kaydırmadan görünüyor. `store-kit/probe/dar-ekran.mjs` şarj denemesi yerel WebKit’te 320×568’de önce 0/7, sonra 7/7.
   - Hollandaca favorilerde "Verwijderen" düğmesi 2 piksel taşıyor.
+    - Kapatıldı (26 Aralık 2026). Silme düğmesine daha fazla yer ayrıldı. `store-kit/probe/dar-ekran.mjs` favoriler denemesinde yerel WebKit’te 320×568’de taşma 2 pikselden 0’a indi.
 - Bakılamadı: rehber, haber ve yasal metin çevirileri; ana dili konuşan birinin okuması.
 
 ## 2.4 İstasyon verisi (bitti)
