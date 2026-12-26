@@ -34,7 +34,7 @@
 {"@type": "Question", "name": "What is evpark.si?", "acceptedAnswer": {"@type": "Answer", "text": "A free guide for electric car drivers: every public charger on one map, what a charge costs on each network, how far your car goes in today's weather, and where you parked. No account is needed."}},
 {"@type": "Question", "name": "Where does the information come from?", "acceptedAnswer": {"@type": "Answer", "text": "Charging stations come from official national registers and OpenStreetMap, prices from each network's own price page, weather from MET Norway and sunshine from NASA POWER. Every page names its source and when it was updated."}},
 {"@type": "Question", "name": "What does Super Intelligence · live data mean?", "acceptedAnswer": {"@type": "Answer", "text": "evpark.si works with a super intelligence that keeps it current on its own: it refreshes the stations and checks the prices every day, and updates charger and car park availability every 15 minutes where a country publishes it. The strip at the top shows how fresh each part is."}},
-{"@type": "Question", "name": "How do I choose my country?", "acceptedAnswer": {"@type": "Answer", "text": "Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick."}},
+{"@type": "Question", "name": "How do I choose my country?", "acceptedAnswer": {"@type": "Answer", "text": "Use the menu at the top right. The map, prices, weather and city guides follow the country you pick."}},
 {"@type": "Question", "name": "How do I find a charger near me?", "acceptedAnswer": {"@type": "Answer", "text": "Open Find a bay, tap Stations near me and allow your location. Tap a station to see its power, its network and today's price."}},
 {"@type": "Question", "name": "How do I see what a charge will cost?", "acceptedAnswer": {"@type": "Answer", "text": "On My car, pick your car and set the battery level you start and finish at. The page works out the energy and the cost on each network from today's prices."}},
 {"@type":"Question","name":"Why does my range drop in cold weather?","acceptedAnswer":{"@type":"Answer","text":"A cold battery holds and delivers less energy and the cabin heater draws from it. The range weather page estimates the effect for today's temperature."}}
@@ -159,7 +159,7 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M18.4 4 8.8 17.6h6.4L13.6 28l9.6-13.6h-6.4z" fill="#12161B"/></svg>
         EVPARK<span>.SI</span>
       </a>
-      <span style="display:flex;align-items:center;flex:none;gap:6px"><button type="button" class="hdr-t" id="hdr-t" title="°C / °F" data-raw hidden></button><select id="lang" class="lang" aria-label="Language"><option value="en">EN · UK</option><option value="us">EN · US</option><option value="ca">EN · CA</option><option value="au">EN · AU</option><option value="sg">EN · SG</option><option value="tr">TR</option><option value="de">DE</option><option value="es">ES</option><option value="fr">FR</option><option value="it">IT</option><option value="pt">PT</option><option value="nl">NL</option><option value="pl">PL</option><option value="ru">RU</option><option value="ar">AR</option><option value="ko">KO</option><option value="zh">中文</option><option value="ja">JA</option></select><a class="btn primary" href="#locations">Find a bay</a></span>
+      <span style="display:flex;align-items:center;flex:none;gap:6px"><button type="button" class="hdr-t" id="hdr-t" title="°C / °F" data-raw hidden></button><select id="lang" class="lang" aria-label="Language"><option value="en">EN · UK</option><option value="us">EN · US</option><option value="ca">EN · CA</option><option value="au">EN · AU</option><option value="sg">EN · SG</option><option value="si">EN · SI</option><option value="tr">TR</option><option value="de">DE</option><option value="es">ES</option><option value="fr">FR</option><option value="it">IT</option><option value="pt">PT</option><option value="nl">NL</option><option value="pl">PL</option><option value="ru">RU</option><option value="ar">AR</option><option value="ko">KO</option><option value="zh">中文</option><option value="ja">JA</option></select><a class="btn primary" href="#locations">Find a bay</a></span>
     </div>
   </div>
   <div class="chg" id="chg" hidden role="status" aria-live="polite"><div class="wrap"><i class="chg-dot" aria-hidden="true"></i><span class="chg-t" id="chg-t" data-raw></span><button type="button" id="chg-b"></button></div></div>
@@ -508,6 +508,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <p style="font-size:.8rem;color:var(--muted);margin-top:14px">Car data: the makers and OpenEV Data. Figures are estimates from rated values and today's weather.</p>
     </div>
     </div>
+    <div class="chips" id="map-cities"></div>
     <div class="chips" id="map-lay" role="group" aria-label="Show on the map"><button class="chip" aria-pressed="true" data-l="st">Charging stations</button><button class="chip" aria-pressed="true" data-l="pk" hidden>Car park spaces</button><button class="chip" aria-pressed="true" data-l="car" hidden>My car</button><button class="chip" aria-pressed="false" data-l="cam" hidden>Speed cameras</button></div>
     <div class="mapbox"><div id="map3d"></div><p class="map-off" id="map-off" hidden>The map needs an internet connection.</p><span class="code map-cap" id="map-cap">Sample sites on a live 3D map of London</span></div>
     <div class="st-key" id="st-key" hidden><span><i class="k-dc"></i>Fast DC, 50 kW and above</span><span><i class="k-ac"></i>AC and slower</span><span><i class="k-cl">#</i>Group of stations: tap to zoom in</span><span data-feat="live" hidden><i class="k-lf"></i>Free now</span><span data-feat="live" hidden><i class="k-lb"></i>All in use</span><span data-feat="live" hidden><i class="k-lo"></i>Out of order</span></div>
@@ -743,7 +744,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     <div class="faq-l">
       <h3 class="faq-g">Getting started</h3>
       <details><summary>What is evpark.si?</summary><p>A free guide for electric car drivers: every public charger on one map, what a charge costs on each network, how far your car goes in today's weather, and where you parked. No account is needed.</p></details>
-      <details><summary>How do I choose my country?</summary><p>Use the menu at the top right. English covers five countries: UK, US, Canada, Australia and Singapore. The map, prices, weather and city guides follow the country you pick.</p></details>
+      <details><summary>How do I choose my country?</summary><p>Use the menu at the top right. The map, prices, weather and city guides follow the country you pick.</p></details>
       <details><summary>Which languages and currencies does evpark.si use?</summary><p>Thirteen languages. Prices are shown in euros in euro countries, in Turkish lira in Turkey and in US dollars everywhere else, converted with the European Central Bank's daily rate.</p></details>
       <details><summary>Is it free? Do I need an account?</summary><p>Finding chargers, prices, routes and the city guides are free and need no account. Only the personal reports and Evpark Plus are paid. There are no ads and no tracking.</p></details>
       <details><summary>How do I put evpark.si on my phone?</summary><p>On iPhone, get Evpark free on the App Store. On Android, open Discover and tap Install the app; the Google Play version is on its way.</p></details>
@@ -801,7 +802,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <div class="sim-g" id="sp-out" data-raw></div>
           <p class="note">An example from average sunshine in your country. The report uses your roof's direction, tilt, shade and address.</p>
         </div>
-        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
+        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20Solar%20(PV)%20%C2%B7%20personal%20report%20(189%20EUR)">Get the report</a></div>
       </div>
       <div class="card inv-c" id="inv-wb"><img src="img/n-tech.jpg" alt="" loading="lazy"><span class="code">Wallbox</span><h3>The right charger for your car and fuse box</h3>
         <p class="note web-only" id="sw-why" data-raw data-k="For %s we prepare a personal report: which home charger suits your car and fuse box, the models that fit with today's shop prices and links, and what the electrician must check. Try a sample below."></p>
@@ -810,7 +811,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
           <div class="sim-g" id="sw-out" data-raw></div>
           <p class="note">An example worked out from typical values. The report is made for your own car, home and fuse box.</p>
         </div>
-        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
+        <div class="inv-buy web-only"><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20%C2%B7%20personal%20report%20(169%20EUR)">Get the report</a></div>
       </div>
     </div>
     <div class="acc-list" hidden>
@@ -883,7 +884,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
       <div class="mk-plan best"><span class="code">Yearly</span><span class="pr" data-raw data-plus="1">€29,99</span><small>per year, first 7 days free</small><a class="btn primary" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
       <div class="mk-plan"><span class="code">Monthly</span><span class="pr" data-raw data-plus="0">€2,99</span><small>per month</small><a class="btn" target="_blank" rel="noopener" href="https://apps.apple.com/app/id6849529700">App Store</a></div>
     </div>
-    <p class="note web-only" style="margin-top:12px">The App Store price in your country. You pay through the App Store. The Google Play version is on its way.</p>
+    <p class="note web-only" style="margin-top:12px">App Store prices for the selected country. You pay through the App Store. The Google Play version is on its way.</p>
     <div class="card web-only" style="margin-top:18px"><span class="code">Free plan</span><ul class="mk-ok mk-free">
       <li>Every public charger on one map, 18 countries</li>
       <li>Charging prices checked every day, no commission</li>
@@ -898,8 +899,8 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     </ul></div>
     <div class="card" style="margin-top:18px"><span class="code">Your tools</span><h3 style="margin-top:6px">Show only what you use</h3><p class="note">Free tools stay simple: switch off what you do not need and the pages stay clean. Kept on this phone.</p><div id="tg-list"></div></div>
     <div class="mk-grid web-only">
-      <div class="mk-plan mk-svc" id="mk-pv"><span class="code">Solar (PV) · personal report</span><h3>Charge your car from your own roof</h3><ul class="mk-in"><li>Your roof: how many panels fit, the inverter size and a year of yield from real sunshine data</li><li>The parts list with local prices, and how much of your driving the sun covers</li></ul><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20GES%20raporu%20(189%20EUR)">Get the report</a></div>
-      <div class="mk-plan mk-svc" id="mk-wb"><span class="code">Wallbox · personal report</span><h3>The right home charger for your car and home</h3><ul class="mk-in"><li>How much your car needs each day and how long it takes to charge at home</li><li>The home charger your car and fuse box can take, compared with shop prices</li><li>What the electrician needs to check before installing it</li></ul><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" id="mk-r" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20raporu%20(169%20EUR)">Get the report</a></div>
+      <div class="mk-plan mk-svc" id="mk-pv"><span class="code">Solar (PV) · personal report</span><h3>Charge your car from your own roof</h3><ul class="mk-in"><li>Your roof: how many panels fit, the inverter size and a year of yield from real sunshine data</li><li>The parts list with local prices, and how much of your driving the sun covers</li></ul><span class="pr" data-raw data-fix="189">€189</span><a class="btn primary" target="_blank" rel="noopener" data-wa="GES:189" href="https://wa.me/905054831860?text=evpark.si%20Solar%20(PV)%20%C2%B7%20personal%20report%20(189%20EUR)">Get the report</a></div>
+      <div class="mk-plan mk-svc" id="mk-wb"><span class="code">Wallbox · personal report</span><h3>The right home charger for your car and home</h3><ul class="mk-in"><li>How much your car needs each day and how long it takes to charge at home</li><li>The home charger your car and fuse box can take, compared with shop prices</li><li>What the electrician needs to check before installing it</li></ul><span class="pr" data-raw data-fix="169">€169</span><a class="btn primary" id="mk-r" target="_blank" rel="noopener" data-wa="Wallbox:169" href="https://wa.me/905054831860?text=evpark.si%20Wallbox%20%C2%B7%20personal%20report%20(169%20EUR)">Get the report</a></div>
     </div>
     <p class="note mk-legal web-only">Reports are a pre-assessment, not an engineering design, an installer's quote or financial advice. A licensed electrician must install the equipment. Report prices are the same number in euros and in dollars; we confirm the exact amount before you pay. <a href="legal.html">Legal notice</a></p>
   </div>
@@ -1552,6 +1553,8 @@ footer{padding:36px 0 120px}
 }
 
 /* 3D map */
+#map-cities:empty,#loc-filters[hidden],#locs[hidden]{display:none}
+#loc-lead.no-data{display:block}
 .mapbox{position:relative;margin:18px 0 20px;border-radius:24px;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);height:clamp(300px,52vh,460px)}
 #map3d{cursor:pointer;position:absolute;inset:0}
 .map-off{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);margin:0}
@@ -1603,21 +1606,23 @@ function prDraw(){ document.querySelectorAll('[data-eur]').forEach(function(e){ 
   document.querySelectorAll('[data-fix]').forEach(function(e){ e.textContent = fixS(+e.dataset.fix); });
   document.querySelectorAll('[data-plus]').forEach(function(e){ e.textContent = (PLUSP[ctry] || PLUSP.eu)[+e.dataset.plus]; });
   document.querySelectorAll('[data-wa]').forEach(function(e){ var w = e.dataset.wa.split(':'), t = Math.round(fixP(+w[1])) + (fixC() === '€' ? ' EUR' : isTL() ? ' TL' : ' USD');
-    e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + w[0] + ' raporu (' + t + ')'); }); }
+    var report = lang === 'tr' ? w[0] + ' raporu' : Tf(w[0] === 'GES' ? 'Solar (PV) · personal report' : 'Wallbox · personal report');
+    e.href = 'https://wa.me/905054831860?text=' + encodeURIComponent('evpark.si ' + report + ' (' + t + ')'); }); }
 function eur(v){ return isTL() || CINT[dSym()] ? dmon(conv(v)) : cur(fx(conv(v), 2)); }
 /* ---------- Languages: English source text is the key, numbers are kept as they are ---------- */
 var LANGS = ['en','tr','de','es','fr','it','pt','nl','pl','ru','ar','ko','zh','ja'], lang = 'en';
-/* Country of the data (stations, places, prices, weather): the language, or an English-speaking country picked in the same menu */
+/* Country of the data (stations, places, prices, weather): the language, or a country using the English interface */
 /* Evpark Plus, a month and a year: what the App Store of each country asks (read on its pages on 21 Dec 2026). It has to change here too when a price changes in App Store Connect. */
-var PLUSP = {eu:['€2,99','€29,99'], en:['£2.99','£24.99'], us:['$2.99','$24.99'], ca:['CA$3.99','CA$34.99'], au:['A$4.99','A$39.99'], sg:['S$3.98','S$34.98'], tr:['₺199,99','₺1.499,99'],
+// Slovenia: apps.apple.com/si, 26 Dec 2026.
+var PLUSP = {si:['2,99 €','29,99 €'], eu:['€2,99','€29,99'], en:['£2.99','£24.99'], us:['$2.99','$24.99'], ca:['CA$3.99','CA$34.99'], au:['A$4.99','A$39.99'], sg:['S$3.98','S$34.98'], tr:['₺199,99','₺1.499,99'],
   pl:['14,99 zł','99,99 zł'], ru:['249 ₽','2 290 ₽'], ar:['AED 12.99','AED 99.99'], ko:['₩4,400','₩44,000'], zh:['NT$90','NT$790'], ja:['¥500','¥4,000']};
-var CTRYS = {us:'en', ca:'en', au:'en', sg:'en'}, ctry = 'en';
+var CTRYS = {us:'en', ca:'en', au:'en', sg:'en', si:'en'}, ctry = 'en';
 function i18(s){ if (lang === 'en') return s; var vals = [], k = s.replace(/\d+(?:[.,:]\d+)*/g, function(m){ vals.push(m); return '#'; }), e = I18N[k], o = e && e[LANGS.indexOf(lang)-1], i = 0;
   return o ? o.replace(/#/g, function(){ return vals[i++]; }) : s; }
-var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98,'₩':1425.84,'CA$':1.553,'A$':1.6486,'S$':1.45,'NT$':34.7,'₽':91,'د.إ':3.9865}, USD = FX['$'], EZ = {de:1,es:1,fr:1,it:1,pt:1,nl:1},
+var FX = {'€':1,'$':1.0855,'£':0.83418,'₺':55.4666,'zł':4.4595,'¥':174.98,'₩':1425.84,'CA$':1.553,'A$':1.6486,'S$':1.45,'NT$':34.7,'₽':91,'د.إ':3.9865}, USD = FX['$'], EZ = {si:1,de:1,es:1,fr:1,it:1,pt:1,nl:1},
   CCUR = {en:'£', us:'$', ca:'CA$', au:'A$', sg:'S$', tr:'₺', pl:'zł', ar:'د.إ', ko:'₩', zh:'NT$', ja:'¥'}, CSUF = {'zł':1, 'د.إ':1, '₽':1}, CINT = {'¥':1, '₩':1};
-/* Display currency: the money of the country the data is for (the language's country, or the English-speaking country picked in the
-   same menu), euros where the euro is the money, dollars where there is none of our data. conv() turns an amount in any currency into it.
+/* Display currency follows the selected country, defaulting to dollars where we have no currency data.
+   conv() turns an amount in any currency into it.
    sym() puts the symbol where the language of the words writes it: "0,54 €" in German, "€ 0,54" in Dutch, "€0.54" in English;
    złoty, dirham and rouble stand behind in every language. Yen and won have no cents. */
 function dSym(){ return EZ[ctry] ? '€' : CCUR[ctry] || '$'; }
@@ -1734,13 +1739,16 @@ var PH = {"Café and bakery": ["food1", "food3"], "Pharmacy": ["spot1"], "Superm
 function thumbs(l){ return '<div class="thumbs">'+l.walk.concat(l.hotels).slice(0,6).map(function(p){
   return '<button class="thumb" data-n="'+p[0]+'" data-s="'+p[1]+'"><img src="img/t-'+pics(p[0])[0]+'.jpg" alt="" loading="lazy"><span>'+p[0]+'</span></button>'; }).join('')+'</div>'; }
 var GEO = {'Harbour Gate':[-0.0235,51.5054], 'Central Station North':[-0.1233,51.5320], 'Old Town Garage':[-0.1240,51.5117], 'Airport P4':[-0.4543,51.4700], 'Riverside Mall':[-0.1445,51.4820]};
-var realPlaces = {}, PL = '', NEARME = null, RP = null, MAP = null, MK = [], MKROWS = [];
+// Slovenia has city centres but no local places, stations or guide files.
+var realPlaces = {si:null}, PL = '', NEARME = null, RP = null, MAP = null, MK = [], MKROWS = [];
 var NK = {food:'Restaurant', cafe:'Café', wc:'WC', kids:'Kids area', stay:'Hotels', shop:'Shop', museum:'Museum', cinema:'Cinema', pharm:'Pharmacy'}, FK = {Restaurant:'food', 'Café':'cafe', 'Kids area':'kids', WC:'wc'};
 var LOC0 = {code:$('loc-code').textContent, lead:$('loc-lead').textContent, cap:$('map-cap').textContent};
 /* Links and images from data feeds: https only, so a bad feed can never inject a javascript: link. */
 function safeU(u){ u = String(u || ''); return /^https:\/\//i.test(u) ? u : '#'; }
 function hesc(s){ return String(s == null ? '' : s).replace(/\\[rn]/g, ' ').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); }); MK = []; if (!MKROWS.length) return;
+function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); }); MK = [];
+  if (plL() === 'si'){ MAP.jumpTo({center:[city.lo, city.la], zoom:11, pitch:0, bearing:0}); return; }
+  if (!MKROWS.length) return;
   var b = new maplibregl.LngLatBounds();
   MKROWS.forEach(function(r, i){ b.extend(r.g); var el = document.createElement('button'); el.className = 'mk'; el.innerHTML = '<i></i><span>'+r.t+'</span>'; el.setAttribute('aria-label', r.n);
     el.addEventListener('click', function(ev){ ev.stopPropagation(); var j = stNearest(r.g[1], r.g[0]); if (j > -1) return siteOpen(j); MAP.flyTo({center:r.g, zoom:15.5, pitch:60, speed:.9}); });
@@ -1758,9 +1766,12 @@ function drawReal(){
   MKROWS = rows.map(function(s){ return {g:[s.lo, s.la], t:s.kw ? s.kw+' kW' : (s.cap || ''), n:s.n}; }); setMarkers(); }
 function plL(){ return PL || ctry; }
 function locMode(){ var real = !!RP, d = realPlaces[plL()], f = $('loc-filters').querySelector('[data-f="free"]');
-  $('loc-code').textContent = 'Every public charging point · live map';
-  $('loc-lead').textContent = 'All public charging stations in the country, refreshed every day from the official register where there is one. Tap a group to zoom in, or find the ones nearest to you.';
-  $('map-cap').textContent = 'Real charging points on a live 3D map';
+  var si = plL() === 'si';
+  $('loc-code').textContent = si ? 'Slovenia' : 'Every public charging point · live map';
+  $('loc-lead').classList.toggle('no-data', si);
+  $('loc-lead').textContent = si ? 'No station or charging tariff data for Slovenia.' : 'All public charging stations in the country, refreshed every day from the official register where there is one. Tap a group to zoom in, or find the ones nearest to you.';
+  $('map-cap').textContent = si ? city.n + ' · Slovenia' : 'Real charging points on a live 3D map';
+  if (si){ $('locs').textContent = ''; MKROWS = []; setMarkers(); }
   $('loc-src').hidden = true; f.hidden = true; if (real){ active.free = false; f.setAttribute('aria-pressed', 'false'); }
   var box = $('loc-cities'); box.hidden = !real;
   box.innerHTML = real ? d.cities.map(function(c, i){ return c.sites.length ? '<button class="chip" aria-pressed="'+(c === RP)+'" data-i="'+i+'" data-raw>'+hesc(i18(cyE(c.n)))+'</button>' : ''; }).join('') : '';
@@ -1799,13 +1810,16 @@ $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subt
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
   [].forEach.call(d.querySelectorAll('.pane'), function(p,i){ p.classList.toggle('on', i == b.dataset.p); }); });
 /* ---------- Every public charging station of the country (stations/<lang>.json, refreshed daily) ---------- */
-var ST = {}, stShown = '', CC = {};
+var ST = {si:null}, stShown = '', CC = {};
 /* Which country a place is in: that of the nearest of these points (latitude, longitude). They are not cities: each set is placed so that
    99.6% of all stations fall to their own country, also along the borders. The same line stands in CarPlay.swift and CarData.java, and
    store-kit/probe/countries.mjs checks all three. */
 'tr 36.8 32.5 37.3 39.3 41.1 26.7|en 51.9 0.9 59.3 -4.4 52.3 -3.4 60.3 -3.5|de 48.1 12.6 49.4 10.7 51.2 13.2 51.1 7 52.3 8 53.2 13.1 55.6 9.5 52.4 13.2 49.9 7.1 52.5 7.8 52.2 13.3 48.2 8.6 54.1 7.1 49.5 14.1|es 28.9 -17.9 41.6 0.5 37.6 -6.3 43.6 -7.8 41.9 -1.3 42.8 -3 40.4 -6.4 41 2.5|fr 42 8.8 46.8 -0.9 48.5 6.8 43.9 0 47.8 6.2 42.9 6 49.9 2 46 -2.2 43.8 2.3 48.7 -0.5 44.4 -1.9 49.7 5.4 45.1 5 -21.1 55.5 16.2 -61.5 14.6 -61|it 37.8 13.5 45 8.9 37.7 16.5 41 9.9 46.3 11.9 43.9 10.8 40.9 8.5|pt 32.2 -18.3 40.6 -7.5 37.5 -24.9 39.7 -26.7 37.7 -8.5 38.7 -8.8 36 -24.7|nl 51.2 5.2 53.3 4.5 54.2 4.4 52.7 6.4 53.3 5.7 53.4 5.7 51.3 5.3 53.8 5.7 52.6 6.1|pl 52.2 16.2 52.8 15.6 49.9 15.4 51.3 16.8 53.4 15.7 52 24|ru 47.5 136.4 57 25.7 50.5 113.4 48.3 40.4|ar 24.3 54.4|us 35.4 -104.5 46.4 -123.1 43 -72.1 35.9 -114.4 27.6 -98.6 39.4 -95.6 43.3 -123.4 46.8 -95.9 29.5 -81.2 44.2 -85.6 35.2 -106.1 42.1 -95.2 38.3 -109.1 40.7 -77.2 44.5 -118.1 32.3 -116.2 61.2 -149.9 21.3 -157.9 57.5 -134.5|ca 45.4 -81.1 52.4 -125.3 48.1 -51.9 48.4 -126.3 51.5 -123.4 47.1 -72.2 50.9 -95.2 47.3 -77.5 52.7 -130.8 52.5 -127.9 44.9 -61.1 55.9 -107.3 53.5 -118.6 60.7 -135 62.5 -114.4|au -33.87 151.21 -37.81 144.96 -27.47 153.03 -31.95 115.86 -34.93 138.6 -35.28 149.13 -42.88 147.33 -12.46 130.84 -23.7 133.88 -19.26 146.82|sg 1.35 103.82|ko 37.57 126.98 35.18 129.08 35.87 128.6 35.16 126.85 36.35 127.38 33.5 126.53 37.75 128.9|zh 25.03 121.56 24.15 120.67 22.63 120.3 22.99 120.21 23.98 121.6|ja 35.68 139.69 34.69 135.5 35.18 136.91 43.06 141.35 33.59 130.4 38.27 140.87 34.39 132.46 26.21 127.68 36.56 136.66'.split('|').forEach(function(s){ var a = s.split(' '), l = CC[a[0]] = []; for (var i = 1; i < a.length; i += 2) l.push([+a[i], +a[i + 1]]); });
 function ccKm(me, k){ return Math.min.apply(null, CC[k].map(function(p){ return km(me, p); })); }
-function ccAt(me){ var b = null, bd = 1e9; Object.keys(CC).forEach(function(k){ var d = ccKm(me, k); if (d < bd){ bd = d; b = k; } }); return b; }
+function ccAt(me){ var b = null, bd = 1e9;
+  // Only consider the two Slovenian centres when Slovenia is selected.
+  if (ctry === 'si') WXC.si.forEach(function(c){ var d = km(me, [c.la, c.lo]); if (d < bd){ bd = d; b = 'si'; } });
+  Object.keys(CC).forEach(function(k){ var d = ccKm(me, k); if (d < bd){ bd = d; b = k; } }); return b; }
 var MIK = .621371, UNIT = 'km';
 function mi(){ return ctry === 'us' || ctry === 'en'; }
 function dU(){ return mi() ? 'mi' : 'km'; }
@@ -1838,7 +1852,7 @@ function lvState(c){ var v = liveAt(c, .06); if (!v || v.f + v.b + v.o === 0) re
 function stGet(l, fn){ if (ST[l] !== undefined) return fn(ST[l]);
   dfetch('stations/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ ST[l] = j && j.s && j.s.length ? j : null; favName(l); fn(ST[l]); }).catch(function(){ ST[l] = null; fn(null); }); }
 function stMeta(){ var d = ST[stShown], el = $('st-meta');
-  if (!d){ el.textContent = ''; $('k-st') && ($('k-st').textContent = '–'); return; }
+  if (!d){ el.textContent = stShown === 'si' ? 'No station data for Slovenia.' : ''; $('k-st') && ($('k-st').textContent = '–'); return; }
   var when = ''; try { when = new Date(d.d).toLocaleDateString(lang === 'ar' ? 'ar-AE' : lang, {day:'numeric', month:'short', year:'numeric'}); } catch (e) {}
   el.innerHTML = '<b data-raw>'+nf(d.n)+'</b> '+hesc(Tf('public charging stations on the map'))+' · <span data-raw>'+hesc(Tf('Source: %s', d.src))+' · '+hesc(Tf('updated %s', when))+'</span>'+(LV[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live status at %s places', nf(LV[stShown].n)))+'</b>' : '')+(PK[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live free spaces at %s car parks', nf(PK[stShown].p.length)))+'</b>' : '');
   if ($('k-st')) $('k-st').textContent = nf(d.n); }
@@ -1846,8 +1860,10 @@ function stData(){ var d = ST[stShown], f = [];
   if (d) d.s.forEach(function(x, i){ if (!active.dc || x[2] >= 50) f.push({type:'Feature', geometry:{type:'Point', coordinates:[x[1], x[0]]}, properties:{i:i, dc:x[2] >= 50 ? 1 : 0, lv:LV[stShown] ? lvState(x) : 0}}); });
   return {type:'FeatureCollection', features:f}; }
 var stOn = false, stDc = null;
-function stLayer(){ if (!MAP || !ST[stShown]) return;
+function stLayer(){ if (!MAP) return;
   var src = MAP.getSource('st');
+  $('st-key').hidden = !ST[stShown];
+  if (!ST[stShown] && !src) return;
   if (src){ var lt = LV[stShown] ? LV[stShown].__t : 0; if (stDc !== !!active.dc || src.__l !== stShown || src.__lt !== lt){ src.setData(stData()); src.__l = stShown; src.__lt = lt; stDc = !!active.dc; } return; }
   MAP.addSource('st', {type:'geojson', data:stData(), cluster:true, clusterMaxZoom:13, clusterRadius:46}); MAP.getSource('st').__l = stShown; MAP.getSource('st').__lt = LV[stShown] ? LV[stShown].__t : 0; stDc = !!active.dc;
   MAP.addLayer({id:'st-cl', type:'circle', source:'st', filter:['has','point_count'], paint:{'circle-color':'#0B0D10', 'circle-opacity':.9, 'circle-stroke-color':'#F5B800', 'circle-stroke-width':2, 'circle-radius':['step',['get','point_count'], 14, 25, 18, 200, 23, 1000, 29]}});
@@ -1863,8 +1879,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
     if (RT) u = navUrl(RT, RT.gps ? null : RT.me);
     else u = 'https://www.google.com/maps/search/'+encodeURIComponent(Tf('Charging station'))+'/@'+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5)+','+Math.max(13, Math.min(16, Math.round(MAP.getZoom() + 1)))+'z';
     window.open(u, '_blank', 'noopener'); });
-  ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
-  $('st-key').hidden = false; }
+  ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); }); }
 /* Live free spaces in car parks, wherever a city or country publishes them as open data (built with the live charger status) */
 function pkGet(l, fn){ if (!PKC[l]){ PK[l] = null; return fn(null); } if (PK[l] && Date.now() - PK[l].__t < 240000) return fn(PK[l]);
   fetch(LVURL+'park-'+l+'.json?t='+Math.floor(Date.now()/240000)).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){
@@ -1907,7 +1922,7 @@ function camLoad(){ if (!MAP || SCAM.busy || SCAM.l === stShown) return; var l =
 /* Map layers the driver can switch off, so the map stays readable; the choice is kept in this browser */
 var LAY = {st:1, pk:1, car:1, cam:0}; try { var lv0 = JSON.parse(localStorage.getItem('evpark-layers') || 'null'); if (lv0) LAY = Object.assign(LAY, lv0); } catch(e){}
 function layApply(){ [].forEach.call($('map-lay').children, function(b){ var k = b.dataset.l; b.setAttribute('aria-pressed', LAY[k] ? 'true' : 'false');
-    if (k === 'pk') b.hidden = !PK[stShown]; if (k === 'car') b.hidden = !fmcGet(); if (k === 'cam') b.hidden = !camOk(); });
+    if (k === 'st') b.hidden = stShown === 'si'; if (k === 'pk') b.hidden = !PK[stShown]; if (k === 'car') b.hidden = !fmcGet(); if (k === 'cam') b.hidden = !camOk(); });
   if (!MAP) return; var set = function(ids, on){ ids.forEach(function(id){ if (MAP.getLayer(id)) MAP.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); }); };
   set(['st-cl','st-cn','st-pt'], LAY.st); set(['pk-pt','pk-tx'], LAY.pk); set(['cam-pt','cam-tx'], LAY.cam && camOk()); if (LAY.cam && camOk()) camLoad(); if (fmcMk) fmcMk.getElement().style.display = LAY.car ? '' : 'none'; }
 $('map-lay').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; LAY[b.dataset.l] = LAY[b.dataset.l] ? 0 : 1;
@@ -2060,10 +2075,10 @@ function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = GCITY,
       .map(function(x){ return {n:x[5] || d.ops[x[4]] || Tf('Charging station'), la:x[0], lo:x[1], dt:x[2] ? x[2]+' kW' : 'AC'}; })); });
   gcLoad(l, function(j){ var cc = j && j.cities.filter(function(x){ return x.n === name; })[0], list = cc && cc.c[cat] || [];
     draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, Wikidata and Overture Maps, best-documented first (no ratings). Updated every week.'); }); }
-function nearAuto(){ if (nearAuto.done || !navigator.permissions || !navigator.permissions.query) return;
+function nearAuto(){ if (ctry === 'si' || nearAuto.done || !navigator.permissions || !navigator.permissions.query) return;
   navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state === 'granted' && !nearAuto.done && $('locations').classList.contains('on')){ nearAuto.done = 1; $('st-near').click(); } }).catch(function(){}); }
 /* Weather, guide and places start from where you are, on every page, when location is already allowed (nothing is asked here) */
-function meStart(){ if (!navigator.permissions || !navigator.permissions.query || !navigator.geolocation) return;
+function meStart(){ if (ctry === 'si' || !navigator.permissions || !navigator.permissions.query || !navigator.geolocation) return;
   navigator.permissions.query({name:'geolocation'}).then(function(r){ if (r.state !== 'granted' || NEARME) return;
     navigator.geolocation.getCurrentPosition(function(p){ if (NEARME) return; var me = [p.coords.latitude, p.coords.longitude];
       if (location.hash === '#locations') return; followMe(me, ccAt(me)); }, function(){}, {enableHighAccuracy:false, timeout:10000, maximumAge:600000}); }).catch(function(){}); }
@@ -2642,7 +2657,7 @@ toolsDraw(); toolsApply(); hxLoad();
 /* ---------- Super Intelligence live data strip: what is fresh for this country right now ---------- */
 function ago(t){ var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? Tf('%s min ago', m) : m < 2880 ? Tf('%s h ago', Math.round(m / 60)) : Tf('%s days ago', Math.round(m / 1440)); }
 /* ---------- City guide (guide/<lang>.json, refreshed weekly) ---------- */
-var GUIDE = {}, GCITY = '', GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
+var GUIDE = {si:null}, GCITY = '', GK = {museum:'Museum', history:'History', view:'Viewpoint', family:'Family', park:'Park', sight:'Sight'};
 /* A sight's name and story in the reader's language, when the country speaks another one: guide/t/<country>-<language>.json, by the last part
    of the sight's own article address. Until it is here, and for what it does not have, the country's own text stands. */
 var GT = {};
@@ -2689,7 +2704,7 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
   css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.appendChild(css);
   sc.src = 'vendor/maplibre-gl.js'; sc.onerror = function(){ mapStarted = false; mapOff(); };
   sc.onload = function(){ try {
-    var map = new maplibregl.Map({container:'map3d', style:MAPSTYLE, center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
+    var map = new maplibregl.Map({container:'map3d', style:MAPSTYLE, center:plL() === 'si' ? [city.lo,city.la] : [-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:{compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right'); map.touchZoomRotate.disableRotation();
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:false, maximumAge:120000, timeout:8000}, fitBoundsOptions:{maxZoom:14, duration:400}, trackUserLocation:false, showAccuracyCircle:false, showUserLocation:false}); map.addControl(gc, 'top-right');
     gc.on('geolocate', function(p){ meHand = 0; nearFrom([p.coords.latitude, p.coords.longitude], {__quiet:1}); meTrack(); });
@@ -2723,7 +2738,7 @@ var best = cheapest();
 function sampleDeals(){ return LOCS.slice().sort(function(a,b){ return a.ac-b.ac; }).map(function(l,i){
   return '<div class="deal'+(i?'':' best')+'"><span>'+l.n+'<br><small style="color:var(--muted)">'+(l.off < l.ac ? eur(l.off)+' after 22:00' : 'Same price all day')+'</small></span><b>'+eur(l.ac)+'</b></div>'; }).join(''); }
 $('deals').innerHTML = sampleDeals();
-var PR0 = {code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
+var PR0 = {none:$('tar-none').textContent, code:$('pr-code').textContent, h:$('pr-h').textContent, lead:$('pr-lead').textContent, ph:$('ph-code').textContent, phh:$('ph-h').textContent, al:$('alert-l').textContent};
 /* Real published network tariffs for the page's country (tariffs.json, checked weekly); sample figures only where there are none */
 function tarIn(c){ var t = typeof TAR === "object" && TAR && TAR[c]; return t && t.nets && t.nets.length ? t : null; }
 function tarNow(){ return tarIn(ctry); }
@@ -2790,11 +2805,17 @@ function drawIdles(){ var t = tarNow(), box = $('pi-idles'); if (!t || !box) ret
   $('pi-src').textContent = t.idleSrc ? Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc) : ''; }
 $('pi-idle').addEventListener('input', function(){ piIdle = +this.value; drawIdles(); });
 function drawPricing(){ var t = tarNow(), r = $('alert-price');
+  $('tar-none').textContent = ctry === 'si' ? 'No charging tariffs available for Slovenia. Enter the price per kWh in the trip planner.' : PR0.none;
   $('tar-real').hidden = !t; $('tar-src').hidden = !t; $('tar-sample').hidden = true;
   $('pr-code').textContent = t ? 'Prices · published network tariffs' : 'Prices'; $('pr-h').textContent = t ? 'What charging costs today' : 'Charging prices'; $('pr-lead').hidden = !t;
   $('pr-lead').textContent = t ? 'Per-kWh prices that the main networks publish, checked every day. They change, so confirm on the network\'s own page or app before you plug in.' : PR0.lead;
   $('ph-code').textContent = t ? 'Price hunter · published tariffs' : PR0.ph; $('ph-h').textContent = t ? 'Cheapest network today' : PR0.phh; $('alert-l').textContent = t ? 'Tell me when a charge drops below' : PR0.al;
   $('c-net-f').hidden = !t; $('c-stay-f').hidden = !!t; $('c-mem-f').hidden = !!t; $('c-park-l').hidden = !!t;
+  if (!t && ctry === 'si'){
+    // Clear previous networks and sample deals even in the collapsed panels.
+    ['tar-body','tar-src','c-net','deals','hp-price','hp-where','alert-val','alert-msg','pi-idles','pi-src'].forEach(function(id){ $(id).textContent = ''; });
+    calc(); feat(); return;
+  }
   if (t){ var nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); }), all = [];
     nets.forEach(function(n){ if (n[1]) all.push(n[1]); if (n[2]) all.push(n[2]); });
     $('tar-body').innerHTML = nets.map(function(n){ return '<tr><td data-raw>'+hesc(n[0])+netA(n, Tf('Today\'s price list'))+'</td><td data-raw>'+(n[1] ? '<b>'+cfmt(n[1], t)+'</b> /kWh' : '–')+'</td><td data-raw>'+(n[2] ? '<b>'+cfmt(n[2], t)+'</b> /kWh' : '–')+'</td></tr>'; }).join('');
@@ -2828,14 +2849,21 @@ function chgHrs(batt, from, to, dc){ var car = typeof myCar !== 'undefined' && m
   var p = Math.min(150, (car && car[4]) || 150), a = Math.max(0, Math.min(to, 80) - Math.min(from, 80)), b = Math.max(0, to - Math.max(from, 80));
   return batt * a / 100 / (p * .7) + batt * b / 100 / (p * .3); }
 function calc(){
+  if (ctry === 'si' && !tarNow()){
+    $('c-total').textContent = '–';
+    $('c-energy').textContent = $('c-park').textContent = $('c-time').textContent = '';
+    $('c-note').textContent = $('tar-none').textContent;
+    return;
+  }
   var batt = +$('c-batt').value || 0, from = +$('c-from').value, to = +$('c-to').value, dc = $('c-type').value === 'dc', mem = $('c-mem').checked, stay = +$('c-stay').value || 0;
   $('c-from-v').textContent = from+'%'; $('c-to-v').textContent = to+'%';
   var kwh = Math.max(0, batt*(to-from)/100), rate = dc ? (mem?.52:.59) : (mem?.35:.39), energy = kwh*rate, park = mem ? 0 : stay*1.5, hrs = chgHrs(batt, from, to, dc), t = tarNow();
-  if (t){ var n = t.nets[$('c-net').value] || t.nets[0], nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); }); n = nets[$('c-net').value] || nets[0];
-    var r = dc ? (n[2] || n[1]) : (n[1] || n[2]), used = dc ? (n[2] ? 'DC' : 'AC') : (n[1] ? 'AC' : 'DC');
-    $('c-total').innerHTML = '<span data-raw>'+cfmt(kwh*r, t)+'</span>'; $('c-energy').innerHTML = '<span data-raw>'+fx(kwh, 1)+' kWh × '+cfmt(r, t)+'</span>';
+  if (t){ var nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); });
+    var n = nets[$('c-net').value] || nets[0], r = dc ? n[2] : n[1];
+    $('c-total').innerHTML = '<span data-raw>'+(r ? cfmt(kwh*r, t) : '–')+'</span>';
+    $('c-energy').innerHTML = '<span data-raw>'+fx(kwh, 1)+' kWh'+(r ? ' × '+cfmt(r, t) : '')+'</span>';
     $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
-    $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : (used !== (dc ? 'DC' : 'AC') ? Tf('%s publishes no price for this charger type, so its other price is used.', n[0]) : Tf('Published tariff of %s. Parking is charged by the car park.', n[0])); return; }
+    $('c-note').textContent = to <= from ? 'Set "leaving with" above "arriving with".' : r ? Tf('Published tariff of %s. Parking is charged by the car park.', n[0]) : Tf('%s price not found.', dc ? 'DC' : 'AC'); return; }
   $('c-total').textContent = eur(energy+park); $('c-energy').textContent = kwh.toFixed(1)+' kWh × '+eur(rate)+' = '+eur(energy);
   $('c-park').textContent = mem ? 'Free for members' : stay+' h × '+eur(1.5)+' = '+eur(park);
   $('c-time').textContent = hrs < 1 ? 'about '+Math.max(1,Math.round(hrs*60))+' min' : 'about '+fx(hrs, 1)+' h';
@@ -2848,6 +2876,7 @@ $('e-hours').addEventListener('input', earn); earn();
 /* ---------- Range weather: live feed where the host allows it, sample otherwise ---------- */
 var CITIES = [{n:'London',la:51.51,lo:-0.13,t:8,c:61},{n:'Manchester',la:53.48,lo:-2.24,t:6,c:3},{n:'Edinburgh',la:55.95,lo:-3.19,t:3,c:3},{n:'Birmingham',la:52.49,lo:-1.89,t:7,c:61}];
 var WXC = {en:CITIES,
+ si:[{n:'Ljubljana',la:46.05,lo:14.51},{n:'Maribor',la:46.56,lo:15.65}],
  tr:[{n:'İstanbul',la:41.01,lo:28.98,t:9,c:3},{n:'Ankara',la:39.93,lo:32.86,t:3,c:3},{n:'İzmir',la:38.42,lo:27.14,t:12,c:61},{n:'Antalya',la:36.9,lo:30.7,t:14,c:0}],
  de:[{n:'Berlin',la:52.52,lo:13.4,t:3,c:3},{n:'München',la:48.14,lo:11.58,t:1,c:71},{n:'Hamburg',la:53.55,lo:9.99,t:4,c:61},{n:'Köln',la:50.94,lo:6.96,t:5,c:3}],
  es:[{n:'Madrid',la:40.42,lo:-3.7,t:9,c:0},{n:'Barcelona',la:41.39,lo:2.17,t:13,c:3},{n:'Valencia',la:39.47,lo:-0.38,t:14,c:0},{n:'Sevilla',la:37.39,lo:-5.98,t:14,c:3}],
@@ -2891,6 +2920,12 @@ function drawWx(){
   var d0 = new Date(); $('wx-days').innerHTML = wx.days.map(function(d,i){ var day = new Date(d0.getTime()+i*864e5); return '<div>'+(i?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()]:'Today')+icon(kind(d.code)).replace('class="ic"','')+'<b>'+deg(d.hi)+'°</b><span>'+deg(d.lo)+'°</span></div>'; }).join('');
   if (typeof carDraw === 'function' && myCar) carDraw();
   $('wx-rated-v').textContent = Math.round(dv(rated))+' '+dU(); $('wx-km').textContent = Math.round(dv(rated*f))+' '+dU(); $('wx-bar').style.width = (f*100)+'%';
+  if (ctry === 'si' && !wx.live){
+    $('wx-icon').textContent = $('wx-tip').textContent = $('wx-pct').textContent = '';
+    $('wx-km').textContent = '–'; $('wx-bar').style.width = '0%';
+    $('pl-km').textContent = 'Rated range: ' + $('wx-rated-v').textContent;
+    return;
+  }
   $('wx-tip').textContent = wx.t < 5 ? 'Cold day. Warm the cabin while still plugged in and you keep that energy for the road.' : wx.t > 30 ? 'Hot day. Park covered and cool the cabin on the charger before you leave.' : 'Good battery weather. You should see close to the rated figure.';
   $('wx-pct').textContent = 'Expect about '+Math.round(f*100)+'% of rated range.'; $('pl-km').textContent = 'About '+Math.round(dv(rated*f))+' '+dU()+' today';
 }
@@ -2903,16 +2938,27 @@ function loadWx(again){
       wx = {live:true, at:Date.now(), t:h[1], code:h[5], wind:h[2] * 3.6, days:(j.d || []).map(function(d){ return {hi:d[0], lo:d[1], code:d[2]}; })}; drawWx(); })
     .catch(function(){ if (c !== city || again) return; wx.fail = true; drawWx(); clearTimeout(wxTm); wxTm = setTimeout(function(){ if (c === city && !wx.live) loadWx(); }, 60000); });
 }
-function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+cyE(c.n)+'</button>'; }).join(''); }
+function drawCities(){ $('wx-cities').innerHTML = (CITIES.indexOf(city) < 0 ? '<button class="chip" aria-pressed="true" data-i="-1" data-raw>'+hesc(city.n)+'</button>' : '')+CITIES.map(function(c,i){ return '<button class="chip" aria-pressed="'+(c===city)+'" data-i="'+i+'">'+cyE(c.n)+'</button>'; }).join('');
+  $('map-cities').innerHTML = plL() === 'si' ? $('wx-cities').innerHTML : ''; }
 function cityKeep(l){ try { localStorage.setItem('evpark-city', JSON.stringify({c:l, n:city.n, la:city.la, lo:city.lo})); } catch (e) {} }
 function cityLast(){ try { var k = JSON.parse(localStorage.getItem('evpark-city') || 'null'); if (!k || k.c !== ctry) return null; return CITIES.filter(function(x){ return x.n === k.n; })[0] || {n:k.n, la:+k.la, lo:+k.lo}; } catch (e) { return null; } }
-function wxLang(){ var list = WXC[ctry] || WXC.en; if (list === CITIES) return; CITIES = list; city = (!NEARME && cityLast()) || CITIES[0]; drawCities(); loadWx(); }
-drawCities();
-chips($('wx-cities'), function(b){ [].forEach.call($('wx-cities').children, function(x){ x.setAttribute('aria-pressed', x === b); }); if (b.dataset.i >= 0) city = CITIES[b.dataset.i]; cityKeep(ctry); loadWx(); });
-$('wx-rated').addEventListener('input', drawWx); loadWx();
+function wxLang(){ var list = WXC[ctry] || WXC.en;
+  if (list !== CITIES){ CITIES = list; city = (!NEARME && cityLast()) || CITIES[0]; }
+  else if (wx) return;
+  drawCities(); loadWx(); }
+function chooseCity(b){
+  if (b.dataset.i >= 0) city = CITIES[b.dataset.i];
+  cityKeep(ctry); loadWx();
+  if (plL() === 'si'){ drawCities(); locMode(); }
+  else [].forEach.call($('wx-cities').children, function(x){ x.setAttribute('aria-pressed', x === b); });
+}
+chips($('wx-cities'), chooseCity);
+chips($('map-cities'), chooseCity);
+$('wx-rated').addEventListener('input', drawWx);
 
 /* ---------- Status ---------- */
-function drawStats(){ var cs = WXC[ctry] || WXC.en; $('stats').innerHTML = LOCS.map(function(l, k){ var s = '', cn = cs[k % cs.length] && cs[k % cs.length].n;
+function drawStats(){ if (ctry === 'si'){ $('stats').textContent = 'No station data for Slovenia.'; return; }
+  var cs = WXC[ctry] || WXC.en; $('stats').innerHTML = LOCS.map(function(l, k){ var s = '', cn = cs[k % cs.length] && cs[k % cs.length].n;
   for (var i = 1; i <= 30; i++) s += '<i'+(l.bad.indexOf(i) > -1 ? (l.up < 97 && i === l.bad[0] ? ' class="d"' : ' class="p"') : '')+'></i>';
   return '<div class="stat"><div class="hd"><span><strong>'+(cn ? '<span data-raw>'+hesc(cn)+'</span> · ' : '')+'<span>'+l.n+'</span></strong><br><span class="code">'+(l.bad.length ? l.bad.length+' day'+(l.bad.length>1?'s':'')+' with a fault in the last 30' : 'No faults in the last 30 days')+'</span></span><b>'+l.up.toFixed(1)+'%</b></div><div class="daysrow" aria-hidden="true">'+s+'</div></div>'; }).join(''); }
 
@@ -3051,11 +3097,14 @@ function carDraw(){ if (!myCar) return; if ($('he') && !carDraw.he){ carDraw.he 
       return '<div class="ln2"><span data-raw>'+n[0]+'</span><span data-raw>'+[n[1] ? 'AC '+cfmt(kwh*n[1], tar) : '', n[2] ? 'DC '+cfmt(kwh*n[2], tar) : ''].filter(Boolean).join(' · ')+'</span></div>'; }).join('')+
       '<div class="ln2"><span>Cost per 100 '+dU()+'</span><span data-raw>'+cfmt(per100*u100*lo, tar)+' – '+cfmt(per100*u100*hi, tar)+'</span></div>';
     $('car-note').textContent = Tf("Published network tariffs, checked on %s. They change: confirm in the operator's app.", CARDATE)+' ('+tar.src+')';
+  } else if (ctry === 'si' && ($('car-price').value === '' || +$('car-price').value < 0)){
+    $('car-costs').textContent = '';
+    $('car-note').textContent = 'No charging tariffs available for Slovenia. Enter your price in euros per kWh.';
   } else { var pr = +$('car-price').value || 0;
     $('car-costs').innerHTML = '<div class="ln2"><span>Charging cost</span><span data-raw>'+cfmt(kwh*pr)+'</span></div><div class="ln2"><span>Cost per 100 '+dU()+'</span><span data-raw>'+cfmt(per100*u100*pr)+'</span></div>';
     $('car-note').textContent = 'Enter the price shown at your charger.'; }
 }
-function carPrice(){ var s = dSym(); $('car-price').value = (.39 * (FX[s] || 1)).toFixed(CINT[s] ? 0 : 2); }
+function carPrice(){ var s = dSym(); $('car-price').value = ctry === 'si' ? '' : (.39 * (FX[s] || 1)).toFixed(CINT[s] ? 0 : 2); }
 function carYears(want){ var m = CARS[$('car-make').value], e = m && (m[1][$('car-model').value] || m[1][0]), ys = e && e[6] ? Object.keys(e[6]).sort().reverse() : [];
   $('car-year').innerHTML = ys.map(function(y){ return '<option value="'+y+'"'+(y === want ? ' selected' : '')+'>'+y+'</option>'; }).join(''); $('car-year').disabled = ys.length < 2; }
 function carPick(){ var m = CARS[$('car-make').value]; if (!m) return; var e = m[1][$('car-model').value] || m[1][0], y = $('car-year').value;
@@ -3086,13 +3135,19 @@ $('car-route').addEventListener('click', function(){ var a = $('car-a').value.tr
       out.innerHTML = '<b data-raw>'+Math.round(dv(km))+' '+dU()+'</b> · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'">Open in Google Maps</a>'; })
     .catch(function(){ out.textContent = 'Route not found. Type the distance instead.'; }); });
 
-function setLang(l){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
-  try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
+function setLang(l, autoSI){ lang = CTRYS[l] || (LANGS.indexOf(l) > -1 ? l : 'en'); ctry = CTRYS[l] ? l : lang; document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('lang').value = ctry;
+  if (!autoSI) try { localStorage.setItem('evpark-lang', ctry); } catch(e){}
   PL = ''; NEARME = null; unitLabels(); prDraw(); drawPricing(); earn(); if (typeof simDraw === 'function' && $('sw-why')) try { simDraw(); } catch(e){} if (typeof heDraw === 'function') setTimeout(heDraw, 0); if ($('he-vids')) $('he-vids').hidden = lang !== 'tr'; if (typeof hxDraw === 'function') hxDraw(); if (typeof toolsDraw === 'function'){ toolsDraw(); } wxLang(); drawStats(); drawWx(); loadNews(); loadPlaces(); loadStations(); loadGuide(); sims(); if (CARS){ carPrice(); carDraw(); } applyLang(); moveInd(); }
 $('lang').addEventListener('change', function(){ setLang(this.value); });
 var pend = false; new MutationObserver(function(){ if (pend) return; pend = true; requestAnimationFrame(function(){ pend = false; applyLang(); }); }).observe(document.body, {childList:true, subtree:true});
 var saved = null; try { saved = localStorage.getItem('evpark-lang'); } catch(e){}
-var nav = navigator.language || 'en'; setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nav.slice(0,2)));
+var nav = navigator.language || 'en', initial = nav.slice(0,2);
+// 'si' is Slovenia in the menu, but Sinhala in a browser language tag.
+if (/^sl(-SI)?$/i.test(nav)) initial = 'si';
+else if (initial === 'si') initial = 'en';
+else if (/^en-US$/i.test(nav)) initial = 'us';
+else if (/^en-CA$/i.test(nav)) initial = 'ca';
+setLang(saved || initial, !saved && initial === 'si');
 
 route();
 })();
