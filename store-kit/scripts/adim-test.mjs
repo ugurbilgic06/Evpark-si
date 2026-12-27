@@ -30,7 +30,7 @@ const close=page=>page.evaluate(()=>document.querySelectorAll('dialog[open]').fo
 const purchase=(page,outcome)=>page.evaluate(outcome=>{
   Capacitor.Plugins.Purchases.purchasePackage=async()=>{
     if (outcome==='empty') return {customerInfo:{entitlements:{active:{}}}};
-    throw outcome==='cancel'?{code:'1',userCancelled:true}:{code:outcome==='pending'?'20':'2'};
+    throw outcome==='cancel'?{code:'1',userCancelled:true}:{code:outcome==='pending'?'20':outcome==='failed'?'5':'2'};
   };
 },outcome);
 
@@ -116,9 +116,20 @@ await run(async browser=>{
   await test('teklif ve satın alma',async()=>{
     const s=await start(browser,1,{});
     await offers(s);
-    assert.deepEqual(s.steps(),['teklif_kutu','teklif_rota','satin_al','vazgec','alim_hata','onay_bekliyor','teklif_arabam','teklif_uyari','teklif_favori']);
+    assert.deepEqual(s.steps(),['teklif_kutu','teklif_rota','odeme_ekrani','satin_al','magaza','vazgec','alim_hata','onay_bekliyor','teklif_arabam','teklif_uyari','teklif_favori']);
     assert.deepEqual(s.names().filter(e=>today.includes(e)),['open','route','plus','plus','plus','plus']);
     assert.deepEqual(s.errors.filter(e=>!/404/.test(e)),[]);
+    await s.context.close();
+  });
+  await test('kesin hata vazgeçmeye dahildir',async()=>{
+    const s=await start(browser,1,{});
+    await s.page.evaluate(()=>fixture.view('home'));
+    await s.page.waitForFunction(()=>fixture.plusState.ready);
+    await s.page.click('#mc-plus');
+    await purchase(s.page,'failed');
+    await s.page.click('#plus-go');
+    await s.page.waitForTimeout(300);
+    assert.deepEqual(s.steps(),['teklif_arabam','odeme_ekrani','satin_al','magaza','vazgec','alim_hata']);
     await s.context.close();
   });
   await test('bağlantı yoksa sonraki açılışta',async()=>{
@@ -130,8 +141,8 @@ await run(async browser=>{
     await s.page.waitForFunction(()=>JSON.parse(localStorage.getItem('evpark-adim')).teklif_arabam===0);
     s.count.down=false; s.count.all.length=0;
     await s.page.reload(); await s.page.waitForTimeout(1500);
-    assert.deepEqual(s.steps(),['teklif_arabam']);
-    assert.equal(await s.notes(),'{"teklif_arabam":1}');
+    assert.deepEqual(s.steps(),['teklif_arabam','odeme_ekrani']);
+    assert.equal(await s.notes(),'{"teklif_arabam":1,"odeme_ekrani":1}');
     await s.context.close();
   });
   await test('mağaza ürün vermedi',async()=>{
