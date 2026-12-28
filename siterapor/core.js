@@ -34,6 +34,7 @@ export function calculate(raw, powers, digits) {
   const units = Math.ceil(cars/perPoint);
   const charging = units*kw;
   const total = Math.round(night*100)+charging;
+  // Aggregate kW only. Neither the phase allocation nor the per-phase current limits are inputs.
   const margin = Math.round(capacity*100)-total;
   const monthly = cars*meter*nights;
   // Round the equal share only once, including for currencies without cents.

@@ -62,6 +62,28 @@ const compare = vm.runInNewContext('(a,b)=>'+java.match(/offers\.sort\(\(a, b\) 
 const {km,netIs} = vm.runInNewContext(html.match(/function km\(a, b\).*/)[0]+'\n'+
   html.slice(html.indexOf('function netWords('),html.indexOf('function netUrl('))+'\n;({km,netIs})');
 const valid = v => Number.isFinite(v) && v>0 && v<=100000;
+// Read the same signed rules as both cars. A cached operator match is
+// reusable, but the price and site checks depend on the station row.
+function quote(file,s,country,table) {
+  if (s[10]!=null && s[10]!==0) {
+    const p=file.pr?.[s[10]-1];
+    return [p?.length>1 && p[1]!==0 ? p[1] : p?.[0],p?.[0]];
+  }
+  const rules=config.rules[country], op=file.ops[s[4]] || '';
+  const net=table.countries[country].nets.find(n=>rules?.[n[0]]?.alias===op || netIs(op,n[0]));
+  if (!valid(net?.[2])) return [];
+  const rule=rules?.[net[0]];
+  if (rule?.site && !new RegExp(rule.site,'i').test(s[5])) return [];
+  if ((rule?.through || rule?.lowThrough) && !(s[2]>0)) return [];
+  const endpoint=rule?.powers?.indexOf(s[2]);
+  if (endpoint===-1) return [];
+  const lower=s[2]<=rule?.through;
+  const value=net[lower?1:2], pair=lower ? rule.prices : config.ranges[country]?.[net[0]];
+  if (!pair?.includes(value)) return endpoint===1 ? [] : [value,value];
+  if (endpoint!=null) return [pair[endpoint],pair[endpoint]];
+  if (s[2]<=rule?.lowThrough) return [pair[0],pair[0]];
+  return pair.slice(0,2);
+}
 // Reference input for the two comparators: station file format, with the same
 // per-operator range table that sync-web puts in the application.
 function rank(file,center,limit=12,country='tr',car=center,table=tariffs) {
@@ -69,16 +91,7 @@ function rank(file,center,limit=12,country='tr',car=center,table=tariffs) {
   if (!t?.cur || limit<=0) return [];
   for (const s of file.s) {
     if ((s[6] ?? (s[2]>=50 ? s[3] : 0))<=0 || !(km(center,s)<50)) continue;
-    let low,high;
-    if (s[10]!=null && s[10]!==0) {
-      const p=file.pr?.[s[10]-1];
-      high=p?.[0]; low=p?.length>1 && p[1]!==0 ? p[1] : high;
-    } else {
-      const net=t.nets.find(n=>netIs(file.ops[s[4]],n[0]));
-      const value=net?.[2], pair=config.ranges[country]?.[net?.[0]];
-      if (!valid(value)) continue;
-      [low,high]=pair?.includes(value) ? pair : [value,value];
-    }
+    const [low,high]=quote(file,s,country,table);
     if (valid(low) && valid(high) && low<=high) offers.push({s,low,high,dist:km(car,s)});
   }
   offers.sort((a,b)=>{
@@ -131,3 +144,77 @@ const dutch=rank({...nl,s:[station]},station,1,'nl')[0];
 assert.deepEqual([dutch.high,dutch.low],nl.pr[station[10]-1].slice(0,2));
 assert.ok(dutch.low<dutch.high);
 console.log('geçti · değişmiş tarife, dcRef ve istasyona özgü Hollanda fiyat aralığı');
+
+// Guard both consumers as well as the fixture calculation. Caching a final
+// quote by operator would break both of the mixed lists below.
+assert.match(swift,/rules\[name\]\?\.alias == s\.op/);
+assert.match(swift,/s\.name\.range\(of: site/);
+assert.match(swift,/s\.kw <= \$0[\s\S]*net\[lower \? 1 : 2\][\s\S]*rule\?\.prices : ranges\[name\]/);
+assert.match(java,/op\.equals\(rule\.opt\("alias"\)\)/);
+assert.match(java,/s\.name\.toLowerCase\(Locale\.ROOT\)\.matches\(rule\.optString\("site"\)/);
+assert.match(java,/s\.kw <= through[\s\S]*net\.opt\(lower \? 1 : 2\)[\s\S]*rule\.optJSONArray\("prices"\)/);
+for (const src of [java,swift]) assert.doesNotMatch(src,/rates(?:\[s\.op\]|\.computeIfAbsent\(s\.op)/);
+const fr=json('stations/fr.json'), beaune=fr.s.find(s=>s[5]==='Relais Beaune Merceuil' && s[2]===50);
+const french=rank(fr,beaune,12,'fr');
+assert.equal(french[11].s,beaune);
+assert.deepEqual([french[11].low,french[11].high],[.52,.55]);
+const total={ops:['TotalEnergies Charge Rapide'],s:[
+  point('fast',.01,0,0,51),point('limit',.02,0,0,50),point('slow',.03,0,0,24),point('unknown',0,0,0,0)
+]};
+for (const s of [total.s,total.s.toReversed()]) {
+  const offers=rank({...total,s},at,12,'fr');
+  assert.deepEqual(names(offers),['limit','slow','fast']);
+  assert.deepEqual(offers.map(x=>[x.low,x.high]),[[.52,.55],[.52,.55],[.62,.65]]);
+}
+const next={countries:{fr:{cur:'€',nets:[['TotalEnergies',.57,.71]]}}};
+assert.deepEqual(rank(total,at,12,'fr',at,next).map(x=>[x.low,x.high]),[[.57,.57],[.57,.57],[.71,.71]]);
+const allego50=fr.s.find(s=>fr.ops[s[4]]==='Allego' && s[6]>0 && s[2]===50);
+assert.deepEqual(quote(fr,allego50,'fr',tariffs),[.49,.49]);
+console.log('geçti · Beaune 12. sırada, iki güç kademesi, iki sıra ve yenilenen tarife');
+
+const en=json('stations/en.json'), lidl=en.s.find(s=>s[5]==='Lidl-Newbury');
+assert.equal(en.ops[lidl[4]],'Pod Point');
+const english=rank(en,lidl,100,'en');
+assert.ok(english.length>0 && !names(english).includes('Lidl-Newbury'));
+const tesco=en.s.find(s=>s[5]?.includes('Tesco Extra Car Park') && en.ops[s[4]]==='Pod Point' && s[6]>0);
+assert.deepEqual(config.ranges.en['Pod Point (Tesco)'],[.62,.69]);
+assert.deepEqual(quote(en,tesco,'en',tariffs),[.62,.62]);
+const pod={ops:['Pod Point'],pr:[[.73]],s:[
+  point('Lidl-Newbury',.01,0,0,50),point('Pod Point, TESCO Extra',.02,0,0,50),point('NotTesco',.03,0,0,50),
+  point('Station near Tesco',.04,0,0,50),point('Tesco Superstore',.05,0,0,75),point('Lidl own',.06,0,1),
+  point('Tesco Road',.07,0,0,50),point('Tesco Extra',.08,0,0,7)
+]};
+for (const s of [pod.s,pod.s.toReversed()]) {
+  const offers=rank({...pod,s},at,12,'en');
+  assert.deepEqual(names(offers),['Pod Point, TESCO Extra','Tesco Superstore','Lidl own']);
+  assert.deepEqual(offers.map(x=>[x.low,x.high]),[[.62,.62],[.69,.69],[.73,.73]]);
+  assert.equal(offers[2].high,.73);
+}
+const changedPod={countries:{en:{cur:'£',nets:[['Pod Point (Tesco)',0,.64]]}}};
+assert.deepEqual(quote(pod,pod.s[1],'en',changedPod),[.64,.64]);
+assert.deepEqual(quote(pod,pod.s[4],'en',changedPod),[]);
+const au=json('stations/au.json'), merimbula=au.s.find(s=>s[5]==='AmpCharge, Merimbula Drive');
+const amp=au.s.filter(s=>au.ops[s[4]]==='AmpCharge' && s[6]>0);
+assert.equal(amp.length,65);
+for (const s of amp) assert.deepEqual(quote(au,s,'au',tariffs),[.75,.75]);
+const australia=rank(au,merimbula,12,'au');
+assert.equal(australia[1].s,merimbula);
+assert.deepEqual([australia[1].low,australia[1].high],[.75,.75]);
+assert.deepEqual(rank({...one,ops:['AmpCharge']},at,12,'tr',at,{countries:{tr:tariffs.countries.au}}),[]);
+console.log('geçti · Lidl-Newbury hariç, doğrulanmış Tesco, yerel fiyat ve 65 AmpCharge, Merimbula 2. sırada');
+
+const card=java.slice(java.indexOf('synchronized String[] price('),java.indexOf('private static String line('));
+assert.match(android('PlaceScreen'),/String\[\] pr = d\.price\(country, s\);[\s\S]*price = pr;[\s\S]*d\.listen\(read\)/);
+assert.doesNotMatch(card,/return s\.dcPrice/);
+assert.match(card,/tariff\(l\)[\s\S]*new DCPrices\(l, c\)[\s\S]*load\(l\)[\s\S]*row\.op\.equals\(op\)[\s\S]*prices\.quote\(row, s\.dist\)[\s\S]*prices\.label\(offer\)/);
+assert.match(java,/x\.dcPrice = prices\.label\(a\)/);
+const changing={countries:{tr:{cur:'₺',nets:[['ZES',1,13]]}}};
+const selected=rank(one,at,1,'tr',at,changing)[0];
+assert.equal(selected.high,13);
+changing.countries.tr.nets[0][2]=15;
+assert.deepEqual(quote(one,selected.s,'tr',changing),[15,15]);
+assert.equal(rank(one,at,1,'tr',at,changing)[0].high,15);
+changing.countries.tr.nets=[];
+assert.deepEqual(quote(one,selected.s,'tr',changing),[]);
+assert.deepEqual(rank(one,at,1,'tr',at,changing),[]);
+console.log('geçti · Android liste ve açık kartın fiyatı 13 → 15, ardından tarife kaldırıldı');

@@ -11,11 +11,13 @@
 // Bundle texts.js, availability.js and the shared fiyat/core.js and bosalinca/core.js.
 //   BOSALINCA  set to "1" only when official FR/NL availability alerts are enabled
 //   FIYAT  set to "1" only when operator price alerts are enabled
+//   RADAR  set to "1" only with RDB bound to the existing station report database (SELECT only)
 //   DB  the D1 database "evpark-push-db" (schema.sql): followed topics by language, and what was last sent
 //   WX  a service binding to the weather Worker "evpark-wx" (MET Norway's forecast)
-//   RL  a rate limit per address for POST /sub
+//   RL  a rate limit per address for POST /sub and GET /radar
 //   FCM_SA (secret) the Firebase service account's JSON key, with the role "Firebase Cloud Messaging API Admin"
 // Public:
+//   GET /radar?c=tr  -> {"s":[[place, "queue"|"broken", [minutes...]], ...]} for repeated reports only
 //   POST /sub {"s":[["st_0123456789abcdef","tr"], ["cold_39.9_32.9","tr"], ...]}  -> 204   (1 to 20 topics)
 // Only through a service binding (the URL's host is push.internal; requests from the internet never have it):
 //   POST /st {"c":"tr","k":"41.0123,28.9876","s":"broken"|"queue"}  -> {"n":sent}   (evpark-report, after a report)
@@ -221,6 +223,25 @@ async function tidy(env, now) {
     env.DB.prepare("DELETE FROM sent WHERE CASE WHEN k GLOB 'pr_*' THEN t < ?3 ELSE COALESCE(t, 0) < ?1 AND (c IS NULL OR c < ?2) END").bind(now - 30 * DAY, Math.floor(now / DAY) - 30, now - 60 * DAY)]);
 }
 
+// The existing /r summary gives a count and the newest minute. Only groups
+// with multiple reports need extra times for offline expiry. No push subscriptions.
+async function radar(req, url, env, now) {
+  const headers = { ...OPEN, 'Access-Control-Allow-Methods': 'GET' };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  if (req.method !== 'GET') return none(405);
+  const country = url.searchParams.get('c');
+  if (country !== 'tr' && country !== 'au') return none(400);
+  if (!env.RDB || !env.RL) return none(503);
+  if (!(await env.RL.limit({key:req.headers.get('CF-Connecting-IP') || '-'})).success) return none(429);
+  const minute = Math.floor(now / 60000);
+  const {results} = await env.RDB.prepare(
+    "SELECT k, s, json_group_array(t) AS times FROM reports WHERE c=?1 AND s IN ('queue','broken') " +
+    "AND t>?2 AND t<=?3 GROUP BY k,s HAVING count(*)>1"
+  ).bind(country,minute-1440,minute).all();
+  headers['Cache-Control'] = 'public, max-age=60';
+  return Response.json({ s: results.map(r => [r.k, r.s, JSON.parse(r.times)]) }, { headers });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), now = Date.now();
@@ -235,6 +256,7 @@ export default {
       } catch (e) { return json({ n: 0, why: 'error' }, 500); }
       return none(404);
     }
+    if (url.pathname === '/radar' && env.RADAR === '1') return radar(req,url,env,now);
     if (url.pathname !== '/sub') return new Response('Not found', { status: 404, headers: OPEN });
     if (req.method === 'OPTIONS') return none(204);
     if (req.method !== 'POST') return none(405);

@@ -3502,18 +3502,20 @@ function holidayCard(d, k){
   box.querySelector('p').textContent = (level < 80 && (!cockpit || cockpit.entered()) ? Tf('Your charge is at %s. Charge before you leave.',pct(level)) : Tf('Charge before you leave.')) + ' ' + Tf('Consider leaving early in the morning at the start and end of the holiday.');
   box.querySelector('strong').textContent = '';
 }
-function holidayBackup(s, out, use){
+function holidayBackup(s, out, use, sameKm){
   var at = s.o[0], before, after;
   out.forEach(function(o){
     var x = o[1], delta = o[0] - at;
-    if (x[2] < 50 || !delta || Math.abs(delta) > 30 || x === s.o[1] || km(x,s.o[1]) <= .15) return;
+    // rtAlong samples the road. Distinct sites can project to the very same sample.
+    if (x[2] < 50 || !Number.isFinite(delta) || (delta === 0 && !sameKm) || Math.abs(delta) > 30 ||
+        x === s.o[1] || km(x,s.o[1]) <= .15) return;
     var best = delta < 0 ? before : after;
     if (best && (Math.abs(delta) > Math.abs(best[0]-at) ||
         o[0] === best[0] && (x[6] || x[3]) <= (best[1][6] || best[1][3]))) return;
     if (delta < 0) before = o;
     else if (!use || s.arr - (use(o[0]) - use(at)) >= 5) after = o;
   });
-  return before || after;
+  return after && after[0] === at ? after : before || after;
 }
 // Keep the station's country and index, even on a route across a border.
 function stopButton(o, label, wait){
@@ -3814,13 +3816,69 @@ function radarMinutes(at,d,stops){
   for (const s of stops) if (s.o[0]<at && s.min>0) minutes+=s.min;
   return minutes;
 }
-function radarReports(cache,key,now){
+// /r already timestamps single reports. Fetch repeated groups once per
+// country snapshot, without sending a station, route or departure time.
+async function radarTimes(country,cache){
+  if (!RADAR || !REPON || !/^(tr|au)$/.test(country) || !cache || cache.timesRequested ||
+      Date.now()-cache.at>=120000) return;
+  cache.timesRequested=true;
+  // A group expiring within this minute cannot need a later recount.
+  if (!Object.values(cache.m).some(o=>['queue','broken'].some(kind=>
+      o[kind]>1 && o[kind+'At']<=cache.now && o[kind+'At']>cache.now-1439))) return;
+  try {
+    const res=await fetch('https://evpark-push.vardan.systems/radar?c='+country,{signal:AbortSignal.timeout(5000)});
+    if (!res.ok) return;
+    const {s}=await res.json();
+    if (REP[country]!==cache || !Array.isArray(s)) return;
+    for (const [key,kind,times] of s){
+      if (kind!=='queue' && kind!=='broken') continue;
+      const o=cache.m[key], last=o?.[kind+'At'];
+      // Never join counts and minutes from different revisions of a group.
+      if (!o || !Array.isArray(times) || times.length!==o[kind] || times.length>1440 ||
+          !times.includes(last) || new Set(times).size!==times.length ||
+          !times.every(t=>Number.isSafeInteger(t) && t>cache.now-1440 && t<=last && t<=cache.now)) continue;
+      o[kind+'Times']=times;
+    }
+    if (Date.now()-cache.at>=60000) radarRepaint();
+  } catch(e){} // The original summary is still usable without the supplement.
+}
+// One local timer for the first expiry visible in the route. It keeps no
+// reference to a previous trip and does not poll either service.
+var radarTimer, radarNext=Infinity;
+function radarRepaint(){
+  window.clearTimeout(radarTimer);
+  radarNext=Infinity;
+  if (!RT?.radar || NV || !REPON) return;
+  $('rt').querySelectorAll('.rt-radar[data-reports]').forEach(row=>RT.radar.paint(row,REP[row.dataset.reports]));
+}
+function radarExpireAt(ms){
+  if (ms>=radarNext) return;
+  window.clearTimeout(radarTimer);
+  radarNext=ms;
+  radarTimer=window.setTimeout(radarRepaint,Math.max(1,ms-Date.now()));
+}
+function radarReports(cache,key,now,expire){
   const o=cache?.m?.[key], signals={};
-  if (!o || !Number.isFinite(cache.now) || !(now>=cache.at)) return signals;
+  if (!o || !Number.isSafeInteger(cache.now) || !(now>=cache.at)) return signals;
   for (const kind of ['queue','broken']){
-    const last=o[kind+'At'], age=cache.now-last+(now-cache.at)/60000;
-    if (Number.isFinite(last) && age>=0 && age<1440 && Number.isSafeInteger(o[kind]) && o[kind]>0)
-      signals[kind]=o[kind];
+    const last=o[kind+'At'], times=o[kind+'Times'];
+    if (!Number.isSafeInteger(o[kind]) || o[kind]<=0) continue;
+    let count=0;
+    for (const t of times || [last]){
+      if (!Number.isSafeInteger(t) || t>cache.now) continue;
+      const until=cache.at+(1440-(cache.now-t))*60000;
+      if (until<=now) continue;
+      count++;
+      expire?.(until);
+    }
+    if (!count) continue;
+    // With only a summary, the full count is known for the snapshot minute.
+    // Later we can vouch for only the newest report.
+    if (!times && o[kind]>1 && now<cache.at+60000){
+      count=o[kind];
+      expire?.(cache.at+60000);
+    }
+    signals[kind]=count;
   }
   return signals;
 }
@@ -3871,7 +3929,7 @@ function queueRadar(country,co,d,available){
     // The public list has no charge plan. A nearby alternative there is a
     // distance comparison only. Planned stops retain holidayBackup's SOC check.
     const use=stops && myCar ? rtEnergy(d).use : null;
-    const backup=holidayBackup(s,nearby,use);
+    const backup=holidayBackup(s,nearby,use,true);
     const minutes=radarMinutes(s.o[0],d,stops || []);
     const detour=backup && 2*radarGap(co,backup[1]);
     const id=rows.push({s,info,minutes,backup,detour,stops})-1;
@@ -3888,7 +3946,7 @@ function queueRadar(country,co,d,available){
     const choice=country==='tr' && TATIL && d.holidayId ? d.holidayChoice : null;
     const preview=choice && d.holidayId>today;
     const depart=preview ? now+Date.parse(d.holidayId)-Date.parse(today) : now;
-    const signals=p=>preview || !p.key ? {} : radarReports(cache,p.key,now);
+    const signals=p=>preview || !p.key ? {} : radarReports(cache,p.key,now,radarExpireAt);
     const reports=signals(info), {region,dc}=info, x=s.o[1];
     const f=radarForecast(region,d.km,clock,depart,minutes,dc,reports,choice);
     const summary=join([Tf('Forecast'),Tf(f.level),Tf('Arrival %s',clock.format(f.arrival))]);
@@ -3906,7 +3964,7 @@ function queueRadar(country,co,d,available){
       const before=stops?.filter(p=>p.o[0]<s.o[0]) || [];
       const other=radarForecast(alt.region,d.km,clock,depart,radarMinutes(at,d,before),alt.dc,signals(alt),choice);
       const label=cln(Tf('Backup'))+join([b[5] || op || Tf('Charging station'),b[2]+' kW',
-        Tf(at<s.o[0] ? '%s before' : '%s after',dist(Math.abs(at-s.o[0]))),
+        at===s.o[0] ? Tf('Same distance along the route') : Tf(at<s.o[0] ? '%s before' : '%s after',dist(Math.abs(at-s.o[0]))),
         Tf('Forecast'),Tf(other.level),Tf('Round-trip detour (straight line) %s',dist(detour))]);
       body+=stopButton(backup,label);
     } else if (d.holiday && stops) body+='<p>'+hesc(Tf('No other fast charger nearby. Allow time to wait if there is a queue.'))+'</p>';
@@ -3916,6 +3974,7 @@ function queueRadar(country,co,d,available){
   function paint(row,cache){
     const entry=rows[row.dataset.radar];
     if (!entry || RT!==d || NV) return;
+    if (cache && !cache.timesRequested) radarTimes(country,cache);
     const view=render(entry,cache);
     const title=row.querySelector('summary'), body=row.querySelector('div');
     if (title.textContent!==view.summary) title.textContent=view.summary;

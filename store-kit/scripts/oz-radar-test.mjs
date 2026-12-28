@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {open,report,deadline} from './check-browser.mjs';
 import {appHtml} from './app-html.mjs';
-import {au,tr,key,car,morning,road,together} from './oz-radar-core-test.mjs';
+import {au,tr,parallel,key,car,morning,road,together} from './oz-radar-core-test.mjs';
 
 const home='http://127.0.0.1:8127/';
 const site=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
@@ -20,6 +20,10 @@ function inject(html){
       ready:()=>!!(ST.tr && TAR.tr && myCar),
       trip(country,locked){
         const australia=country==='au';
+        if (country==='parallel'){
+          ST.tr={...${JSON.stringify(parallel)},n:${parallel.s.length}};
+          delete REP.tr;
+        }
         ST.au={...${JSON.stringify(au)},n:${au.s.length}};
         myCar=${JSON.stringify(car)}; wx=sample(); $('car-start').value=80;
         PLUS.ready=true; PLUS.on=!locked;
@@ -27,6 +31,7 @@ function inject(html){
           {me:[40,29],n:'Son',la:40,lo:32.75,from:'Başlangıç'});
       },
       restrict(on){ stationFilter=on ? stationRule({ops:['North']}) : null; rtAgain(); },
+      hasTimes:()=>REP.tr?.m['40.0000,30.8000']?.queueTimes?.length===2,
       label:k=>Tf(k)
     };
     function navStart(d)`).replace('ST[l] = j && j.s',()=>`
@@ -121,6 +126,38 @@ async function checks(browser){
       assert.equal(net.routes.length,1);
       assert.equal(net.detours.length,0);
     });
+  await scenario(browser,'çevrimdışı 24 saat ve aynı kilometrede ayrı tesisler',{build:build(together)},async p=>{
+    const start=Date.parse('2027-02-17T01:30Z'), m=start/60000, id='40.0000,30.8000';
+    const times=[m-1380,m-60], calls=[];
+    const summaryURL='https://evpark-report.vardan.systems/r?c=tr';
+    const detailURL='https://evpark-push.vardan.systems/radar?c=tr';
+    await p.clock.setFixedTime(new Date(start));
+    for (const url of [summaryURL,detailURL]) await p.route(url,r=>{
+      calls.push(r.request().url());
+      return r.fulfill({headers,json:url===detailURL ? {s:[[id,'queue',times]]} : {now:m,s:[[id,'queue',2,m-60]]}});
+    });
+    await trip(p,'parallel');
+    await p.waitForFunction(()=>radarTest.hasTimes());
+    assert.deepEqual(calls,[summaryURL,detailURL]);
+    await p.click('#rt .ev-fast-key');
+    const card=p.locator('#rt-al .ev-fast a[data-n="Mola"] + .rt-radar');
+    assert.match(await card.textContent(),/Sıra riski yüksek.*sıra bildirimi 2/);
+    await p.evaluate(()=>{
+      const original=window.fetch;
+      window.fetch=(url,opts)=>/^https:\/\/evpark-(report|push)\./.test(url)
+        ? Promise.reject(Error('offline')) : original(url,opts);
+    });
+    await p.clock.setFixedTime(new Date(start+7200000));
+    await card.locator('summary').click();
+    await p.waitForFunction(()=>document.querySelector('.ev-fast .rt-radar[open]')?.textContent.includes('sıra bildirimi 1'));
+    assert.match(await card.locator('summary').innerText(),/Sıra riski orta · Varış .*08:/);
+    assert.match(await card.locator('.rt-backup').innerText(),/Çınar · 120 kW · Rotada aynı kilometrede.*sapması 667 m/);
+    assert.doesNotMatch(await card.innerText(),/sıra bildirimi 2|0 m (önce|sonra)|Yakında başka hızlı/);
+    await layout(p);
+    await card.locator('.rt-backup').click();
+    await p.waitForSelector('#site[open]');
+    assert.equal(await p.textContent('#si-name'),'Çınar');
+  });
   await scenario(browser,'tatil seçimi, şarj planı ve raporsuz tahmin',
     {size:[390,844],build:build({tatil:1,rep:0,varis:1})},async(p,net)=>{
       await p.clock.setFixedTime(new Date('2027-03-01T05:00Z'));

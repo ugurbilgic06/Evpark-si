@@ -1,7 +1,10 @@
 // node store-kit/scripts/oz-radar-core-test.mjs — actual site and bundled code, no browser or network.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
 import vm from 'node:vm';
+import reportWorker from '../report/worker.js';
+import pushWorker from '../push/worker.js';
 import {appHtml} from './app-html.mjs';
 import {flags,report,response,deadline} from './check-browser.mjs';
 
@@ -45,6 +48,7 @@ export const au={ops:['North','South'],s:[
 ]};
 export const tr={ops:['North','South'],s:[[40,30.8,180,6,0,'Mola',6],[40,30.64,65,2,1,'Çınar',2],
   [41.061,29.007,90,2,0,'Kıyı',2]]};
+export const parallel={ops:tr.ops,s:[[40,30.8,180,4,0,'Mola',4],[40.003,30.8,120,2,1,'Çınar',2],tr.s[2]]};
 export const key='-34.7499,149.7200';
 export const car=['Test',64,440,'wltp',180,11];
 export const morning='2027-03-25T19:00:00Z'; // 06:00 NSW, Good Friday
@@ -56,14 +60,15 @@ export function road(points=line){
   r.legs=[{steps,duration:r.duration,distance:r.distance}];
   return {routes:[r]};
 }
-let now=Date.parse(morning);
+let now=Date.parse(morning), nextExpiry;
 const dom={'car-start':{value:80},'car-speed':{value:120},'rt-al':{},rt:{addEventListener(){},querySelectorAll:()=>[]}};
 const ctx=vm.createContext({
   EVP_FLAGS:{radar:1},NAVF:{radar:1},NATIVE:true,PLUS:{ready:true,on:false},RT:null,NV:null,
-  Date:class extends Date {static now(){return now;}},navigator:{userAgent:''},
+  Date:class extends Date {static now(){return now;}},AbortSignal,navigator:{userAgent:''},
   ctry:'tr',myCar:car,wx:{live:false},cockpit:null,TERCIH:false,
   $:id=>dom[id],adim(){},stationFilter:null,tarIn:()=>null,stGet:(k,cb)=>cb(ctx.ST[k]),
-  window:{EVP_FLAGS:{rep:1,radar:1}},icon:()=>'',dv:x=>x,dU:()=>'km'
+  window:{EVP_FLAGS:{rep:1,radar:1},setTimeout(fn,ms){return nextExpiry={fn,ms};},
+    clearTimeout(id){if (id===nextExpiry) nextExpiry=null;}},icon:()=>'',dv:x=>x,dU:()=>'km'
 });
 vm.runInContext([
   words,cut('var LANGS ='),"lang='tr';",cut('var NAVTTS ='),cut('function nvLang('),
@@ -168,6 +173,98 @@ assert.deepEqual(plain(ctx.radarReports(null,key,now)),{});
 assert.deepEqual(plain(ctx.radarReports({at:now,now:minute,m:{[key]:{broken:1,t:minute}}},key,now)),{});
 report('ülke özeti, ortak tesis anahtarı, sıra ve arıza için ayrı 24 saat sınırı',true,7);
 
+// Both endpoints read one in-memory station report database. No push or
+// report data is written by the requests, no actual network calls are made.
+{
+  const db=new DatabaseSync(':memory:'), realNow=Date.now, original=ctx.fetch;
+  const start=Date.parse('2027-02-17T03:00Z'), m=start/60000, hour=3600000;
+  const first='40.0000,30.8000', second='40.0030,30.8000';
+  const url='https://evpark-push.vardan.systems/radar?c=tr';
+  const calls=[];
+  try {
+    Date.now=()=>start;
+    db.exec(read('store-kit/report/schema.sql'));
+    const add=db.prepare('INSERT INTO reports VALUES(?,?,?,?)');
+    for (const ago of [1440,1380,60]) add.run('tr',first,'queue',m-ago);
+    for (const ago of [1430,1380,180,120]) add.run('tr',second,'broken',m-ago);
+    for (const ago of [120,60]) {
+      add.run('au',first,'queue',m-ago);
+      add.run('tr',first,'ok',m-ago);
+      add.run('tr',first,'cam',m-ago);
+    }
+    add.run('tr',second,'queue',m-100);
+    db.exec('PRAGMA query_only=ON');
+    const dbApi={prepare:sql=>({bind:(...args)=>({all:async()=>({results:db.prepare(sql).all(...args)})})})};
+    const env={RADAR:'1',RDB:dbApi,RL:{limit:async()=>({success:true})}};
+    const get=(address,patch={})=>pushWorker.fetch(new Request(address),{...env,...patch},{});
+    assert.equal((await get(url,{RADAR:'0'})).status,404);
+    const preflight=await pushWorker.fetch(new Request(url,{method:'OPTIONS'}),env,{});
+    assert.equal(preflight.status,204);
+    assert.equal(preflight.headers.get('access-control-allow-methods'),'GET');
+    assert.equal((await pushWorker.fetch(new Request(url,{method:'POST'}),env,{})).status,405);
+    assert.equal((await get(url,{RDB:null})).status,503);
+    assert.equal((await get(url,{RL:null})).status,503);
+    assert.equal((await get(url,{RL:{limit:async()=>({success:false})}})).status,429);
+    assert.equal((await get(url+'x')).status,400);
+    const rows=(await (await get(url)).json()).s;
+    assert.equal(rows.length,2);
+    assert.deepEqual(rows.find(r=>r[0]===first)?.[2].sort((a,b)=>a-b),[m-1380,m-60]);
+    assert.deepEqual(rows.find(r=>r[0]===second)?.[2].sort((a,b)=>a-b),[m-1430,m-1380,m-180,m-120]);
+    ctx.fetch=async address=>{
+      calls.push(address);
+      return address===url ? get(address) : reportWorker.fetch(new Request(address),{DB:dbApi},{});
+    };
+    const snapshot=await deadline(new Promise(done=>ctx.repGet('tr',done)),2000);
+    const count=(key,h)=>plain(ctx.radarReports(snapshot,key,now+h*hour));
+    assert.equal(count(first,0).queue,2);
+    assert.equal(count(first,2).queue,1); // even a legacy summary cannot carry both for two hours
+    ctx.RADAR=false;
+    await ctx.radarTimes('tr',snapshot);
+    ctx.RADAR=true;
+    ctx.REPON=false;
+    await ctx.radarTimes('tr',snapshot);
+    ctx.REPON=true;
+    assert.equal(calls.length,1);
+    await deadline(Promise.all([ctx.radarTimes('tr',snapshot),ctx.radarTimes('tr',snapshot)]),2000);
+    ctx.fetch=async()=>{throw Error('offline');};
+    assert.deepEqual(calls,['https://evpark-report.vardan.systems/r?c=tr',url]);
+    assert.deepEqual(count(first,.99),{queue:2});
+    assert.deepEqual(count(first,1),{queue:1});
+    assert.deepEqual(count(first,2),{queue:1});
+    assert.equal(level(4,8,false,count(first,2)),'Moderate queue risk');
+    assert.deepEqual(count(first,23),{});
+    assert.deepEqual(count(second,.5),{queue:1,broken:3});
+    assert.deepEqual(count(second,2),{queue:1,broken:2});
+    assert.deepEqual(count(second,21),{queue:1,broken:1});
+    assert.deepEqual(count(second,22),{queue:1});
+    assert.deepEqual(count(second,24),{});
+    assert.equal(snapshot.m[second].broken,4); // original report card totals are unchanged
+    // Stale or inconsistent detail must not extend the summary or replace a newer snapshot.
+    const fresh=()=>({at:now,now:m,m:{[first]:{queue:2,queueAt:m-60}}});
+    for (const times of [[m-60],[m-60,m-60],[m-80,m-70],[m-60,m+1],[m-1440,m-60],['1',m-60]]) {
+      const r=ctx.REP.tr=fresh();
+      ctx.fetch=async()=>Response.json({s:[[first,'queue',times]]});
+      await ctx.radarTimes('tr',r);
+      assert.equal(r.m[first].queueTimes,undefined);
+      assert.deepEqual(plain(ctx.radarReports(r,first,now+hour)),{queue:1});
+    }
+    const pending=Promise.withResolvers(), old=ctx.REP.tr=fresh();
+    ctx.fetch=()=>pending.promise;
+    const load=ctx.radarTimes('tr',old);
+    ctx.REP.tr=fresh();
+    pending.resolve(Response.json({s:[[first,'queue',[m-120,m-60]]]}));
+    await deadline(load,2000);
+    assert.equal(old.m[first].queueTimes,undefined);
+    assert.equal(ctx.REP.tr.m[first].queueTimes,undefined);
+  } finally {
+    db.close();
+    Date.now=realNow;
+    ctx.fetch=original;
+    delete ctx.REP.tr;
+  }
+}
+report('iki yerel worker, kapalı bayrak, hız sınırı, eski yanıt ve çevrimdışı 23 + 1 saatlik bildirimler',true,40);
+
 ctx.CARON=false;
 const r=ctx.navParse(road()), total=r.st.reduce((a,b)=>a+b.dur,0)/60;
 const plan=(extra={})=>ctx.RT={km:r.dist/1000,inf:[r.dist/1000,total],alts:[r],ai:0,
@@ -208,7 +305,13 @@ dom.rt.querySelectorAll=()=>[row];
 ctx.planReports();
 assert.match(body.innerHTML,/sıra bildirimi 2/);
 assert.match(title.textContent,/yüksek/);
+assert.equal(nextExpiry.ms,60000);
 now+=60000;
+nextExpiry.fn();
+assert.equal(nextExpiry,null);
+assert.doesNotMatch(body.innerHTML,/sıra bildirimi/);
+assert.match(title.textContent,/orta/);
+assert.equal(requests.length,1);
 ctx.planReports();
 assert.doesNotMatch(body.innerHTML,/sıra bildirimi/);
 assert.match(title.textContent,/orta/);
@@ -288,6 +391,24 @@ assert.doesNotMatch(list(),/arıza bildirimi/);
 assert.doesNotMatch(trDraw({holiday:false,holidayId:'2027-03-05',holidayChoice:false}),/Ramazan Bayramı/);
 assert.equal(requests.length,1);
 report('Türkiye, gelecek tatil seçimi, gece yarısı ve eski bildirimler',true,5);
+
+ctx.REPON=false;
+ctx.ST.tr=parallel;
+const both=trDraw({holiday:true});
+assert.match(both,/data-n="Mola".*?rt-backup.*?Çınar · 120 kW · Rotada aynı kilometrede.*?sapması 667 m/);
+assert.match(both,/data-n="Çınar".*?rt-backup.*?Mola · 180 kW · Rotada aynı kilometrede/);
+assert.match(both,/rt-backup.*?Rotada aynı kilometrede.*?rt-wait/);
+assert.doesNotMatch(both,/Yakında başka hızlı|0 m (önce|sonra)/);
+const stop={o:[150,parallel.s[0]],arr:5}, alt=[150,parallel.s[1]];
+assert.ok(ctx.km(stop.o[1],alt[1])>.333 && ctx.km(stop.o[1],alt[1])<.334);
+assert.equal(ctx.holidayBackup(stop,[alt],x=>x,true),alt);
+assert.equal(ctx.holidayBackup({...stop,arr:4.99},[alt],x=>x,true),undefined);
+assert.equal(ctx.holidayBackup(stop,[alt],x=>x),undefined); // holiday mode without radar
+const shared=[150,[40.001,30.8,120,8,1,'Aynı tesis',8]];
+assert.equal(ctx.holidayBackup(stop,[stop.o,shared],null,true),undefined);
+assert.equal(ctx.holidayBackup(stop,[shared,alt],null,true),alt);
+ctx.ST.tr=tr;
+report('aynı rota kilometresi, ayrı tesisler, aynı tesis ve batarya sınırı',true,10);
 
 // Reproduce both phone scenarios with the router's step durations and highway speed correction.
 function phoneRoute(data,holiday=false){

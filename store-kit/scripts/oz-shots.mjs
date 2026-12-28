@@ -17,6 +17,7 @@ import {key as cardKey,read as readCards} from '../../tarifem/core.js';
 const output=fileURLToPath(new URL('../../cikti/ekran/',import.meta.url));
 const host='http://127.0.0.1:8127';
 const features={fiyat:1,tercih:1,varis:1,defter:1,bosalinca:1,tarifem:1,kiyas:1};
+const additions={radar:1,siterapor:1};
 const variants=[[390,844],[360,640]].flatMap(size=>['gun','gece'].map(theme=>({
   size,theme,folder:size.join('x')+'-'+(theme==='gun'?'acik':'koyu')
 })));
@@ -76,11 +77,14 @@ function seed({files,storage,pin,plus}){
     return local(input,options);
   };
 }
-const build=plus=>(base,source)=>{
-  const html=appHtml({...base,...features,tatil:1,live:1,adim:1},source);
+const build=(plus,extra)=>(base,source)=>{
+  const html=appHtml({...base,...features,...extra,tatil:1,live:1,adim:1},source);
+  // Keep the earlier screenshots on their original bundle and station list.
+  const data=extra ? {...files,'/store-kit/app-flags.json':{...features,...extra},
+    '/stations/tr.json':stationFile([...tr,[40.003,31,120,2,1,'Çınar Parkı',2]])} : files;
   const script='<script src="i18n.js">',hook='function navStart(d)';
   for(const marker of [script,hook]) assert.equal(html.split(marker).length,2,marker);
-  return html.replace(script,()=>`<script>(${seed})(${JSON.stringify({files,storage,pin,plus})})</script>`+script)
+  return html.replace(script,()=>`<script>(${seed})(${JSON.stringify({files:data,storage,pin,plus})})</script>`+script)
     .replace(hook,()=>`
       window.shots={
         station(){stGet('fr',data=>{if(data) siteOpen(0,'fr');});},
@@ -117,6 +121,7 @@ async function follow(page){
 
 // One isolated context per flow. Each step must reach its own content, even
 // when the surrounding dialog or route was already visible in the last shot.
+const radar='#rt-al .ev-fast a[data-n="Göl Tesisleri"] + .rt-radar';
 const flows=[
   {steps:[
     ['araclar','#pricing .ev-shortcuts',async p=>{
@@ -300,6 +305,34 @@ const flows=[
       await p.waitForSelector('#rt-kiyas [data-plan=cheap]');
       assert.equal(await p.inputValue('#rt-target'),'15');
     }]
+  ]},
+  {extra:additions,steps:[
+    ['radar-liste',radar+' summary',async p=>{
+      await p.clock.setFixedTime(new Date('2027-03-05T05:00:00Z'));
+      await route(p);
+      await p.click('#rt .ev-fast-key');
+      assert.match(await p.innerText(radar+' summary'),/Tahmin · Sıra riski/);
+    }],
+    ['radar-tahmin',radar+'[open]',async p=>{
+      await p.click(radar+' summary');
+      await p.waitForSelector(radar+' .rt-backup');
+      assert.match(await p.innerText(radar),/Ramazan Bayramı[\s\S]*Önerilen çıkış[\s\S]*Çınar Parkı/);
+    }]
+  ]},
+  {extra:additions,steps:[
+    ['siterapor-giris','#siterapor-form',async p=>{
+      await tools(p,'siterapor');
+      for(const [id,value] of Object.entries({flats:40,cars:12,capacity:'60',night:'33,5',rate:3}))
+        await p.fill('#siterapor-'+id,String(value));
+    }],
+    ['siterapor-sonuc','#siterapor-preview .sr-results',async p=>{
+      await p.click('#siterapor-calculate');
+      assert.match(await p.textContent('#siterapor-preview'),/elektrikçi doğrulamalı.*Kalan toplam güç4,5 kW/);
+    }],
+    ['siterapor-izinler','#siterapor-preview .cm-chk',async p=>{
+      await p.locator('#siterapor-preview input[type=checkbox]').first().check();
+      assert.equal(await p.locator('#siterapor-preview .cm-chk').count(),4);
+    }]
   ]}
 ];
 
@@ -398,7 +431,7 @@ async function capture(page,selector){
   return {metrics,png};
 }
 
-const jobs=variants.flatMap(variant=>flows.map(flow=>({...variant,plus:!!flow.plus,
+const jobs=variants.flatMap(variant=>flows.map(flow=>({...variant,plus:!!flow.plus,extra:flow.extra,
   steps:flow.steps.map(([name,selector,run])=>({file:variant.folder+'/'+name+'.png',selector,run}))
 })));
 const all=jobs.flatMap(job=>job.steps);
@@ -420,11 +453,11 @@ function finish(error){
   writeFileSync(join(output,'rapor.json'),JSON.stringify(rows,null,2)+'\n');
   console.log(rows.filter(r=>r.acildi).length+'/'+all.length,'ekran açıldı ·',output);
 }
-async function runFlow(browser,{size,theme,folder,plus,steps}){
+async function runFlow(browser,{size,theme,folder,plus,extra,steps}){
   let app;
   try{
     await mkdir(join(output,folder),{recursive:true});
-    app=await deadline(open(browser,{size,theme,tiles:false,store:'ok',build:build(plus)}),32000);
+    app=await deadline(open(browser,{size,theme,tiles:false,store:'ok',build:build(plus,extra)}),32000);
     const {page,net,errors}=app;
     await page.waitForFunction(on=>fixture.plusState.ready && fixture.plusState.on===on,plus);
     assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight,getComputedStyle(document.documentElement).colorScheme]),
@@ -469,10 +502,10 @@ function check(){
   assert.equal(readCards(store).length,2);
   assert.equal(networks(files['/tariffs.json'],files['/data/fiyat.json'],'tr',Date.parse('2026-12-22'))[0].dc.rows.length,2);
   assert.equal(new Set(all.map(s=>s.file)).size,all.length);
-  for(const {folder} of variants) for(const key of Object.keys(features))
+  for(const {folder} of variants) for(const key of Object.keys({...features,...additions}))
     assert.ok(all.some(s=>s.file.startsWith(folder+'/'+key+'-')),key);
-  for(const plus of [false,true]){
-    const html=build(plus)(flags);
+  for(const [plus,extra] of [[false],[true],[false,additions]]){
+    const html=build(plus,extra)(flags);
     for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
   }
   console.log('Örnekler ve uygulama kodu geçerli ·',all.length,'görüntü ·',output);

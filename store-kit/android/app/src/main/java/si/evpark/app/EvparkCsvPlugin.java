@@ -20,6 +20,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -35,8 +36,20 @@ public class EvparkCsvPlugin extends Plugin {
         pick(call, "text/csv", "evpark-charges.csv");
     }
 
+    private boolean reportEnabled() {
+        try (InputStream flag = getContext().getAssets().open("public/siterapor/enabled")) {
+            return flag.read() == '1' && flag.read() == -1;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     @PluginMethod
     public void saveReport(PluginCall call) {
+        if (!reportEnabled()) {
+            call.reject("Report disabled");
+            return;
+        }
         String title = call.getString("title"), text = call.getString("text");
         if (title == null || title.isEmpty() || title.length() > 120 ||
                 text == null || text.isEmpty() || text.length() > 6000) {
@@ -68,7 +81,8 @@ public class EvparkCsvPlugin extends Plugin {
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setTextDirection(rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR)
             .setLineSpacing(2, 1).build();
-        try (PdfDocument pdf = new PdfDocument()) {
+        PdfDocument pdf = new PdfDocument();
+        try {
             PdfDocument.Page page = pdf.startPage(new PdfDocument.PageInfo.Builder(595, 842, 1).create());
             try {
                 float scale = Math.min(1f, 758f / layout.getHeight());
@@ -79,6 +93,8 @@ public class EvparkCsvPlugin extends Plugin {
                 pdf.finishPage(page);
             }
             pdf.writeTo(out);
+        } finally {
+            pdf.close();
         }
     }
 

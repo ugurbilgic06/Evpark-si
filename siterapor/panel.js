@@ -17,13 +17,13 @@ export function report(r, {Tf,fx,nf,sym,cur,bqIso,use}) {
   const cost = sym(fx(r.cost,digits(cur)),cur);
   const charge = nf(r.units)+' × '+kw(r.power);
   return {
-    title:Tf(title), notice:Tf(notice),
+    title:Tf(title), notice:Tf(notice)+' '+Tf('An electrician must check the current limit on each phase.'),
     building:Tf('Flats')+' · '+nf(r.flats)+'     '+Tf('Electric vehicles')+' · '+nf(r.cars),
     results:[
       [Tf('Recommended charge points'), nf(r.units)],
       [Tf('Simultaneous charging load'), kw(r.charging)],
       [Tf('Total night load'), kw(r.total)],
-      [Tf(r.margin<0 ? 'Insufficient capacity · shortfall' : 'Sufficient capacity · spare'), kw(Math.abs(r.margin))],
+      [Tf(r.margin<0 ? 'Insufficient capacity · shortfall' : 'Total power remaining'), kw(Math.abs(r.margin))],
       [Tf('Monthly charging per flat'), fx(r.share,2)+' kWh · '+cost]
     ],
     method:Tf('Assumptions and calculations'),

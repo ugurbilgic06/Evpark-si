@@ -2,6 +2,12 @@
 
 `radar` sayısal 1 olduğunda en az 150 km’lik uygun rotalarda ücretsiz hızlı şarj listesindeki istasyonlarda ve görünür şarj planında açılır. Varsayılan değer 0. `tatil` mevcut Türkiye tatil anahtarını ve şarj rezervini yönetmeye devam eder. `rep` açık uygulamada ülke özeti de kullanılır. Sitede ve rapor yokken hesap cihazdaki takvim ve istasyon verisiyle çalışır.
 
+## Çevrimdışı bildirimler
+
+Rapor sunucusundaki ülke özeti her istasyon ve tür için en son dakikayı verir. Birden çok sıra veya arıza bildirimi varsa radar, aynı özeti kullanırken bir kez `GET /radar?c=tr` veya `GET /radar?c=au` ile mevcut push worker’ından bildirim dakikalarını ister. Worker’ın `RADAR=1`, `RL` hız sınırı ve mevcut istasyon raporları veritabanına `RDB` bağlantısı gerekir. Sorgu yalnız okur. Abonelik gerekmez.
+
+Uygulama yalnızca sayısı ve son dakikası özetle uyuşan bildirimleri kullanır. Her biri 24 saati doldurduğunda hesaptan çıkar. Ayrıntılar alınamazsa ilk dakikadan sonra yalnızca zamanı bilinen son bildirim sayılır. Bu durumda risk olduğundan düşük görünebilir.
+
 ## Takvimler
 
 - NSW için [eyaletin resmî tatilleri](https://www.nsw.gov.au/about-nsw/public-holidays) kullanıldı. Yalnız bankalara özgü günler hariç. Hume için NSW Eğitim Bakanlığının Eastern Division okul tatilleri esas alındı. [2026](https://education.nsw.gov.au/schooling/calendars/2026.html) ve [2027](https://education.nsw.gov.au/schooling/calendars/2027.html) sayfalarındaki okul tatili aralıklarına öğretmen çalışma günleri eklenmedi.

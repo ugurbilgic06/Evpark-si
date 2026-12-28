@@ -115,6 +115,17 @@ async function checks(browser) {
     await fill(p,'capacity','55,49');
     await p.click(id('calculate'));
     assert.match(await p.textContent(preview),/Kapasite yetersiz.*0,01 kW/);
+    await p.click(id('back'));
+    await p.selectOption(id('power'),'7.4');
+    for (const [key,value] of Object.entries({capacity:'17,25',cars:1,night:0})) await fill(p,key,value);
+    await p.click(id('calculate'));
+    await layout(p);
+    for (const where of [preview,paper]) {
+      const text=await p.textContent(where);
+      assert.match(text,/Her fazın akım sınırını elektrikçi doğrulamalı.*Kalan toplam güç9,85 kW/);
+      assert.doesNotMatch(text,/Kapasite yeterli/);
+    }
+    await onePage(p);
     await p.click(id('close'));
     await closed(p);
     assert.equal(await p.locator(paper).count(),0);
@@ -156,7 +167,8 @@ async function checks(browser) {
       await fill(p,'energy','٩');
       await p.click(id('calculate'));
       await layout(p);
-      assert.match(await p.textContent(preview),/Kapasite yeterli.*0 kW/);
+      assert.match(await p.textContent(preview),/Her fazın akım sınırını elektrikçi doğrulamalı.*Kalan toplam güç0 kW/);
+      assert.doesNotMatch(await p.textContent(preview),/Kapasite yeterli/);
       await p.click(id('print'));
       await p.waitForSelector(id('message'));
       assert.match(await p.textContent(id('message')),/aktarılamadı/);
@@ -193,6 +205,7 @@ async function checks(browser) {
         assert.equal(await p.evaluate(()=>files.length),i+1);
         assert.equal(file.title,await p.textContent(id('title')));
         assert.equal(file.rtl,lang==='ar');
+        assert.ok(file.text.startsWith(await p.textContent(preview+' .sr-notice')));
         assert.match(file.text,/\[x\][\s\S]*10\.12\.2026.*33456.*12111/);
         assert.doesNotMatch(file.text,/Plus|\bhttps?\/|undefined|NaN/);
         if (lang==='ar') {

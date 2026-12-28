@@ -133,6 +133,12 @@ final class CarData {
     private struct DCConfig: Decodable {
         let ucuzdc: Int
         let ranges: [String: [String: [Double]]]
+        let rules: [String: [String: DCRule]]
+    }
+    private struct DCRule: Decodable {
+        let alias, site: String?
+        let through, lowThrough: Double?
+        let prices, powers: [Double]?
     }
     private static let dcConfig: DCConfig? = {
         let url = Bundle.main.bundleURL.appendingPathComponent("public/ucuzdc.json")
@@ -392,19 +398,36 @@ final class CarData {
         guard let c = tariff(country), let cur = c["cur"] as? String, !cur.isEmpty else { return (country, []) }
         let suffix = (Self.num(c["suffix"] ?? 0) ?? 0) != 0
         let nets = c["nets"] as? [[Any]] ?? [], ranges = config.ranges[country] ?? [:]
-        var rates: [String: (Double, Double)] = [:]
+        let rules = config.rules[country] ?? [:]
+        // Only the network lookup is shared. Two rows of one operator can
+        // have different hosts, rated powers and station-specific prices.
+        var networks: [String: [Any]] = [:]
         func rate(_ s: St) -> (Double, Double) {
             if let low = s.dcLow { return (low, s.pdc) }
-            if let cached = rates[s.op] { return cached }
-            var pair = (0.0, 0.0)
-            if let net = nets.first(where: { Self.isNet(s.op, $0.first as? String ?? "") }),
-               net.count > 2, let name = net[0] as? String {
-                let v = Self.amount(net[2])
-                if v > 0, let p = ranges[name], p.count >= 2, p.contains(v) { pair = (p[0], p[1]) }
-                else { pair = (v, v) }
+            if networks[s.op] == nil {
+                networks[s.op] = nets.first { net in
+                    guard let name = net.first as? String else { return false }
+                    return rules[name]?.alias == s.op || Self.isNet(s.op, name)
+                } ?? []
             }
-            rates[s.op] = pair
-            return pair
+            guard let net = networks[s.op], net.count > 2, let name = net[0] as? String,
+                  Self.amount(net[2]) > 0 else { return (0, 0) }
+            let rule = rules[name]
+            if let site = rule?.site, s.name.range(of: site, options: [.regularExpression, .caseInsensitive]) == nil {
+                return (0, 0)
+            }
+            if (rule?.through != nil || rule?.lowThrough != nil) && !(s.kw > 0) { return (0, 0) }
+            let endpoint = rule?.powers?.firstIndex(of: s.kw)
+            if rule?.powers != nil && endpoint == nil { return (0, 0) }
+            let lower = rule?.through.map { s.kw <= $0 } ?? false
+            let v = Self.amount(net[lower ? 1 : 2])
+            if v > 0, let p = lower ? rule?.prices : ranges[name], p.count >= 2, p.contains(v) {
+                if let i = endpoint, i < 2 { return (p[i], p[i]) }
+                if let through = rule?.lowThrough, s.kw <= through { return (p[0], p[0]) }
+                return (p[0], p[1])
+            }
+            // A changed 50 kW reference cannot establish a new 75 kW price.
+            return endpoint == 1 ? (0, 0) : (v, v)
         }
         var offers: [(s: St, low: Double, high: Double, dist: Double)] = []
         for s in rows where s.dc > 0 && Self.km(center.latitude, center.longitude, s.lat, s.lon) < 50 {

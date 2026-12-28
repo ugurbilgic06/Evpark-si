@@ -76,11 +76,11 @@ Evpark calculates charging time, cost and potential savings on your device. Your
 
 ## Tatil Kuyruğu Radarı · Türkçe
 
-Evpark sıra riskini, varış ve çıkış saatlerini ve alternatif istasyona sapma mesafesini cihazınızda tahmin eder. Sürücü bildirimleri açıksa uygulama son 24 saatin istasyon bildirimlerini rapor sunucusundan ülke koduyla alır. Bu istekte konumunuz, rotanız, seçtiğiniz istasyon ve yolculuk saatiniz gönderilmez. Radar tahminleri kaydedilmez.
+Evpark sıra riskini, varış ve çıkış saatlerini ve alternatif istasyona sapma mesafesini cihazınızda tahmin eder. Sürücü bildirimleri açıksa uygulama son 24 saatin istasyon bildirimlerini rapor sunucusundan ülke koduyla alır. Aynı istasyon için birden fazla sıra veya arıza bildirimi varsa bildirimlerin süresini çevrimdışıyken de takip etmek için bildirim sunucusundan ülke koduyla bu bildirimlerin dakikalarını alır. Bu isteklerde konumunuz, rotanız, seçtiğiniz istasyon ve yolculuk saatiniz gönderilmez. Radar tahminleri kaydedilmez.
 
 ## Holiday queue radar · English
 
-Evpark estimates queue risk, arrival and departure times and the detour to an alternative charger on your device. When driver reports are enabled, the app requests the last 24 hours of station reports by country code from the reporting server. This request omits your location, route, selected station and travel time. Evpark does not save radar estimates.
+Evpark estimates queue risk, arrival and departure times and the detour to an alternative charger on your device. When driver reports are enabled, the app requests the last 24 hours of station reports by country code from the reporting server. For repeated queue or fault reports at a station, the app uses the country code to request report times to the nearest minute from the notification server. This lets the app expire each report while offline. Neither request includes your location, route, selected station or travel time. Evpark does not save radar estimates.
 
 ## Site Şarj Raporu · Türkçe
 

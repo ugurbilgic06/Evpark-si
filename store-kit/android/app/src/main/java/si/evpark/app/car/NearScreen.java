@@ -185,7 +185,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
                 Distance distance = x.dist < 1 ? Distance.create(Math.round(x.dist * 1000), Distance.UNIT_METERS)
                         : Distance.create(x.dist, Distance.UNIT_KILOMETERS_P1);
                 line.setSpan(DistanceSpan.create(distance), 0, km.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                r.addText(x.dcPrice[0]).addText(line);
+                r.addText(x.dcPrice).addText(line);
             } else r.addText(dist(x.dist) + " · " + power + op);
             r.setMetadata(new Metadata.Builder().setPlace(new Place.Builder(CarLocation.create(x.lat, x.lon))
                     .setMarker(new PlaceMarker.Builder().build()).build()).build());

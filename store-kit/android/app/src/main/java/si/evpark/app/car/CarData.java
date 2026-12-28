@@ -45,7 +45,7 @@ final class CarData {
         int pts, dc;
         String ownOp = "";     // the station's own prices, where they are published
         double ownAc, ownDc;
-        String[] dcPrice;      // Cheap DC: keep the selected offer and its source together for PlaceScreen
+        String dcPrice;        // Cheap DC list label. PlaceScreen reads the latest quote.
     }
 
     static final class Live { int f, b, o, df, dn, n; long at; String src; }
@@ -92,11 +92,11 @@ final class CarData {
     private JSONObject tariffs;
     private long tariffsAt;
 
-    private final JSONObject dcRanges;
+    private final JSONObject dcConfig;
 
     private CarData(Context c) {
         ctx = c.getApplicationContext();
-        dcRanges = readDCConfig();
+        dcConfig = readDCConfig();
     }
 
     // The POI build has no EvparkCar plugin. Only sync-web.sh can enable this in the installed bundle.
@@ -104,12 +104,13 @@ final class CarData {
         try {
             byte[] bytes = readAll(ctx.getAssets().open("public/ucuzdc.json"));
             JSONObject config = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
-            if (Integer.valueOf(1).equals(config.opt("ucuzdc"))) return config.optJSONObject("ranges");
+            if (Integer.valueOf(1).equals(config.opt("ucuzdc")) && config.optJSONObject("ranges") != null
+                    && config.optJSONObject("rules") != null) return config;
         } catch (Exception ignored) { }
         return null;
     }
 
-    boolean cheapDCEnabled() { return dcRanges != null; }
+    boolean cheapDCEnabled() { return dcConfig != null; }
 
     static synchronized CarData get(Context c) {
         if (instance == null) instance = new CarData(c);
@@ -415,22 +416,76 @@ final class CarData {
         }
     }
 
-    private static double[] networkDC(String op, JSONArray nets, JSONObject ranges) {
-        for (int i = 0; nets != null && i < nets.length(); i++) {
-            JSONArray net = nets.optJSONArray(i);
-            if (net == null) continue;
-            String name = net.optString(0, "");
-            if (!isNet(op, name)) continue;
-            double v = amount(net.opt(2));
-            JSONArray p = ranges == null ? null : ranges.optJSONArray(name);
-            if (v > 0 && p != null && p.length() >= 2) {
-                for (int j = 0; j < p.length(); j++) {
-                    if (v == amount(p.opt(j))) return new double[]{amount(p.opt(0)), amount(p.opt(1))};
+    /** One tariff snapshot. Only network lookup is shared by operator, never a price or a host match. */
+    private final class DCPrices {
+        final JSONObject ranges, rules;
+        final JSONArray nets;
+        final Map<String, JSONArray> networks = new HashMap<>();
+        final String cur;
+        final boolean suffix;
+
+        DCPrices(String country, JSONObject c) {
+            ranges = dcConfig.optJSONObject("ranges").optJSONObject(country);
+            rules = dcConfig.optJSONObject("rules").optJSONObject(country);
+            nets = c.optJSONArray("nets");
+            cur = c.opt("cur") instanceof String ? c.optString("cur") : "";
+            suffix = c.optInt("suffix", 0) != 0;
+        }
+
+        private JSONArray network(String op) {
+            for (int i = 0; nets != null && i < nets.length(); i++) {
+                JSONArray net = nets.optJSONArray(i);
+                if (net == null) continue;
+                String name = net.optString(0, "");
+                JSONObject rule = rules == null ? null : rules.optJSONObject(name);
+                if ((rule != null && op.equals(rule.opt("alias"))) || isNet(op, name)) return net;
+            }
+            return new JSONArray();
+        }
+
+        Offer quote(St s, double dist) {
+            if (s.dc <= 0 || cur.isEmpty()) return null;
+            double low, high;
+            if (s.dcLow != null) { low = s.dcLow; high = s.ownDc; }
+            else {
+                JSONArray net = networks.computeIfAbsent(s.op, this::network);
+                if (amount(net.opt(2)) == 0) return null;
+                String name = net.optString(0, "");
+                JSONObject rule = rules == null ? null : rules.optJSONObject(name);
+                if (rule != null && rule.has("site") &&
+                        !s.name.toLowerCase(Locale.ROOT).matches(rule.optString("site") + ".*")) return null;
+                double through = rule == null ? 0 : rule.optDouble("through", 0);
+                double lowThrough = rule == null ? 0 : rule.optDouble("lowThrough", 0);
+                if ((through > 0 || lowThrough > 0) && !(s.kw > 0)) return null;
+                JSONArray powers = rule == null ? null : rule.optJSONArray("powers");
+                int endpoint = -1;
+                if (powers != null) {
+                    if (s.kw == powers.optDouble(0)) endpoint = 0;
+                    else if (s.kw == powers.optDouble(1)) endpoint = 1;
+                    else return null;
+                }
+                boolean lower = through > 0 && s.kw <= through;
+                double v = amount(net.opt(lower ? 1 : 2));
+                if (v == 0) return null;
+                JSONArray p = lower ? rule.optJSONArray("prices") : ranges == null ? null : ranges.optJSONArray(name);
+                // A changed 50 kW reference cannot establish a new 75 kW price.
+                low = high = endpoint == 1 ? 0 : v;
+                for (int j = 0; p != null && p.length() >= 2 && j < p.length(); j++) {
+                    if (v != amount(p.opt(j))) continue;
+                    low = amount(p.opt(0));
+                    high = amount(p.opt(1));
+                    if (endpoint >= 0) low = high = amount(p.opt(endpoint));
+                    else if (lowThrough > 0 && s.kw <= lowThrough) high = low;
+                    break;
                 }
             }
-            return new double[]{v, v};
+            return low > 0 && low <= high && high <= 100000 ? new Offer(s, low, high, dist) : null;
         }
-        return new double[]{0, 0};
+
+        String label(Offer a) {
+            String value = (a.low == a.high ? "" : dcNumber(a.low, cur) + "–") + dcNumber(a.high, cur);
+            return "DC " + money(value, cur, suffix) + "/kWh";
+        }
     }
 
     /** Price each DC row before grouping or limiting. Keep the winning operator's own point, power and price together. */
@@ -438,24 +493,16 @@ final class CarData {
         List<Site> out = new ArrayList<>();
         if (!cheapDCEnabled() || n <= 0) return out;
         JSONObject c = tariff(l);
-        if (c == null || !(c.opt("cur") instanceof String) || c.optString("cur").isEmpty()) return out;
-        String cur = c.optString("cur");
-        boolean suffix = c.optInt("suffix", 0) != 0;
-        JSONArray nets = c.optJSONArray("nets");
-        JSONObject ranges = dcRanges.optJSONObject(l);
-        Map<String, double[]> rates = new HashMap<>();
+        if (c == null) return out;
+        DCPrices prices = new DCPrices(l, c);
+        if (prices.cur.isEmpty()) return out;
         List<Offer> offers = new ArrayList<>();
         for (St s : load(l)) {
             if (s.dc <= 0) continue;
             double dist = km(lat, lon, s.lat, s.lon);
             if (!Double.isFinite(dist) || dist >= 50) continue;
-            double low, high;
-            if (s.dcLow != null) { low = s.dcLow; high = s.ownDc; }
-            else {
-                double[] pair = rates.computeIfAbsent(s.op, op -> networkDC(op, nets, ranges));
-                low = pair[0]; high = pair[1];
-            }
-            if (low > 0 && low <= high && high <= 100000) offers.add(new Offer(s, low, high, dist));
+            Offer offer = prices.quote(s, dist);
+            if (offer != null) offers.add(offer);
         }
         // Upper price, then unrounded distance. Only now apply the host's place limit.
         offers.sort((a, b) -> a.high == b.high ? Double.compare(a.dist, b.dist) : Double.compare(a.high, b.high));
@@ -467,10 +514,7 @@ final class CarData {
             Site x = new Site();
             x.lat = s.lat; x.lon = s.lon; x.dist = a.dist; x.name = s.name; x.pts = s.pts; x.dc = s.dc; x.kw = s.kw;
             if (!s.op.isEmpty()) x.ops.add(s.op);
-            String value = (a.low == a.high ? "" : dcNumber(a.low, cur) + "–") + dcNumber(a.high, cur);
-            String price = "DC " + money(value, cur, suffix) + "/kWh";
-            x.dcPrice = s.dcLow == null ? new String[]{price, tariffs.optString("checked", "")}
-                    : new String[]{price, null, source.getOrDefault(l, "")};
+            x.dcPrice = prices.label(a);
             out.add(x);
             if (out.size() == n) break;
         }
@@ -480,10 +524,25 @@ final class CarData {
     /** {"Operator: AC x · DC y /kWh", "checked date"} from tariffs.json, or null when the operator is not in our list. Where the
      *  station's own price is published, that one, with null for the date and the name of the source. */
     synchronized String[] price(String l, Site s) {
-        if (s.dcPrice != null) return s.dcPrice;
         try {
             JSONObject c = tariff(l);
             if (c == null) return null;
+            if (s.dcPrice != null) {
+                // A refresh may change or withdraw both station and network rates.
+                // Resolve the selected operator at this pin, not the new list winner.
+                String op = s.ops.isEmpty() ? "" : s.ops.get(0);
+                DCPrices prices = new DCPrices(l, c);
+                for (St row : load(l)) {
+                    if (row.lat != s.lat || row.lon != s.lon || row.kw != s.kw ||
+                            !row.op.equals(op) || !row.name.equals(s.name)) continue;
+                    Offer offer = prices.quote(row, s.dist);
+                    if (offer == null) continue;
+                    String price = prices.label(offer);
+                    return row.dcLow == null ? new String[]{price, tariffs.optString("checked", "")}
+                            : new String[]{price, null, source.getOrDefault(l, "")};
+                }
+                return null;
+            }
             JSONArray nets = c.optJSONArray("nets");
             if (nets == null) return null;
             String cur = c.optString("cur", "");

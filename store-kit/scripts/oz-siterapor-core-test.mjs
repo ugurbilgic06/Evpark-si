@@ -33,14 +33,15 @@ for (const [name,row] of Object.entries(labels)) {
 const helpers = [words,cut('var LANGS ='),cut('var CTRYS ='),cut('var FX =','function isTL('),
   cut('var BQK =','function bqSave('), ...['Tf','fx','nf','pct','bqIso','bqKw','simUse'].map(k=>cut('function '+k+'('))].join('\n');
 let ui,ctx;
-for (const siterapor of [undefined,0,true,'1',1]) {
-  const added=[], copied=[], opened=[];
+for (const siterapor of [undefined,0,true,'1',2,1]) {
+  const added=[], copied=[], opened=[], nativeFlags={};
   let active=true;
   ctx=vm.createContext({
     window:{EVP_FLAGS:{siterapor}}, flags:{siterapor}, NATIVE:true, myCar:['Test',100,400],
     document:{head:{append(n){added.push(n.href);n.onload();}},createElement:()=>({})},
     $:id=>id==='pricing'?{classList:{contains:()=>active},querySelector:()=>({before:n=>added.push(n.id)})}:null,
-    fs:{mkdirSync(){},copyFileSync(a,b){assert.ok(file(a.slice(3))); copied.push(b);}},
+    fs:{mkdirSync(){},copyFileSync(a,b){assert.ok(file(a.slice(3))); copied.push(b);},
+      writeFileSync(name,value){nativeFlags[name]=value;}},
     cmHere(){},cmStill(){},cmFocus(){},cmVV(){},alert(){assert.fail('panel');},
     load:async()=>({open:params=>opened.push(params)})
   });
@@ -49,6 +50,7 @@ for (const siterapor of [undefined,0,true,'1',1]) {
   const on = siterapor===1;
   assert.deepEqual(added,on?['siterapor/panel.css','siterapor-open']:[]);
   assert.deepEqual(copied,on?['www/siterapor/core.js','www/siterapor/panel.js','www/siterapor/panel.css']:[]);
+  assert.deepEqual(nativeFlags,on?{'www/siterapor/enabled':'1'}:{});
   assert.equal(!!ctx.I18N['Residential charging report'],on);
   if (!on) continue;
   for (const [,name] of panel.matchAll(/'([A-Z][^']+)'/g)) assert.ok(ctx.I18N[name],name);
@@ -70,7 +72,21 @@ for (const siterapor of [undefined,0,true,'1',1]) {
   assert.equal(ctx.simUse(),.25*1.15);
   assert.deepEqual(Array.from(ui.powers),[3.7,7.4,11,22]);
 }
-report('site, paketler, kapalı ve hatalı bayraklar, geç ve çift dokunma',true,5);
+report('site, paketler, kapalı ve hatalı bayraklar, geç ve çift dokunma',true,6);
+
+// The JS mock cannot protect a native method called directly by the WebView.
+const android=file('store-kit/android/app/src/main/java/si/evpark/app/EvparkCsvPlugin.java');
+const swift=file('store-kit/ios/App/App/CapacitorView.swift');
+const writer=cut('private static void writeReport','@ActivityCallback',android);
+assert.doesNotMatch(writer,/try\s*\(\s*PdfDocument/);
+assert.match(writer,/PdfDocument pdf = new PdfDocument\(\);\s*try \{[\s\S]*finally \{\s*pdf\.finishPage\(page\);\s*\}\s*pdf\.writeTo\(out\);\s*\} finally \{\s*pdf\.close\(\);/);
+assert.match(android,/getAssets\(\)\.open\("public\/siterapor\/enabled"\)[^{}]*\{\s*return flag\.read\(\) == '1' && flag\.read\(\) == -1;\s*\} catch \(IOException e\) \{\s*return false;/);
+assert.match(android,/void saveReport\(PluginCall call\) \{\s*if \(!reportEnabled\(\)\) \{\s*call\.reject\("[^"]+"\);\s*return;\s*\}[\s\S]*pick\(call, "application\/pdf"/);
+assert.match(swift,/Bundle\.main\.bundleURL\.appendingPathComponent\("public\/siterapor\/enabled"\)\s*return \(try\? String\(contentsOf: url, encoding: \.utf8\)\) == "1"/);
+assert.match(swift,/name: "save",[^]*?EvparkCsvPlugin\.reportEnabled \? \[\s*CAPPluginMethod\(name: "saveReport",/);
+assert.match(swift,/func saveReport\(_ call: CAPPluginCall\) \{\s*guard Self\.reportEnabled else \{ call\.reject\("[^"]+"\); return \}[\s\S]*export\(call, name: "evpark-site\.pdf"/);
+for (const src of [android,swift]) assert.doesNotMatch(cut(' save(', 'evpark-charges.csv',src),/reportEnabled/);
+report('yerel PDF kapısı, bağımsız CSV ve Android sayfa ve belge kapatma sırası',true,9);
 
 const raw={flats:'40',cars:'12',capacity:'55,50',night:'33.5',power:'11',energy:'9',rate:'3'};
 const run=(patch={},digits=2)=>calculate({...raw,...patch},ui.powers,digits);
@@ -131,7 +147,13 @@ report('bq AC kaybı, tam araç sayısı, kapasite ve tüketim payı',true,tests
 
 const tr=makeReport(exact,ui);
 assert.equal(tr.title,'Site Şarj Raporu');
-assert.equal(tr.notice,'Ön fizibilitedir, mühendislik onayı değildir.');
+assert.equal(tr.notice,'Ön fizibilitedir, mühendislik onayı değildir. Her fazın akım sınırını elektrikçi doğrulamalı.');
+assert.deepEqual(tr.results[3],['Kalan toplam güç','0 kW']);
+// 3 × 25 A at 230 V permits 17.25 kW in total. A 7.4 kW single-phase load exceeds 25 A.
+const single=run({capacity:'17,25',cars:1,night:0,power:'7,4'});
+assert.ok(single.power*1000/230>25);
+assert.deepEqual(makeReport(single,ui).results[3],['Kalan toplam güç','9,85 kW']);
+assert.doesNotMatch(pdfText(makeReport(single,ui),[],ui.bqIso),/Kapasite yeterli/);
 assert.equal(tr.results.at(-1)[1],'87,48 kWh · ₺262,44');
 assert.equal(tr.formulas[0][1],'9 kWh × 1,08 = 9,72 kWh');
 assert.match(tr.assumptions,/50 km.*18 kWh.*8 saat.*%8.*30 gece/);
@@ -146,6 +168,13 @@ for (const lang of ctx.LANGS) {
   ctx.lang=lang;
   const doc=makeReport(exact,ui);
   const text=pdfText(doc,[false,true,false,true],ui.bqIso);
+  const phase='An electrician must check the current limit on each phase.';
+  const phaseText=lang==='en'?phase:labels[phase][ctx.LANGS.indexOf(lang)-1];
+  for (const r of [exact,single]) {
+    const result=makeReport(r,ui);
+    assert.equal(result.results[3][0],ui.Tf('Total power remaining'));
+    assert.ok(result.notice.includes(phaseText) && pdfText(result,[],ui.bqIso).includes(phaseText));
+  }
   assert.equal(doc.title,lang==='en'?'Residential charging report':labels['Residential charging report'][ctx.LANGS.indexOf(lang)-1]);
   assert.equal(doc.checks.length,4);
   assert.ok(text.length<6000 && doc.title.length<120);

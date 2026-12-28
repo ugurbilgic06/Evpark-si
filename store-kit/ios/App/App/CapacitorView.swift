@@ -91,10 +91,15 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
 public final class EvparkCsvPlugin: CAPInstancePlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "EvparkCsvPlugin"
     public let jsName = "EvparkCsv"
+    private static let reportEnabled: Bool = {
+        let url = Bundle.main.bundleURL.appendingPathComponent("public/siterapor/enabled")
+        return (try? String(contentsOf: url, encoding: .utf8)) == "1"
+    }()
     public let pluginMethods = [
-        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
+    ] + (EvparkCsvPlugin.reportEnabled ? [
         CAPPluginMethod(name: "saveReport", returnType: CAPPluginReturnPromise)
-    ]
+    ] : [])
 
     @MainActor private var pending: CAPPluginCall?
     @MainActor private var pendingFile: URL?
@@ -105,6 +110,7 @@ public final class EvparkCsvPlugin: CAPInstancePlugin, CAPBridgedPlugin, UIDocum
     }
 
     @objc func saveReport(_ call: CAPPluginCall) {
+        guard Self.reportEnabled else { call.reject("Report disabled"); return }
         guard let title = call.getString("title"), !title.isEmpty, title.utf16.count <= 120,
               let text = call.getString("text"), !text.isEmpty, text.utf16.count <= 6000 else {
             call.reject("Invalid report")

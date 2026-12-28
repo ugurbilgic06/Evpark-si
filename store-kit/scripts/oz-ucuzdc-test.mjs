@@ -32,7 +32,13 @@ async function checks(browser) {
         ]);
         assert.equal(flags.ucuzdc,ucuzdc);
         const bundle=carDC(flags,tariffs,feed);
-        if (ucuzdc) assert.deepEqual(bundle.ranges.tr.Trugo,[12,14.98]);
+        if (ucuzdc) {
+          assert.deepEqual(bundle.ranges.tr.Trugo,[12,14.98]);
+          assert.deepEqual(bundle.rules.fr.TotalEnergies,{through:50,prices:[.52,.55]});
+          assert.equal(bundle.rules.au['Ampol AmpCharge'].alias,'AmpCharge');
+          const host=new RegExp(bundle.rules.en['Pod Point (Tesco)'].site,'i');
+          assert.ok(host.test('Pod Point, Tesco Extra Car Park') && !host.test('Lidl-Newbury'));
+        }
         else assert.equal(bundle,null);
         await page.waitForFunction(()=>fixture.plusState.locked);
         await page.evaluate(({origin,end})=>{

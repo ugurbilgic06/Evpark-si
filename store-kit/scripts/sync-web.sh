@@ -57,6 +57,8 @@ if (flags.bosalinca === 1 && flags.push) {
 }
 if (flags.siterapor === 1) {
   fs.mkdirSync("www/siterapor", {recursive:true});
+  // Native PDF export checks this build flag directly, outside the WebView.
+  fs.writeFileSync("www/siterapor/enabled",String(flags.siterapor));
   for (const f of ["core.js","panel.js","panel.css"]) fs.copyFileSync("../siterapor/"+f,"www/siterapor/"+f);
 }
 fs.writeFileSync("www/index.html", appHtml(flags));
