@@ -95,7 +95,7 @@ public final class EvparkCsvPlugin: CAPInstancePlugin, CAPBridgedPlugin, UIDocum
         let url = Bundle.main.bundleURL.appendingPathComponent("public/siterapor/enabled")
         return (try? String(contentsOf: url, encoding: .utf8)) == "1"
     }()
-    public let pluginMethods = [
+    public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
     ] + (EvparkCsvPlugin.reportEnabled ? [
         CAPPluginMethod(name: "saveReport", returnType: CAPPluginReturnPromise)
