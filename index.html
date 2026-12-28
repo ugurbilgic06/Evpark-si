@@ -1631,6 +1631,11 @@ html.native .wa{bottom:calc(88px + env(safe-area-inset-bottom))}
 }
 @media (max-width:359px){html.native .tabs a,html.native .tabs a.on{min-width:0;font-size:.64rem}}
 html.native #trip .rp > .code{display:none}
+html.native button.gm-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-block-start:6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.25 var(--body);text-align:center;overflow-wrap:anywhere}
+html.native button.gm-open svg{flex:none}
+html.native[dir=rtl] button.gm-open svg{transform:scaleX(-1)}
+html.native #nav-results button.gm-open{min-height:56px}
+html.native .rp-sug button.gm-open[aria-selected=true]{background:var(--bg);border-color:var(--accent)}
 html.native #locations .today{grid-template-columns:1fr;margin-top:16px}
 .trip-car{margin:16px 0 0;font-size:.95rem;color:var(--muted)}.trip-car a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
 .mc-go{display:grid;gap:6px;margin-top:16px;padding:18px 20px;text-decoration:none;color:inherit}.mc-go b{font:600 1.08rem/1.25 var(--display);letter-spacing:-.01em}
@@ -2389,7 +2394,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
   MAP.addLayer({id:'st-cn', type:'symbol', source:'st', filter:['has','point_count'], layout:{'text-field':['get','point_count_abbreviated'], 'text-size':12, 'text-font':['Noto Sans Bold']}, paint:{'text-color':'#F5B800'}});
   MAP.addLayer({id:'st-pt', type:'circle', source:'st', filter:['!',['has','point_count']], paint:{'circle-color':['case',['==',['get','dc'],1],'#F5B800','#FFFFFF'], 'circle-radius':['case',['==',['get','dc'],1],7,4.5], 'circle-stroke-color':['match',['get','lv'],1,'#22C55E',2,'#EAB308',3,'#6B7280','#0B0D10'], 'circle-stroke-width':['case',['>',['get','lv'],0],3,2]}});
   MAP.on('click', 'st-cl', function(e){ var f = e.features[0], src = MAP.getSource('st'), cid = f.properties.cluster_id;
-    src.getClusterExpansionZoom(cid).then(function(z){ if (z > 16 || MAP.getZoom() >= 15) return src.getClusterLeaves(cid, 1, 0).then(function(l){ if (l[0]){ if (NAVON) return siteOpen(l[0].properties.i); var c = l[0].geometry.coordinates; window.open('https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving', '_blank', 'noopener'); } }); MAP.easeTo({center:f.geometry.coordinates, zoom:z}); }).catch(function(){}); });
+    src.getClusterExpansionZoom(cid).then(function(z){ if (z > 16 || MAP.getZoom() >= 15) return src.getClusterLeaves(cid, 1, 0).then(function(l){ if (l[0]){ if (NAVON) return siteOpen(l[0].properties.i); var c = l[0].geometry.coordinates; openMap('https://www.google.com/maps/dir/?api=1&destination='+c[1]+','+c[0]+'&travelmode=driving'); } }); MAP.easeTo({center:f.geometry.coordinates, zoom:z}); }).catch(function(){}); });
   /* The map is a picture you tap: a station, the drawn route or the spot you tap opens in Google Maps */
   MAP.on('click', function(e){ if (MAP.queryRenderedFeatures(e.point, {layers:['st-cl'].concat(MAP.getLayer('pk-pt') ? ['pk-pt'] : [])}).length) return;
     var q = [[e.point.x-16, e.point.y-16], [e.point.x+16, e.point.y+16]], hit = MAP.queryRenderedFeatures(q, {layers:['st-pt']}).sort(function(a, b){ var pa = MAP.project(a.geometry.coordinates), pb = MAP.project(b.geometry.coordinates); return Math.hypot(pa.x-e.point.x, pa.y-e.point.y) - Math.hypot(pb.x-e.point.x, pb.y-e.point.y); })[0], u;
@@ -2398,7 +2403,7 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
     if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk, .maplibregl-marker, .maplibregl-popup')) return;
     if (RT){ if (NAVON && NAV === 'e' && !RT.out) return; u = navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null); }
     else u = 'https://www.google.com/maps/search/'+encodeURIComponent(Tf('Charging station'))+'/@'+e.lngLat.lat.toFixed(5)+','+e.lngLat.lng.toFixed(5)+','+Math.max(13, Math.min(16, Math.round(MAP.getZoom() + 1)))+'z';
-    window.open(u, '_blank', 'noopener'); });
+    openMap(u); });
   ['st-cl','st-pt'].forEach(function(l){ MAP.on('mouseenter', l, function(){ MAP.getCanvas().style.cursor = 'pointer'; }); MAP.on('mouseleave', l, function(){ MAP.getCanvas().style.cursor = ''; }); });
   $('st-key').hidden = false; }
 /* Live free spaces in car parks, wherever a city or country publishes them as open data (built with the live charger status) */
@@ -2496,6 +2501,7 @@ $('cam-rep').addEventListener('click', function(){ var me = NEARME, l = stShown,
    a request carries the start, ordered stops, destination and, on rerouting, heading. ---------- */
 var cockpit = null;
 var NAVF = window.EVP_FLAGS || {}, NAVON = NATIVE && !!NAVF.nav, NAVU = NAVF.navu || 'https://route.vardan.systems', NAVK = NAVF.navk || 'valhalla', NV = null, NAVHOME = null, NAVCAM = {};
+var GMON = NATIVE && !!NAVF.gm;
 /* Weather and sunshine come from our weather server (evpark-wx.vardan.systems: MET Norway's forecast, NASA POWER's sunshine,
    store-kit/weather/worker.js). In the app the route card can also weigh the weather on the way: off until a build turns it on (window.EVP_FLAGS.rwx). */
 var WXU = 'https://evpark-wx.vardan.systems', RWX = NATIVE && !!NAVF.rwx;
@@ -2985,6 +2991,7 @@ function navSearchInit(){
     if (q.length >= 2){
       tm = setTimeout(function(){ photonSuggestions(q).catch(function(){ return []; }).then(function(list){
         if (!current()) return; if (list.length) group('', list); else row('p', Tf('Could not find that place.'));
+        addMapSearch(results,q,list);
       }); }, 220); return;
     }
     group('Favourites', favs().slice(0, 5)); group('Recent places', navRecent());
@@ -2995,7 +3002,7 @@ function navSearchInit(){
       group('Charging stations', near.sort(function(a,b){ return a.km - b.km; }).slice(0, 8)); });
   }
   input.oninput = search;
-  input.onkeydown = function(e){ if (e.key === 'Enter'){ var first = results.querySelector('button'); if (first) first.click(); } };
+  input.onkeydown = function(e){ if (e.key === 'Enter' && !e.isComposing){ var first = results.querySelector('button:not(.gm-open)'); if (first) first.click(); } };
   $('nav-search').onclick = function(){ if (!NV || NV.arrived) return;
     panel.hidden = false; input.value = ''; input.placeholder = Tf('Search places'); input.setAttribute('aria-label', input.placeholder);
     remove.textContent = Tf('Remove stop'); fit(); search(); input.focus(); };
@@ -3012,8 +3019,9 @@ function navBuild(){ var el = document.createElement('div'); el.className = 'nav
     '<button type="button" class="nav-b" id="nav-v"></button><button type="button" class="btn nav-x" id="nav-x">End</button></div>' +
     '<div id="nav-panel" hidden data-raw><div><input type="search" id="nav-q" autocomplete="off"><button type="button" class="btn" id="nav-cancel" aria-label="' + hesc(Tf('Close')) + '">×</button></div><div id="nav-results"></div><button type="button" id="nav-remove" hidden></button></div>';
   document.body.appendChild(el); if (cockpit) cockpit.drive(el); else navSearchInit();
+  mapSearchKeys($('nav-q'),$('nav-results'));
   $('nav-x').addEventListener('click', function(){ navEnd(); });
-  $('nav-ext').addEventListener('click', function(){ var n = NV; if (!n) return; window.open(navUrl(cockpit ? Object.assign(navPlace(n.d), {stops:n.stops}) : n.d, null, this.dataset.app), '_blank', 'noopener'); navEnd(); });
+  $('nav-ext').addEventListener('click', function(){ var n = NV; if (!n) return; openMap(navUrl(cockpit ? Object.assign(navPlace(n.d), {stops:n.stops}) : n.d, null, this.dataset.app)); navEnd(); });
   $('nav-c').addEventListener('click', function(){ if (!NV) return; NV.follow = true; this.hidden = true; navCred(); if (NV.last) navFix(NV.last.g, true); });
   addEventListener('resize', function(){ if (NV) navCred(); });
   $('nav-cmp').addEventListener('click', function(){ var n = NV; if (!n) return; n.north = !n.north; try { localStorage.setItem('evpark-nav-north', n.north ? '1' : '0'); } catch(e){}
@@ -3130,6 +3138,8 @@ if (NAVON){ var nvo = document.createElement('option'), nvm = null; nvo.value = 
   $('rt-app').value = NAV; navPick(stShown);
   $('rt-cam').addEventListener('click', function(ev){ if (!ev.target.closest('#rt-use')) return; NAV = 'e'; NAVSET = true; try { localStorage.setItem('evpark-nav', 'e'); } catch(e){} $('rt-app').value = 'e'; navPick(stShown); }); }
 else if (NAV === 'e'){ NAV = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'a' : 'g'; $('rt-app').value = NAV; }
+function openMap(url){ window.open(url, '_blank', 'noopener'); }
+function googleSearchUrl(q){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q); }
 function navUrl(d, me, app){ var A = app || NAV, stops = cockpit && d.stops, via = '';
   if (stops && stops.length){
     if (A === 'g') via = '&waypoints=' + encodeURIComponent(stops.map(function(s){ return s.la+','+s.lo; }).join('|'));
@@ -3502,7 +3512,7 @@ function planLinks(p, d){ if (p.fail && !p.incomplete || !p.stops.length || (d.s
 function rtClear(){ if (TATIL) holidayCard(null); RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) holidayCard(null); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
-  $('rt-address').hidden = !d.streetOnly;
+  routeAddress(d);
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
@@ -3525,6 +3535,54 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) hol
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
+// Only settled searches reach this point. Keep the trimmed input separate from
+// the Photon query and don't even build a Google URL until the user chooses it.
+function addMapSearch(box, q, places){
+  if (!GMON || !q || Array.from(q).length < 3) return;
+  function action(id){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'gm-open';
+    b.textContent = Tf('Open in Google Maps');
+    b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L10 14M9 5H4v15h15v-5"/></svg>');
+    b.onclick = function(){ openMap(googleSearchUrl(q)); };
+    if (box.tagName !== 'UL') return b;
+    var li = document.createElement('li');
+    li.setAttribute('role','presentation'); b.setAttribute('role','option');
+    b.id = box.id+'-gm-'+id;
+    li.append(b); return li;
+  }
+  // One shortcut by the first missing door and one at the end, shared if adjacent.
+  var street = places ? places.findIndex(function(p){ return p.streetOnly; }) : -1;
+  if (street >= 0 && street < places.length-1){
+    var row = box.children[street], actions = row.querySelector('.ev-actions');
+    if (actions) actions.before(action('street')); else row.after(action('street'));
+  }
+  box.append(action('end'));
+}
+// Outside the route comboboxes use real button focus. Enter in the field
+// keeps its normal action even when the only button opens Google Maps.
+function mapSearchKeys(input,box){
+  if (!GMON) return;
+  function move(e){
+    if (e.isComposing || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || !box.querySelector('.gm-open')) return;
+    var keys = [input].concat(Array.from(box.querySelectorAll('button:enabled')));
+    var i = keys.indexOf(e.target);
+    if (i < 0) return;
+    e.preventDefault();
+    keys[(i + (e.key === 'ArrowDown' ? 1 : keys.length-1)) % keys.length].focus();
+  }
+  input.addEventListener('keydown',move);
+  box.addEventListener('keydown',move);
+}
+function routeAddress(d){
+  var note = $('rt-address');
+  note.hidden = !d.streetOnly;
+  if (GMON){
+    var previous = note.querySelector('.gm-open');
+    if (previous) previous.remove();
+    if (d.streetOnly) addMapSearch(note,d.streetQuery);
+  }
+}
 // Keep the neighbourhood, district, city and door suffix in a single Photon query.
 function trAddressQuery(q){
   var m = /\s(cd|sk|blv)\.\s+no\s*:\s*(?=\d)/i.exec(q);
@@ -3537,6 +3595,7 @@ function addressResult(q, p, item){
   if (p.countrycode === 'TR' && p.type === 'street' && !p.housenumber &&
       /\s(?:caddes[iİ]|sokak|bulvar[ıi]|cd\.|sk\.|blv\.)\s+(?:no\s*:\s*)?\d/i.test(q)){
     item.streetOnly = true;
+    if (GMON) item.streetQuery = q;
     item.w = [Tf('No house number listed'), item.w].filter(Boolean).join(' · ');
   }
   return item;
@@ -3565,7 +3624,14 @@ function find(q, signal){
     .then(function(features){ var f = features[0]; if (!f) throw 0; var p = f.properties; return addressResult(q, p, {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}); }); }
 $('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value, d = a.__p; a.value = b.value; b.value = t; a.__p = b.__p; b.__p = d; });
 /* Suggestions under the start and destination fields while you type, nearest first */
-function pick(inp, q, signal){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q, signal); }
+function pick(inp, q, signal){
+  if (inp.__p && inp.__p.n === q) return Promise.resolve(inp.__p);
+  return find(q, signal).catch(function(){ throw {field:inp, query:q}; });
+}
+function placeError(out, error){
+  out.textContent = Tf('Could not find that place.');
+  if (error && error.field && error.field.value.trim() === error.query) addMapSearch(out,error.query);
+}
 function sugName(p){ return [p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : ''))].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ') || p.city || ''; }
 // Keep the label separate from the selectable address. Photon often uses
 // city for the Turkish district and state for the province.
@@ -3743,29 +3809,58 @@ function photonSuggestions(q, signal){
   });
 }
 ['rp-a', 'rp-b'].forEach(function(id){ var inp = $(id), ul = inp.nextElementSibling, tm = 0, seq = 0, items = [], sel = -1;
-  function close(){ ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; }
+  function close(){ ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); sel = -1; }
   function choose(i){ var f = items[i]; if (!f) return; inp.value = f.n; inp.__p = f; close();
     if (id === 'rp-b') $('rp').requestSubmit ? $('rp').requestSubmit() : $('rp').dispatchEvent(new Event('submit', {cancelable:true})); else $('rp-b').focus(); }
+  function reset(){
+    ++seq; clearTimeout(tm);
+    if (!GMON) return;
+    close(); ul.replaceChildren();
+    if ($('rp-out').querySelector('.gm-open')) $('rp-out').textContent = '';
+  }
+  if (GMON){
+    $('rp').addEventListener('submit', reset);
+    $('rp-sw').addEventListener('click', reset);
+  }
   inp.addEventListener('focus', function(){ if (NATIVE) inp.scrollIntoView({block:'nearest'}); });
-  inp.addEventListener('input', function(){ inp.__p = null; clearTimeout(tm); var q = inp.value.trim(); if (q.length < 2){ close(); return; }
-    tm = setTimeout(function(){ var my = ++seq;
+  inp.addEventListener('input', function(){
+    inp.__p = null; reset();
+    var q = inp.value.trim(), my = seq;
+    if (q.length < 2){ close(); return; }
+    function show(list){
+      if (my !== seq || inp.value.trim() !== q || document.activeElement !== inp) return;
+      items = list;
+      ul.innerHTML = items.map(function(x, i){ return '<li role="presentation"><button type="button" role="option" id="'+id+'-o'+i+'" data-i="'+i+'"><b>'+esc(x.n)+'</b>'+(x.w ? '<small>'+esc(x.w)+'</small>' : '')+'</button></li>'; }).join('');
+      addMapSearch(ul,q,items);
+      if (!ul.children.length){ close(); return; }
+      ul.hidden = false; ul.scrollTop = 0; inp.setAttribute('aria-expanded', 'true'); sel = -1;
+    }
+    tm = setTimeout(function(){
       if (cockpit && (document.activeElement !== inp || inp.value.trim() !== q)) return;
-      (cockpit ? cockpit.suggest(inp,q) : photonSuggestions(q)).then(function(list){
-        if (my !== seq || inp.value.trim() !== q) return; items = list;
-        if (!items.length || document.activeElement !== inp){ close(); return; }
-        ul.innerHTML = items.map(function(x, i){ return '<li role="presentation"><button type="button" role="option" id="'+id+'-o'+i+'" data-i="'+i+'"><b>'+esc(x.n)+'</b>'+(x.w ? '<small>'+esc(x.w)+'</small>' : '')+'</button></li>'; }).join('');
-        ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel = -1; }).catch(function(){}); }, 220); });
-  inp.addEventListener('keydown', function(e){ if (ul.hidden) return; var n = items.length;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; [].forEach.call(ul.querySelectorAll('button'), function(b, i){ b.setAttribute('aria-selected', i === sel ? 'true' : 'false'); }); inp.setAttribute('aria-activedescendant', id+'-o'+sel); }
-    else if (e.key === 'Enter' && sel >= 0){ e.preventDefault(); choose(sel); } else if (e.key === 'Escape') close(); });
+      (cockpit ? cockpit.suggest(inp,q) : photonSuggestions(q)).then(show, function(){ if (GMON) show([]); });
+    }, 220);
+  });
+  inp.addEventListener('keydown', function(e){
+    if (ul.hidden || e.isComposing) return;
+    var options = ul.querySelectorAll('button'), n = options.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      sel = e.key === 'ArrowDown' ? (sel+1) % n : (sel < 1 ? n-1 : sel-1);
+      options.forEach(function(b, i){ b.setAttribute('aria-selected', i === sel ? 'true' : 'false'); });
+      inp.setAttribute('aria-activedescendant', options[sel].id);
+      options[sel].scrollIntoView({block:'nearest'});
+    } else if (e.key === 'Enter' && sel >= 0){
+      e.preventDefault(); options[sel].click();
+    } else if (e.key === 'Escape') close();
+  });
   ul.addEventListener('mousedown', function(e){ e.preventDefault(); });
   ul.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (b) choose(+b.dataset.i); });
   inp.addEventListener('blur', function(){ setTimeout(close, 150); }); });
 $('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('rp-a').value.trim(), b = $('rp-b').value.trim(), out = $('rp-out'); if (!b) return;
   if (cockpit) return cockpit.submitRoute(a,b,out);
   out.textContent = Tf('Working out the route…');
-  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b, streetOnly:r[1].streetOnly}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
-    .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
+  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b, streetOnly:r[1].streetOnly, streetQuery:r[1].streetQuery}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
+    .catch(function(error){ placeError(out,error); }); });
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[data-mk]'); if (!a) return; var id = a.dataset.mk; setTimeout(function(){ var t = $(id); if (t) t.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 350); });
 function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo], RT.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
 $('rt-fav').addEventListener('click', function(){ if (!RT) return; favToggle([RT.la, RT.lo], RT.n, ''); rtFav(); });
@@ -3793,7 +3888,7 @@ function favVis(){ $('fav-open').hidden = location.hash !== '#locations'; } wind
 $('fav-open').addEventListener('click', function(){ favDraw(); var dl = $('fav-dlg'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); });
 $('fav-c').addEventListener('click', function(){ $('fav-dlg').close(); });
 $('fav-dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
-$('rt-go').addEventListener('click', function(){ if (cockpit && (NV || this.disabled)) return; if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e' && !RT.out) return navStart(RT); if (RT) window.open(navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null), '_blank', 'noopener'); });
+$('rt-go').addEventListener('click', function(){ if (cockpit && (NV || this.disabled)) return; if (RT) cnt('nav'); if (RT && NAVON && NAV === 'e' && !RT.out) return navStart(RT); if (RT) openMap(navUrl(RT, RT.gps ? null : RT.me, NAV === 'e' ? navAlt() : null)); });
 $('rt-x').addEventListener('click', rtClear);
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a.go-rt'); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation();
   if (cockpit && a.closest('#site') && !$('site').open) return;
@@ -4568,7 +4663,7 @@ function camDraw(){ CAM.raf = 0; if (!CAM.on) return; var tags = $('cam-tags'), 
   var best = vis.filter(function(v){ return Math.abs(v[1]) < (v[0].t === 'g' ? 20 : 12); }).sort(function(a, b){ return a[0].k * (a[0].t === 'g' ? .3 : 1) - b[0].k * (b[0].t === 'g' ? .3 : 1); })[0], key = best ? best[0].n : '';
   if (key === CAM.last) return; CAM.last = key; card.hidden = !best; if (!best) return; var p = best[0];
   card.innerHTML = p.t === 'g' ? (p.img ? '<img src="'+hesc(safeU(p.img))+'" alt="" referrerpolicy="no-referrer">' : '')+'<h3>'+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.x || '')+'</p>'+(p.w ? '<p><a target="_blank" rel="noopener" href="'+hesc(safeU(p.w))+'">'+wpName(p.w)+'</a></p>' : '')
-    : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · '+(p.src === 'w' ? 'Wikipedia' : 'OpenStreetMap')+'</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
+    : p.t === 'o' ? '<h3>'+hesc(p.n)+'</h3><small>'+hesc((p.kind ? Tf(p.kind) + ' · ' : '') + dist(p.k))+' · '+(p.src === 'w' ? 'Wikipedia' : 'OpenStreetMap')+'</small><div id="cam-wp"></div><p><a target="_blank" rel="noopener" href="'+googleSearchUrl(p.n)+'%40'+p.la+','+p.lo+'">'+hesc(Tf('Open in Google Maps'))+'</a></p>'
     : p.t === 's' ? '<h3>⚡ '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+(p.kw ? ' · '+p.kw+' kW' : '')+'</small><p><a href="#" id="cam-st">'+hesc(Tf('Open this station'))+'</a></p>'
     : '<h3>P '+hesc(p.n)+'</h3><small>'+hesc(dist(p.k))+'</small><p>'+hesc(p.tot ? Tf('%s of %s spaces free', nf(p.free), nf(p.tot)) : Tf('%s spaces free', nf(p.free)))+'</p>';
   if (p.t === 'o') camWiki(p);
@@ -4735,7 +4830,7 @@ function drawGuide(){ var l0 = plL(), g = GUIDE[l0], box = $('cguide'); gtLoad(l
   if (!c){ box.hidden = true; $('g-none').hidden = false; return; } box.hidden = false; $('g-none').hidden = true;
   GCITY = c.n; $('g-h').textContent = i18(cyE(c.n));
   $('sights').innerHTML = c.sights.map(function(o){ var x = gtx(l0, o),
-    gm = 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.n+' '+c.n);
+    gm = googleSearchUrl(o.n+' '+c.n);
     return '<article class="sight"><figure>'+(x.img ? '<a target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" href="'+gm+'"><img src="'+hesc(safeU(x.img))+'" alt="'+hesc(x.n)+'" loading="lazy" referrerpolicy="no-referrer"></a>' : '')+'</figure><div class="sb"><span class="kd">'+hesc(Tf(GK[x.k] || 'Sight'))+'</span><h4 data-raw>'+hesc(x.n)+'</h4><p data-raw>'+hesc(x.x)+'</p>'+
       '<div class="sl"><a class="go-rt" data-la="'+x.la+'" data-lo="'+x.lo+'" data-n="'+hesc(x.n)+'" href="'+gm+'">'+hesc(Tf('Directions'))+'</a><a target="_blank" rel="noopener" href="'+gm+'">'+hesc(Tf('Open in Google Maps'))+'</a>'+(x.w ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.w))+'">'+wpName(x.w)+'</a>' : '')+(x.ph ? '<a target="_blank" rel="noopener" href="'+hesc(safeU(x.ph))+'">'+hesc(Tf('Photo'))+': Commons</a>' : '')+'</div></div></article>'; }).join(''); gcLoad(l0, function(j){ if (l0 !== plL()) return; var cc = j && j.cities.filter(function(x){ return x.n === c.n; })[0], has = function(k){ return /^(sights|ev)$/.test(k) || !!(cc && cc.c[k] && cc.c[k].length); }; [].forEach.call($('g-cats').children, function(b){ b.hidden = !has(b.dataset.c); }); if (!has(GCAT)) GCAT = 'sights', [].forEach.call($('g-cats').children, function(b){ b.setAttribute('aria-pressed', b.dataset.c === 'sights' ? 'true' : 'false'); }); gcDraw(); }); }
 function loadGuide(){ var l = plL(); if (GUIDE[l] !== undefined) return drawGuide();

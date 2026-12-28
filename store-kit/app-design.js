@@ -1107,7 +1107,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (d.stops?.length && app!=='g') box.append(' '+Tf('Only the next stop will open in %s.',NAVAPPS[app]));
     const label=Tf('Open in %s',NAVAPPS[app]);
     const open=button(label,'',()=>{
-      window.open(navUrl(d,NV || d.gps ? null : d.me,app),'_blank','noopener');
+      openMap(navUrl(d,NV || d.gps ? null : d.me,app));
       if (NV) navEnd(); else close();
     });
     open.classList.add('ev-alternate');
@@ -1182,6 +1182,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   strip.id='ev-route-level'; strip.dataset.raw=''; strip.hidden=true;
   one('.rt-hd',planBox).after(strip,$('rt-ways'));
   const scroll = add(planBox,'div','ev-plan-scroll');
+  if (GMON) scroll.append($('rt-address'));
   const line = add(scroll,'div','ev-line');
   const arrival = add(one('.rt-hd>div',planBox),'b','ev-arrival');
   arrival.dataset.raw='';
@@ -1208,6 +1209,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     '<input type="search" class="ev-well" autocomplete="off" maxlength="200" data-tr placeholder="Address" aria-label="Address">'+
     '<div class="ev-addresses" role="status" data-raw></div>');
   placeDialog.setAttribute('aria-labelledby','ev-place-title');
+  mapSearchKeys(one('input',placeDialog),one('.ev-addresses',placeDialog));
   one('.ev-dialog-head',placeDialog).append(button('Close','×',()=>placeDialog.close()));
   const currentPlace=button('Save my current location',icon('target')+'<span>Save my current location</span>',null,'ev-key ev-here');
   placeDialog.append(currentPlace);
@@ -1240,8 +1242,11 @@ if (NATIVE && NAVF.design) cockpit = (function(){
             const name=[p.n,p.w].filter(Boolean).join(' · ');
             box.append(button(name,hesc(name),()=>save({...p,n:p.overture ? [p.n,p.area].join(' · ') : name})));
           }
+          addMapSearch(box,q,rows);
         }catch{
-          if (id===version) box.textContent=Tf('Search unavailable. Try again later.');
+          if (id!==version) return;
+          box.textContent=Tf('Search unavailable. Try again later.');
+          addMapSearch(box,q);
         }finally{ request.finish(); }
       },220);
     };
@@ -1421,7 +1426,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       draft = stops; location.hash = '#trip'; drawLine(draftLine,draft);
       return;
     }
-    const d = {...navPlace(RT),streetOnly:RT.streetOnly,me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
+    const d = {...navPlace(RT),streetOnly:RT.streetOnly,streetQuery:RT.streetQuery,me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
     if (RT.holidayId){ d.holidayId=RT.holidayId; d.holidayChoice=RT.holidayChoice; }
     routeTo(d);
   }
@@ -1671,7 +1676,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       return;
     }
     if (d.rollback){
-      const old = d.rollback; RT = old; plan(old); $('rt-address').hidden=!old.streetOnly;
+      const old = d.rollback; RT = old; plan(old); routeAddress(old);
       const r=old.alts[old.ai];
       rtLine({coordinates:r.co},old.me,old); rtWays(old);
       rtInfo(...old.inf); rtAlong(r.co,old);
@@ -2189,6 +2194,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const q = $('ev-query'); q.value=''; dialog.showModal(); q.focus(); typed(q,one('.ev-results',dialog));
   }
   $('ev-query').oninput = e=>typed(e.target,one('.ev-results',dialog));
+  mapSearchKeys($('ev-query'),one('.ev-results',dialog));
   function results(box,places,estimateNow=true){
     box.replaceChildren(); box.scrollTop=0;
     const stopButtons=new Map();
@@ -2198,7 +2204,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const buttons = add(item,'div','ev-actions');
       const go = button(NV?'Change destination':'Directions',NV?'':icon('go',20)+tr('Directions'),()=>{
         if (NV) changeDestination(p);
-        else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),streetOnly:p.streetOnly,stops:draft.slice()}); }
+        else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),streetOnly:p.streetOnly,streetQuery:p.streetQuery,stops:draft.slice()}); }
       },NV?'ev-key':'ev-yellow');
       const stop = button('Add stop','',()=>{ if (!NV) dialog.close(); addStop(p); },NV?'ev-yellow':'ev-key');
       stopButtons.set(p,stop);
@@ -2253,9 +2259,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     try {
       const [from,to]=await Promise.all([a && pick($('rp-a'),a,request.signal),pick($('rp-b'),b,request.signal)]);
       if (submission!==request || NV || request.signal.aborted) return;
-      routeTo({la:to.la,lo:to.lo,n:to.n||b,streetOnly:to.streetOnly,from:a,me:from?[from.la,from.lo]:null,stops:draft.slice()});
-    } catch {
-      if (submission===request) out.textContent=Tf('Could not find that place.');
+      routeTo({la:to.la,lo:to.lo,n:to.n||b,streetOnly:to.streetOnly,streetQuery:to.streetQuery,from:a,me:from?[from.la,from.lo]:null,stops:draft.slice()});
+    } catch (error) {
+      if (submission===request) placeError(out,error);
     } finally {
       request.abort();
       if (submission===request) submission=null;
@@ -2287,7 +2293,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           places=places.map(project).filter(p=>p && p.at>NV.along+1).sort((a,b)=>a.at-b.at);
         }
       }
-      results(box,places.slice(0,20),settled);
+      const shown=places.slice(0,20);
+      results(box,shown,settled);
+      if (settled) addMapSearch(box,q,shown);
       if (!q && (!NV || Object.keys(savedPlaces()).length)){
         const top=document.createElement('div');
         top.className='ev-places-search'; placeButtons(top,false,!!NV || dialog.asStop);
@@ -2355,7 +2363,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('nav-panel').onkeydown=e=>{
       if (e.key==='Escape') navSearchClose();
       if (e.key==='Enter' && e.target===$('nav-q') && !e.isComposing){
-        e.preventDefault(); one('#nav-results .ev-result button:not(:disabled)')?.focus();
+        e.preventDefault(); one('#nav-results .ev-actions button:not(:disabled)')?.focus();
       }
     };
     $('nav-q').oninput=e=>typed(e.target,$('nav-results'));
