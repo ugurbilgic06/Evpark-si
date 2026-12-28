@@ -11,12 +11,14 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
 import androidx.car.app.Screen;
+import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.GridItem;
 import androidx.car.app.model.GridTemplate;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.Template;
+import androidx.car.app.versioning.CarAppApiLevels;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.IconCompat;
 
@@ -61,12 +63,25 @@ final class HomeScreen extends Screen {
                 .setOnClickListener(() -> getScreenManager().push(new NearScreen(getCarContext(), mode))).build();
     }
 
+    private boolean roomForDC() {
+        CarContext c = getCarContext();
+        if (!CarData.get(c).cheapDCEnabled()) return false;
+        try {
+            if (c.getCarAppApiLevel() >= CarAppApiLevels.LEVEL_2) {
+                int limit = c.getCarService(ConstraintManager.class).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_GRID);
+                return limit >= (live ? 4 : 3);
+            }
+        } catch (RuntimeException ignored) { }
+        return true; // at most four tools on legacy hosts
+    }
+
     @NonNull
     @Override
     public Template onGetTemplate() {
         ItemList.Builder list = new ItemList.Builder()
                 .addItem(tool("Nearest charger", R.drawable.car_near, NearScreen.NEAR))
                 .addItem(tool("Fast charger", R.drawable.car_fast, NearScreen.FAST));
+        if (roomForDC()) list.addItem(tool("Cheap DC", R.drawable.car_cheap, NearScreen.CHEAP_DC));
         if (live) list.addItem(tool("Free now", R.drawable.car_free, NearScreen.FREE));
         return new GridTemplate.Builder().setTitle("Evpark").setHeaderAction(Action.APP_ICON).setSingleList(list.build()).build();
     }

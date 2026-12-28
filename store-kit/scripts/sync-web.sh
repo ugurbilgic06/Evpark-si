@@ -31,6 +31,13 @@ node --input-type=module -e '
 import fs from "node:fs";
 import {appHtml} from "./scripts/app-html.mjs";
 const flags = JSON.parse(fs.readFileSync("app-flags.json", "utf8"));
+// The EV Charging grids can open before the phone WebView. Android POI builds
+// have no EvparkCar plugin. Use the same build flags as appHtml, never a saved preference.
+if (flags.ucuzdc === 1) {
+  const {carDC} = await import("./scripts/ucuzdc.mjs");
+  const read = path => JSON.parse(fs.readFileSync("www/"+path,"utf8"));
+  fs.writeFileSync("www/ucuzdc.json", JSON.stringify(carDC(flags,read("tariffs.json"),read("data/fiyat.json"))));
+}
 // fiyat: the same price comparison as the static site. data/fiyat.json is already in data/.
 if (flags.fiyat === 1) {
   fs.mkdirSync("www/fiyat", {recursive:true});

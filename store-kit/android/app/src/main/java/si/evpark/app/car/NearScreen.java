@@ -8,6 +8,8 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -16,6 +18,8 @@ import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarLocation;
+import androidx.car.app.model.Distance;
+import androidx.car.app.model.DistanceSpan;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.Metadata;
 import androidx.car.app.model.Place;
@@ -35,7 +39,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Charging places on the car's map for one tool of the home grid: nearest, fast (DC 50 kW+) or free now. */
+/** Charging places on the car's map for one tool of the home grid. */
 public final class NearScreen extends Screen implements DefaultLifecycleObserver {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -46,7 +50,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     private LocationListener once;
     private Location last;
     private final Runnable fresh = () -> { if (last != null) load(last); };  // newer files or the live status have come
-    static final int NEAR = 0, FAST = 1, FREE = 2;
+    static final int NEAR = 0, FAST = 1, FREE = 2, CHEAP_DC = 3;
     private final int mode;
 
     NearScreen(@NonNull CarContext c, int mode) {
@@ -118,7 +122,8 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         IO.execute(() -> {
             CarData d = CarData.get(getCarContext());
             String l = d.country(lat, lon);
-            List<CarData.Site> s = d.sites(l, lat, lon, mode == FREE ? 40 : max, mode == FAST);
+            List<CarData.Site> s = mode == CHEAP_DC ? d.cheapDC(l, lat, lon, max)
+                    : d.sites(l, lat, lon, mode == FREE ? 40 : max, mode == FAST);
             if (mode == FREE) {
                 List<CarData.Site> free = new ArrayList<>();
                 for (CarData.Site x : s) {
@@ -129,7 +134,8 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
             }
             final List<CarData.Site> out = s;
             if (mode == FREE && out.isEmpty() && !d.liveKnown(l)) return;  // the live status is on its way: fresh comes back here
-            main.post(() -> { country = l; show(out, out.isEmpty() ? CarText.t("No stations here. Move the map.") : null); });
+            String empty = mode == CHEAP_DC ? "No DC prices nearby." : "No stations here. Move the map.";
+            main.post(() -> { country = l; show(out, out.isEmpty() ? CarText.t(empty) : null); });
         });
     }
 
@@ -161,7 +167,7 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
     @Override
     public Template onGetTemplate() {
         PlaceListMapTemplate.Builder b = new PlaceListMapTemplate.Builder()
-                .setTitle(CarText.t(mode == FAST ? "Fast charger" : mode == FREE ? "Free now" : "Nearest charger"))
+                .setTitle(CarText.t(mode == CHEAP_DC ? "Cheap DC" : mode == FAST ? "Fast charger" : mode == FREE ? "Free now" : "Nearest charger"))
                 .setHeaderAction(Action.BACK);
         if (loading) return b.setLoading(true).build();
         b.setActionStrip(new ActionStrip.Builder().addAction(new Action.Builder().setTitle(CarText.t("Refresh"))
@@ -171,8 +177,16 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         List<CarData.Site> s = sites == null ? new ArrayList<>() : sites;
         for (CarData.Site x : s) {
             String power = x.kw > 0 ? Math.round(x.kw) + " kW " + (x.dc > 0 ? "DC" : "AC") : "AC";
-            Row.Builder r = new Row.Builder().setTitle(title(x)).addText(dist(x.dist) + " · " + power
-                    + (x.ops.isEmpty() || x.ops.get(0).equals(x.name) ? "" : " · " + x.ops.get(0)));
+            Row.Builder r = new Row.Builder().setTitle(title(x));
+            String op = x.ops.isEmpty() || x.ops.get(0).equals(x.name) ? "" : " · " + x.ops.get(0);
+            if (mode == CHEAP_DC) {
+                String km = dist(x.dist);
+                SpannableString line = new SpannableString(km + (x.kw > 0 ? " · " + power : "") + op);
+                Distance distance = x.dist < 1 ? Distance.create(Math.round(x.dist * 1000), Distance.UNIT_METERS)
+                        : Distance.create(x.dist, Distance.UNIT_KILOMETERS_P1);
+                line.setSpan(DistanceSpan.create(distance), 0, km.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                r.addText(x.dcPrice[0]).addText(line);
+            } else r.addText(dist(x.dist) + " · " + power + op);
             r.setMetadata(new Metadata.Builder().setPlace(new Place.Builder(CarLocation.create(x.lat, x.lon))
                     .setMarker(new PlaceMarker.Builder().build()).build()).build());
             r.setOnClickListener(() -> getScreenManager().push(new PlaceScreen(getCarContext(), x, country)));

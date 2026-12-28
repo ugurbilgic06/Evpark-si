@@ -29,6 +29,8 @@ enum CarText {
     // English key: [tr, de, es, fr, it, pt, nl, pl, ru, ar, ko, zh, ja]
     static let table: [String: [String]] = [
         "Nearest charger": ["En yakın şarj", "Nächste Ladestation", "Cargador más cercano", "Borne la plus proche", "Colonnina più vicina", "Carregador mais próximo", "Dichtstbijzijnde lader", "Najbliższa ładowarka", "Ближайшая зарядка", "أقرب شاحن", "가장 가까운 충전소", "最近的充電站", "最寄りの充電器"],
+        "Cheap DC": ["Ucuz DC", "Günstig DC laden", "DC económico", "DC à bas prix", "DC economica", "DC económico", "Goedkoop DC-laden", "Tanie DC", "DC недорого", "شحن DC اقتصادي", "저렴한 DC", "平價直流充電", "格安DC充電"],
+        "No DC prices nearby.": ["Yakında fiyatı bilinen DC istasyonu yok.", "Keine DC-Preise in der Nähe.", "No hay precios de DC cerca.", "Aucun tarif DC à proximité.", "Nessun prezzo DC nelle vicinanze.", "Sem preços DC nas proximidades.", "Geen DC-prijzen in de buurt.", "Brak cen DC w pobliżu.", "Рядом нет известных цен на DC.", "لا تتوفر أسعار شحن DC بالقرب منك.", "주변에 요금 정보가 있는 DC 충전소가 없습니다.", "附近沒有已知價格的直流充電站。", "付近に料金がわかるDC充電所はありません。"],
         "Fast charger": ["Hızlı şarj", "Schnelllader", "Carga rápida", "Recharge rapide", "Ricarica rapida", "Carregamento rápido", "Snellader", "Szybka ładowarka", "Быстрая зарядка", "شحن سريع", "급속 충전", "快充", "急速充電"],
         "Free now": ["Şu an boş", "Jetzt frei", "Libre ahora", "Libre maintenant", "Libero ora", "Livre agora", "Nu vrij", "Wolne teraz", "Свободно сейчас", "متاح الآن", "지금 사용 가능", "目前空閒", "空きあり"],
         "Directions": ["Yol tarifi", "Route", "Cómo llegar", "Itinéraire", "Indicazioni", "Direções", "Route", "Trasa", "Маршрут", "الاتجاهات", "길찾기", "路線", "経路"],
@@ -92,6 +94,7 @@ struct CarSite {
     var lat: Double, lon: Double, dist: Double
     var name: String, ops: [String], pts: Int, dc: Int, kw: Double
     var own: (op: String, ac: Double, dc: Double)? = nil  // the station's own prices, where they are published
+    var dcPrice: String? = nil  // Cheap DC: the same quote in the list and on the card
 }
 
 struct CarLive { var f = 0, b = 0, o = 0, df = 0, dn = 0, n = 0 }
@@ -122,7 +125,22 @@ final class CarData {
     static let liveCountries: Set<String> = ["fr", "nl"]
 
     // pac, pdc: the station's own prices per kWh, where the country publishes them (index.html ownPr); 0: not known
-    private struct St { let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int, pac: Double, pdc: Double }
+    private struct St {
+        let lat: Double, lon: Double, kw: Double, pts: Int, op: String, name: String, dc: Int, pac: Double, pdc: Double
+        let dcLow: Double?  // nil only when no station DC tariff is referenced
+    }
+    // sync-web.sh writes this only for ucuzdc=1. Read the signed bundle, never the network or a previous build's defaults.
+    private struct DCConfig: Decodable {
+        let ucuzdc: Int
+        let ranges: [String: [String: [Double]]]
+    }
+    private static let dcConfig: DCConfig? = {
+        let url = Bundle.main.bundleURL.appendingPathComponent("public/ucuzdc.json")
+        guard let d = try? Data(contentsOf: url), let config = try? JSONDecoder().decode(DCConfig.self, from: d),
+              config.ucuzdc == 1 else { return nil }
+        return config
+    }()
+    static var cheapDCEnabled: Bool { dcConfig != nil }
     private struct LiveFile { let at: Date, fetched: Date, src: String, grid: [String: [[Double]]] }
     private var stations: [String: [St]] = [:]
     private var live: [String: LiveFile] = [:]
@@ -191,6 +209,12 @@ final class CarData {
 
     private static func num(_ a: Any) -> Double? { (a as? NSNumber)?.doubleValue }
 
+    private static func amount(_ a: Any) -> Double {
+        guard let n = a as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return 0 }
+        let v = n.doubleValue
+        return v > 0 && v <= 100000 ? v : 0
+    }
+
     private func load(_ l: String) -> [St] {
         if let s = stations[l] { renew("stations/\(l).json", 86400); return s }
         return autoreleasepool { read(l) }
@@ -201,25 +225,34 @@ final class CarData {
               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               let rows = j["s"] as? [[Any]] else { return [] }
         let ops = j["ops"] as? [String] ?? []
-        let prices = (j["pr"] as? [[Any]] ?? []).map { $0.first.flatMap { CarData.num($0) } ?? 0 }
+        let pr = j["pr"] as? [[Any]] ?? []
+        let prices = pr.map { $0.first.flatMap { CarData.num($0) } ?? 0 }
         func own(_ r: [Any], _ i: Int) -> Double {
-            guard r.count > i, let n = CarData.num(r[i]), n >= 1, Int(n) <= prices.count else { return 0 }
+            guard r.count > i, let n = CarData.num(r[i]), n >= 1, n <= Double(prices.count) else { return 0 }
             return prices[Int(n) - 1]
         }
+        // pr is [upper, daily minimum, start fee, ...], indexed from 1. A broken reference is not a network price.
+        func dcLow(_ r: [Any]) -> Double? {
+            guard r.count > 10, !(r[10] is NSNull), CarData.num(r[10]) != 0 else { return nil }
+            guard let i = Int(exactly: CarData.amount(r[10])), i > 0, i <= pr.count,
+                  let first = pr[i - 1].first, CarData.amount(first) > 0 else { return 0 }
+            let p = pr[i - 1]
+            return p.count < 2 || CarData.num(p[1]) == 0 ? CarData.amount(first) : CarData.amount(p[1])
+        }
+        let cheap = CarData.cheapDCEnabled
         let s: [St] = rows.compactMap { r in
             guard r.count >= 6, let la = CarData.num(r[0]), let lo = CarData.num(r[1]) else { return nil }
             let kw = CarData.num(r[2]) ?? 0, pts = max(1, Int(CarData.num(r[3]) ?? 1)), oi = Int(CarData.num(r[4]) ?? -1)
             let dc = (r.count > 6 ? CarData.num(r[6]).map { Int($0) } : nil) ?? (kw >= 50 ? pts : 0)
             return St(lat: la, lon: lo, kw: kw, pts: pts, op: oi >= 0 && oi < ops.count ? ops[oi] : "",
-                      name: r[5] as? String ?? "", dc: dc, pac: own(r, 9), pdc: own(r, 10))
+                      name: r[5] as? String ?? "", dc: dc, pac: own(r, 9), pdc: own(r, 10), dcLow: cheap ? dcLow(r) : nil)
         }
         stations[l] = s
         return s
     }
 
     /// Country file for this spot: of the two nearest countries, the one with a station closest to it.
-    /// fast: only stations with a DC charger of 50 kW or more. within: how far to look, in kilometres.
-    func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false, within: Double = 50) -> (String, [CarSite]) {
+    private func closest(_ lat: Double, _ lon: Double) -> (String, [St]) {
         var byDist: [(String, Double)] = []
         for l in CarData.centers.keys { byDist.append((l, CarData.far(l, lat, lon))) }
         byDist.sort { $0.1 < $1.1 }
@@ -231,6 +264,12 @@ final class CarData {
             if m < best.2 { best = (l, s, m) }
             if m < 0.5 { break }  // right beside one: the neighbour country's file cannot have a nearer one worth reading it for
         }
+        return (best.0, best.1)
+    }
+
+    /// fast: only stations with a DC charger of 50 kW or more. within: how far to look, in kilometres.
+    func sites(near lat: Double, _ lon: Double, max n: Int, fast: Bool = false, within: Double = 50) -> (String, [CarSite]) {
+        let best = closest(lat, lon)
         let near = best.1.filter { !fast || ($0.dc > 0 && $0.kw >= 50) }.map { ($0, CarData.km(lat, lon, $0.lat, $0.lon)) }.filter { $0.1 < within }.sorted { $0.1 < $1.1 }
         var out: [CarSite] = []
         for (s, dist) in near {
@@ -333,16 +372,71 @@ final class CarData {
         return o[0] == k || a.hasPrefix(w.joined()) || (k.count > 2 && a.hasPrefix(k))
     }
 
-    /// The operator's list price for what this place has (AC, DC), from tariffs.json, in the forms a card can show, the fullest first:
-    /// "AC ₺10,99 · DC ₺12,99 /kWh", then without the unit. When several operators share the place, whose price it is always stands
-    /// with it: "ZES: AC ₺10,99 · DC ₺12,99", then closer together, then the fast price alone. Empty when we have no price.
-    func price(_ l: String, _ s: CarSite) -> [String] {
+    private func tariff(_ l: String) -> [String: Any]? {
         if tariffs == nil || Date().timeIntervalSince(tariffsAt) > 6 * 3600, let d = data("tariffs.json", maxAge: 6 * 3600),
            let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
             tariffs = j; tariffsAt = Date()
         }
-        guard let t = tariffs, let cs = t["countries"] as? [String: Any], let c = cs[l] as? [String: Any],
-              let nets = c["nets"] as? [[Any]], !nets.isEmpty else { return [] }
+        return (tariffs?["countries"] as? [String: Any])?[l] as? [String: Any]
+    }
+
+    private static func money(_ n: String, _ cur: String, _ suffix: Bool) -> String {
+        let l = CarText.lang
+        return suffix || ["de", "es", "fr", "it", "pt", "pl", "ru"].contains(l) ? n + "\u{a0}" + cur : cur + (l == "nl" ? "\u{a0}" : "") + n
+    }
+
+    /// Price the individual DC rows before grouping. A nearby AC charger or another operator must never lend its price.
+    func cheapDC(near center: CLLocationCoordinate2D, from car: CLLocationCoordinate2D, max n: Int) -> (String, [CarSite]) {
+        guard let config = Self.dcConfig, n > 0 else { return ("", []) }
+        let (country, rows) = closest(center.latitude, center.longitude)
+        guard let c = tariff(country), let cur = c["cur"] as? String, !cur.isEmpty else { return (country, []) }
+        let suffix = (Self.num(c["suffix"] ?? 0) ?? 0) != 0
+        let nets = c["nets"] as? [[Any]] ?? [], ranges = config.ranges[country] ?? [:]
+        var rates: [String: (Double, Double)] = [:]
+        func rate(_ s: St) -> (Double, Double) {
+            if let low = s.dcLow { return (low, s.pdc) }
+            if let cached = rates[s.op] { return cached }
+            var pair = (0.0, 0.0)
+            if let net = nets.first(where: { Self.isNet(s.op, $0.first as? String ?? "") }),
+               net.count > 2, let name = net[0] as? String {
+                let v = Self.amount(net[2])
+                if v > 0, let p = ranges[name], p.count >= 2, p.contains(v) { pair = (p[0], p[1]) }
+                else { pair = (v, v) }
+            }
+            rates[s.op] = pair
+            return pair
+        }
+        var offers: [(s: St, low: Double, high: Double, dist: Double)] = []
+        for s in rows where s.dc > 0 && Self.km(center.latitude, center.longitude, s.lat, s.lon) < 50 {
+            let (low, high) = rate(s)
+            guard low > 0, low <= high, high <= 100000 else { continue }
+            offers.append((s, low, high, Self.km(car.latitude, car.longitude, s.lat, s.lon)))
+        }
+        // Use the upper price, then unrounded distance from the car, even after panning.
+        offers.sort { a, b in a.high == b.high ? a.dist < b.dist : a.high < b.high }
+        let f = NumberFormatter()
+        f.locale = NavText.numbers
+        f.minimumIntegerDigits = 1
+        f.minimumFractionDigits = cur == "¥" || cur == "₩" ? 0 : 2
+        f.maximumFractionDigits = 4
+        func fmt(_ v: Double) -> String { f.string(from: NSNumber(value: v)) ?? String(v) }
+        var out: [CarSite] = []
+        for a in offers {
+            let s = a.s
+            if out.contains(where: { Self.km($0.lat, $0.lon, s.lat, s.lon) <= 0.15 }) { continue }
+            let value = a.low == a.high ? fmt(a.high) : fmt(a.low) + "–" + fmt(a.high)
+            out.append(CarSite(lat: s.lat, lon: s.lon, dist: a.dist, name: s.name, ops: s.op.isEmpty ? [] : [s.op],
+                               pts: s.pts, dc: s.dc, kw: s.kw, dcPrice: Self.money(value, cur, suffix) + "/kWh"))
+            if out.count == n { break }
+        }
+        return (country, out)
+    }
+
+    /// The operator's list price for what this place has (AC, DC), from tariffs.json, in the forms a card can show, the fullest first:
+    /// "AC ₺10,99 · DC ₺12,99 /kWh", then without the unit. When several operators share the place, whose price it is always stands
+    /// with it: "ZES: AC ₺10,99 · DC ₺12,99", then closer together, then the fast price alone. Empty when we have no price.
+    func price(_ l: String, _ s: CarSite) -> [String] {
+        guard let c = tariff(l), let nets = c["nets"] as? [[Any]], !nets.isEmpty else { return [] }
         let cur = c["cur"] as? String ?? "", suffix = (CarData.num(c["suffix"] ?? 0) ?? 0) != 0
         let two = NumberFormatter()
         two.locale = NavText.numbers
@@ -352,8 +446,7 @@ final class CarData {
         func fmt(_ v: Double) -> String {
             let n = v >= 100 ? String(Int(v.rounded())) : two.string(from: NSNumber(value: v)) ?? String(format: "%.2f", v)
             // The sign stands where the language of the words writes it, like sym() on the phone: "0,54 €", "€ 0,54", "€0.54"
-            let l = CarText.lang
-            return suffix || ["de", "es", "fr", "it", "pt", "pl", "ru"].contains(l) ? n + "\u{a0}" + cur : cur + (l == "nl" ? "\u{a0}" : "") + n
+            return Self.money(n, cur, suffix)
         }
         // Without a known power (0) both prices stand
         let hasAC = s.kw == 0 || s.dc < s.pts, hasDC = s.kw == 0 || s.dc > 0
@@ -389,7 +482,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var maps: (name: String, link: String)?
     private var poi: CPPointOfInterestTemplate?
     private var grid: CPGridTemplate?
-    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites: the list on the screen
+    private var mode = 0  // 0 nearest, 1 fast (DC 50 kW+), 2 free now, 3 favourites, 4 cheap DC
     private var want: Int?    // the tool the driver tapped, until its list is on the screen
     private var live = false  // this country publishes live status
     private var gridIs = ""   // what the grid shows now, to redraw it only when that changes
@@ -473,8 +566,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         nav = nil
     }
 
-    private static let labels = ["Nearest charger", "Fast charger", "Free now", "Favourites"]
-    private static let symbols = ["location.fill", "bolt.fill", "checkmark", "star.fill"]
+    private static let cheap = 4
+    private static let labels = ["Nearest charger", "Fast charger", "Free now", "Favourites", "Cheap DC"]
+    private static let symbols = ["location.fill", "bolt.fill", "checkmark", "star.fill", "chart.line.downtrend.xyaxis"]
 
     // The phone part passed something on (CarState.save, on any thread): a favourite, the app's language, miles
     @objc nonisolated private func phoneChanged() {
@@ -483,8 +577,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     // Home grid. "Free now" appears only where the country publishes live status, "Favourites" once there is one on the phone.
     private func tools() -> [CPGridButton] {
-        let favs = !CarState.favs.isEmpty
-        return [0, 1, 2, 3].filter { $0 < 2 || ($0 == 2 ? live : favs) }.map { m in
+        var modes = [0, 1]
+        if live { modes.append(2) }
+        if !CarState.favs.isEmpty { modes.append(3) }
+        // Keep the tile in the same slot when live status or favourites appear.
+        if CarData.cheapDCEnabled && modes.count < CPGridTemplateMaximumItems { modes.insert(Self.cheap, at: 2) }
+        return modes.map { m in
             CPGridButton(titleVariants: [CarText.t(Self.labels[m])], image: Self.tile(Self.symbols[m])) { [weak self] _ in self?.open(m) }
         }
     }
@@ -536,7 +634,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             s.want = nil
             s.hide {
                 guard s.want == nil else { return }
-                if infos.isEmpty { s.say("No matching stations nearby.", "OK") } else { s.show(infos, m, c) }
+                if infos.isEmpty { s.say(m == Self.cheap ? "No DC prices nearby." : "No matching stations nearby.", "OK") }
+                else { s.show(infos, m, c) }
             }
         }
     }
@@ -581,7 +680,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         guard up, let t = poi else { return }
         find(m, c, within: 50) { [weak self] infos, waits in
             guard let s = self, s.poi === t, s.up, asked || s.idle else { return }
-            if infos.isEmpty { if asked && !waits { s.say("No stations here. Move the map.", "OK") }; return }
+            if infos.isEmpty {
+                if m == Self.cheap && (asked || !s.shown.isEmpty) {
+                    // A price refresh can withdraw the last known rate. Never leave an obsolete offer on the map.
+                    s.set([], c)
+                    t.setPointsOfInterest([], selectedIndex: NSNotFound)
+                    s.say("No DC prices nearby.", "OK")
+                } else if asked && !waits { s.say("No stations here. Move the map.", "OK") }
+                return
+            }
             if infos == s.shown { s.middle = c; return }
             s.set(infos, c)
             t.setPointsOfInterest(s.items(infos), selectedIndex: NSNotFound)
@@ -619,6 +726,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                     found.append((country, s))
                 }
                 infos = found.sorted { $0.1.dist < $1.1.dist }.prefix(12).compactMap { self?.info($0.1, $0.0) }
+            } else if m == Self.cheap {
+                if let c = c, let at = at {
+                    let (country, sites) = data.cheapDC(near: c, from: at, max: 12)
+                    infos = sites.compactMap { self?.info($0, country) }
+                }
             } else if let c = c {
                 var (country, sites) = data.sites(near: c.latitude, c.longitude, max: m == 2 ? 40 : 12, fast: m == 1, within: within)
                 if m == 2 {
@@ -766,7 +878,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         var summary = s.ops.joined(separator: ", ")
         // The card holds two short lines; a text of three is not shown at all (iOS 27.3). First: how many points, or how many are free
         // and at what time that was. Second: the price, else the fast points, else how old the live status is and whose it is.
-        var first = s.pts > 0 ? CarText.t("%d charge points", s.pts) : "", second = Self.fit(data.price(country, s))
+        var first = s.pts > 0 ? CarText.t("%d charge points", s.pts) : ""
+        var second = s.dcPrice.map { Self.fit(["DC " + $0, $0]) } ?? Self.fit(data.price(country, s))
         if let (v, at, src) = data.liveAt(country, s.lat, s.lon) {
             let all = v.f + v.b + v.o
             summary = CarText.t("Free now: %d of %d", v.f, all)
@@ -784,8 +897,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         }
         func line(_ parts: String...) -> String { parts.filter { !$0.isEmpty }.joined(separator: " · ") }
-        return Info(lat: s.lat, lon: s.lon, fast: s.dc > 0 && s.kw >= 50, title: title, subtitle: line(dist, power), summary: summary.isEmpty ? nil : summary,
-                    detailSubtitle: line(dist, s.ops.joined(separator: ", ")), detail: [first, second].filter { !$0.isEmpty }.joined(separator: "\n"))
+        let subtitle = s.dcPrice.map { Self.fit([line($0, dist), $0]) } ?? line(dist, power)
+        let dcPower = s.dcPrice != nil && s.kw > 0 ? power : ""
+        return Info(lat: s.lat, lon: s.lon, fast: s.dc > 0 && s.kw >= 50, title: title, subtitle: subtitle, summary: summary.isEmpty ? nil : summary,
+                    detailSubtitle: line(dist, s.ops.joined(separator: ", "), dcPower), detail: [first, second].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
     /// CarPlay's map does not answer a finger on a pin, though Apple's text says so (iOS 27.3, and in a real car): a station opens from
