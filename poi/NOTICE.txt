@@ -1,0 +1,11 @@
+Overture Maps Foundation · Places 2026-12-16.0 · Turkey search extract
+https://docs.overturemaps.org/guides/places/
+https://docs.overturemaps.org/attribution/
+
+CDLA-Permissive-2.0 (see CDLA-Permissive-2.0.txt)
+Overture Maps Foundation, Meta, Microsoft, Uberall, OpenTravel, PinMeTo, DAC
+
+CC0-1.0 · AllThePlaces
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Selected and simplified by Evpark.

@@ -276,7 +276,25 @@ final class CarMap implements SurfaceCallback {
         }
     }
 
+    private void houseNumbers(Style st) {
+        if (st.getSource("openmaptiles") == null) return;
+        for (Layer layer : st.getLayers()) {
+            if (layer instanceof SymbolLayer && "housenumber".equals(((SymbolLayer) layer).getSourceLayer())) return;
+        }
+        boolean nightMap = dark && !darkFailed;
+        String labels = nightMap ? "water_name" : "waterway_line_label";
+        if (st.getLayer(labels) == null) return;
+        SymbolLayer numbers = new SymbolLayer("evp-housenumber", "openmaptiles").withSourceLayer("housenumber");
+        numbers.setMinZoom(17f);
+        numbers.setProperties(PropertyFactory.textField(Expression.get("housenumber")),
+                PropertyFactory.textFont(new String[]{"Noto Sans Regular"}), PropertyFactory.textSize(13f),
+                PropertyFactory.textColor(nightMap ? Color.WHITE : Color.DKGRAY),
+                PropertyFactory.textHaloColor(nightMap ? Color.BLACK : Color.WHITE), PropertyFactory.textHaloWidth(1.5f));
+        st.addLayerBelow(numbers, labels);
+    }
+
     private void layers(Style st) {
+        houseNumbers(st);
         st.addImage("evp-puck", NavIcons.puck());
         st.addSource(new GeoJsonSource("evp-alt"));
         st.addSource(new GeoJsonSource("evp-rt"));

@@ -918,8 +918,25 @@ final class CarMapVC: UIViewController, MLNMapViewDelegate {
         }
     }
 
+    private func houseNumbers(_ style: MLNStyle) {
+        guard let source = style.source(withIdentifier: "openmaptiles"),
+              let labels = style.layer(withIdentifier: dark ? "water_name" : "waterway_line_label"),
+              !style.layers.contains(where: { ($0 as? MLNSymbolStyleLayer)?.sourceLayerIdentifier == "housenumber" }) else { return }
+        let numbers = MLNSymbolStyleLayer(identifier: "evp-housenumber", source: source)
+        numbers.sourceLayerIdentifier = "housenumber"
+        numbers.minimumZoomLevel = 17
+        numbers.text = NSExpression(forKeyPath: "housenumber")
+        numbers.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"])
+        numbers.textFontSize = NSExpression(forConstantValue: 13)
+        numbers.textColor = NSExpression(forConstantValue: dark ? UIColor.white : UIColor.darkGray)
+        numbers.textHaloColor = NSExpression(forConstantValue: dark ? UIColor.black : UIColor.white)
+        numbers.textHaloWidth = NSExpression(forConstantValue: 1.5)
+        style.insertLayer(numbers, below: labels)
+    }
+
     /// A new style has no route on it: the route and the cameras go back on
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+        houseNumbers(style)
         let blue = UIColor(red: 0.184, green: 0.42, blue: 1, alpha: 1)
         let rt = MLNShapeSource(identifier: "rt", shape: nil, options: nil)
         style.addSource(rt)

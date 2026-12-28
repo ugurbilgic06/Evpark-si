@@ -458,6 +458,7 @@ html[lang=ru] .hero h1,html[lang=pl] .hero h1,html[lang=de] .hero h1,html[lang=p
     </form>
 <div class="card rt" id="rt" hidden aria-live="polite">
       <div class="rt-hd"><div><span class="code">Route</span><b id="rt-n" data-raw></b></div><button class="fav-st" id="rt-fav" type="button" aria-label="Favourite" aria-pressed="false">☆</button><button class="rt-x" id="rt-x" type="button" aria-label="Close route">×</button></div>
+      <p class="note" id="rt-address" hidden>No house number listed</p>
       <p class="rt-m" id="rt-m" data-raw></p>
       <p class="rt-wx" id="rt-wx" data-raw hidden></p>
       <div class="rt-ways" id="rt-ways" role="radiogroup" hidden></div>
@@ -1583,6 +1584,7 @@ footer{padding:36px 0 120px}
 .map-off[hidden],.mapbox.live .map-off{display:none}
 .map-cap{position:absolute;inset-inline-start:14px;top:12px;padding:7px 11px;border-radius:999px;background:rgba(11,13,16,.78);color:#fff;z-index:2}
 .mk{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:999px;background:#F5B800;color:#0B0D10;font:700 .8rem/1 var(--body);box-shadow:0 8px 18px -6px rgba(0,0,0,.6),0 0 0 2px #0B0D10}
+#map3d.overview .mk{display:none}
 .mk i{width:18px;height:18px;border-radius:50%;background:#0B0D10;display:grid;place-items:center}
 .mk i::before{content:"";width:6px;height:9px;background:#F5B800;clip-path:polygon(60% 0,0 55%,45% 55%,30% 100%,100% 40%,55% 40%)}
 .loc.flash{box-shadow:0 0 0 2px var(--accent),0 20px 40px -24px var(--accent)}
@@ -2315,13 +2317,13 @@ function drawLocs(){ stLayer(); var real = !!RP; $('locs-h').hidden = !real; $('
   }).join('') : '<p class="lead">No site matches all of those. Remove a filter to see more.</p>';
   MKROWS = rows.filter(function(l){ return GEO[l.n]; }).map(function(l){ return {g:GEO[l.n], t:l.free, n:l.n}; }); setMarkers();
 }
-chips($('loc-cities'), function(b){ setMarkers.city = 1; RP = realPlaces[plL()].cities[b.dataset.i]; $('loc-far').hidden = true; locMode(); });
+chips($('loc-cities'), function(b){ setMarkers.city = 1; searchCity = RP = realPlaces[plL()].cities[b.dataset.i]; $('loc-far').hidden = true; locMode(); });
 chips($('loc-filters'), function(b){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); active[b.dataset.f] = on; drawLocs(); });
 $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subtabs .chip'); if (!b) return;
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
   [].forEach.call(d.querySelectorAll('.pane'), function(p,i){ p.classList.toggle('on', i == b.dataset.p); }); });
 /* ---------- Every public charging station of the country (stations/<lang>.json, refreshed daily) ---------- */
-var ST = {}, stShown = '', CC = {};
+var ST = {}, stShown = '', CC = {}, CITY_ZOOM = 7;
 /* Which country a place is in: that of the nearest of these points (latitude, longitude). They are not cities: each set is placed so that
    99.2% of all stations fall to their own country, also along the borders. The same line stands in CarPlay.swift and CarData.java, and
    store-kit/probe/countries.mjs checks all three. */
@@ -2381,7 +2383,9 @@ function stLayer(){ if (!MAP || !ST[stShown]) return;
   var src = MAP.getSource('st');
   if (src){ var lt = LV[stShown] ? LV[stShown].__t : 0; if (stDc !== stKey() || src.__l !== stShown || src.__lt !== lt){ src.setData(stData()); src.__l = stShown; src.__lt = lt; stDc = stKey(); } return; }
   MAP.addSource('st', {type:'geojson', data:stData(), cluster:true, clusterMaxZoom:13, clusterRadius:46}); MAP.getSource('st').__l = stShown; MAP.getSource('st').__lt = LV[stShown] ? LV[stShown].__t : 0; stDc = stKey();
-  MAP.addLayer({id:'st-cl', type:'circle', source:'st', filter:['has','point_count'], paint:{'circle-color':'#0B0D10', 'circle-opacity':.9, 'circle-stroke-color':'#F5B800', 'circle-stroke-width':2, 'circle-radius':['step',['get','point_count'], 14, 25, 18, 200, 23, 1000, 29]}});
+  var overview = ['step',['get','point_count'], 13, 25, 15, 200, 17, 1000, 19];
+  var city = ['step',['get','point_count'], 14, 25, 18, 200, 23, 1000, 29];
+  MAP.addLayer({id:'st-cl', type:'circle', source:'st', filter:['has','point_count'], paint:{'circle-color':'#0B0D10', 'circle-opacity':.9, 'circle-stroke-color':'#F5B800', 'circle-stroke-width':2, 'circle-radius':['step',['zoom'],overview,CITY_ZOOM,city]}});
   MAP.addLayer({id:'st-cn', type:'symbol', source:'st', filter:['has','point_count'], layout:{'text-field':['get','point_count_abbreviated'], 'text-size':12, 'text-font':['Noto Sans Bold']}, paint:{'text-color':'#F5B800'}});
   MAP.addLayer({id:'st-pt', type:'circle', source:'st', filter:['!',['has','point_count']], paint:{'circle-color':['case',['==',['get','dc'],1],'#F5B800','#FFFFFF'], 'circle-radius':['case',['==',['get','dc'],1],7,4.5], 'circle-stroke-color':['match',['get','lv'],1,'#22C55E',2,'#EAB308',3,'#6B7280','#0B0D10'], 'circle-stroke-width':['case',['>',['get','lv'],0],3,2]}});
   MAP.on('click', 'st-cl', function(e){ var f = e.features[0], src = MAP.getSource('st'), cid = f.properties.cluster_id;
@@ -3019,12 +3023,22 @@ function navBuild(){ var el = document.createElement('div'); el.className = 'nav
   $('nav-v').addEventListener('click', function(){ if (!NV) return; NV.voice = !NV.voice; try { localStorage.setItem('evpark-nav-voice', NV.voice ? '1' : '0'); } catch(e){} if (!NV.voice) navHush(); navVoiceBtn(); });
   $('nav-k').addEventListener('click', function(){ if (!NV) return; LAY.cam = LAY.cam ? 0 : 1; NV.camAuto = 0; try { localStorage.setItem('evpark-layers', JSON.stringify(LAY)); localStorage.setItem('evpark-cam-set', '1'); } catch(e){} layApply(); if (LAY.cam) navCamsLoad(); navVoiceBtn(); navCamCheck(); });
   return el; }
+/* The route preview can fit a whole trip. Keep manual zoom during guidance at city level. */
+function mapMinZoom(){ return NV ? CITY_ZOOM : 4.5; }
+function restoreMapMinZoom(){
+  if (!MAP || MAP.getMinZoom() === mapMinZoom()) return;
+  var atLimit = MAP.getZoom() === MAP.getMinZoom();
+  MAP.setMinZoom(mapMinZoom());
+  // NavigationControl listens for zoom, which lowering the limit alone does not emit.
+  if (atLimit) MAP.fire('zoom');
+}
 function navStart(d){ if (!d || NV) return; var me = cockpit && NEARME || d.me || NEARME, el = $('nav') || navBuild(), box = document.querySelector('.mapbox');
   if (!navigator.geolocation){ if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.'); return; }
   if (cockpit) cockpit.cancelForm();
   NV = {trip:String(Date.now()), d:d, r:null, holdUntil:0, si:0, along:0, step:1, said:{}, off:0, wrong:0, req:0, busy:false, v:0, hd:null, last:null, follow:true, voice:true, cams:[], camSaid:{}, arrived:0};
   NV.stops = navStops(d.stops).slice(); NV.via = NV.stops[0] || null;
-  if (cockpit){ if (MAP) MAP.setMinZoom(7); NV.level = +$('car-start').value; cockpit.theme(NEARME || me); cockpit.mapMode(); }
+  if (MAP) MAP.setMinZoom(mapMinZoom());
+  if (cockpit){ NV.level = +$('car-start').value; cockpit.theme(NEARME || me); cockpit.mapMode(); }
   try { NV.voice = localStorage.getItem('evpark-nav-voice') !== '0'; NV.north = localStorage.getItem('evpark-nav-north') === '1'; NV.flat = localStorage.getItem('evpark-nav-2d') === '1'; } catch(e){}
   if (camOk() && !LAY.cam && !camSet()){ LAY.cam = 1; NV.camAuto = 1; layApply(); }
   if (box && box.parentNode !== el){ NAVHOME = [box.parentNode, box.nextSibling]; el.insertBefore(box, el.firstChild); }
@@ -3057,6 +3071,7 @@ function navWatch(n){ var B = n.nobg ? null : navBg();
 function navEnd(keepPreview){ var n = NV; if (!n) return; navSearchClose(); NV = null; liveEnd(); carGo(null); navUnwatch(n); if (n.mk) n.mk.remove(); navHush(); navAwake(false, n); if (n.camAuto){ LAY.cam = 0; layApply(); }
   var el = $('nav'), box = el && el.querySelector('.mapbox'); if (box && NAVHOME){ var h = NAVHOME[1] && NAVHOME[1].parentNode === NAVHOME[0] ? NAVHOME[1] : null; NAVHOME[0].insertBefore(box, h); } NAVHOME = null;
   if (el){ el.hidden = true; el.style.removeProperty('--cr'); } document.documentElement.classList.remove('nav-on'); if (cockpit){ cockpit.theme(); cockpit.mapMode(); } topTint();
+  if (!cockpit || keepPreview) restoreMapMinZoom();
   if (MAP){ MAP.resize(); MAP.jumpTo({pitch:0, bearing:0, padding:{top:0, bottom:0, left:0, right:0}}); if ((!cockpit || keepPreview) && n.r && RT && !n.edited) rtLine({coordinates:n.r.co}, NEARME, RT); }
   if (cockpit){
     cockpit.clearEditError(n); $('ev-assumed').hidden = true;
@@ -3487,6 +3502,7 @@ function planLinks(p, d){ if (p.fail && !p.incomplete || !p.stops.length || (d.s
 function rtClear(){ if (TATIL) holidayCard(null); RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
 function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) holidayCard(null); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
+  $('rt-address').hidden = !d.streetOnly;
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
@@ -3509,18 +3525,223 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) hol
   if (d.me) return go(d.me); if (!navigator.geolocation) return off();
   navigator.geolocation.getCurrentPosition(function(g){ d.gps = 1; go([g.coords.latitude, g.coords.longitude]); }, off, {enableHighAccuracy:true, maximumAge:10000, timeout:15000}); }
 /* Plan a route: from my location or a typed place, to a typed address, place or city */
-function find(q, signal){ var c = NEARME || (RP && [RP.la, RP.lo]) || null;
-  return fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : ''), signal ? {signal:signal} : undefined).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-    .then(function(j){ var f = j.features && j.features[0]; if (!f) throw 0; var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}; }); }
+// Keep the neighbourhood, district, city and door suffix in a single Photon query.
+function trAddressQuery(q){
+  var m = /\s(cd|sk|blv)\.\s+no\s*:\s*(?=\d)/i.exec(q);
+  if (!m || !/\s+mah\.\s+/i.test(q.slice(0,m.index))) return q;
+  var road = {cd:'Caddesi', sk:'Sokak', blv:'Bulvarı'}[m[1].toLowerCase()];
+  return q.slice(0,m.index).replace(/\s+mah\.\s+/i,' ') + ' ' + road + ' ' + q.slice(m.index+m[0].length);
+}
+// Describe this result only. A street centre is not a verified door.
+function addressResult(q, p, item){
+  if (p.countrycode === 'TR' && p.type === 'street' && !p.housenumber &&
+      /\s(?:caddes[iİ]|sokak|bulvar[ıi]|cd\.|sk\.|blv\.)\s+(?:no\s*:\s*)?\d/i.test(q)){
+    item.streetOnly = true;
+    item.w = [Tf('No house number listed'), item.w].filter(Boolean).join(' · ');
+  }
+  return item;
+}
+// Only a city selected by the user should bias the search.
+var searchCity = null;
+function placeQuery(q){
+  if (ctry !== 'tr') return q;
+  var text = trAddressQuery(q.replace(/\s+/g,' '));
+  // Keep single-word shopping centre names intact (official names can include the long form).
+  return text.replace(/^(.+\s+\S+|\d+)\s+al[ıiİ][şs]ver[İiı][şs]\s+merkez[iİ]$/i,'$1 AVM')
+    .replace(/\s+hst\.$/i,' Hastanesi').replace(/\s+bld\.$/i,' Belediyesi');
+}
+function photonCenter(){ return NEARME || (searchCity && searchCity === RP && [RP.la, RP.lo]) || null; }
+function photonFeatures(query, c, signal){
+  return fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(query)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : ''), signal ? {signal:signal} : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    var features = j && j.features || [], want = wantedPlace(query);
+    // Prefer the venue to a similarly named stop, road or parking lot.
+    return !want ? features : features.slice().sort(function(a,b){
+      return Number(placeType(b.properties) === want) - Number(placeType(a.properties) === want);
+    });
+  });
+}
+function find(q, signal){
+  return photonFeatures(placeQuery(q), photonCenter(), signal)
+    .then(function(features){ var f = features[0]; if (!f) throw 0; var p = f.properties; return addressResult(q, p, {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:[p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : '')), p.city].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ')}); }); }
 $('rp-sw').addEventListener('click', function(){ var a = $('rp-a'), b = $('rp-b'), t = a.value, d = a.__p; a.value = b.value; b.value = t; a.__p = b.__p; b.__p = d; });
 /* Suggestions under the start and destination fields while you type, nearest first */
 function pick(inp, q, signal){ return inp.__p && inp.__p.n === q ? Promise.resolve(inp.__p) : find(q, signal); }
 function sugName(p){ return [p.name, p.street && (p.street + (p.housenumber ? ' ' + p.housenumber : ''))].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(', ') || p.city || ''; }
-function sugWhere(p){ return [p.district, p.city, p.state, p.country].filter(function(x, i, a){ return x && a.indexOf(x) === i && x !== p.name; }).slice(0, 2).join(', '); }
-function photonSuggestions(q, signal){ var c = NEARME || null;
-  return fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q)+(c ? '&lat='+c[0]+'&lon='+c[1] : '')+(/^(de|en|fr|it)$/.test(lang) ? '&lang='+lang : ''), signal ? {signal:signal} : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-        if (!j) return []; var seen = {}; return (j.features || []).map(function(f){ var p = f.properties; return {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:sugName(p), w:sugWhere(p)}; })
-          .filter(function(x){ var k = x.n + '|' + x.w; if (!x.n || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5); }); }
+// Keep the label separate from the selectable address. Photon often uses
+// city for the Turkish district and state for the province.
+function placeType(p){
+  var key = p.osm_value;
+  var types = {mall:'Shopping centre', shopping_mall:'Shopping centre', supermarket:'Supermarket', grocery_store:'Supermarket',
+    university:'University', school:'School', college:'School', hospital:'Hospital', pharmacy:'Pharmacy',
+    government:'Public office', townhall:'Public office', town_hall:'Public office', apartments:'Residence',
+    lodging:'Hotel', hotel:'Hotel', fuel:'Petrol station', gas_station:'Petrol station',
+    restaurant:'Restaurant', fast_food:'Restaurant', casual_eatery:'Restaurant', cafe:'Café', coffee_shop:'Café',
+    shop:'Shop', automotive_service:'Auto service', place:'Place'};
+  return Object.prototype.hasOwnProperty.call(types,key) ? types[key] : p.osm_key === 'shop' ? 'Shop' : '';
+}
+function sugWhere(p){
+  if (p.countrycode === 'TR' && placeType(p)){
+    var area = [p.district || p.locality, p.county, p.city, p.state].filter(function(x,i,a){
+      return x && x !== p.name && a.indexOf(x) === i;
+    });
+    return [Tf(placeType(p)),area.slice(0,2).join(', ')].filter(Boolean).join(' · ');
+  }
+  var parts = p.countrycode === 'TR' ? [p.district || p.locality, p.county, p.city, p.state, p.country] : [p.district, p.city, p.state, p.country];
+  return parts.filter(function(x, i, a){ return x && a.indexOf(x) === i && x !== p.name; }).slice(0, 2).join(', '); }
+function placesTrial(){
+  return NATIVE ? NAVF.poi !== 0 && NAVF.poi !== false : new URLSearchParams(location.search).get('poi') !== '0';
+}
+function placeCredits(){
+  return placesTrial() ? '<a href="poi/NOTICE.txt" target="_blank" rel="noopener">Overture Maps Foundation</a> · <a href="poi/CDLA-Permissive-2.0.txt" target="_blank" rel="noopener">CDLA-Permissive-2.0</a> / <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0-1.0</a>' : '';
+}
+function placeKey(s){
+  return s.toLowerCase().replace(/ı/g,'i').normalize('NFD').replace(/[^a-z0-9]/g,'');
+}
+function placeWords(s){
+  return s.toLowerCase().replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
+var placeCache = new Map();
+function loadPlaceRows(hash){
+  return new Promise(function(resolve, reject){
+    var worker = new Worker('place-loader.js');
+    function finish(rows){
+      clearTimeout(timer);
+      worker.terminate();
+      if (Array.isArray(rows)) resolve(rows); else reject();
+    }
+    var timer = setTimeout(finish, 4000);
+    worker.onmessage = function(e){ finish(e.data); };
+    worker.onerror = function(e){ e.preventDefault(); finish(); };
+    worker.postMessage(hash);
+  });
+}
+function placeShard(key){
+  var hash = (key.charCodeAt(0)*961 + key.charCodeAt(1)*31 + key.charCodeAt(2)) % 256;
+  if (placeCache.has(hash)) return placeCache.get(hash);
+  if (placeCache.size >= 4) placeCache.delete(placeCache.keys().next().value);
+  var task = loadPlaceRows(hash).then(function(rows){
+    return rows.map(function(row){ return {name:placeKey(row[0]), row:row}; });
+  }).catch(function(){
+    if (placeCache.get(hash) === task) placeCache.delete(hash);
+    return [];
+  });
+  placeCache.set(hash,task);
+  return task;
+}
+function wantedPlace(text){
+  return /\sAVM$/i.test(text) ? 'Shopping centre' :
+    /\sHastanesi$/i.test(text) ? 'Hospital' : /\sÜniversitesi$/i.test(text) ? 'University' : '';
+}
+function extraPlaces(q,center,signal){
+  if (!placesTrial() || (ctry !== 'tr' && stShown !== 'tr')) return null;
+  var key = placeKey(q), want = wantedPlace(q), query = placeWords(q);
+  if (key.length < 3 || !/[a-z]/.test(key)) return null;
+  return placeShard(key).then(function(rows){
+    if (signal && signal.aborted) return [];
+    var hits = [];
+    // Sorted by folded name. Only examine the common three-letter prefix.
+    var prefix = key.slice(0,3), lo = 0, hi = rows.length;
+    while (lo < hi){
+      var mid = (lo+hi) >> 1;
+      if (rows[mid].name < prefix) lo = mid+1; else hi = mid;
+    }
+    for (var i=lo; i<rows.length && rows[i].name.startsWith(prefix); i++){
+      var n=rows[i].name, r=rows[i].row, score=0;
+      if (want && placeType({osm_value:r[4]}) !== want) continue;
+      if (n === key || (r[4] === 'shopping_mall' && n+'avm' === key)) score=3;
+      else if (key.startsWith(n)){
+        var rest=key.slice(n.length);
+        // Match whole address words. "Yaka" must not match "Karşıyaka".
+        var brand=placeWords(r[0]);
+        if (rest.length>=3 && (placeKey(r[3])===rest || (query.startsWith(brand+' ') &&
+            (' '+placeWords(r[5])+' ').includes(query.slice(brand.length)+' ')))) score=2;
+      } else if (n.startsWith(key) && key.length>=4) score=1;
+      if (score) hits.push({r:r,score:score,km:center ? km(center,[r[1],r[2]]) : 0});
+    }
+    return hits.sort(function(a,b){ return b.score-a.score || a.km-b.km || b.r[6]-a.r[6]; }).slice(0,8);
+  }).catch(function(){return [];});
+}
+function mergePlaces(items,hits,features,q){
+  if (!hits.length) return items;
+  var want=wantedPlace(q), comparable=items;
+  if (want){
+    // A car park can share both the name and the coordinates of the venue.
+    features=features.filter(function(f){ return placeType(f.properties)===want; });
+    comparable=features.map(function(f){ return {n:sugName(f.properties),la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0]}; });
+  }
+  // A prefix alone adds poor suggestions when Photon found local venues.
+  var key=placeKey(q), prefixOnly=hits[0].score===1;
+  if (features.some(function(f){
+    var p=f.properties;
+    if (p.countrycode!=='TR') return false;
+    if (prefixOnly && placeType(p)) return true;
+    return p.name && placeKey(p.name)===key && p.type!=='street' && p.osm_key!=='highway' &&
+      (hits[0].score<3 || want);
+  })) return items;
+  // Do not displace a full list of local branches with more of the same.
+  if (items.length===5 && comparable.length>=5 && features.slice(0,5).every(function(f){
+    return f.properties.countrycode==='TR' && placeType(f.properties);
+  })) return items;
+  var extras=[];
+  hits.forEach(function(hit){
+    if (hit.score<hits[0].score) return;
+    var r=hit.r, key=placeKey(r[0]);
+    var radius = r[4]==='shopping_mall' ? .35 : .1;
+    if (comparable.concat(extras).some(function(x){
+      var other=placeKey(x.n.split(',')[0]);
+      return km([r[1],r[2]],[x.la,x.lo])<=radius && other && (key.startsWith(other) || other.startsWith(key));
+    })) return;
+    var area=[Tf(placeType({osm_value:r[4]}) || 'Place'),r[3]].filter(Boolean).join(' · ');
+    if (extras.some(function(x){ return x.n===r[0] && x.area===area; })) return;
+    var w=area+' · Overture Maps Foundation · CDLA-Permissive-2.0 / CC0-1.0';
+    extras.push({la:r[1],lo:r[2],n:r[0],area:area,w:w,overture:true});
+  });
+  if (!extras.length) return items;
+  // An exact domestic name may precede a different type or a foreign business. The route
+  // still uses Photon unless the user explicitly selects a suggestion.
+  var top=features[0] && features[0].properties;
+  var promote=hits[0].score===3 && hits[0].r[0]===extras[0].n &&
+    (want && !top || top && top.countrycode && top.countrycode!=='TR' && top.name && top.type==='house');
+  var keep=promote ? 0 : Math.min(items.length, hits[0].score>1 ? 1 : 3);
+  return items.slice(0,keep).concat(extras.slice(0,items.length ? 2 : 5),items.slice(keep)).slice(0,5);
+}
+function photonSuggestions(q, signal){
+  var c = photonCenter();
+  var query = placeQuery(q), extra = extraPlaces(query,c,signal), features = [];
+  var remote = extra && new AbortController();
+  var photon = photonFeatures(query,c,remote ? remote.signal : signal).then(function(rows){
+    var seen = {}; features = rows;
+    return features.map(function(f){ var p = f.properties; return addressResult(q, p, {la:f.geometry.coordinates[1], lo:f.geometry.coordinates[0], n:sugName(p), w:sugWhere(p)}); })
+      .filter(function(x){ var k = x.n + '|' + x.w; if (!x.n || seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+  });
+  if (!extra) return photon;
+  // A slow Photon request may be dropped when local matches are ready.
+  // Cancelling the search itself must still discard both sources.
+  function abortPhoton(){ remote.abort(); }
+  if (signal){
+    if (signal.aborted) abortPhoton();
+    else signal.addEventListener('abort',abortPhoton,{once:true});
+  }
+  var timer, local = new Promise(function(done){
+    timer = setTimeout(async function(){
+      if ((await extra).length){ done([]); abortPhoton(); }
+    },1500);
+  });
+  return Promise.race([photon,local]).finally(function(){
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort',abortPhoton);
+  }).catch(function(e){
+    if (signal && signal.aborted) throw e;
+    return [];
+  }).then(async function(items){
+    var timeout;
+    var limit = new Promise(function(done){ timeout=setTimeout(function(){done([]);},items.length ? 180 : 600); });
+    var hits = await Promise.race([extra,limit]);
+    clearTimeout(timeout);
+    if (signal && signal.aborted) return [];
+    return mergePlaces(items,hits,features,query);
+  });
+}
 ['rp-a', 'rp-b'].forEach(function(id){ var inp = $(id), ul = inp.nextElementSibling, tm = 0, seq = 0, items = [], sel = -1;
   function close(){ ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; }
   function choose(i){ var f = items[i]; if (!f) return; inp.value = f.n; inp.__p = f; close();
@@ -3543,7 +3764,7 @@ function photonSuggestions(q, signal){ var c = NEARME || null;
 $('rp').addEventListener('submit', function(e){ e.preventDefault(); var a = $('rp-a').value.trim(), b = $('rp-b').value.trim(), out = $('rp-out'); if (!b) return;
   if (cockpit) return cockpit.submitRoute(a,b,out);
   out.textContent = Tf('Working out the route…');
-  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
+  Promise.all([a ? pick($('rp-a'), a) : Promise.resolve(null), pick($('rp-b'), b)]).then(function(r){ out.textContent = ''; var d = {la:r[1].la, lo:r[1].lo, n:r[1].n || b, streetOnly:r[1].streetOnly}; if (r[0]) d.me = [r[0].la, r[0].lo]; routeTo(d); })
     .catch(function(){ out.textContent = Tf('Could not find that place.'); }); });
 document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[data-mk]'); if (!a) return; var id = a.dataset.mk; setTimeout(function(){ var t = $(id); if (t) t.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 350); });
 function rtFav(){ var b = $('rt-fav'), on = !!RT && favHas([RT.la, RT.lo], RT.n); b.textContent = on ? '★' : '☆'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -4557,12 +4778,33 @@ function mapNight(map, ids){ if (cockpit) return cockpit.palette(map, ids); var 
   fetch('night-map.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ T = j; apply(); }).catch(function(){});
   if (NIGHTMQ && NIGHTMQ.addEventListener) NIGHTMQ.addEventListener('change', apply); }
 function mapOff(){ $('map-off').hidden = false; }
+// Liberty's last POI tier starts above our zoom cap. Keep the stock collision
+// order (roads above places) and add the charging layers last.
+function placeLabels(map){
+  ['poi_r1','poi_r7','poi_r20'].forEach(function(id, tier){
+    var layer = map.getLayer(id);
+    if (!layer || layer.sourceLayer !== 'poi') return;
+    map.setLayerZoomRange(id, [15,15.5,16][tier], 24);
+    map.setFilter(id, ['all', map.getFilter(id), ['has','name'],
+      ['!=',['get','subclass'],'charging_station'], ['!=',['get','class'],'bus']]);
+    var layout = {
+      'symbol-sort-key':['get','rank'],
+      'text-font':['Noto Sans Regular'], 'text-padding':3,
+      'text-variable-anchor':['top','bottom'], 'text-radial-offset':.72,
+      'text-field':lang === 'tr' ? ['get','name'] : map.getLayoutProperty(id,'text-field'),
+      'icon-size':0.8, 'icon-optional':true, 'icon-padding':3,
+      'icon-image':['coalesce',['image',map.getLayoutProperty(id,'icon-image')],['image','marker']]
+    };
+    Object.keys(layout).forEach(function(k){ map.setLayoutProperty(id,k,layout[k]); });
+    map.setPaintProperty(id,'text-color','#39434e');
+  });
+}
 function startMap(){ if (mapStarted) return; mapStarted = true;
   var box = document.querySelector('.mapbox'), css = document.createElement('link'), sc = document.createElement('script');
   css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.appendChild(css);
   sc.src = 'vendor/maplibre-gl.js'; sc.onerror = function(){ mapStarted = false; mapOff(); };
   sc.onload = function(){ try {
-    var map = new maplibregl.Map({container:'map3d', style:MAPSTYLE, center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:cockpit ? false : {compact:true}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:7, maxZoom:16.5, doubleClickZoom:false, boxZoom:false, keyboard:false});
+    var map = new maplibregl.Map({container:'map3d', style:MAPSTYLE, center:[-0.1240,51.5117], zoom:10.4, pitch:55, bearing:-18, attributionControl:cockpit ? false : {compact:true, customAttribution:placeCredits()}, dragPan:true, dragRotate:false, scrollZoom:false, touchZoomRotate:true, touchPitch:false, minZoom:mapMinZoom(), maxZoom:17, doubleClickZoom:false, boxZoom:false, keyboard:false});
     if (cockpit) cockpit.credits(map);
     map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right'); map.touchZoomRotate.disableRotation();
     var gc = new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:false, maximumAge:120000, timeout:8000}, fitBoundsOptions:{maxZoom:14, duration:400}, trackUserLocation:false, showAccuracyCircle:false, showUserLocation:false}); map.addControl(gc, 'top-right');
@@ -4571,9 +4813,24 @@ function startMap(){ if (mapStarted) return; mapStarted = true;
     map.on('error', function(){ if (retry || map.getStyle()) return; mapOff(); retry = setTimeout(again, 5000); });
     window.addEventListener('online', function(){ if (retry) again(); });
     map.on('load', function(){ box.classList.add('live');
+      if (map.getMinZoom() !== mapMinZoom()) map.setMinZoom(mapMinZoom());
+      // At country scale the city buttons stack on top of the station counts.
+      function cityPins(){ map.getContainer().classList.toggle('overview', map.getZoom() < CITY_ZOOM); }
+      map.on('zoom', cityPins); cityPins();
       var base = map.getStyle().layers.map(function(l){ return l.id; }).concat('ev-buildings');
       try { var ls = map.getStyle().layers, has3d = ls.some(function(l){ return l.type === 'fill-extrusion'; }), src = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type === 'vector'; })[0];
         if (!has3d && src) map.addLayer({id:'ev-buildings', type:'fill-extrusion', source:src, 'source-layer':'building', minzoom:13, paint:{'fill-extrusion-color':'#cfd4da', 'fill-extrusion-height':['coalesce',['get','render_height'],12], 'fill-extrusion-base':['coalesce',['get','render_min_height'],0], 'fill-extrusion-opacity':.85}}); } catch (e) {}
+      try { placeLabels(map); } catch (e) {}
+      // Give street names and POIs collision priority. Use only numbers in the vector tiles.
+      try {
+        var style = map.getStyle(), labels = style.layers.find(function(l){ return l.type === 'symbol' && l.layout && l.layout['text-field']; });
+        if (style.sources.openmaptiles && !style.layers.some(function(l){ return l['source-layer'] === 'housenumber'; })){
+          map.addLayer({id:'ev-housenumber', type:'symbol', source:'openmaptiles', 'source-layer':'housenumber', minzoom:16,
+            layout:{'text-field':['get','housenumber'], 'text-font':['Noto Sans Regular'], 'text-size':12},
+            paint:{'text-color':'#39434e', 'text-halo-color':'#fff', 'text-halo-width':1.3}}, labels && labels.id);
+          base.push('ev-housenumber');
+        }
+      } catch (e) {}
       MAP = map; setMarkers(); stLayer(); mapNight(map, base); if (cockpit) cockpit.map(map); if (NATIVE){ ['movestart', 'click'].forEach(function(t){ map.on(t, function(e){ if (e.originalEvent) meHand = 1; }); }); var go = map.flyTo; map.flyTo = function(){ meHand = 1; return go.apply(map, arguments); }; if (NEARME) meDot(NEARME, false); } });
   } catch (e) {} };
   document.head.appendChild(sc); }

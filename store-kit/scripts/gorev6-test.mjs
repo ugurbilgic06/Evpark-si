@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {appHtml} from './app-html.mjs';
 import {flags,languages,open,origin,end,stop,report,deadline} from './check-browser.mjs';
 import {scene} from './check-screens.mjs';
@@ -282,6 +283,43 @@ export async function gorev6Tests(browser){
     finally{if(app) await deadline(app.context.close(),5000).catch(e=>report(label+' kapatma',false,1,e.message));}
   }
   const short={size:[360,640]};
+  await screen('arama/tr yerel öneri, lisans ve eksik parçada Photon',async({page,context,net})=>{
+    const requests=[];
+    await context.route('**/poi/**/*.gz',route=>{
+      requests.push(route.request().url());
+      if (requests.length===1) return route.fulfill({status:404});
+      return route.fulfill({body:gzipSync(JSON.stringify([['Koru',end[1],end[0],'','place','',1]]))});
+    });
+    net.onPhoton=q=>q==='Koru' ? [] : [{properties:{name:q},geometry:{coordinates:end}}];
+    await page.click('.ev-search');
+    await page.fill('#ev-query','Beşiktaş');
+    const result=page.locator('.ev-results .ev-result').first();
+    await result.getByText('Beşiktaş',{exact:true}).waitFor();
+    assert.doesNotMatch(await result.innerText(),/Overture/);
+    await page.fill('#ev-query','Koru');
+    await result.getByText(/Overture Maps Foundation/).waitFor();
+    assert.match(await result.innerText(),/CDLA-Permissive-2.0 \/ CC0-1.0/);
+    assert.equal(requests.length,2);
+    return requests.length;
+  },short);
+  await screen('harita/tr uzaklaşma, önizleme, sürüş ve dönüş',async({page})=>{
+    await page.waitForFunction(()=>fixture.map?.getLayer('st-cl'));
+    const limits=await page.evaluate(({origin,end})=>{
+      const f=fixture, m=f.map;
+      const far=()=>m.stop().jumpTo({zoom:0}).getZoom();
+      const browse=far();
+      f.ui.fitPreview([origin,[5.12,52.09]],{},0);
+      const preview=m.getMinZoom();
+      f.rtClear();
+      const cleared=far();
+      f.navStart({...f.target(end,'Son'),me:origin.slice().reverse()});
+      return [browse,preview,cleared,far()];
+    },{origin,end});
+    assert.deepEqual(limits,[4.5,0,4.5,7]);
+    await page.waitForFunction(()=>fixture.state?.r);
+    assert.equal(await page.evaluate(()=>{fixture.navEnd();return fixture.map.getMinZoom();}),4.5);
+    return 5;
+  });
   for(const work of [true,false]) await screen('rota/tr taslak Ev durağı → '+(work?'İş':'istasyon favorisi'),async({page,net})=>{
     await page.evaluate(p=>{
       localStorage.setItem('evpark-favs',JSON.stringify([fixture.target(p,'Koru DC')]));

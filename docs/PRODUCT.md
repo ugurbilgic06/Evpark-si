@@ -17,3 +17,5 @@ Elektrikli araç sürücüsüne üç şeyi söyler: nerede şarj olurum, benim a
 ## Ayrı onay isteyenler
 
 Mağazaya gönderim, TestFlight ve Play'e paket yükleme, satışı açma, fiyat, yasal metin, canlı sunucuya ya da veritabanına yazma ve `main`'e gönderim. Yeni özellik kapalı bayrakla gelir (`store-kit/app-flags.json`), onayla açılır.
+
+Bu deneme dalında Türkiye için Overture Places önerileri webde ve telefonda varsayılan olarak açıktır. Yerel sonuçlarda kaynak ve lisans görünür. Veri yoksa OpenStreetMap/Photon araması sürer. Webde `?poi=0`, telefon paketinde `"poi": 0` ile kapatılabilir. Bu istisna yayın onayı vermez.

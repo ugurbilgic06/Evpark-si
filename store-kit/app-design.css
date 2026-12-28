@@ -692,7 +692,10 @@ html.native #locations #map-off{
 }
 html.native #locations #map-off:not([hidden]){background:var(--surface);border-radius:16px;max-height:9em;margin-block:auto}
 html.native #locations .mapbox.live #map-off{display:none}
-html.native #locations .wrap:not(.ev-routing) #map-off{inset:calc(var(--t) + 124px) var(--g) 76px}
+html.native #locations .wrap:not(.ev-routing) #map-off{
+ inset:calc(var(--t) + 124px) var(--g) calc(76px - var(--controls-y,0px));
+ height:fit-content
+}
 html.native #locations .wrap:has(.mapbox:not(.live) #map-off:not([hidden])) .ev-place-pills{top:calc(var(--t) + 74px);transform:none!important}
 html.native #ev-weather{width:100%;justify-content:space-between;margin-top:12px}
 html.native .ev-weather :is(section,.wrap){padding:0;margin:0;width:100%}

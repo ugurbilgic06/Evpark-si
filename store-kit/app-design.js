@@ -926,12 +926,13 @@ if (NATIVE && NAVF.design) cockpit = (function(){
             break;
           }
           case 'symbol':
-            if (/poi|shield|housenumber|aeroway|transportation_name.*ref/.test(key)){
+            const place = layer.sourceLayer==='poi' && /^poi_r(1|7|20)$/.test(id);
+            if (!place && /poi|shield|aeroway|transportation_name.*ref/.test(key)){
               m.setLayoutProperty(id,'visibility','none');
             } else {
               set('text-color',dark?'#e6e8eb':'#2c343b');
               set('text-halo-color',halo); set('text-halo-width',1.3);
-              set('icon-opacity',0);
+              set('icon-opacity',place ? .9 : 0);
             }
             break;
         }
@@ -956,7 +957,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     attr.open=false;
   }
   function credits(m){
-    m.addControl(new maplibregl.AttributionControl({compact:true}), 'bottom-left');
+    m.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:placeCredits()}), 'bottom-left');
     const attr=one('.maplibregl-ctrl-attrib',mapBox);
     attr.dataset.raw='';
     // MapLibre initially expands compact credits as soon as the first
@@ -1002,7 +1003,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       if (frame || drag || size==='full'){ pendingPaint=true; return; }
       pins.splice(0).forEach(p => p.remove());
       const data = ST[stShown];
-      if (!data || NV || RT || !LAY.st || !m.getLayer('st-pt')) return;
+      if (!data || NV || RT || !LAY.st || m.getZoom()<CITY_ZOOM || !m.getLayer('st-pt')) return;
       const controls=[...mapBox.querySelectorAll('.maplibregl-ctrl,button:not(.ev-tag)'),search,...shortcuts.children,deck]
         .map(el=>el.getBoundingClientRect()).filter(r=>r.width && r.height);
       const bounds=mapBox.getBoundingClientRect();
@@ -1237,7 +1238,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           if (!rows.length) box.textContent=Tf('Could not find that place.');
           for (const p of rows){
             const name=[p.n,p.w].filter(Boolean).join(' · ');
-            box.append(button(name,hesc(name),()=>save({...p,n:name})));
+            box.append(button(name,hesc(name),()=>save({...p,n:p.overture ? [p.n,p.area].join(' · ') : name})));
           }
         }catch{
           if (id===version) box.textContent=Tf('Search unavailable. Try again later.');
@@ -1420,7 +1421,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       draft = stops; location.hash = '#trip'; drawLine(draftLine,draft);
       return;
     }
-    const d = {...navPlace(RT),me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
+    const d = {...navPlace(RT),streetOnly:RT.streetOnly,me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
     if (RT.holidayId){ d.holidayId=RT.holidayId; d.holidayChoice=RT.holidayChoice; }
     routeTo(d);
   }
@@ -1643,7 +1644,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       // Station indices in the nearby list and slides belong to the last location fix.
       const country=nearFrom.country;
       if (NEARME && country && country!==stShown && ST[country]) stHere(country);
-      scheduleSlides(); expandPlan(false); pinStops([]); MAP?.setMinZoom(7);
+      scheduleSlides(); expandPlan(false); pinStops([]); restoreMapMinZoom();
     }
     else {
       const r = d.alts?.[d.ai];
@@ -1670,7 +1671,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       return;
     }
     if (d.rollback){
-      const old = d.rollback; RT = old; plan(old);
+      const old = d.rollback; RT = old; plan(old); $('rt-address').hidden=!old.streetOnly;
       const r=old.alts[old.ai];
       rtLine({coordinates:r.co},old.me,old); rtWays(old);
       rtInfo(...old.inf); rtAlong(r.co,old);
@@ -2197,7 +2198,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const buttons = add(item,'div','ev-actions');
       const go = button(NV?'Change destination':'Directions',NV?'':icon('go',20)+tr('Directions'),()=>{
         if (NV) changeDestination(p);
-        else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),stops:draft.slice()}); }
+        else if (dialog.open){ dialog.close(); routeTo({...navPlace(p),streetOnly:p.streetOnly,stops:draft.slice()}); }
       },NV?'ev-key':'ev-yellow');
       const stop = button('Add stop','',()=>{ if (!NV) dialog.close(); addStop(p); },NV?'ev-yellow':'ev-key');
       stopButtons.set(p,stop);
@@ -2252,7 +2253,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     try {
       const [from,to]=await Promise.all([a && pick($('rp-a'),a,request.signal),pick($('rp-b'),b,request.signal)]);
       if (submission!==request || NV || request.signal.aborted) return;
-      routeTo({la:to.la,lo:to.lo,n:to.n||b,from:a,me:from?[from.la,from.lo]:null,stops:draft.slice()});
+      routeTo({la:to.la,lo:to.lo,n:to.n||b,streetOnly:to.streetOnly,from:a,me:from?[from.la,from.lo]:null,stops:draft.slice()});
     } catch {
       if (submission===request) out.textContent=Tf('Could not find that place.');
     } finally {

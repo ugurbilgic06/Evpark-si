@@ -30,6 +30,12 @@ node --input-type=module -e '
 import fs from "node:fs";
 import {appHtml} from "./scripts/app-html.mjs";
 const flags = JSON.parse(fs.readFileSync("app-flags.json", "utf8"));
+if (flags.poi !== 0 && flags.poi !== false && fs.existsSync("../poi/tr-20261216")) {
+  fs.copyFileSync("../place-loader.js", "www/place-loader.js");
+  fs.cpSync("../poi", "www/poi", {recursive:true});
+} else {
+  flags.poi = 0;
+}
 fs.writeFileSync("www/index.html", appHtml(flags));
 console.log("flags", flags);'
 # No service worker inside the app: the app shell is already on the device.
