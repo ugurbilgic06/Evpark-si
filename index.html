@@ -121,6 +121,10 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .btn.go{background:#16A34A;color:#fff}.btn.stop{background:#DC2626;color:#fff}
 .cm-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.cm-ask span{flex:1 1 100%}#si-push-m:empty,#push-m:empty{display:none}
 .fav-b{font:600 .86rem/1 var(--body);padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;margin:8px 0 4px}.fav-b[aria-pressed=true]{border-color:#F5B800;background:color-mix(in srgb,#F5B800 22%,var(--surface))}
+html.native #si-bosalinca{display:block;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+html.native #si-bosalinca-msg:empty{display:none}
+html.native #push-list .av-name{min-width:0;overflow-wrap:anywhere}
+html.native #push-list .av-name+.fav-x{min-height:44px;min-width:44px;flex-shrink:0}
 .favs{margin:0 0 14px;padding:16px 18px}.favs[hidden]{display:none}#fav-list:empty{display:none}.fav-empty{margin:6px 0 0}.fav-st{border:0;background:none;font-size:1.35rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:#F5B800}.fav-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fav-r button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:start}.fav-r small{display:block;color:var(--muted)}.fav-x{color:var(--muted)!important;font-size:.82rem!important}
 .fmc-ph{display:block;max-width:220px;border-radius:12px;margin-top:10px}.fmc-left.late{color:#DC2626;font-weight:700}
 .sil-a{display:flex;align-items:center;gap:6px;height:36px;margin-inline-start:auto;margin-inline-end:10px;padding:0 14px 0 11px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 .8rem/1 var(--body);text-decoration:none;white-space:nowrap}.sil-a[hidden]{display:none}.sil-a svg{width:18px;height:18px;fill:none;stroke:#F5B800;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.sil .sil-a:not([hidden]) + .sil-f:not([hidden]),.sil .sil-a:not([hidden]) + .sil-f[hidden] + .sil-m{margin-inline-start:0}@media (max-width:600px){.sil-a{width:36px;padding:0;justify-content:center;margin-inline-end:8px}.sil-a span{display:none}}@media (max-width:340px){.sil-a{display:none}}
@@ -4054,6 +4058,7 @@ function siteDraw(){ var d = ST[siCountry]; if (!d || siIdx < 0) return; var ids
   siCalc(); chgWire(gs, t, c); if (TATIL){ waitWire(c); if (waiting && waitCache.has(c[0]+','+c[1])) $('si-wait').click(); } if (REPON) repWire(ids);
   $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : '',siCountry); siteDraw(); });
   if ($('si-push')){ var pk = repKey(ids,siCountry); pushStBtn($('si-push'), !!pushStBase(siCountry, pk)); $('si-push').addEventListener('click', function(){ pushSt(this, siCountry, pk, [c[0], c[1], sn]); }); }
+  if (BOSALINCA && LVC[siCountry] && lv && (lv.f || lv.b)) availabilityWire(siCountry, c, sn);
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
   ['si-from','si-to','si-idle'].forEach(function(id){ var el = $(id); if (el) el.addEventListener('input', function(){ if (id === 'si-from') siFrom = +this.value; else if (id === 'si-to') siTo = +this.value; else siIdle = +this.value; siCalc(); }); });
@@ -4124,7 +4129,12 @@ function siCalc(){ var car = myCar, t = tarIn(siCountry), gs = siGs, cold = wx &
     h += '<tr><td data-raw><b>'+hesc(g.op)+'</b>'+(rule ? '<small>'+hesc(rule)+'</small>' : '')+'</td><td data-raw>'+hesc(txt)+'</td></tr>'; });
   $('si-idles').innerHTML = h; }
 function stNearest(la, lo){ var d = ST[stShown], bi = -1, bd = .25; if (!d) return -1; d.s.forEach(function(x, j){ if (Math.abs(x[0] - la) > .01 || Math.abs(x[1] - lo) > .01) return; var k = km([la, lo], x); if (k < bd){ bd = k; bi = j; } }); return bi; }
-function siteOpen(i, country){ siCountry = country || stShown; siIdx = i; remKeepI = -1; siteDraw(); var dlg = $('site'); if (dlg.showModal && !dlg.open) dlg.showModal(); else dlg.setAttribute('open', ''); }
+function siteOpen(i, country){ siCountry = country || stShown; siIdx = i; remKeepI = -1; siteDraw(); var dlg = $('site'); if (dlg.showModal && !dlg.open) dlg.showModal(); else dlg.setAttribute('open', '');
+  // A stop on a route can be in a different country from the map.
+  if (BOSALINCA && country && country !== stShown && LVC[country] && Date.now() - (LV[country]?.__t || 0) >= 240000){
+    lvGet(country, function(){ if (dlg.open && siCountry === country && siIdx === i) siteDraw(); });
+  }
+}
 $('site-x').addEventListener('click', function(){ var dlg = $('site'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
 $('site').addEventListener('click', function(e){ if (e.target === this && this.close) this.close(); });
 /* ---------- The app: install from the browser (PWA) ---------- */
@@ -4272,14 +4282,18 @@ favDraw();
    Each alert is an FCM topic in the app's language. The phone subscribes itself and tells our push server
    (evpark-push.vardan.systems, store-kit/push) only the topic and the language, so alerts go out only where someone follows.
    No token, device ID or address goes to our server. Topics: st_ + 16 hex of SHA-256 of "country|place" for a favourite
-   station (a driver reported it out of order or a queue), cold_lat_lon for frost nights at a place rounded to 0.1°,
+   station (a driver reported it out of order or a queue), av_ for official station availability (independent of favourites),
+   cold_lat_lon for frost nights at a place rounded to 0.1°,
    cm_ + comment id for replies to one's own comment, pr_ + country + hash for price changes, and sq_ + page + place for one's turn at shared chargers. The list stays on this phone (evpark-push) and is renewed once a day
    while the app is used; the server forgets a topic nobody renewed for 60 days. ---------- */
 var PUSHU = 'https://evpark-push.vardan.systems/sub', PUSHK = 'evpark-push', PUSHW = [], PUSHQ = Promise.resolve();
+var BOSALINCA = PUSHON && window.EVP_FLAGS?.bosalinca === 1, availabilityBusy = new Set();
 function pushP(){ return PUSHON && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging || null; }
 function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:'', r:0}; }
 function pushSave(s){ try { localStorage.setItem(PUSHK, JSON.stringify(s)); } catch(e){} pushRow(); }
-function pushTopics(s){ return Object.keys(s.t).filter(function(b){ return FIYAT || s.t[b]?.k !== 'pr'; }); }
+function pushTopics(s){ return Object.keys(s.t).filter(function(b){
+  return (FIYAT || s.t[b]?.k !== 'pr') && (BOSALINCA || s.t[b]?.k !== 'av');
+}); }
 function pushDay(){ return Math.floor(Date.now() / 864e5); }
 function pushLang(){ return LANGS.indexOf(lang) > -1 ? lang : 'en'; }
 function pushAndroid(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android'); }
@@ -4289,8 +4303,16 @@ function pushT(p, ms){ return new Promise(function(ok, no){ var t = setTimeout(f
 /* Turning alerts on and off goes one at a time, so that leaving Firebase after the last alert cannot overtake a new one */
 function pushSeq(f){ return PUSHQ = PUSHQ.then(f, f); }
 /* Tells the push server which topics have a follower in which language, 20 to a request */
-function pushSub(s){ var b = pushTopics(s), out = [];
-  for (var i = 0; i < b.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:b.slice(i, i + 20).map(function(x){ return [x, s.l]; })})}).then(function(r){ if (!r.ok) throw 0; }));
+function pushSub(s){ var out = [], groups = {other:[],fr:[],nl:[]};
+  // A new language needs a fresh reading. A failed feed must not block
+  // renewals for the other country or any of the existing alert types.
+  pushTopics(s).forEach(function(b){
+    var group = BOSALINCA && s.t[b]?.k === 'av' ? b.slice(3,5) : 'other';
+    groups[group]?.push([b,s.l]);
+  });
+  Object.values(groups).forEach(function(pairs){
+    for (var i = 0; i < pairs.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:pairs.slice(i,i+20)})}).then(function(r){ if (!r.ok) throw 0; }));
+  });
   return Promise.all(out).then(function(){ var n = pushS(); n.d = pushDay(); pushSave(n); }); }
 /* FCM auto-init is off, so the app registers itself: when an alert is turned on, and at each start while it has alerts.
    FCM's ID for this phone never leaves the phone; a short hash of it is kept to notice a new one and subscribe again. */
@@ -4331,21 +4353,26 @@ function pushReady(){ var P = pushP(); if (!P) return Promise.resolve('off');
     .then(function(p){ return p.receive === 'granted' || p.receive === 'denied' ? p : P.requestPermissions(); })
     .then(function(p){ if (p.receive !== 'granted') return 'denied'; pushChan(); return pushReg().then(function(){ return true; }); })
     .catch(function(e){ return e === 'off' ? 'off' : 'net'; }); }
-function pushOn(base, e){ return pushSeq(function(){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang();
-  return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var s = pushS(), old = s.l; s.t[base] = e; if (!old) s.l = l; pushSave(s);
-    if (FIYAT && e.k === 'pr'){
-      // A price alert needs both FCM and a server topic. Do not show success after a failed registration.
+function pushOn(base, e){ return pushSeq(function(){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang(), av = BOSALINCA && e.k === 'av';
+  function save(){ var s = pushS(); s.t[base] = e; if (!s.l) s.l = l; pushSave(s); }
+  return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var old = pushS().l;
+    if (!av) save();
+    if ((FIYAT && e.k === 'pr') || av){
+      // Both FCM and the server topic must be ready before confirming the alert.
       return pushT(fetch(PUSHU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:[[base,l]]})})).then(function(r){
-        if (!r.ok || !pushS().t[base]) throw 0;
+        if (!r.ok) throw 0;
+        if (av) save();
+        if (!pushS().t[base]) throw 0;
         if (old && old !== l) pushAll(old); return true;
       }).catch(function(){
         var n = pushS(); delete n.t[base]; pushSave(n);
         return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}).then(pushGone).then(function(){ return 'net'; });
       });
     }
-    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true; }, function(){ return 'net'; }); }); }); }
+    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true;
+  }, async function(){ if (av) await pushGone(); return 'net'; }); }); }); }
 function pushOff(base){ var off = pushSeq(function(){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return;
-  if (FIYAT && P && s.t[base].k === 'pr') return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).then(function(){
+  if (P && ((FIYAT && s.t[base].k === 'pr') || (BOSALINCA && s.t[base].k === 'av'))) return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).then(function(){
     var n = pushS(); delete n.t[base]; pushSave(n); return true;
   }, function(){ return false; });
   delete s.t[base]; pushSave(s);
@@ -4359,6 +4386,61 @@ function pushSt(btn, l, k, f){ var b = pushStBase(l, k), m = $('si-push-m'); btn
     .then(function(r){ btn.disabled = false; pushStBtn(btn, !!pushStBase(l, k)); if (m) m.textContent = r === true ? '' : pushWhy(r); }); }
 function pushFavSync(){ var s = pushS(), a = favs();
   Object.keys(s.t).forEach(function(b){ var e = s.t[b]; if (e.k === 'st' && e.f && !a.some(function(f){ return favIs(f, [e.f[0], e.f[1]], e.f[2]); })) pushOff(b); }); }
+/* Official availability. A recurring alert follows just the pin the driver
+   selected. Neither a favourite nor a driver report can enable it. */
+function availabilityButton(base, message){
+  var btn = $('si-bosalinca');
+  if (!btn || btn.dataset.base !== base) return;
+  var on = pushS().t[base]?.k === 'av';
+  btn.disabled = availabilityBusy.has(base);
+  btn.setAttribute('aria-pressed', on);
+  btn.textContent = Tf(on ? 'Turn off availability alerts' : 'Alert me when a charger becomes free');
+  $('si-bosalinca-msg').textContent = message || '';
+}
+async function availabilityWire(country, station, name){
+  var anchor = $('si-push-m') || $('si-fav'), core, base;
+  try {
+    core = await import('./bosalinca/core.js');
+    if (!core.eligible(country,station,LV[country],Date.now())) return;
+    base = await core.topic(country,station,pushHex);
+  } catch(e){ return; }
+  if (!anchor.isConnected) return; // The driver may have opened another pin.
+  $('si-rem-go')?.classList.remove('primary'); // Directions stays the station's primary action.
+  anchor.insertAdjacentHTML('afterend',
+    '<button type="button" class="fav-b" id="si-bosalinca" data-raw aria-describedby="si-bosalinca-note"></button>' +
+    '<p class="note" id="si-bosalinca-note" data-raw>'+hesc(Tf('Data updates about every 15 minutes. Alerts may arrive later.'))+'</p>' +
+    '<p class="note" id="si-bosalinca-msg" role="status" data-raw></p>');
+  var btn = $('si-bosalinca');
+  btn.dataset.base = base;
+  availabilityButton(base);
+  btn.onclick = async function(){
+    if (availabilityBusy.has(base)) return;
+    var on = !!pushS().t[base], ok = 'net';
+    if (!on && !core.eligible(country,station,LV[country],Date.now())) return siteDraw();
+    availabilityBusy.add(base);
+    availabilityButton(base);
+    try {
+      ok = on ? await pushOff(base) : await pushOn(base, {k:'av', c:country, f:station.slice(0,2), n:String(name).slice(0,60)});
+    } catch(e){} finally { availabilityBusy.delete(base); }
+    availabilityButton(base, ok === true ? '' : on ? Tf('Could not turn off the alert. Try again.') : pushWhy(ok));
+    if ($('push-dlg')?.open) pushDraw();
+  };
+}
+function availabilityOpen(base){
+  var entry = pushS().t[base];
+  if (entry?.k !== 'av' || !['fr','nl'].includes(entry.c) || !Array.isArray(entry.f)) return;
+  var country = entry.c;
+  stGet(country, function(data){
+    if (!data) return;
+    var i = data.s.findIndex(function(p){ return p[0] === entry.f[0] && p[1] === entry.f[1]; });
+    if (i < 0) return;
+    if (location.hash !== '#locations') location.hash = '#locations';
+    // Refresh even if the app cached the preceding (full) snapshot.
+    if (LV[country]) LV[country].__t = 0;
+    stHere(country);
+    setTimeout(function(){ siteOpen(i, country); }, 400);
+  });
+}
 /* Frost nights where the phone is (the weather place follows the location in the app): the server looks at tonight's
    forecast once a day, around 17:00 there. The switch sits in My car, Alerts: the app does not show the weather card. */
 function pushWxBase(){ return 'cold_' + (+city.la).toFixed(1) + '_' + (+city.lo).toFixed(1); }
@@ -4379,7 +4461,8 @@ function pushRow(){ var el = $('mc-push-s'); if (el){ var n = pushTopics(pushS()
 function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = pushTopics(s);
   $('push-empty').hidden = !!b.length;
   box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'pr' && FIYAT ? Tf('Price changes at %s', e.n) + ' · ' + (RCODE[e.c] || e.c.toUpperCase()) : e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(cyE(e.n || ''))) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
-    return '<div class="fav-r"><div><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
+    if (e.k === 'av') h = Tf('Availability at %s', e.n || Tf('Charging station')) + ' · ' + String(e.c || '').toUpperCase();
+    return '<div class="fav-r"><div' + (e.k === 'av' ? ' class="av-name"' : '') + '><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
   var c = $('push-cm'); c.hidden = !COMMON; c.setAttribute('aria-pressed', s.cm === 1); c.textContent = (s.cm === 1 ? '🔔 ' : '🔕 ') + Tf('Replies to my comments'); pushWx(); }
 function pushDlg(){ var d = $('push-dlg');
   if (!d){ d = document.createElement('dialog'); d.className = 'fav-dlg'; d.id = 'push-dlg'; d.setAttribute('aria-labelledby', 'push-t');
@@ -4389,7 +4472,15 @@ function pushDlg(){ var d = $('push-dlg');
       '<p class="note">Alerts come through Google Firebase Cloud Messaging. Our server keeps no list of phones, only which alerts are followed and in which language.</p></div>';
     document.body.appendChild(d);
     $('push-c').addEventListener('click', function(){ d.close(); });
-    d.addEventListener('click', function(e){ if (e.target === d){ d.close(); return; } var x = e.target.closest('[data-px]'); if (x) pushOff(x.dataset.px).then(function(ok){ if (ok === false) $('push-m').textContent = Tf('Unavailable right now'); pushDraw(); }); });
+    d.addEventListener('click', function(e){ if (e.target === d){ d.close(); return; } var x = e.target.closest('[data-px]'); if (!x) return;
+      var base = x.dataset.px, av = BOSALINCA && pushS().t[base]?.k === 'av';
+      if (av){ x.disabled = true; $('push-m').textContent = ''; }
+      pushOff(base).then(function(ok){
+        if (ok === false) $('push-m').textContent = Tf(av ? 'Could not turn off the alert. Try again.' : 'Unavailable right now');
+        if (av) availabilityButton(base);
+        pushDraw();
+      });
+    });
     $('push-wx').addEventListener('click', pushWxTap);
     $('push-cm').addEventListener('click', function(){ var btn = this, s = pushS(); btn.disabled = true; $('push-m').textContent = '';
       if (s.cm === 1){ s.cm = 0; pushSave(s); Promise.all(Object.keys(s.t).filter(function(b){ return s.t[b].k === 'cm'; }).map(pushOff)).then(function(){ btn.disabled = false; pushDraw(); }); return; }
@@ -4397,6 +4488,7 @@ function pushDlg(){ var d = $('push-dlg');
   pushDraw(); if (d.showModal){ if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
 /* Tapping an alert opens the station, the weather card, the comment or the shared chargers' page (also from the phone's own reminder, bq) */
 function pushOpen(d){ if (d && BQON && (d.bq || d.t === 'sq' && d.s)) return bqOpen(d.bq || d.s); if (!d || !d.t) return;
+  if (BOSALINCA && d.t === 'av') return availabilityOpen(d.b);
   if (FIYAT && d.t === 'pr'){
     var entry = pushS().t[d.b];
     if (entry?.k === 'pr' && /^[a-z]{2}$/.test(entry.c) && entry.n) fiyatOpen(entry.c,entry.n,d.type,true);

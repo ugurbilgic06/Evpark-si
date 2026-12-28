@@ -22,9 +22,17 @@ const SA = JSON.stringify({ type: 'service_account', project_id: 'evpark-test', 
 let NOW = Date.UTC(2026, 11, 22, 15, 0, 0); const realNow = Date.now; Date.now = () => NOW;
 const tokens = [], sent = []; let fcmFail = false, priceReads = 0;
 const priceFeed = { changes:[] };
+const live = {}, liveReads = [], stations = {};
+let failTopic = '';
 const rates = { countries:{tr:{cur:'₺',nets:[['Test',5,8]]}} };
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
+  const item = /^(?:https:\/\/raw\.githubusercontent\.com\/ugurbilgic06\/Evpark-si\/live\/(fr|nl)\.json\?t=\d+|https:\/\/evpark\.si\/stations\/(fr|nl)\.json)$/.exec(url);
+  if (item) {
+    if (item[1]) liveReads.push(item[1]);
+    const feed = item[1] ? live[item[1]] : stations[item[2]];
+    return feed ? Response.json(feed) : new Response(null, {status:503});
+  }
   if (url === 'https://evpark.si/data/fiyat.json') { priceReads++; return Response.json(priceFeed); }
   if (url === 'https://evpark.si/tariffs.json') return Response.json(rates);
   if (url === 'https://oauth2.googleapis.com/token') {
@@ -35,7 +43,7 @@ globalThis.fetch = async (url, o = {}) => {
     return new Response(JSON.stringify({ access_token: 'tok-' + tokens.length, expires_in: 3599 }));
   }
   const m = url.match(/^https:\/\/fcm\.googleapis\.com\/v1\/projects\/([^/]+)\/messages:send$/);
-  if (m) { const msg = JSON.parse(o.body).message; sent.push({ project: m[1], auth: o.headers.Authorization, ...msg }); return fcmFail ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ name: 'projects/x/messages/1' })); }
+  if (m) { const msg = JSON.parse(o.body).message; sent.push({ project: m[1], auth: o.headers.Authorization, ...msg }); return fcmFail || msg.topic === failTopic ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ name: 'projects/x/messages/1' })); }
   throw new Error('unexpected fetch ' + url);
 };
 // Weather: the night's temperature per place, set by the test; hours from now for 60 hours, z from the longitude
@@ -211,6 +219,109 @@ await run(Date.UTC(2027,0,15,6));
 ok(sent.length === n0+4, 'no stale alert after a delay');
 delete env.FIYAT;
 ok((await follow('tr')).st === 400, 'server off again');
+
+// FR/NL availability, using only this in-memory database and official-shaped fixtures.
+{
+  const fr = [48.85653,2.35271], other = [48.85753,2.35271], nl = [52.37,4.89];
+  const a = 'av_fr_5371_' + await sha16('fr|48.85653,2.35271');
+  const b = 'av_nl_0000_' + await sha16('nl|52.37000,4.89000');
+  const full = [0,2,0,0,0,0], free = [1,1,0,0,0,0], broken = [0,0,2,0,0,0], partial = [0,1,0,1,0,0];
+  const source = (c, counts, time = NOW) => {
+    const p = counts ? [[...(c === 'fr' ? fr : nl), ...counts]] : [];
+    if (c === 'fr') p.push([...other,...free]); // nearby, same hint, different pin
+    live[c] = {d:new Date(time).toISOString(),n:p.length,p};
+  };
+  stations.fr = {s:[[...other,22,2,0,'Voisin'],[...fr,22,2,0,'Gare']]};
+  const sub = (base, lang='tr') => call('POST',H+'/sub',{s:[[base,lang]]});
+  const events = () => sent.filter(x => x.data.t === 'av');
+  const step = 15 * 60000;
+  NOW = Date.UTC(2027,0,16,10);
+  ok((await sub(a)).st === 400, 'availability off by default');
+  env.BOSALINCA = '1';
+  await run(NOW);
+  ok(!liveReads.length, 'no feed reads with no followers');
+  for (const invalid of [a.replace('fr','de'), a+'x', a.replace('5371','53'), b.replace('0000','null')])
+    ok((await sub(invalid)).st === 400, 'reject invalid topic ' + invalid);
+  ok((await call('POST',H+'/av',{b:a})).st === 404 && (await internal('/av',{b:a})).st === 404, 'no client or report send route');
+  rlOk = false;
+  ok((await sub(a)).st === 429 && !liveReads.length, 'rate limit runs before any availability read');
+  rlOk = true;
+  source('fr',full,NOW-3600000);
+  ok((await sub(a)).st === 503, 'stale data cannot seed an alert');
+  for (const bad of [null,broken,partial,[0,0,0,0,0,0],[-1,1,0,0,0,0]]) {
+    source('fr',bad);
+    ok((await sub(a)).st === 400, 'reject missing or ambiguous pin ' + bad);
+  }
+  ok(!db.prepare("SELECT 1 FROM subs WHERE b GLOB 'av_*'").get(), 'refused subscriptions not recorded');
+  source('fr',full);
+  ok((await call('POST', H+'/sub', {s:[[a,'tr'],[a,'fr']]})).st === 204, 'two languages follow on a full reading');
+  const count = liveReads.length;
+  await sub(a);
+  ok(liveReads.length === count, 'renew without fetching or advancing the baseline');
+  NOW += step;
+  source('fr',free);
+  await sub(a);
+  await sub(a,'de'); // new language sees free as its first reading
+  await Promise.all([run(NOW),run(NOW)]);
+  const first = events();
+  ok(first.length === 2 && first.every(x => x.data.b === a && x.data.kind === 'available' &&
+    x.android.ttl === '600s' && x.apns.headers['apns-collapse-id'] === a && x.notification.body.startsWith('Gare · ')) &&
+    first.some(x => x.topic === a+'_tr' && /boşaldı/.test(x.notification.title)) &&
+    first.some(x => x.topic === a+'_fr' && /libéré/.test(x.notification.title)), 'only previously full languages, one send each on concurrent cron', first);
+  ok(!liveReads.includes('nl'), 'unfollowed country not fetched');
+  source('fr',full,NOW-step);
+  await run(NOW);
+  source('fr',free);
+  await run(NOW);
+  await run(NOW);
+  ok(events().length === 2, 'ignore repeated files and out-of-order snapshots');
+  source('nl',free);
+  ok((await sub(b,'nl')).st === 204, 'Dutch subscription accepted while free');
+  async function tick(frState, nlState=free, delta=step) {
+    NOW += delta;
+    source('fr',frState); source('nl',nlState);
+    await run(NOW);
+  }
+  await tick(free);
+  for (const invalid of [null,broken,partial,[0,0,0,1,0,0]]) {
+    await tick(full); await tick(invalid); await tick(free);
+  }
+  await tick(full); await tick(free,free,3*step);
+  ok(events().length === 2, 'first free, free to free, missing, fault, unknown and long gap are silent');
+  await tick(full,full);
+  source('fr',free,NOW+step);
+  await run(NOW);
+  ok(events().length === 2, 'future reading ignored');
+  NOW += step;
+  delete live.fr;
+  source('nl',free);
+  await run(NOW);
+  ok(events().length === 3 && events()[2].topic === b+'_nl' && /vrijgekomen/.test(events()[2].notification.title) &&
+    !events()[2].notification.body.includes('{s}'), 'NL can release during a French outage, even without a station label');
+  source('fr',free);
+  failTopic = a+'_tr';
+  await run(NOW);
+  failTopic = '';
+  await run(NOW); await run(NOW);
+  ok(events().length === 7 && events().at(-1).topic === a+'_tr', 'new full cycle sends again and retries only failed FCM language', events().map(x=>x.topic));
+  await tick(full);
+  const all = await call('POST', H+'/sub', {s:M.LANGS.map(l=>[a,l])});
+  const before = events().length;
+  await tick(free);
+  const burst = events().slice(before);
+  ok(all.st === 204 && burst.length === M.LANGS.length && M.LANGS.every(l=>burst.some(x=>
+    x.topic === a+'_'+l && x.notification.title === M.TX.available[l][0] && !x.notification.body.includes('{s}'))),
+    'all fourteen languages can receive the same release');
+  const reads = liveReads.length;
+  delete env.BOSALINCA;
+  await run(NOW);
+  ok(liveReads.length === reads && (await sub(a)).st === 400, 'worker off stops checks and renewals');
+  env.BOSALINCA = '1';
+  await run(Date.UTC(2027,3,1,3,0));
+  ok(!db.prepare("SELECT 1 FROM subs WHERE b GLOB 'av_*'").get() && !db.prepare("SELECT 1 FROM sent WHERE k GLOB 'av_*'").get() &&
+    liveReads.length === reads, 'expired topics and observations removed without polling');
+  delete env.BOSALINCA;
+}
 // Every text is there in every language, with its placeholders
 for (const k of Object.keys(M.TX)) for (const l of M.LANGS) { const t = M.TX[k][l]; ok(Array.isArray(t) && t.length === 2 && t.every(x => x && x.length < 200) && (k !== 'cold' || (/\{t\}/.test(t[0]) && /\{p\}/.test(t[1]))) && (k !== 'turn' || (/\{s\}/.test(t[0]) && /\{u\}/.test(t[1]))), 'text ' + k + ' ' + l); }
 ok(Math.abs(M.factor(-6) - 0.74) < 1e-9 && M.factor(20) === 1, 'range factor as in the app');

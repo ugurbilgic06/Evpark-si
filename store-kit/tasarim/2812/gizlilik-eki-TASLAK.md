@@ -37,3 +37,15 @@ Uygulamada CSV aktarımını seçerseniz tüm kayıtların bir kopyasını belir
 The date, home or away category, energy, amount paid and currency of each charge you save stay on your device. Entries also include the network, charging type, timer estimates and any distance you enter when available. Evpark does not add location coordinates to your history or send entries to a server. You can delete individual entries in Charging history. Clearing app or browser data also removes the entries stored there.
 
 If you export a CSV in the app, you can save a copy of all entries to a destination you choose. That copy is separate from your history. If you choose a cloud service, its privacy policy applies.
+
+## İstasyon boşalınca bildirim · Türkçe
+
+Fransa ve Hollanda’da canlı doluluk verisi bulunan bir istasyon için bildirim açarsanız uygulama istasyonun adını ve haritadaki konumunu cihazınızda saklar. Cihazınız Google Firebase Cloud Messaging üzerinden o istasyona ve dile ait konuya abone olur. Konu kodunda ülke, istasyonun herkese açık koordinatlarının son ikişer basamağı ve ülke ile koordinatlardan üretilen kısa bir SHA-256 özeti bulunur. Bu kod herkese açık istasyon verileriyle eşleştirilebilir. Telefonunuzun konumunu bu işlem için kullanmayız.
+
+Evpark bildirim sunucusu konu ve dil başına son yenileme gününü, son işlenen doluluk durumunu ve verinin zamanını saklar. Aynı konuyu aynı dilde takip eden herkes bu kaydı paylaşır. Sunucumuz cihaz listesi veya bildirim belirteci tutmaz. Dolu bir istasyonda şarj noktası boşalınca bildirim göndeririz. Bildirimde istasyonun adı görünebilir. İstasyon kartından veya Arabam bölümündeki Bildirimler’den takibi kapatabilirsiniz. Kimsenin 60 gün boyunca yenilemediği kayıtlar silinir.
+
+## Charger availability alerts · English
+
+If you enable alerts for a station with live availability data in France or the Netherlands, the app stores the station’s name and map coordinates on your device. Your device subscribes to a Google Firebase Cloud Messaging topic for that station and language. The topic code includes the country, the last two digits of each public station coordinate and a short SHA-256 hash of the country and coordinates. This code can be matched to the public station data. We do not use your phone’s location for this feature.
+
+For each topic and language, Evpark’s alert server stores the last renewal day, the most recent availability status processed and its timestamp. Everyone following the same topic in the same language shares this record. Our server keeps no device list or notification tokens. We send an alert when a charge point becomes available at a previously full station. The alert may include the station name. You can turn alerts off on the station card or under Alerts in My car. Records are deleted after 60 days without renewal by anyone.

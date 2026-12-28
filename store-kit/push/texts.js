@@ -5,6 +5,23 @@ export const LANGS = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'ru'
 // What each alert says, in the app's languages: [title, body]. {t} the night's lowest temperature, {p} the range lost,
 // {s} a shared charger page's name (the residents' own text) and {u} the number of the charge point that came free.
 export const TX = {
+  // {s} is an optional public station name followed by a separator.
+  available: {
+    en: ['A charge point became available', '{s}The data may be delayed. Tap to check before you go.'],
+    tr: ['Bir şarj noktası boşaldı', '{s}Veriler gecikebilir. Yola çıkmadan kontrol etmek için dokunun.'],
+    de: ['Ein Ladepunkt wurde frei', '{s}Die Daten können verzögert sein. Tippen Sie hier, um vor der Fahrt nachzusehen.'],
+    es: ['Se ha liberado un punto de carga', '{s}Los datos pueden llegar con retraso. Toca para comprobarlo antes de salir.'],
+    fr: ['Un point de recharge s’est libéré', '{s}Les données peuvent arriver en retard. Touchez pour vérifier avant de partir.'],
+    it: ['Si è liberato un punto di ricarica', '{s}I dati possono arrivare in ritardo. Tocca per verificare prima di partire.'],
+    pt: ['Ficou livre um ponto de carregamento', '{s}Os dados podem chegar com atraso. Toque para verificar antes de sair.'],
+    nl: ['Er is een laadpunt vrijgekomen', '{s}De gegevens kunnen vertraagd zijn. Tik om te controleren voordat je vertrekt.'],
+    pl: ['Zwolnił się punkt ładowania', '{s}Dane mogą docierać z opóźnieniem. Dotknij, aby sprawdzić przed wyjazdem.'],
+    ru: ['Освободилась точка зарядки', '{s}Данные могут запаздывать. Нажмите, чтобы проверить перед выездом.'],
+    ar: ['أصبحت نقطة شحن متاحة', '{s}قد تتأخر البيانات. اضغط للتحقق قبل الانطلاق.'],
+    ko: ['충전기에 자리가 났습니다', '{s}정보가 늦게 도착할 수 있습니다. 출발 전에 눌러서 확인하세요.'],
+    zh: ['有充電樁空出來了', '{s}資料可能有延遲。出發前請點一下確認。'],
+    ja: ['充電器が空きました', '{s}情報が遅れることがあります。出発前にタップしてご確認ください。']
+  },
   price: {
     en: ['{s} prices have changed', 'Tap to see the new rates and what a charge costs.'],
     tr: ['{s} fiyatları değişti', 'Yeni tarifeyi ve şarj maliyetini görmek için dokunun.'],
