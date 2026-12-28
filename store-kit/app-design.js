@@ -1192,6 +1192,14 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   strip.id='ev-route-level'; strip.dataset.raw=''; strip.hidden=true;
   one('.rt-hd',planBox).after(strip,$('rt-ways'));
   const scroll = add(planBox,'div','ev-plan-scroll');
+  if (VARIS || TERCIH || KIYAS){
+    // With a charge timer and alternative roads the fixed rows alone can
+    // push Start below the tabs. Let the roads scroll with the plan.
+    const roads=$('rt-ways');
+    const placeRoads=()=>shortScreen.matches ? scroll.prepend(roads) : strip.after(roads);
+    placeRoads();
+    shortScreen.addEventListener('change',placeRoads);
+  }
   const line = add(scroll,'div','ev-line');
   const arrival = add(one('.rt-hd>div',planBox),'b','ev-arrival');
   arrival.dataset.raw='';

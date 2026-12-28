@@ -294,3 +294,26 @@ ctx.rtAlong(co,d);
 assert.equal(d.charges,null);
 assert.doesNotMatch(dom['rt-al'].innerHTML,/rt-kiyas/);
 report('tarayıcı örneğinin rotası, filtre ve hedef değişince yeniden hesap',true,4);
+
+// Filtering suggestions must not transfer a confirmed charge to another
+// network sharing the same pin, or put a filtered station back on the map.
+const plaza={ops:['Rapid','Eco'],s:[
+  [40,31,300,6,0,'Hızlı tesis',6],[40,31,60,4,1,'Uygun tesis',4]
+]};
+ctx.stGet=(k,done)=>done(plaza);
+ctx.stationFilter=ctx.stationRule({kw:100,ops:['Rapid']});
+ctx.rtReadCards=readCards;
+raw=JSON.stringify([card]);
+d=trip({km:road.distance/1000,arrivalTarget:20,kiyas:{card:card.name,cur:card.cur,op:'eco'},
+  stops:[{la:40,lo:31,kiyasOp:'Eco'}],route:{cum:[0,170000],indices:[1]}});
+ctx.rtAlong(co,d);
+assert.equal(d.charges.stops[0].o[2],'Eco');
+assert.equal(d.charges.stops[0].suggested,false);
+assert.ok(d.charges.left>=20);
+assert.deepEqual(Array.from(d.fast,o=>o[2]),['Rapid']);
+assert.match(dom['rt-al'].innerHTML,/Uygun tesis/);
+d.stops=[];
+ctx.rtAlong(co,d);
+assert.equal(d.charges.stops[0].o[2],'Rapid');
+assert.equal(d.charges.stops[0].suggested,true);
+report('filtre değişse de onaylı durak kendi ağında kalır, kaldırınca filtre geçerlidir',true,2);

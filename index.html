@@ -3617,8 +3617,11 @@ function rtArrivalCard(d){
       RT.arrivalChoice = Number(input.value);
       rtAgain();
     };
-    if (cockpit) $('rt').querySelector('.ev-plan-scroll').prepend(box);
-    else $('rt-m').after(box);
+    if (cockpit){
+      const scroll = $('rt').querySelector('.ev-plan-scroll'), roads = $('rt-ways');
+      if (roads?.parentElement === scroll) roads.after(box);
+      else scroll.prepend(box);
+    } else $('rt-m').after(box);
   }
   const input = box.querySelector('select');
   if (box.dataset.lang !== lang){
@@ -3641,7 +3644,18 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   if (TERCIH && RT === d) d.stationCountries = ks;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
     if ((!driving && RT !== d) || (!KIYAS && d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
-    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (!(x[2] >= 50) || stationFilter && !stationFilter.matches(dd,x)) return; var best = 9, at = 0;
+    // A filter changes the list and new suggestions. A charging stop already
+    // added by the driver keeps its network, even at a shared pin.
+    const fixed = KIYAS && cockpit && d.stops?.filter(s=>s.kiyasOp!=null);
+    const fixedAt = x => fixed?.length && fixed.find(s=>s.la===x[0] && s.lo===x[1]);
+    const excluded = fixed?.length && stationFilter ? new Set() : null;
+    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){
+      if (!(x[2] >= 50)) return;
+      if (stationFilter && !stationFilter.matches(dd,x)){
+        if (!excluded || fixedAt(x)?.kiyasOp !== (dd.ops[x[4]] || '')) return;
+        excluded.add(x);
+      }
+      var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at);
       if (KIYAS) key += '|' + op + '|' + x[0] + ',' + x[1];
@@ -3650,7 +3664,12 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return;
       if ((TATIL || KIYAS) && !driving) stationRefs.set(x,{country:k,i:i});
       out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
-    out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
+    out.sort(function(a, b){ return a[0] - b[0]; });
+    var pick = rtPick(excluded?.size ? out.filter(o=>!excluded.has(o[1])) : out, d.km || km0);
+    if (fixed?.length) out = out.filter(o=>{
+      const stop = fixedAt(o[1]);
+      return !stop || stop.kiyasOp === o[2];
+    });
     if (driving){ cockpit.charge(d, out); return; }
     if ((cockpit || KIYAS || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d];
