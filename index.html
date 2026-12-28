@@ -4053,6 +4053,13 @@ function siteDraw(){ var d = ST[siCountry]; if (!d || siIdx < 0) return; var ids
   var waiting = TATIL && remKeepI === siIdx && $('si-places') && !$('si-places').hidden;
   var rk = remKeepI === siIdx && $('si-rem-op') ? {op:$('si-rem-op').value, m:remEdited ? $('si-rem-m').value : null, lim:$('si-rem-lim').value, cl:$('si-rem-cl').value} : null;
   $('si-body').innerHTML = h; if (cockpit) cockpit.site(c, sn, prAt(d,c,siCountry)); siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
+  if (TARIFEM) {
+    var compare = document.createElement('button');
+    compare.id = 'si-tarifem'; compare.type = 'button'; compare.className = 'btn ev-key';
+    compare.textContent = Tf('My tariffs'); compare.dataset.raw = '';
+    compare.onclick = function(){ tarifemOpen(true); };
+    $('si-body').querySelector('.si-ops').after(compare);
+  }
   if (rk && $('si-rem-op')){ if ([].some.call($('si-rem-op').options, function(o){ return o.value === rk.op; })) $('si-rem-op').value = rk.op;
     $('si-rem-lim').value = rk.lim; $('si-rem-cl').value = rk.cl; if (rk.m != null){ $('si-rem-m').value = rk.m; remEdited = true; } }
   siCalc(); chgWire(gs, t, c); if (TATIL){ waitWire(c); if (waiting && waitCache.has(c[0]+','+c[1])) $('si-wait').click(); } if (REPON) repWire(ids);
@@ -4614,7 +4621,7 @@ function plusWait(){ return PLUS.unsure ? Tf(PLUS.unsure) : PLUS.wait && Date.no
 /* An offer that was drawn before Plus came on (a payment approved later) does what was asked instead of selling Plus again */
 function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } var dl = plusDlg(), c = $('plus-ctx'); if (dl.open) return;
   if (!ctx) PLUS.sel = 0;
-  if (ctx !== 'defter') adim(({route:'teklif_rota', fav:'teklif_favori', alert:'teklif_uyari'})[ctx] || 'teklif_arabam');
+  if (ctx !== 'defter' && ctx !== 'tarifem') adim(({route:'teklif_rota', fav:'teklif_favori', alert:'teklif_uyari'})[ctx] || 'teklif_arabam');
   cnt('plus');
   PLUS.then = then || null; PLUS.msg = plusWait();
   c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
@@ -4723,6 +4730,51 @@ function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.
 function chgBar(){ var s = chgGet(), bar = $('chg'); clearInterval(chgTick); if (!s){ bar.hidden = true; return; }
   bar.hidden = false; bar.className = 'chg ' + chgState(s); $('chg-t').innerHTML = chgText(s); $('chg-b').textContent = s.t1 ? Tf('I have unplugged') : Tf('Stop charging');
   chgTick = setInterval(function(){ var x = chgGet(); if (x){ $('chg-t').innerHTML = chgText(x); $('chg').className = 'chg ' + chgState(x); var bx = $('si-chg-box'); if (bx) bx.className = 'si-chg ' + chgState(x); } var box = $('si-chg-st'); if (box && x) box.innerHTML = chgText(x); }, 20000); }
+/* My tariffs. Use the station country's data and the display currency, as
+   on the station sheet. The user's own rates are never converted. */
+var TARIFEM = window.EVP_FLAGS?.tarifem === 1, tarifemButton, tarifemBusy;
+if (TARIFEM) {
+  PLUSC.tarifem = 'Compare your charging cards with Evpark Plus.';
+  var tarifemStyle = document.createElement('link');
+  tarifemStyle.rel = 'stylesheet'; tarifemStyle.href = 'tarifem/panel.css'; document.head.append(tarifemStyle);
+  tarifemButton = document.createElement('button');
+  tarifemButton.id = 'tarifem-open'; tarifemButton.type = 'button'; tarifemButton.className = 'btn ev-key';
+  tarifemButton.textContent = 'My tariffs';
+  tarifemButton.onclick = function(){ tarifemOpen(false); };
+  $('pricing').querySelector('.acc-list').before(tarifemButton);
+}
+function tarifemChargers(cur) {
+  var t = tarIn(siCountry), from = t?.cur || CCUR[siCountry] || (EZ[siCountry] ? '€' : null);
+  function amount(p) {
+    if (!FX[from] || !FX[cur] || !Number.isFinite(p) || p<=0) return null;
+    var v = from===cur ? p : conv(p,from,cur);
+    return +v.toFixed(4) || null;
+  }
+  var choices = [];
+  siGs.forEach(function(g){
+    var n = netFor(g.op);
+    function add(type, own, price) {
+      var url = netUrl(n,t) || (own && ST[siCountry]?.url);
+      choices.push({name:g.op+' · '+type, price:amount(own ? own[0] : price),
+        low:amount(own && own[1]), url:/^https:\/\//.test(url) ? url : ''});
+    }
+    if (g.dc) add('DC',g.pd,n && n[2]);
+    if (g.ac) add('AC',g.pa,n && n[1]);
+  });
+  return choices;
+}
+async function tarifemOpen(station) {
+  if (!TARIFEM || tarifemBusy || $('tarifem-dialog')) return;
+  var country = ctry, origin = siCountry, index = siIdx;
+  tarifemBusy = true;
+  try {
+    var panel = await import('./tarifem/panel.js');
+    if (country !== ctry || station && (!$('site').open || origin !== siCountry || index !== siIdx)) return;
+    var cur = ctry === 'ru' ? '₽' : dSym();
+    panel.open({Tf,fx,sym,cur,native:NATIVE,plusGate,plusOpen},station ? tarifemChargers(cur) : []);
+  } catch(e){ alert(Tf('Unavailable right now')); }
+  finally { tarifemBusy = false; }
+}
 /* Stopping still starts the idle-fee clock. Both unplug buttons take the same
    path, including after a restart with a stopped timer. */
 var DEFTER = window.EVP_FLAGS?.defter === 1, defterButton, defterBusy;

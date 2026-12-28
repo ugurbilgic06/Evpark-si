@@ -2541,6 +2541,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     const shortcuts=add(dials,'div','ev-shortcuts');
     if (defterButton) shortcuts.append(defterButton);
+    if (tarifemButton) shortcuts.append(tarifemButton);
     if (FIYAT) shortcuts.append(fiyatButton);
     for(const [id,name,symbol] of [['ph-h','Cheapest network today','cheap'],['bill','Receipt check','receipt'],['invest','Home charging and solar','home']]){
       const target=id==='invest' ? one('#pricing .mc-go') : $(id).closest('details');

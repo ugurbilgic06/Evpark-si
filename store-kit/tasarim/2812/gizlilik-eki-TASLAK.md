@@ -49,3 +49,11 @@ Evpark bildirim sunucusu konu ve dil başına son yenileme gününü, son işlen
 If you enable alerts for a station with live availability data in France or the Netherlands, the app stores the station’s name and map coordinates on your device. Your device subscribes to a Google Firebase Cloud Messaging topic for that station and language. The topic code includes the country, the last two digits of each public station coordinate and a short SHA-256 hash of the country and coordinates. This code can be matched to the public station data. We do not use your phone’s location for this feature.
 
 For each topic and language, Evpark’s alert server stores the last renewal day, the most recent availability status processed and its timestamp. Everyone following the same topic in the same language shares this record. Our server keeps no device list or notification tokens. We send an alert when a charge point becomes available at a previously full station. The alert may include the station name. You can turn alerts off on the station card or under Alerts in My car. Records are deleted after 60 days without renewal by anyone.
+
+## Benim tarifelerim · Türkçe
+
+Kaydettiğiniz şarj kartının adı, aylık aidatı, kWh fiyatı ve para birimi yalnızca cihazınızda saklanır. Evpark kart numarası istemez. Hesaplar cihazınızda yapılır. İstasyon, girdiğiniz aylık tüketim ve karşılaştırmak için seçtiğiniz kartlar tarife kaydına eklenmez. Evpark bu bilgileri sunucuya göndermez. Kartlarım bölümünde her kartı ayrı ayrı silebilirsiniz.
+
+## My tariffs · English
+
+The name, monthly fee, price per kWh and currency of each charging card you save stay on your device. Evpark does not ask for a card number. Calculations run on your device. The station, monthly usage you enter and cards you select for a comparison are not saved with the tariff. Evpark does not send these details to a server. You can delete individual cards under My cards.

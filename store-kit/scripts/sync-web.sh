@@ -40,6 +40,10 @@ if (flags.defter === 1) {
   fs.mkdirSync("www/defter", {recursive:true});
   for (const f of ["core.js","panel.js","panel.css"]) fs.copyFileSync("../defter/"+f,"www/defter/"+f);
 }
+if (flags.tarifem === 1) {
+  fs.mkdirSync("www/tarifem", {recursive:true});
+  for (const f of ["core.js","panel.js","panel.css"]) fs.copyFileSync("../tarifem/"+f,"www/tarifem/"+f);
+}
 if (flags.bosalinca === 1 && flags.push) {
   fs.mkdirSync("www/bosalinca", {recursive:true});
   fs.copyFileSync("../bosalinca/core.js","www/bosalinca/core.js");
