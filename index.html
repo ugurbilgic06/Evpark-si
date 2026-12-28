@@ -2007,6 +2007,7 @@ var COMMON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.comm);
 /* Alerts (push notifications): app only, off until a build turns them on (window.EVP_FLAGS.push) and carries the FirebaseMessaging plugin */
 var PUSHON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.push) && !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging);
 var FIYAT = window.EVP_FLAGS?.fiyat === 1, fiyatButton, fiyatApp;
+var SITERAPOR = window.EVP_FLAGS?.siterapor === 1, siteraporButton;
 /* Shared chargers (a page for the charge points that residents share): off until a build turns them on (window.EVP_FLAGS.bq). In the
    browser a page opens at evpark.si/s/, a small page of its own. */
 var BQON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.bq);
@@ -4311,7 +4312,7 @@ document.addEventListener('click', function(e){ var b = e.target.closest && e.ta
 /* ---------- Investment: sample simulations for the paid Wallbox and solar reports (real shop prices where we have them) ---------- */
 var SIMY = {tr:1450, de:950, en:900, us:1350}, SIMD = null;
 function simCur(d, v){ return d ? cur(nf(Math.round(conv(v, d.cur)))) : ''; }
-function simUse(){ return myCar ? myCar[1] / myCar[2] * 1.15 : .18; }
+function simUse(car = myCar){ return car ? car[1] / car[2] * 1.15 : .18; }
 function simDraw(){ $('sw-why').textContent = Tf($('sw-why').dataset.k, fixS(169)); $('sp-why').textContent = Tf($('sp-why').dataset.k, fixS(189)); var d = SIMD && SIMD.countries[ctry], km_ = +$('sw-km').value, need = km_ * simUse();
   $('sw-kmv').textContent = mi() ? Math.round(km_ * MIK) + ' mi' : km_ + ' km';
   var kw = need < 9 ? 3.7 : need < 22 ? 7.4 : 11, hrs = need / (kw * .9), fit = d ? d.charg.filter(function(c){ return c.kw >= kw - .2 && c.kw <= kw + 4 && c.p; }) : [], low = fit.reduce(function(m, c){ return m == null || c.p < m ? c.p : m; }, null);
@@ -6463,7 +6464,7 @@ function cmAccClick(e){ var b = e.target.closest('button'), d = $('cm-acc'); if 
       function(){ b.disabled = false; msg.textContent = Tf('Could not send. Check your connection and try again.'); }); } }
 /* iPhone: the keyboard covers the bottom of the screen without resizing the page, so the sheet takes the part above it. iOS also
    moves that visible part down to the text field (offsetTop): the sheet's height comes from the keyboard, its place from both. */
-function cmVV(){ var v = window.visualViewport; ['cm-dlg', 'cm-acc', 'bq-dlg'].forEach(function(k){ var d = $(k); if (!d || !d.open || !v) return;
+function cmVV(){ var v = window.visualViewport; ['cm-dlg', 'cm-acc', 'bq-dlg', 'siterapor-dialog'].forEach(function(k){ var d = $(k); if (!d || !d.open || !v) return;
   var up = innerHeight - v.height > 80, kb = up ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0, a = document.activeElement, b, r, q;
   d.classList.toggle('cm-kb', up); d.style.marginBottom = kb ? kb + 'px' : ''; d.style.height = up ? Math.max(240, Math.min(innerHeight * .92, v.height - 8)) + 'px' : '';
   if (up && (b = a && a.closest('.cm-list')) && d.contains(b)){ r = a.getBoundingClientRect(); q = b.getBoundingClientRect(); if (r.bottom > q.bottom - 12) b.scrollTop += r.bottom - q.bottom + 20; } }); }
@@ -6483,7 +6484,7 @@ if (COMMON){
     if (!a) return; if (b.classList.contains('cm-k')) cmOpen(a.getAttribute('data-i')); else if (b.classList.contains('cm-r')) cmReact(a, b); });
   $('mc-comm').addEventListener('click', cmAcc); forumInit();
 }
-if ((COMMON || BQON) && window.visualViewport){ visualViewport.addEventListener('resize', cmVV); visualViewport.addEventListener('scroll', cmVV); }
+if ((COMMON || BQON || SITERAPOR) && window.visualViewport){ visualViewport.addEventListener('resize', cmVV); visualViewport.addEventListener('scroll', cmVV); }
 /* ---------- Shared chargers (flag bq): one page for the charge points that the residents of a site or a building share (server
    store-kit/queue). A resident opens the page and shares its link in the residents' group; everyone then sees which point is free,
    who is plugged in until about when and who waits next. No account: a nickname and a random key for one's own place on the page,
@@ -6698,6 +6699,33 @@ if (BQON){ bqBoot(); $('mc-bq').addEventListener('click', function(){ bqOpen(); 
   if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.EvparkLinks) Capacitor.Plugins.EvparkLinks.addListener('open', function(e){
     var u = /^https:\/\/evpark\.si\/s\/?(?:\?[^#]*)?(?:#(.*))?$/i.exec(e && e.url || ''), c = u && /^[2-9A-HJKMNP-Z]{7}$/i.exec(u[1] || ''); if (u) bqOpen(c ? c[0].toUpperCase() : ''); });
   if (fmcLN() && !(PUSHON && pushAndroid())) fmcLN().addListener('localNotificationActionPerformed', function(ev){ var x = ev && ev.notification && ev.notification.extra; if (x && x.bq) bqOpen(x.bq); }); }
+/* Residential charging report. Only the Wallbox reference consumption and
+   bq's AC ratings are shared. No personal car, shared page or account. */
+if (SITERAPOR){
+  const style = document.createElement('link');
+  // The print rules isolate the report from the rest of the page.
+  const styled = new Promise(resolve=>{
+    style.onload = ()=>resolve(true);
+    style.onerror = ()=>resolve(false);
+  });
+  style.rel = 'stylesheet'; style.href = 'siterapor/panel.css'; document.head.append(style);
+  siteraporButton = document.createElement('button');
+  siteraporButton.id = 'siterapor-open'; siteraporButton.type = 'button'; siteraporButton.className = 'btn ev-key';
+  siteraporButton.textContent = 'Residential charging report';
+  $('pricing').querySelector('.acc-list').before(siteraporButton);
+  siteraporButton.onclick = async function(){
+    if (this.disabled || $('siterapor-dialog')) return;
+    this.disabled = true;
+    try {
+      const [panel,ready] = await Promise.all([import('./siterapor/panel.js'),styled]);
+      if (!$('pricing').classList.contains('on')) return;
+      if (!ready) return alert(Tf('Unavailable right now'));
+      panel.open({Tf,fx,nf,sym,bqKw,bqIso,cmStill,cmHere,cmFocus,cmVV,native:NATIVE,
+        cur:ctry === 'ru' ? '₽' : dSym(), powers:BQK.filter(k=>k<=22), use:simUse(null)});
+    } catch(e){ alert(Tf('Unavailable right now')); }
+    finally { this.disabled = false; }
+  };
+}
 var FIX = {
   start:['Charge will not start',['Push the plug in until it clicks, at both ends.','Check the bay number on your screen matches the bay you are in.','Lock the car. Some cars only start charging when locked.','Still nothing: scan the QR code again. If money was held, it is released automatically.']],
   cable:['Cable is stuck',['Unlock the car with the key, then press unlock a second time.','Stop the session from the bay post or the payment page.','Wait 10 seconds for the socket to release.','Still locked: use the manual release in your boot. Your handbook shows where.']],

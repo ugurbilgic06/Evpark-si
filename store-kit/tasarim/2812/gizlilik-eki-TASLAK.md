@@ -81,3 +81,11 @@ Evpark sıra riskini, varış ve çıkış saatlerini ve alternatif istasyona sa
 ## Holiday queue radar · English
 
 Evpark estimates queue risk, arrival and departure times and the detour to an alternative charger on your device. When driver reports are enabled, the app requests the last 24 hours of station reports by country code from the reporting server. This request omits your location, route, selected station and travel time. Evpark does not save radar estimates.
+
+## Site Şarj Raporu · Türkçe
+
+Evpark, daire ve araç sayılarını, elektrik kapasitesini, gece yükünü, şarj gücünü, tüketimi ve girdiğiniz kWh fiyatını yalnızca cihazınızda hesaplama yapmak için kullanır. Girdiler, sonuçlar ve izin listesindeki işaretler sunucuya gönderilmez. Evpark raporu kapattığınızda bu bilgileri saklamaz. Raporu yazdırır veya PDF olarak kaydederseniz seçtiğiniz yazıcıya veya kayıt konumuna bir kopya aktarılır. Bulut hizmeti seçerseniz o hizmetin gizlilik kuralları geçerlidir.
+
+## Residential charging report · English
+
+Evpark uses the flat and vehicle counts, electrical capacity, night load, charging power, energy consumption and price per kWh you enter only to calculate the report on your device. Evpark does not send your inputs, results or checklist selections to a server or keep them after you close the report. Printing or saving a PDF sends a copy to the printer or location you choose. If you select a cloud service, its privacy policy applies.

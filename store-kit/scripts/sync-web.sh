@@ -48,6 +48,10 @@ if (flags.bosalinca === 1 && flags.push) {
   fs.mkdirSync("www/bosalinca", {recursive:true});
   fs.copyFileSync("../bosalinca/core.js","www/bosalinca/core.js");
 }
+if (flags.siterapor === 1) {
+  fs.mkdirSync("www/siterapor", {recursive:true});
+  for (const f of ["core.js","panel.js","panel.css"]) fs.copyFileSync("../siterapor/"+f,"www/siterapor/"+f);
+}
 fs.writeFileSync("www/index.html", appHtml(flags));
 console.log("flags", flags);'
 # No service worker inside the app: the app shell is already on the device.

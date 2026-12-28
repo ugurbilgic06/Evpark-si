@@ -1,0 +1,46 @@
+#siterapor-open{width:100%;min-height:46px;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+#siterapor-dialog{
+ max-height:calc(92dvh - var(--t,0px));overflow-wrap:anywhere;
+ font-variant-numeric:tabular-nums;line-height:1.35
+}
+#siterapor-dialog .cm-top{gap:12px}
+#siterapor-back{min-width:44px;max-width:30%}
+#siterapor-back[hidden]{display:none}
+#siterapor-close{flex:none;min-width:44px;min-height:44px}
+#siterapor-dialog .cm-list{flex:0 1 auto;padding-bottom:14px}
+#siterapor-dialog .cm-btn{padding:10px}
+#siterapor-dialog .cm-small,#siterapor-dialog .sr-fields label{font-size:14px;color:var(--sub,var(--muted))}
+#siterapor-dialog .sr-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}
+#siterapor-dialog .sr-fields label:last-child{grid-column:1/-1}
+#siterapor-dialog .cm-in{display:block;height:48px;margin-top:4px;padding-inline:10px}
+#siterapor-dialog [aria-invalid=true]{border-color:var(--danger,var(--bad))}
+#siterapor-message{margin:0 0 8px;color:var(--danger,var(--bad))}
+#siterapor-dialog .cm-chk{margin:0;font-weight:500}
+#siterapor-dialog .cm-chk input{width:44px;height:44px}
+#siterapor-dialog .sr-notice{margin:0 0 8px;font-weight:550}
+.sr-page dl,.sr-page dd{margin:0}
+.sr-page .sr-building{white-space:pre-wrap;margin:0}
+.sr-page dl>div{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding-block:8px;border-bottom:1px solid var(--line)}
+.sr-page dd{margin-inline-start:auto;font-weight:600}
+[dir=rtl] .sr-page dd{margin:0 auto 0 0}
+.sr-page .sr-formulas{font-size:14px}
+.sr-page .sr-formulas dd{font-weight:500}
+#siterapor-paper{display:none}
+
+/* Only the report gets a page size. Keep the rest of the site printable
+   as usual before calculation and when the user returns to the inputs. */
+@media print {
+ @page siterapor{size:A4 portrait;margin:15mm}
+ html.siterapor-print,html.siterapor-print body{
+  page:siterapor;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;
+  overflow:visible!important;background:white!important;color:#141c23;color-scheme:light
+ }
+ html.siterapor-print body>:not(#siterapor-paper),#siterapor-dialog::backdrop{display:none!important}
+ #siterapor-paper{display:block;--line:#bcc1c6;overflow-wrap:anywhere;font:10.5pt/1.32 var(--body)}
+ #siterapor-paper h3{font-size:18pt;margin:0 0 5pt}
+ #siterapor-paper h4{font-size:12pt;margin:11pt 0 4pt}
+ #siterapor-paper p{margin:3pt 0}
+ #siterapor-paper dl>div{padding:4pt 0}
+ #siterapor-paper .sr-formulas,#siterapor-paper .cm-small{font-size:10pt;color:inherit}
+ #siterapor-paper .sr-check{white-space:pre-wrap}
+}

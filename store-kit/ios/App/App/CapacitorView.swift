@@ -91,33 +91,77 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
 public final class EvparkCsvPlugin: CAPInstancePlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "EvparkCsvPlugin"
     public let jsName = "EvparkCsv"
-    public let pluginMethods = [CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods = [
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveReport", returnType: CAPPluginReturnPromise)
+    ]
 
     @MainActor private var pending: CAPPluginCall?
-    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("evpark-charges.csv")
+    @MainActor private var pendingFile: URL?
 
     @objc func save(_ call: CAPPluginCall) {
         guard let csv = call.getString("csv") else { call.reject("Missing CSV"); return }
+        export(call, name: "evpark-charges.csv") { Data(csv.utf8) }
+    }
+
+    @objc func saveReport(_ call: CAPPluginCall) {
+        guard let title = call.getString("title"), !title.isEmpty, title.utf16.count <= 120,
+              let text = call.getString("text"), !text.isEmpty, text.utf16.count <= 6000 else {
+            call.reject("Invalid report")
+            return
+        }
+        let rtl = call.getBool("rtl") ?? false
+        export(call, name: "evpark-site.pdf") {
+            // Lay out the translated text on a single A4 page, including RTL
+            // paragraphs. No web page, links or external resources are loaded.
+            let page = CGRect(x: 0, y: 0, width: 595, height: 842)
+            let area = page.insetBy(dx: 42, dy: 42)
+            let style = NSMutableParagraphStyle()
+            style.alignment = rtl ? .right : .left
+            style.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
+            style.lineSpacing = 2
+            let lines = NSMutableAttributedString(string: title + "\n\n" + text, attributes: [
+                .font: UIFont.systemFont(ofSize: 12), .foregroundColor: UIColor.black, .paragraphStyle: style
+            ])
+            lines.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: 18),
+                               range: NSRange(location: 0, length: title.utf16.count))
+            let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+            let size = CGSize(width: area.width, height: .greatestFiniteMagnitude)
+            let height = ceil(lines.boundingRect(with: size, options: options, context: nil).height)
+            let scale = min(1, area.height / height)
+            return UIGraphicsPDFRenderer(bounds: page).pdfData { context in
+                context.beginPage()
+                context.cgContext.translateBy(x: area.minX + (rtl ? area.width * (1 - scale) : 0), y: area.minY)
+                context.cgContext.scaleBy(x: scale, y: scale)
+                lines.draw(with: CGRect(x: 0, y: 0, width: area.width, height: height), options: options, context: nil)
+            }
+        }
+    }
+
+    private func export(_ call: CAPPluginCall, name: String, data: @escaping @MainActor () -> Data) {
         DispatchQueue.main.async {
             guard self.pending == nil, let parent = self.bridge?.viewController, parent.presentedViewController == nil else {
                 call.reject("Picker unavailable")
                 return
             }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             do {
-                try Data(csv.utf8).write(to: self.file, options: [.atomic, .completeFileProtection])
+                try data().write(to: file, options: [.atomic, .completeFileProtection])
             } catch {
-                call.reject("CSV export failed")
+                call.reject(name.hasSuffix(".pdf") ? "PDF export failed" : "CSV export failed")
                 return
             }
             self.pending = call
-            let picker = UIDocumentPickerViewController(forExporting: [self.file], asCopy: true)
+            self.pendingFile = file
+            let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
             picker.delegate = self
             parent.present(picker, animated: true)
         }
     }
 
     @MainActor private func finish() {
-        try? FileManager.default.removeItem(at: file)
+        if let pendingFile { try? FileManager.default.removeItem(at: pendingFile) }
+        pendingFile = nil
         pending?.resolve()
         pending = nil
     }
