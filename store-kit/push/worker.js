@@ -4,9 +4,11 @@
 //   st_<16 hex>_<lang>        a favourite station: SHA-256 of "country|place" (the station report key), first 16 hex
 //   cold_<lat>_<lon>_<lang>   cold nights at a place rounded to 0.1° (about 10 km)
 //   cm_<comment id>_<lang>    replies to one's own comment in the Community tab
+//   pr_<country>_<16 hex>_<lang>  a network's verified price changes, SHA-256 of "country|network", first 16 hex
 //   sq_<page code>_<resident>_<lang>  "your turn" at a shared charger page (store-kit/queue), for one resident's place in its queue
 // Deployed as the Cloudflare Worker "evpark-push" at https://evpark-push.vardan.systems (workers.dev off, logs off), as two
-// modules, worker.js (main) and texts.js (the alert texts), with:
+// modules plus the shared fiyat/core.js when bundled, with:
+//   FIYAT  set to "1" only when operator price alerts are enabled
 //   DB  the D1 database "evpark-push-db" (schema.sql): followed topics by language, and what was last sent
 //   WX  a service binding to the weather Worker "evpark-wx" (MET Norway's forecast)
 //   RL  a rate limit per address for POST /sub
@@ -21,10 +23,12 @@
 // sends the alert, again only after three days or when the night is at least 3 °C colder than the last one sent.
 // Every day at 03:00 UTC, topics nobody renewed for 60 days and send records older than 30 days are deleted.
 import { LANGS, TX, factor, deg } from './texts.js';
+import { networks } from '../../fiyat/core.js';
 
 const OPEN = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const TOPIC = /^(st_[0-9a-f]{16}|cold_-?\d{1,2}\.\d_-?\d{1,3}\.\d|cm_\d{1,12}|sq_[2-9A-HJKMNP-Z]{7}_[a-km-np-z2-9]{4})$/;
 const DAY = 86400000, HOUR = 3600000;
+const PRICE = /^pr_[a-z]{2}_[0-9a-f]{16}$/;
 const none = (status) => new Response(null, { status, headers: OPEN });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...OPEN, 'Content-Type': 'application/json' } });
 
@@ -50,7 +54,7 @@ async function token(env) {
   TOK = { v: j.access_token, exp: Date.now() + (Math.min(+j.expires_in || 3600, 3600) - 300) * 1000, p: sa.project_id };
   return TOK;
 }
-// One alert to each followed language. kind: broken | queue | cold | reply | turn; tag groups the alert on the phone (one per
+// One alert to each followed language. kind: broken | queue | cold | reply | turn | price; tag groups the alert on the phone (one per
 // station, place or comment); ttl: seconds the alert is still worth delivering.
 async function sendAll(env, base, langs, kind, o, data, ttl) {
   if (!env.FCM_SA || !langs.length) return 0;
@@ -140,9 +144,49 @@ async function cold(env, now) {
   if (writes.length) await env.DB.batch(writes);
   return out;
 }
+// A topic/language has a single watermark, initially the first subscription.
+// A renewal never advances it past an unsent event. No public send endpoint.
+async function prices(env, now) {
+  if (!env.FCM_SA) return;
+  const followers = (await env.DB.prepare("SELECT s.b, s.l, x.v FROM subs s JOIN sent x ON x.k = s.b || '_' || s.l WHERE s.b LIKE 'pr!_%' ESCAPE '!' AND s.seen >= ?1")
+    .bind(Math.floor(now / DAY) - 60).all()).results;
+  if (!followers.length) return;
+  const read = async path => {
+    const r = await fetch('https://evpark.si/' + path, { redirect:'error', signal:AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('price data ' + r.status);
+    return r.json();
+  };
+  const feed = await read('data/fiyat.json');
+  if (!Array.isArray(feed?.changes) || !feed.changes.length) return;
+  const tariffs = await read('tariffs.json');
+  let budget = 6;
+  for (const country of new Set(followers.map(row => row.b.slice(3,5)))) {
+    for (const net of networks(tariffs,feed,country,now)) {
+      const latest = [net.ac?.rows[0],net.dc?.rows[0]].filter(Boolean)
+        .sort((a,b) => b.published.localeCompare(a.published))[0];
+      if (!latest || now - Date.parse(latest.effective) > 3 * DAY) continue;
+      const base = 'pr_' + country + '_' + await hex16(country + '|' + net.name);
+      const published = Date.parse(latest.published);
+      for (const row of followers) {
+        if (row.b !== base || !LANGS.includes(row.l) || row.v >= published) continue;
+        const key = base + '_' + row.l;
+        const claim = await env.DB.prepare('UPDATE sent SET v = ?1, t = ?2 WHERE k = ?3 AND v = ?4')
+          .bind(published,now,key,row.v).run();
+        if (!claim.meta.changes) continue;
+        let sent = 0;
+        try {
+          sent = await sendAll(env,base,[row.l],'price',{s:net.name},{t:'pr',b:base,type:latest.type},86400);
+        } finally {
+          if (!sent) await env.DB.prepare('UPDATE sent SET v = ?1 WHERE k = ?2 AND v = ?3').bind(row.v,key,published).run();
+        }
+        if (!--budget) return;
+      }
+    }
+  }
+}
 async function tidy(env, now) {
   await env.DB.batch([env.DB.prepare('DELETE FROM subs WHERE seen < ?1').bind(Math.floor(now / DAY) - 60),
-    env.DB.prepare('DELETE FROM sent WHERE COALESCE(t, 0) < ?1 AND (c IS NULL OR c < ?2)').bind(now - 30 * DAY, Math.floor(now / DAY) - 30)]);
+    env.DB.prepare("DELETE FROM sent WHERE COALESCE(t, 0) < ?1 AND (c IS NULL OR c < ?2) AND (k NOT LIKE 'pr!_%' ESCAPE '!' OR t < ?3)").bind(now - 30 * DAY, Math.floor(now / DAY) - 30, now - 60 * DAY)]);
 }
 
 export default {
@@ -167,9 +211,12 @@ export default {
     if (t.length > 2000) return none(413);
     let b; try { b = JSON.parse(t); } catch (e) { return none(400); }
     const s = b && Array.isArray(b.s) ? b.s : null;
-    if (!s || !s.length || s.length > 20 || !s.every(x => Array.isArray(x) && x.length === 2 && TOPIC.test(String(x[0])) && LANGS.includes(String(x[1])))) return none(400);
+    if (!s || !s.length || s.length > 20 || !s.every(x => Array.isArray(x) && x.length === 2 &&
+      typeof x[0] === 'string' && (TOPIC.test(x[0]) || (env.FIYAT === '1' && PRICE.test(x[0]))) && LANGS.includes(x[1]))) return none(400);
     const day = Math.floor(now / DAY);
-    await env.DB.batch(s.map(x => env.DB.prepare('INSERT INTO subs (b, l, seen) VALUES (?1, ?2, ?3) ON CONFLICT(b, l) DO UPDATE SET seen = excluded.seen').bind(String(x[0]), String(x[1]), day)));
+    const writes = s.map(([b,l]) => env.DB.prepare('INSERT INTO subs (b, l, seen) VALUES (?1, ?2, ?3) ON CONFLICT(b, l) DO UPDATE SET seen = excluded.seen').bind(b,l,day));
+    for (const [b,l] of s) if (PRICE.test(b)) writes.push(env.DB.prepare('INSERT INTO sent (k, t, v) VALUES (?1, ?2, ?2) ON CONFLICT(k) DO UPDATE SET t = excluded.t').bind(b + '_' + l,now));
+    await env.DB.batch(writes);
     return none(204);
   },
   async scheduled(ev, env, ctx) {
@@ -177,6 +224,7 @@ export default {
     ctx.waitUntil((async () => {
       if (d.getUTCHours() === 3 && d.getUTCMinutes() < 10) await tidy(env, now);
       await cold(env, now);
+      if (env.FIYAT === '1' && d.getUTCMinutes() < 10) await prices(env, now);
     })());
   }
 };

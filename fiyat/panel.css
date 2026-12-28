@@ -1,0 +1,49 @@
+/* Layout only. The sheet, fields and actions use the existing Sinema controls. */
+#fiyat-dialog {
+  width:min(100%,620px);max-width:100%;max-height:93dvh;margin:auto auto 0;
+  color:var(--ink);background:var(--bg) var(--panel,none);padding:14px 16px calc(var(--b,0px) + 18px);
+  border:0;border-radius:27px 27px 0 0;overflow:auto;overscroll-behavior:contain;
+}
+#fiyat-dialog::backdrop{background:#060b1199}
+#fiyat-dialog .ev-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#fiyat-dialog .ev-dialog-head button{min-width:46px;min-height:46px;flex:none}
+#fiyat-open{width:100%;min-height:46px;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+#tar-body [data-fiyat]{display:block;min-height:44px;min-width:44px;border:none;padding:0;background:none;color:inherit;font:inherit;text-align:start;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+#tar-body [data-fiyat]+.netlnk{display:flex;align-items:center;min-height:44px}
+#fiyat-dialog,.fp,.fp-site{box-sizing:border-box;overflow-wrap:anywhere}
+.fp {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:16px;line-height:1.32;font-variant-numeric:tabular-nums}
+.fp *,.fp-site *{min-width:0;box-sizing:border-box}
+.fp [hidden],.fp small:empty,.fp #fp-compare:empty,.fp-site [hidden]{display:none!important}
+.fp-pair{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:10px;align-items:end}
+.fp .fp-pair label,.fp-site label{display:grid;gap:4px;font-size:14px;color:var(--sub,var(--muted))}
+.fp .ev-well,.fp-site .ev-well {
+  width:100%;max-width:100%;min-height:46px;font-size:16px;font-weight:500;color:var(--ink);
+  border:1px solid var(--edge,var(--line));border-radius:13px;background:var(--well,var(--surface));
+  padding:9px 8px;text-overflow:ellipsis;
+}
+.fp input[aria-invalid=true]{border-color:var(--bad)}
+.fp .btn {min-height:46px;justify-content:center;white-space:normal;margin:0;width:100%}
+.fp button:disabled{opacity:.65}
+.fp small{display:block;font-size:13px;color:var(--sub,var(--muted));line-height:1.35}
+.fp a,.fp-site a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--brass,var(--ink));text-underline-offset:3px}
+.fp-row {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding-block:3px;font-size:14px}
+.fp-row strong {font-weight:560;direction:ltr;unicode-bidi:isolate;font-size:16px;margin-inline-start:auto}
+.fp-quote .fp-row{padding:0;font-weight:550;font-size:16px}
+.fp-quote small{margin-block:1px 6px}
+#fp-price strong,.fp-delta strong{font-size:18px}
+.fp-delta{padding-block-start:10px;margin-top:6px;border-top:1px solid var(--line)}
+#fp-history{border-top:1px solid var(--line);margin-top:4px;padding-top:12px}
+#fp-history h3{font:550 17px/1.25 var(--body);margin:0 0 6px}
+.fp-change{padding-bottom:8px;font-size:14px}
+.fp-bar{direction:ltr;background:var(--gold,var(--accent));margin-block:8px}
+.fp-bar i{display:block;height:7px;background:var(--brass,var(--ink))}
+html.native main.fp-site{max-width:620px;margin:auto;padding:16px var(--g) calc(20px + var(--b))}
+.fp-site header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fp-site h1{font:520 24px/1.2 var(--body);margin:12px 0 18px}
+.fp-site header .ev-well{max-width:36%}
+@media(max-height:680px){
+  #fiyat-dialog{padding-top:10px}
+  .fp{gap:7px}
+  html.native main.fp-site{padding-top:8px}
+  .fp-site h1{font-size:20px;margin-block:8px 12px}
+}

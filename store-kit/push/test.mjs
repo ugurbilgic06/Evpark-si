@@ -20,9 +20,13 @@ const pem = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.ex
 const SA = JSON.stringify({ type: 'service_account', project_id: 'evpark-test', client_email: 'push@evpark-test.iam.gserviceaccount.com', private_key: pem });
 
 let NOW = Date.UTC(2026, 11, 22, 15, 0, 0); const realNow = Date.now; Date.now = () => NOW;
-const tokens = [], sent = []; let fcmFail = false;
+const tokens = [], sent = []; let fcmFail = false, priceReads = 0;
+const priceFeed = { changes:[] };
+const rates = { countries:{tr:{cur:'₺',nets:[['Test',5,8]]}} };
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
+  if (url === 'https://evpark.si/data/fiyat.json') { priceReads++; return Response.json(priceFeed); }
+  if (url === 'https://evpark.si/tariffs.json') return Response.json(rates);
   if (url === 'https://oauth2.googleapis.com/token') {
     const f = new URLSearchParams(o.body), [h, b, s] = f.get('assertion').split('.');
     const good = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', rsa.publicKey, Buffer.from(s, 'base64url'), enc.encode(h + '.' + b));
@@ -164,6 +168,49 @@ db.prepare('INSERT INTO sent (k, t) VALUES (?, ?)').run('cm_999', Date.UTC(2026,
 await run(Date.UTC(2027, 0, 10, 3, 5));
 ok(!db.prepare("SELECT 1 FROM subs WHERE b = 'cm_999'").get() && !db.prepare("SELECT 1 FROM sent WHERE k = 'cm_999'").get(), 'old rows deleted at 03:00');
 ok(db.prepare("SELECT COUNT(*) AS n FROM subs WHERE b = ?").get(ANK).n === 2, 'renewed followers kept');
+// The operator feed is public, but nobody can send an alert through /sub.
+const pr = 'pr_tr_' + await sha16('tr|Test'), follow = l => call('POST',H+'/sub',{s:[[pr,l]]});
+ok((await follow('tr')).st === 400 && !priceReads, 'prices off by default');
+env.FIYAT = '1';
+ok((await call('POST',H+'/sub',{s:[['pr_tr_x','tr']]})).st === 400, 'bad price topic');
+ok((await call('POST',H+'/pr',{})).st === 404, 'no public price send');
+await run(Date.UTC(2027,0,10,6));
+ok(priceReads === 0, 'no price feed request without a follower');
+await follow('tr'); await follow('de');
+n0 = sent.length;
+const change = {country:'tr',network:'Test',type:'dc',kind:'price',confirmed:true,
+  effective:'2027-01-10',verified:'2027-01-10',source:'https://example.invalid/rates',
+  published:'2027-01-10T05:00:00Z',from:[7,7],to:[8,8]};
+priceFeed.changes = [change];
+await run(NOW + 3600000);
+ok(sent.length === n0 && priceReads === 1, 'no historical alerts on first follow');
+change.published = '2027-01-10T07:30:00Z'; change.kind = 'correction';
+await run(NOW + 3600000);
+ok(sent.length === n0, 'corrections never trigger price alerts');
+change.kind = 'price'; change.confirmed = false;
+await run(NOW + 3600000);
+ok(sent.length === n0, 'unverified price ignored');
+change.confirmed = true; rates.countries.tr.nets[0][2] = 9;
+await run(NOW + 3600000);
+ok(sent.length === n0, 'tariff and change must agree');
+rates.countries.tr.nets[0][2] = 8;
+await follow('tr'); await follow('ja');
+fcmFail = true;
+await run(NOW + 3600000);
+ok(sent.length === n0+2, 'only the two languages following before publication');
+fcmFail = false;
+await Promise.all([run(NOW),run(NOW)]);
+const priceMessages = sent.slice(n0+2);
+ok(priceMessages.length === 2 && priceMessages.every(m=>m.data.t==='pr' && m.data.b===pr && m.data.type==='dc') &&
+  priceMessages.some(m=>m.topic===pr+'_tr' && m.notification.title==='Test fiyatları değişti') &&
+  priceMessages.some(m=>m.topic===pr+'_de' && /Sie/.test(m.notification.body)), 'retry per language and atomic claim',priceMessages);
+await run(NOW + 3600000);
+ok(sent.length === n0+4, 'price sent once');
+change.published = '2027-01-10T12:30:00Z';
+await run(Date.UTC(2027,0,15,6));
+ok(sent.length === n0+4, 'no stale alert after a delay');
+delete env.FIYAT;
+ok((await follow('tr')).st === 400, 'server off again');
 // Every text is there in every language, with its placeholders
 for (const k of Object.keys(M.TX)) for (const l of M.LANGS) { const t = M.TX[k][l]; ok(Array.isArray(t) && t.length === 2 && t.every(x => x && x.length < 200) && (k !== 'cold' || (/\{t\}/.test(t[0]) && /\{p\}/.test(t[1]))) && (k !== 'turn' || (/\{s\}/.test(t[0]) && /\{u\}/.test(t[1]))), 'text ' + k + ' ' + l); }
 ok(Math.abs(M.factor(-6) - 0.74) < 1e-9 && M.factor(20) === 1, 'range factor as in the app');

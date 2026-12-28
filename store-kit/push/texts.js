@@ -5,6 +5,22 @@ export const LANGS = ['en', 'tr', 'de', 'es', 'fr', 'it', 'pt', 'nl', 'pl', 'ru'
 // What each alert says, in the app's languages: [title, body]. {t} the night's lowest temperature, {p} the range lost,
 // {s} a shared charger page's name (the residents' own text) and {u} the number of the charge point that came free.
 export const TX = {
+  price: {
+    en: ['{s} prices have changed', 'Tap to see the new rates and what a charge costs.'],
+    tr: ['{s} fiyatları değişti', 'Yeni tarifeyi ve şarj maliyetini görmek için dokunun.'],
+    de: ['Preisänderung bei {s}', 'Tippen Sie hier für die neuen Preise und Ihre Ladekosten.'],
+    es: ['Han cambiado los precios de {s}', 'Toque para ver las nuevas tarifas y el coste de la recarga.'],
+    fr: ['Les tarifs de {s} ont changé', 'Touchez pour voir les nouveaux tarifs et le coût de votre recharge.'],
+    it: ['Sono cambiate le tariffe di {s}', 'Tocchi per vedere le nuove tariffe e il costo della ricarica.'],
+    pt: ['Os preços de {s} mudaram', 'Toque para ver as novas tarifas e o custo do carregamento.'],
+    nl: ['Nieuwe tarieven bij {s}', 'Tik voor de nieuwe tarieven en de kosten van je laadbeurt.'],
+    pl: ['Zmiana cen w sieci {s}', 'Dotknij, aby zobaczyć nowe stawki i koszt ładowania.'],
+    ru: ['Цены в сети {s} изменились', 'Нажмите, чтобы узнать новые тарифы и стоимость зарядки.'],
+    ar: ['تغيّرت أسعار {s}', 'اضغط للاطّلاع على التعرفة الجديدة وتكلفة الشحن.'],
+    ko: ['{s} 충전 요금 변경', '새 요금과 충전 비용을 확인하려면 누르세요.'],
+    zh: ['{s} 充電費率已調整', '點一下查看新費率和充電費用。'],
+    ja: ['{s} の料金が変わりました', 'タップして新しい料金と充電費用を確認できます。']
+  },
   broken: {
     en: ['Favourite charger reported out of order', 'A driver reported it a moment ago. Tap to see it and the chargers nearby.'],
     tr: ['Favori istasyonunuz arızalı bildirildi', 'Bir sürücü az önce bildirdi. Görmek ve yakındaki istasyonlara bakmak için dokunun.'],

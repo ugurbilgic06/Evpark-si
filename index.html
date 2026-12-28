@@ -1954,6 +1954,7 @@ if (NATIVE) document.documentElement.classList.add('native');
 var COMMON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.comm);
 /* Alerts (push notifications): app only, off until a build turns them on (window.EVP_FLAGS.push) and carries the FirebaseMessaging plugin */
 var PUSHON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.push) && !!(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging);
+var FIYAT = window.EVP_FLAGS?.fiyat === 1, fiyatButton, fiyatApp;
 /* Shared chargers (a page for the charge points that residents share): off until a build turns them on (window.EVP_FLAGS.bq). In the
    browser a page opens at evpark.si/s/, a small page of its own. */
 var BQON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.bq);
@@ -3989,12 +3990,13 @@ favDraw();
    (evpark-push.vardan.systems, store-kit/push) only the topic and the language, so alerts go out only where someone follows.
    No token, device ID or address goes to our server. Topics: st_ + 16 hex of SHA-256 of "country|place" for a favourite
    station (a driver reported it out of order or a queue), cold_lat_lon for frost nights at a place rounded to 0.1°,
-   cm_ + comment id for replies to one's own comment, and sq_ + page + place for one's turn at shared chargers. The list stays on this phone (evpark-push) and is renewed once a day
+   cm_ + comment id for replies to one's own comment, pr_ + country + hash for price changes, and sq_ + page + place for one's turn at shared chargers. The list stays on this phone (evpark-push) and is renewed once a day
    while the app is used; the server forgets a topic nobody renewed for 60 days. ---------- */
 var PUSHU = 'https://evpark-push.vardan.systems/sub', PUSHK = 'evpark-push', PUSHW = [], PUSHQ = Promise.resolve();
 function pushP(){ return PUSHON && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging || null; }
 function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:'', r:0}; }
 function pushSave(s){ try { localStorage.setItem(PUSHK, JSON.stringify(s)); } catch(e){} pushRow(); }
+function pushTopics(s){ return Object.keys(s.t).filter(function(b){ return FIYAT || s.t[b]?.k !== 'pr'; }); }
 function pushDay(){ return Math.floor(Date.now() / 864e5); }
 function pushLang(){ return LANGS.indexOf(lang) > -1 ? lang : 'en'; }
 function pushAndroid(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android'); }
@@ -4004,7 +4006,7 @@ function pushT(p, ms){ return new Promise(function(ok, no){ var t = setTimeout(f
 /* Turning alerts on and off goes one at a time, so that leaving Firebase after the last alert cannot overtake a new one */
 function pushSeq(f){ return PUSHQ = PUSHQ.then(f, f); }
 /* Tells the push server which topics have a follower in which language, 20 to a request */
-function pushSub(s){ var b = Object.keys(s.t), out = [];
+function pushSub(s){ var b = pushTopics(s), out = [];
   for (var i = 0; i < b.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:b.slice(i, i + 20).map(function(x){ return [x, s.l]; })})}).then(function(r){ if (!r.ok) throw 0; }));
   return Promise.all(out).then(function(){ var n = pushS(); n.d = pushDay(); pushSave(n); }); }
 /* FCM auto-init is off, so the app registers itself: when an alert is turned on, and at each start while it has alerts.
@@ -4034,7 +4036,7 @@ function pushReg(){ var P = pushP(); pushListen();
 function pushGone(){ var P = pushP(), s = pushS(); if (!P || !s.r || Object.keys(s.t).length) return;
   return pushT(P.unregister()).then(function(){ var n = pushS(); n.r = 0; n.f = ''; pushSave(n); return pushApple(false); }, function(){}); }
 /* Subscribes every alert in the app's language (after a language change or a new FCM ID) */
-function pushAll(old){ var P = pushP(), l = pushLang(), b = Object.keys(pushS().t);
+function pushAll(old){ var P = pushP(), l = pushLang(), b = pushTopics(pushS());
   return Promise.all(b.map(function(x){ return (old && old !== l ? pushT(P.unsubscribeFromTopic({topic:x + '_' + old})).catch(function(){}) : Promise.resolve())
     .then(function(){ return pushT(P.subscribeToTopic({topic:x + '_' + l})); }).catch(function(){}); }))
     .then(function(){ var s = pushS(); s.l = l; pushSave(s); return pushSub(s); }).catch(function(){}); }
@@ -4048,8 +4050,22 @@ function pushReady(){ var P = pushP(); if (!P) return Promise.resolve('off');
     .catch(function(e){ return e === 'off' ? 'off' : 'net'; }); }
 function pushOn(base, e){ return pushSeq(function(){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang();
   return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var s = pushS(), old = s.l; s.t[base] = e; if (!old) s.l = l; pushSave(s);
+    if (FIYAT && e.k === 'pr'){
+      // A price alert needs both FCM and a server topic. Do not show success after a failed registration.
+      return pushT(fetch(PUSHU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:[[base,l]]})})).then(function(r){
+        if (!r.ok || !pushS().t[base]) throw 0;
+        if (old && old !== l) pushAll(old); return true;
+      }).catch(function(){
+        var n = pushS(); delete n.t[base]; pushSave(n);
+        return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}).then(pushGone).then(function(){ return 'net'; });
+      });
+    }
     if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true; }, function(){ return 'net'; }); }); }); }
-function pushOff(base){ var off = pushSeq(function(){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return; delete s.t[base]; pushSave(s);
+function pushOff(base){ var off = pushSeq(function(){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return;
+  if (FIYAT && P && s.t[base].k === 'pr') return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).then(function(){
+    var n = pushS(); delete n.t[base]; pushSave(n); return true;
+  }, function(){ return false; });
+  delete s.t[base]; pushSave(s);
   if (P) return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}); }); pushSeq(pushGone); return off; }
 function pushWhy(r){ return Tf(r === 'denied' ? 'Notifications are off for Evpark. Turn them on in your phone settings.' : r === 'off' ? 'Alerts do not work on this phone.' : 'Could not turn the alert on. Check your connection and try again.'); }
 /* A favourite station: an alert when a driver reports it out of order or a queue. It goes when the favourite goes. */
@@ -4076,10 +4092,10 @@ function pushCmAsk(id, x, msg, ask){ var s = pushS(), base = 'cm_' + id, e = {k:
   box.addEventListener('click', function(ev){ var b = ev.target.closest('[data-pa]'); if (!b) return; var yes = b.dataset.pa === '1', n = pushS(); n.cm = yes ? 1 : 0; pushSave(n); box.remove();
     if (yes) pushOn(base, e).then(function(r){ msg.textContent = r === true ? Tf('We will let you know when someone replies.') : pushWhy(r); }); }); }
 /* My car, Alerts: what is on, with Remove, and replies to one's comments on or off */
-function pushRow(){ var el = $('mc-push-s'); if (el){ var n = Object.keys(pushS().t).length; el.textContent = n ? String(n) : ''; } }
-function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = Object.keys(t);
+function pushRow(){ var el = $('mc-push-s'); if (el){ var n = pushTopics(pushS()).length; el.textContent = n ? String(n) : ''; } }
+function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = pushTopics(s);
   $('push-empty').hidden = !!b.length;
-  box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(cyE(e.n || ''))) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
+  box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'pr' && FIYAT ? Tf('Price changes at %s', e.n) + ' · ' + (RCODE[e.c] || e.c.toUpperCase()) : e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(cyE(e.n || ''))) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
     return '<div class="fav-r"><div><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
   var c = $('push-cm'); c.hidden = !COMMON; c.setAttribute('aria-pressed', s.cm === 1); c.textContent = (s.cm === 1 ? '🔔 ' : '🔕 ') + Tf('Replies to my comments'); pushWx(); }
 function pushDlg(){ var d = $('push-dlg');
@@ -4090,7 +4106,7 @@ function pushDlg(){ var d = $('push-dlg');
       '<p class="note">Alerts come through Google Firebase Cloud Messaging. Our server keeps no list of phones, only which alerts are followed and in which language.</p></div>';
     document.body.appendChild(d);
     $('push-c').addEventListener('click', function(){ d.close(); });
-    d.addEventListener('click', function(e){ if (e.target === d){ d.close(); return; } var x = e.target.closest('[data-px]'); if (x) pushOff(x.dataset.px).then(pushDraw); });
+    d.addEventListener('click', function(e){ if (e.target === d){ d.close(); return; } var x = e.target.closest('[data-px]'); if (x) pushOff(x.dataset.px).then(function(ok){ if (ok === false) $('push-m').textContent = Tf('Unavailable right now'); pushDraw(); }); });
     $('push-wx').addEventListener('click', pushWxTap);
     $('push-cm').addEventListener('click', function(){ var btn = this, s = pushS(); btn.disabled = true; $('push-m').textContent = '';
       if (s.cm === 1){ s.cm = 0; pushSave(s); Promise.all(Object.keys(s.t).filter(function(b){ return s.t[b].k === 'cm'; }).map(pushOff)).then(function(){ btn.disabled = false; pushDraw(); }); return; }
@@ -4098,6 +4114,11 @@ function pushDlg(){ var d = $('push-dlg');
   pushDraw(); if (d.showModal){ if (!d.open) d.showModal(); } else d.setAttribute('open', ''); }
 /* Tapping an alert opens the station, the weather card, the comment or the shared chargers' page (also from the phone's own reminder, bq) */
 function pushOpen(d){ if (d && BQON && (d.bq || d.t === 'sq' && d.s)) return bqOpen(d.bq || d.s); if (!d || !d.t) return;
+  if (FIYAT && d.t === 'pr'){
+    var entry = pushS().t[d.b];
+    if (entry?.k === 'pr' && /^[a-z]{2}$/.test(entry.c) && entry.n) fiyatOpen(entry.c,entry.n,d.type,true);
+    return;
+  }
   if (d.t === 'st' && d.c && d.k){ var go = function(){ var S = ST[d.c]; if (!S) return; var i = S.s.findIndex(function(x){ return x[0].toFixed(4) + ',' + x[1].toFixed(4) === d.k; }); if (i < 0) return;
       if (location.hash !== '#locations') location.hash = '#locations'; setTimeout(function(){ siteOpen(i); }, 400); };
     if (d.c !== stShown) stGet(d.c, function(x){ if (x) stHere(d.c); go(); }); else go(); return; }
@@ -4107,15 +4128,15 @@ function pushOpen(d){ if (d && BQON && (d.bq || d.t === 'sq' && d.s)) return bqO
     if (p.length === 3 && p[1] !== '' && p[2] !== '' && isFinite(p[1]) && isFinite(p[2]) && pushWxBase() !== d.b){ city = CITIES.filter(function(c){ return e && c.n === e.n; })[0] || {n:e && e.n || city.n, la:+p[1], lo:+p[2]}; loadWx(); }
     if (location.hash !== '#home') location.hash = '#home'; else window.scrollTo(0, 0); } }
 /* At start: listen for taps; with alerts on, register, follow a language change and renew the list once a day */
-function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P) return; if (!Object.keys(s.t).length){ pushSeq(pushGone); return; }
+function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P) return; if (!pushTopics(s).length){ pushSeq(pushGone); return; }
   P.checkPermissions().then(function(p){ if (p.receive !== 'granted') return; pushChan();
     return pushReg().then(function(){ var n = pushS(); if (n.l && n.l !== pushLang()) return pushAll(n.l); if (n.d !== pushDay()) return pushSub(n); }); }).catch(function(){}); }
 /* A language change by the person; the one at start waits for pushInit, which first checks the permission */
-function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !Object.keys(s.t).length || s.l === pushLang()) return; pushChan();
+function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !pushTopics(s).length || s.l === pushLang()) return; pushChan();
   pushSeq(function(){ var n = pushS(); if (n.l !== pushLang()) return pushAll(n.l); }); }
 if (PUSHON){
   pushListen();
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (Object.keys(s.t).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (pushTopics(s).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });
   pushRow(); setTimeout(pushInit, 1500);
 }
 /* ---------- Counts (app only), sent without an ID to our counter at vardan.systems (Cloudflare): five actions (welcome finished,
@@ -4729,7 +4750,35 @@ function drawIdles(){ var t = tarNow(), box = $('pi-idles'); if (!t || !box) ret
     return '<tr><td data-raw><b>'+hesc(n[0])+'</b>'+(rule ? '<small>'+hesc(rule)+'</small>' : '')+'</td><td data-raw>'+v+'</td></tr>'; }).join('');
   $('pi-src').textContent = t.idleSrc ? Tf('Idle fees: %s. Operators must show them at the station and on their website.', t.idleSrc) : ''; }
 $('pi-idle').addEventListener('input', function(){ piIdle = +this.value; drawIdles(); });
+// Price history is free. The database of confirmed changes is separate from the quoted price table.
+function fiyatOpen(country, network, type, refresh){
+  if (!FIYAT) return;
+  fiyatApp.then(function(app){ return app.open({country:country || ctry,network:network,type:type,refresh:refresh}); })
+    .catch(function(){ fiyatButton.textContent = Tf('Unavailable right now'); });
+}
+if (FIYAT){
+  var fiyatStyle = document.createElement('link');
+  fiyatStyle.rel = 'stylesheet'; fiyatStyle.href = 'fiyat/panel.css'; document.head.append(fiyatStyle);
+  fiyatButton = document.createElement('button');
+  fiyatButton.id = 'fiyat-open'; fiyatButton.type = 'button'; fiyatButton.className = 'btn ev-key';
+  fiyatButton.dataset.raw = ''; fiyatButton.dataset.feat = 'tariffs'; fiyatButton.hidden = true;
+  $('pricing').querySelector('.acc-list').before(fiyatButton);
+  fiyatButton.onclick = function(){ fiyatOpen(); };
+  $('tar-body').addEventListener('click',function(e){
+    var b = e.target.closest('[data-fiyat]'); if (b) fiyatOpen(ctry,b.dataset.fiyat);
+  });
+  fiyatApp = import('./fiyat/app.js').then(function(m){ return m.setup({
+    button:fiyatButton, native:NATIVE, Tf:Tf, sym:sym, fx:fx, pct:pct, lang:function(){ return lang; },
+    country:function(){ return ctry; }, region:function(c){ return RCODE[c] || c.toUpperCase(); },
+    rates:function(){ return {countries:TAR,checked:TARDAY ? new Date(TARDAY).toISOString().slice(0,10) : ''}; },
+    car:function(){ return myCar && {name:$('hw-car').textContent,capacity:myCar[1],acOnly:myCar[6] === 1,from:+$('car-from').value,to:+$('car-to').value}; },
+    share:NATIVE && Capacitor.Plugins?.Share,
+    push:PUSHON && {state:pushS,hex:pushHex,on:pushOn,off:pushOff,why:pushWhy}
+  }); });
+  fiyatApp.catch(function(){ fiyatButton.textContent = Tf('Unavailable right now'); });
+}
 function drawPricing(){ var t = tarNow(), r = $('alert-price');
+  if (FIYAT && fiyatButton) fiyatApp.then(function(app){ app.refresh(); }).catch(function(){});
   $('tar-real').hidden = !t; $('tar-src').hidden = !t; $('tar-sample').hidden = true;
   $('pr-code').textContent = t ? 'Prices · published network tariffs' : 'Prices'; $('pr-h').textContent = t ? 'What charging costs today' : 'Charging prices'; $('pr-lead').hidden = !t;
   $('pr-lead').textContent = t ? 'Per-kWh prices that the main networks publish, checked every day. They change, so confirm on the network\'s own page or app before you plug in.' : PR0.lead;
@@ -4737,7 +4786,10 @@ function drawPricing(){ var t = tarNow(), r = $('alert-price');
   $('c-net-f').hidden = !t; $('c-stay-f').hidden = !!t; $('c-mem-f').hidden = !!t; $('c-park-l').hidden = !!t;
   if (t){ var nets = t.nets.slice().sort(function(a, b){ return netMin(a) - netMin(b); }), all = [];
     nets.forEach(function(n){ if (n[1]) all.push(n[1]); if (n[2]) all.push(n[2]); });
-    $('tar-body').innerHTML = nets.map(function(n){ return '<tr><td data-raw>'+hesc(n[0])+netA(n, Tf('Today\'s price list'))+'</td><td data-raw>'+(n[1] ? '<b>'+cfmt(n[1], t)+'</b> /kWh' : '–')+'</td><td data-raw>'+(n[2] ? '<b>'+cfmt(n[2], t)+'</b> /kWh' : '–')+'</td></tr>'; }).join('');
+    $('tar-body').innerHTML = nets.map(function(n){
+      var name = hesc(n[0]);
+      if (FIYAT) name = '<button type="button" data-fiyat="'+name+'">'+name+'</button>';
+      return '<tr><td data-raw>'+name+netA(n, Tf('Today\'s price list'))+'</td><td data-raw>'+(n[1] ? '<b>'+cfmt(n[1], t)+'</b> /kWh' : '–')+'</td><td data-raw>'+(n[2] ? '<b>'+cfmt(n[2], t)+'</b> /kWh' : '–')+'</td></tr>'; }).join('');
     $('tar-src').innerHTML = hesc(Tf('Sources: %s', t.src))+' · '+hesc(Tf('checked on %s', CARDATE))+'. '+hesc(Tf('A dash means the network does not publish that price.'));
     $('deals').innerHTML = nets.map(function(n, i){ return '<div class="deal'+(i ? '' : ' best')+'"><span data-raw>'+hesc(n[0])+'<br><small style="color:var(--muted)">'+[n[1] ? 'AC '+cfmt(n[1], t) : '', n[2] ? 'DC '+cfmt(n[2], t) : ''].filter(Boolean).join(' · ')+'</small></span><b data-raw>'+cfmt(netMin(n), t)+'</b></div>'; }).join('');
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), st = hi < 3 ? .01 : .1;

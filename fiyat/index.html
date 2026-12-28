@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="native">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+<title>Evpark</title>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../store-kit/app-design.css">
+<link rel="stylesheet" href="panel.css">
+<style>
+/* The design is normally inlined at the root of the native bundle. */
+@font-face{font-family:SiteOnest;src:url(../fonts/onest/onest-latin.woff2) format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F}
+@font-face{font-family:SiteOnest;src:url(../fonts/onest/onest-latin-ext.woff2) format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+html.native{--body:SiteOnest,Geist,system-ui,sans-serif}
+body{margin:0}
+</style>
+</head>
+<body>
+<main class="fp-site" hidden>
+  <header>
+    <a href="../#pricing" dir="ltr">Evpark</a>
+    <select id="fp-country" class="ev-well"></select>
+    <select id="fp-lang" class="ev-well"></select>
+  </header>
+  <h1></h1>
+  <div class="fp"></div>
+</main>
+<script src="../i18n.js"></script>
+<script type="module" src="site.js"></script>
+</body>
+</html>

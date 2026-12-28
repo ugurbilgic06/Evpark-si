@@ -1,0 +1,11 @@
+## Fiyat takibi · Türkçe
+
+Takip ettiğiniz şarj ağları cihazınızda saklanır. Fiyat bildirimlerini açarsanız cihazınız Google Firebase Cloud Messaging üzerinden ülke, şarj ağı ve dil için bir bildirim konusuna abone olur. Evpark sunucusu konu ve dil bazında son yenileme zamanını ve eski bildirimleri tekrar göndermemek için hangi zamana kadar olan değişiklikleri işlediğini kaydeder. Aynı konuyu aynı dilde takip edenler bu kayıtları paylaşır. Sunucumuz cihaz listesi veya bildirim belirteci tutmaz. Yenilenmeyen kayıtlar 60 gün sonra silinir. Takibi fiyat ekranından durdurabilirsiniz.
+
+Maliyet hesabı cihazınızda yapılır. Paylaştığınız bağlantının # işaretinden sonraki bölümünde seçtiğiniz ülke, dil, şarj türü, ağ adları ve varsa enerji miktarı (kWh) bulunur. Bağlantıyı alanlar bu bilgileri görebilir. Araç modeli ve konum bağlantıya eklenmez.
+
+## Price alerts · English
+
+The charging networks you follow are stored on your device. If you enable price alerts, your device subscribes to a Google Firebase Cloud Messaging topic for the country, charging network and language. For each topic and language, Evpark records the last renewal time and a cutoff time to avoid sending old alerts again. All followers of the same topic in the same language share these records. Our server keeps no device list or notification tokens. Records expire after 60 days without renewal. You can stop following a network on the prices screen.
+
+Costs are calculated on your device. The part of a shared link after the # sign contains the selected country, language, charging type, network names and, if provided, energy amount (kWh). Anyone who receives the link can see these details. The link omits your vehicle model and location.

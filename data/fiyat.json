@@ -1,0 +1,61 @@
+{
+  "networks": {
+    "tr": {
+      "Trugo": { "dc": [12, 14.98] },
+      "ZES": { "ac": [10.99, 10.99], "dc": [12.99, 16.49], "verified": "2026-12-17", "pending": true },
+      "Eşarj": { "dc": [9.9, 14.9], "link": "https://esarj.com/fiyatlandirma" },
+      "TÜVTURK": { "link": "https://www.tuvturk.com.tr/elektrikli-sarj-uniteleri-tarife-fiyatlari.aspx" },
+      "WATMobilite": { "ac": [9.99, 10.99], "dc": [11.99, 14.49], "verified": "2026-12-22" },
+      "Otopriz": { "ac": [7.92, 9.90], "dc": [9.73, 13.90], "verified": "2026-12-22" },
+      "Ovolt": { "ac": [9.99, 9.99], "dc": [10.49, 14.49], "verified": "2026-12-22" },
+      "Aksa Şarj": { "ac": [9.90, 10.90], "dc": [11.99, 13.99], "verified": "2026-12-22" }
+    },
+    "de": {
+      "ALDI": { "dc": [0.44, 0.47] },
+      "Vattenfall InCharge": { "dc": [0.44, 0.49] },
+      "Lidl (Lidl Plus)": { "dc": [0.44, 0.47] }
+    },
+    "fr": {
+      "Electra": { "dc": [0.39, 0.64] },
+      "TotalEnergies": { "ac": [0.52, 0.55], "dc": [0.62, 0.65] },
+      "Allego": { "dc": [0.49, 0.59] }
+    },
+    "nl": {
+      "Allego": { "ac": [0.42, 0.62] },
+      "Lidl": { "ac": [0.42, 0.55] },
+      "Shell Recharge": { "link": "https://www.shell.nl/elektrisch-opladen/Tarieven.html" }
+    },
+    "en": {
+      "Osprey": { "dc": [0.79, 0.84] },
+      "bp pulse": { "dc": [0.79, 0.89] },
+      "Pod Point (Tesco)": { "dc": [0.62, 0.69] },
+      "Tesla Supercharger": { "dc": [0.55, 0.90], "dcRef": 0.69, "link": "https://www.tesla.com/support/charging/supercharger/fees" }
+    },
+    "es": {
+      "Repsol": { "dc": [0.48, 0.62] },
+      "Zunder": { "dc": [0.50, 0.54] }
+    },
+    "it": { "Enel X Way": { "dc": [0.79, 0.82] } },
+    "us": {
+      "Electrify America": { "dc": [0.48, 0.70], "dcRef": 0.60 },
+      "Tesla Supercharger": { "dc": [0.41, 0.96], "dcRef": 0.65 }
+    },
+    "ca": { "Circuit électrique": { "dc": [0.38, 0.62], "dcRef": 0.44 } },
+    "au": {
+      "NRMA": { "dc": [0.69, 0.99] },
+      "Tesla Supercharger": { "dc": [0.37, 0.74] },
+      "Chargefox": { "dc": [0.59, 0.79], "dcRef": 0.72 }
+    },
+    "sg": {
+      "Tesla Supercharger": { "dc": [0.63, 0.91], "dcRef": 0.77 },
+      "Shell Recharge": { "link": "https://www.shell.com.sg/shell-recharge-for-ev/idle-fees-frequently-asked-questions.html" }
+    },
+    "ko": {
+      "환경부 (한국환경공단)": { "link": "https://ev.or.kr/nportal/evcarInfo/initEvcarChargePriceV2.do" },
+      "SK일렉링크 (SK Electlink)": { "link": "https://skelectlink.co.kr/membership/charge" }
+    },
+    "zh": { "EVOASIS": { "dc": [6.5, 14.9] } },
+    "ja": { "e-Mobility Power": { "dc": [110, 143] } }
+  },
+  "changes": []
+}

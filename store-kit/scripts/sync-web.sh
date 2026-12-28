@@ -31,6 +31,11 @@ node --input-type=module -e '
 import fs from "node:fs";
 import {appHtml} from "./scripts/app-html.mjs";
 const flags = JSON.parse(fs.readFileSync("app-flags.json", "utf8"));
+// fiyat: the same price comparison as the static site. data/fiyat.json is already in data/.
+if (flags.fiyat === 1) {
+  fs.mkdirSync("www/fiyat", {recursive:true});
+  for (const f of ["core.js","panel.js","panel.css","app.js"]) fs.copyFileSync("../fiyat/"+f,"www/fiyat/"+f);
+}
 fs.writeFileSync("www/index.html", appHtml(flags));
 console.log("flags", flags);'
 # No service worker inside the app: the app shell is already on the device.
