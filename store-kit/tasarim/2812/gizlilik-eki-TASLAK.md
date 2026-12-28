@@ -57,3 +57,11 @@ Kaydettiğiniz şarj kartının adı, aylık aidatı, kWh fiyatı ve para birimi
 ## My tariffs · English
 
 The name, monthly fee, price per kWh and currency of each charging card you save stay on your device. Evpark does not ask for a card number. Calculations run on your device. The station, monthly usage you enter and cards you select for a comparison are not saved with the tariff. Evpark does not send these details to a server. You can delete individual cards under My cards.
+
+## Şarj planlarını karşılaştırma · Türkçe
+
+Evpark şarj süresini, maliyeti ve olası tasarrufu cihazınızda hesaplar. Plan seçiminiz ve varsa bu yolculuk için seçtiğiniz kart ile ağ eşleşmesi sunucuya gönderilmez ve kaydedilmez. Önerilen bir durağı rotanıza eklerseniz konumu rota hesaplanırken kullanılır.
+
+## Comparing charging plans · English
+
+Evpark calculates charging time, cost and potential savings on your device. Your plan preference and any card and network pairing you choose for this trip are neither saved nor sent to a server. If you add a suggested stop to your route, its location is used to calculate the route.

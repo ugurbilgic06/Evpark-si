@@ -1435,6 +1435,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const d = {...navPlace(RT),me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
     if (RT.holidayId){ d.holidayId=RT.holidayId; d.holidayChoice=RT.holidayChoice; }
     if (RT.arrivalChoice!=null) d.arrivalChoice=RT.arrivalChoice;
+    if (RT.kiyas) d.kiyas={...RT.kiyas};
     routeTo(d);
   }
   // A station card has no projection along the route. Compare the added
@@ -1472,6 +1473,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const dest=edit?.d || (NV ? NV.d : RT);
     if (stops.some(s=>same(s,x)) || same(dest,x)) return;
     const order=stops.slice(), place=navPlace(x);
+    if (x.kiyasOp!=null) place.kiyasOp=x.kiyasOp;
     if (x.at!=null) place.at=x.at;
     if (x.extra!=null) place.extra=x.extra;
     order.splice(insertAt(NV,stops,dest,x),0,place);
@@ -1645,6 +1647,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function plan(d){
     clearWays();
+    if (KIYAS && !d?.inf) $('rt-kiyas')?.remove();
     if (d && (!low() || drag || frame)) rest('closed');
     wrap.classList.toggle('ev-routing',!!d); deck.hidden = !!d;
     mapMode(); fastPins(d);
@@ -1715,19 +1718,36 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   // Keep suggestions distinct from confirmed waypoints. The route service
   // only sees a suggested charger after the driver accepts it.
-  function chargingPlan(out,d){
+  function chargingPlan(out,d,choice){
     d.charges=null;
     const candidates=rtPlan(out,d);
-    if (!candidates || candidates.no || plusGate()) return candidates;
+    if (!candidates || candidates.no) return candidates;
+    if (plusGate()) return choice ? rtComparePlans(candidates,out,d,choice) : candidates;
     // Re-run the energy model using only routed stations, at their leg ends.
     const stops=d.stops||[], r=d.route||d.alts?.[d.ai];
     const accepted=stops.flatMap((s,i)=>{
-      const o=out.find(o=>o[1][0]===s.la && o[1][1]===s.lo);
+      const here=o=>o[1][0]===s.la && o[1][1]===s.lo;
+      const o=(s.kiyasOp!=null && out.find(o=>here(o) && o[2]===s.kiyasOp)) || out.find(here);
       if (!o) return [];
       const at=r?.cum[r.indices[(d.leg||0)+i]];
       return [[at==null ? o[0] : Math.max(0,at-(d.offset||0))/1000,...o.slice(1)]];
     });
     const plan=rtPlan(accepted,d,true);
+    if (choice && !candidates.fail){
+      // Use routed leg lengths for confirmed stops. Once the routed stops
+      // suffice, compare allocations there without undoing the driver's edits.
+      const known=new Map(accepted.map(o=>[o[1],o]));
+      const pool=!plan.fail ? accepted : !accepted.length ? out :
+        out.filter(o=>o[0]>=5 || known.has(o[1])).map(o=>known.get(o[1])||o).sort((a,b)=>a[0]-b[0]);
+      const fast=!plan.fail ? plan : !accepted.length ? candidates : rtPlan(pool,d,true);
+      if (!fast.fail){
+        const selected=rtComparePlans(fast,pool,d,choice,known);
+        for (const s of selected.stops) s.suggested=!known.has(s.o[1]);
+        d.charges=selected.stops.some(s=>s.suggested)
+          ? {fail:true,incomplete:true,stops:selected.stops} : selected;
+        return d.charges;
+      }
+    }
     if (plan.fail && d.arrivalTarget!=null){
       // A partial plan charges to 80% at every stop. Use one feasible chain for
       // both routed and suggested stops, with the routed distances where known.
@@ -1784,6 +1804,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+content+'</div>');
       item.dataset.charge=s.o[0];
       const target={la:x[0],lo:x[1],at,n:a.dataset.n};
+      if (KIYAS) target.kiyasOp=s.o[2];
       const existing=(d.stops||[]).findIndex(p=>same(p,target));
       if(existing!==-1){
         const stop=line.querySelectorAll('[data-at]')[existing];
@@ -2004,6 +2025,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       a.classList.remove('go-rt'); a.removeAttribute('href');
       const target={la:+a.dataset.la,lo:+a.dataset.lo,n:a.dataset.n};
       const suggestion=d.charges?.stops.find(s=>s.o[1][0]===target.la && s.o[1][1]===target.lo);
+      if (KIYAS && suggestion) target.kiyasOp=suggestion.o[2];
       if (suggestion) target.at=d.offset+1000*suggestion.o[0];
       if (!NV.stops.some(s=>same(s,target))) a.append(button('Add stop','',()=>addStop(target)));
     }
@@ -2043,7 +2065,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     return {...weather,seg,F:cost>0?km/cost:weather.F};
   }
   function driveTarget(d){
-    return d.arrivalTarget==null ? {} : {arrivalTarget:d.arrivalTarget,holiday:d.holiday,la:d.la,lo:d.lo};
+    const target=d.arrivalTarget==null ? {} : {arrivalTarget:d.arrivalTarget,holiday:d.holiday,la:d.la,lo:d.lo};
+    if (d.kiyas) Object.assign(target,{kiyas:d.kiyas,holiday:d.holiday,la:d.la,lo:d.lo});
+    return target;
   }
   function remainingPlan(n,cachedOnly=false){
     if (!n.r || n.arrived) return;

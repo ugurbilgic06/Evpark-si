@@ -982,10 +982,12 @@ html.native #locations .maplibregl-ctrl-attrib.maplibregl-compact{
 html.native #locations .maplibregl-ctrl-attrib.maplibregl-compact-show{width:auto;height:auto;min-height:44px;padding:0 8px 0 48px;border-radius:15px;color:#16191c}
 html.native #locations .maplibregl-ctrl-attrib-inner{max-height:min(24dvh,45cqh);overflow:auto;overflow-wrap:anywhere}
 html.native #rt .rt-ways button{background:var(--key);border:1px solid var(--edge);border-radius:17px}
-html.native #rt .rt-ways button[aria-checked=true]{
+html.native #rt .rt-ways button[aria-checked=true],
+html.native #rt #rt-kiyas button[aria-pressed=true]{
  background:var(--tint);border-color:var(--brass);box-shadow:0 2px 10px #ffab2429,inset 0 0 0 1px var(--brass)
 }
-html.native #rt .rt-ways button[aria-checked=true] b{color:var(--brass)}
+html.native #rt .rt-ways button[aria-checked=true] b,
+html.native #rt #rt-kiyas button[aria-pressed=true] b{color:var(--brass)}
 html.native :is(.rp-go,#ev-form-level){min-height:54px}
 html.native #ev-form-level{background:var(--tint);box-shadow:none}
 html.native .ev-energy:not([hidden]){border-color:var(--edge);border-radius:16px}

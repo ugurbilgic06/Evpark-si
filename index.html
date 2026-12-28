@@ -1723,6 +1723,18 @@ html.native .rt-al > a small{white-space:normal}
 html:not(.native) #rt:has(#rt-arrival) .rt-al{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 html:not(.native) #rt:has(#rt-arrival) .rt-al a{flex-direction:column;gap:3px}
 html:not(.native) #rt:has(#rt-arrival) .rt-al small{white-space:normal}
+#rt-kiyas{min-width:0;margin:6px 0;overflow-wrap:anywhere;line-height:1.3;font-size:15px;font-variant-numeric:tabular-nums}
+#rt-kiyas .rt-ways{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:5px 0}
+#rt-kiyas .rt-ways>*{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:60px;padding:5px 3px;gap:2px;text-align:center;font-size:14px;line-height:1.2}
+#rt-kiyas .rt-ways b{font:700 19px/1.1 var(--din,var(--body))}
+#rt-kiyas .rt-ways button[aria-pressed=true]{border-color:var(--brass,var(--ink));box-shadow:inset 0 0 0 1px var(--brass,var(--ink))}
+#rt-kiyas small{display:block;font-size:13px;color:var(--sub,var(--muted));white-space:normal}
+#rt-kiyas label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:8px;align-items:center;margin:6px 0}
+#rt-kiyas select{min-width:0;width:100%;min-height:44px;font-size:16px}
+#rt:has(#rt-kiyas) .netlnk{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;font-size:14px}
+html:not(.native) #rt-al:has(#rt-kiyas){grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+html:not(.native) #rt-al:has(#rt-kiyas) .go-rt{flex-direction:column;gap:3px}
+html:not(.native) #rt-al:has(#rt-kiyas) small{white-space:normal}
 #rt-holiday{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:14px;background:var(--tint,var(--surface));font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rt-holiday label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:650;cursor:pointer}
 #rt-holiday input{appearance:none;flex:none;margin:0;width:40px;height:24px;border:1px solid var(--muted);border-radius:24px;background:var(--surface);cursor:pointer}
@@ -3375,7 +3387,7 @@ function rtInfo(k, min){ if (cockpit){ $('rt-go').disabled = false; cockpit.eta(
   if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
   if (myCar && (!cockpit || cockpit.entered())){ var sf = rtSf(k, min), f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * sf, st = cockpit ? +$('car-start').value : +$('car-start').value || 80;
     var direct = st - k / (myCar[2] * f) * 100, left = Math.round(direct);
-    if (VARIS && RT) RT.sf = sf;
+    if ((VARIS || KIYAS) && RT) RT.sf = sf;
     var below = VARIS && RT && direct + 1e-9 < RT.arrivalTarget;
     s += ' · ' + (left >= 0 ? (below ? Tf('Without charging')+' ≈'+pct(left) : Tf('You arrive with about %s left.', pct(left))) :
       Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
@@ -3628,19 +3640,22 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   var ks = Object.keys(by).filter(function(k){ return by[k] > 3 || by[k] > all / 10; }), wait = ks.length;
   if (TERCIH && RT === d) d.stationCountries = ks;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
-    if ((!driving && RT !== d) || (d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
+    if ((!driving && RT !== d) || (!KIYAS && d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
     ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (!(x[2] >= 50) || stationFilter && !stationFilter.matches(dd,x)) return; var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
-      if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
+      if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at);
+      if (KIYAS) key += '|' + op + '|' + x[0] + ',' + x[1];
+      if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
       if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return;
-      if (TATIL && !driving) stationRefs.set(x,{country:k,i:i});
+      if ((TATIL || KIYAS) && !driving) stationRefs.set(x,{country:k,i:i});
       out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
     if (driving){ cockpit.charge(d, out); return; }
-    if ((cockpit || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
+    if ((cockpit || KIYAS || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d];
-    var plan = TERCIH && d.arrivalTarget == null && !rtOffersPlan(d.km) ? '' : rtPlanHtml(out,d);
+    var plan = TERCIH && d.arrivalTarget == null && !rtOffersPlan(d.km) && !KIYAS ? '' : rtPlanHtml(out,d);
+    if (KIYAS && cockpit) $('rt-kiyas')?.remove();
     $('rt-al').innerHTML = plan + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : '');
@@ -3650,9 +3665,12 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       $('rt-al').append(note);
     }
     if (TERCIH && $('pref-dialog')?.open) $('pref-dialog').refresh();
-    if (cockpit){ d.fast = pick; cockpit.mergePlan(d); }
+    if (cockpit){
+      if (KIYAS && $('rt-kiyas')) $('rt').querySelector('.ev-line').before($('rt-kiyas'));
+      d.fast = pick; cockpit.mergePlan(d);
+    }
     if (TATIL && REPON) planReports(); };
-  if (!wait && d.arrivalTarget != null) return draw();
+  if (!wait && (KIYAS || d.arrivalTarget != null)) return draw();
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
 /* At most eight for the list, spread over the trip: from each eighth of the road the one that charges this car best (its power up to what the
    car takes; fewer than four points, and a charger that nobody has given a name or an operator, count less), then the best of the rest, not
@@ -3680,18 +3698,27 @@ function rtPlan(out, d, confirmed){
   d.holidayFallback = !!(plan && plan.fail);
   return d.holidayFallback ? rtSearch(out,d,false,false) : plan;
 }
+var RT_STOP_MIN = 15;
+function rtStart(d){
+  return cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
+}
+function rtCharger(o, model){
+  const t = model.tAt(o[0]);
+  return {o, t, T:dcTab(myCar[1],carDc(myCar)*siSlow(t),o[1][2]), u:model.use(o[0])};
+}
 function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = cockpit && !cockpit.entered();
   if (!myCar || !(k > 0) || preview && (NV || !plusGate() || myCar[6] === 1)) return null;
   var reserve = strict ? 20 : 10, target = d.arrivalTarget ?? reserve;
-  var model = rtEnergy(d), R = model.R, E = model.E, use = model.use, tAt = model.tAt;
-  var st = preview ? 100 : cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
+  var model = rtEnergy(d), R = model.R, E = model.E;
+  var st = preview ? 100 : rtStart(d);
   if (!(R > 0) || st - E >= target) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], Q = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
   out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return;
     if (d.arrivalTarget != null && (o[0] >= k || d.la != null && o[1][0] === d.la && o[1][1] === d.lo)) return;
-    var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? (strict ? 15 : 6) : n < 4 ? (strict ? 8 : 3) : 0) + (x[5] || o[2] ? 0 : 12)};
+    var x = o[1], n = x[6] || x[3], b = Math.floor(o[0] / bk), q = rtCharger(o,model);
+    q.w = RT_STOP_MIN + (n < 2 ? (strict ? 15 : 6) : n < 4 ? (strict ? 8 : 3) : 0) + (x[5] || o[2] ? 0 : 12);
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); Q.push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
@@ -3726,10 +3753,178 @@ function rtEnergy(d){ var w = d.wx;
 /* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
+/* Compare charging on the selected road, without requesting any detours. */
+var KIYAS = globalThis.EVP_FLAGS?.kiyas === 1, rtReadCards;
+function rtRate(o, card){
+  const [, , op, tar, own] = o;
+  const from = tar?.cur, price = own ? own[0] : rtNet(tar,op)?.[2];
+  // Zero in the register means that the DC price is missing.
+  if (!Number.isFinite(price) || price <= 0 ||
+      ![FX[from],FX[dSym()]].every(v => Number.isFinite(v) && v > 0)) return null;
+  if (own && [2,3,4].some(i => own[i] != null && !(Number.isFinite(own[i]) && own[i] >= 0))) return null;
+  const member = card && card.cur === from && op && operatorKey(op) === card.op;
+  const unit = member ? card.rate : price;
+  return {perPct:conv(myCar[1] * 1.03 * unit / 100,from), own, from, member};
+}
+function rtPayment(rate, delta, minutes){
+  return rate.perPct * delta + (rate.own ? conv(ownFee(rate.own,minutes),rate.from) : 0);
+}
+function rtCostPlan(out, d, left, rates, routed){
+  const model = rtEnergy(d), start = rtStart(d);
+  const reserve = d.holiday && (d.arrivalTarget != null || !d.holidayFallback) ? 20 : 10;
+  // Do not sell a lower arrival charge as a saving. Reach is the start
+  // level plus all battery percentages bought so far. At km x the level
+  // is reach - use(x), including the very same weather as the fast plan.
+  const end = model.E + Math.max(left,d.arrivalTarget ?? reserve);
+  const initial = {reach:start,cost:0,time:0};
+  const paths = new Map([[Math.floor(start),initial]]);
+  let farthest = initial, best;
+  const better = (a,b) => !b || a.cost < b.cost-1e-8 ||
+    Math.abs(a.cost-b.cost)<1e-8 && a.time < b.time;
+  // A busy stretch may hide its cheapest charger in the time search's
+  // shortlist. Scan every priced station. Keep the cheapest state per 1%
+  // of reach and the farthest one for exact range boundaries.
+  for (const o of out){
+    const rate = rates.get(o[1]);
+    if (!rate || o[0] < (routed.has(o[1]) ? 0 : 5) || o[0] >= d.km ||
+        o[1][0] === d.la && o[1][1] === d.lo) continue;
+    const q = rtCharger(o,model);
+    if (farthest.reach - q.u < reserve-1e-9) break;
+    const arrivals = [];
+    for (const [key,s] of paths){
+      if (s.reach-q.u < reserve-1e-9) paths.delete(key);
+      else arrivals.push(s);
+    }
+    if (paths.get(Math.floor(farthest.reach)) !== farthest) arrivals.push(farthest);
+    for (const prev of arrivals){
+      const arr = prev.reach-q.u;
+      if (arr > 79 || prev.stop?.o[0] === o[0] || best && prev.cost > best.cost) continue;
+      const first = Math.min(80,Math.ceil(arr+10-1e-9));
+      const finish = Math.max(first,Math.ceil(end-q.u-1e-9));
+      const before = dcAt(q.T,arr);
+      // As in rtSearch, try 5% steps up to 80%. Also try the precise
+      // whole percent needed to finish, even when it falls between steps.
+      for (let to = first; to <= 80; to = Math.min(finish, (Math.floor(to/5)+1)*5)){
+        const min = dcAt(q.T,to)-before;
+        const cost = prev.cost + rtPayment(rate,to-arr,min);
+        if (!Number.isFinite(cost) || best && cost > best.cost+1e-8) break;
+        const reach = q.u+to, key = Math.floor(reach);
+        const next = {reach,cost,time:prev.time+min+RT_STOP_MIN,prev};
+        if (to === finish){
+          if (better(next,best)){
+            next.stop = {o,arr,to,min,t:d.wx ? q.t : null};
+            best = next;
+          }
+          break;
+        }
+        const improves = better(next,paths.get(key));
+        if (improves || reach > farthest.reach){
+          next.stop = {o,arr,to,min,t:d.wx ? q.t : null};
+          if (improves) paths.set(key,next);
+          if (reach > farthest.reach) farthest = next;
+        }
+      }
+    }
+  }
+  if (!best) return null;
+  const stops = [];
+  for (let s = best; s.stop; s = s.prev) stops.unshift(s.stop);
+  return {stops,left:best.reach-model.E};
+}
+function rtTotals(plan, rates){
+  const scale = CINT[dSym()] ? 1 : 100;
+  let cost = 0, time = 0;
+  for (const s of plan.stops){
+    const rate = rates.get(s.o[1]);
+    cost += rate ? rtPayment(rate,s.to-s.arr,s.min) : NaN;
+    time += s.min+RT_STOP_MIN;
+  }
+  return {cost:Number.isFinite(cost) ? Math.round(cost*scale)/scale : null,
+    time:Math.round(time), stops:plan.stops.length};
+}
+function rtMoney(amount){
+  return cur(CINT[dSym()] ? nf(Math.round(amount)) : fx(amount,2));
+}
+function rtPriceLink(o,n){
+  const link = netA(n,'',o[3]);
+  if (link || !o[4]) return link;
+  const place = stationRefs.get(o[1]), url = place && ST[place.country]?.url;
+  return /^https:\/\//.test(url) ? '<a class="netlnk" href="'+hesc(url)+'" target="_blank" rel="noopener noreferrer">'+
+    hesc(Tf('Check the price on their site'))+'</a>' : '';
+}
+function rtComparePlans(fast, out, d, choice, routed = new Set()){
+  if (!fast || fast.no || fast.fail || !fast.stops.length) return fast;
+  // Cards have no operator metadata. The driver explicitly pairs a card
+  // with one network for this trip. Only the kWh price changes.
+  const pick = d.kiyas || {};
+  let cards = [];
+  if (NATIVE && !plusGate() && rtReadCards){
+    try { cards = rtReadCards(localStorage).filter(c => c.cur === dSym()); } catch {}
+  }
+  const card = cards.find(c => c.name === pick.card && c.cur === pick.cur);
+  const member = card && {...card,op:pick.op};
+  const networks = new Map(), rates = new Map();
+  for (const o of out){
+    const rate = rtRate(o,member);
+    if (!rate) continue;
+    rates.set(o[1],rate);
+    if (cards.length && o[3].cur === dSym() && operatorName(o[2]))
+      networks.set(operatorKey(o[2]),operatorName(o[2]));
+  }
+  const a = rtTotals(fast,rates);
+  const cheap = rates.size ? rtCostPlan(out,d,fast.left,rates,routed) : null;
+  const b = cheap && rtTotals(cheap,rates);
+  const available = b && b.cost != null && (a.cost == null || b.cost < a.cost);
+  const selected = !!(available && pick.cheap && NATIVE && !plusGate());
+  Object.assign(choice,{fast:a,cheap:available ? b : null,selected,rates,cards,card,networks});
+  return selected ? cheap : fast;
+}
+function rtCompareHtml(choice,d){
+  if (!choice?.fast || NV) return '';
+  const {fast,cheap,selected,cards,card,networks} = choice;
+  const amount = v => '<bdi>'+hesc(rtMoney(v))+'</bdi>';
+  const signed = n => (n>0?'+':n<0?'−':'')+Math.abs(n);
+  const interactive = cheap && NATIVE && !plusGate();
+  function column(plan, key, title, active){
+    const diff = plan.stops-fast.stops;
+    const label = '<span>'+hesc(Tf(title))+'</span><b>'+(plan.cost == null ? '—' : amount(plan.cost))+'</b>'+
+      '<small>'+hesc(cln(Tf('Charging stops'))+plan.stops)+(diff ? ' <bdi dir="ltr">('+signed(diff)+')</bdi>' : '')+
+      ' · '+hesc(fmtMin(plan.time).trim())+'</small>';
+    return interactive ? '<button type="button" data-plan="'+key+'" aria-pressed="'+active+'">'+label+'</button>' :
+      '<div>'+label+'</div>';
+  }
+  let columns = column(fast,'fast',cheap && cheap.time<fast.time ? 'Current plan' : 'Fastest',!selected);
+  let note = hesc(Tf(fast.cost == null ? 'Missing prices. Savings unknown.' : 'No cheaper plan found.'));
+  if (cheap){
+    columns += column(cheap,'cheap',fast.cost == null ? 'Known prices' : 'Lowest cost',selected);
+    note = (fast.cost == null ? note : Tf('Estimated savings of %s',amount(fast.cost-cheap.cost)))+
+      ' · <bdi dir="ltr">'+signed(cheap.time-fast.time)+' '+hesc(Tf('min'))+'</bdi>';
+  }
+  let options = '';
+  if (cards.length && networks.size){
+    const option = (value,text,on) => '<option value="'+hesc(value)+'"'+(on?' selected':'')+'>'+hesc(text)+'</option>';
+    options = '<label>'+hesc(Tf('My cards'))+'<select id="rt-card" dir="auto">'+option('',Tf('Without membership'),!card)+
+      cards.map(c => {
+        const digits = Math.max(CINT[c.cur] ? 0 : 2,(String(c.rate).split('.')[1]||'').length);
+        return option(c.name,c.name+' · '+sym(fx(c.rate,digits),c.cur)+'/kWh',c===card);
+      }).join('')+'</select></label>';
+    if (card) options += '<label>'+hesc(Tf('Network'))+'<select id="rt-card-op" dir="auto">'+option('',Tf('Select a network'),false)+
+      [...networks].map(([key,name])=>option(key,name,key===d.kiyas.op)).join('')+'</select></label>'+
+      '<small>'+hesc(Tf('Only on the selected network. Monthly fee excluded.'))+'</small>';
+  }
+  return '<div id="rt-kiyas" data-raw><strong role="status">'+note+'</strong>'+
+    '<div class="rt-ways" role="group" aria-label="'+hesc(Tf('Charging plan'))+'">'+columns+'</div>'+
+    '<small>'+hesc(Tf('Charging only. Motorway tolls excluded.'))+' '+hesc(Tf('Stop time includes %s per stop.',fmtMin(RT_STOP_MIN)))+'</small>'+options+'</div>';
+}
 function rtPlanSummary(p){
   return Tf('Charging stops: %s · about %s of charging',p.stops.length,fmtMin(p.stops.reduce((t,s)=>t+s.min,0)));
 }
-function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtPlan(out,d);
+function rtPlanHtml(out, d){
+  const choice = KIYAS && (!cockpit || cockpit.entered()) &&
+    (!NV && RT === d || NV && d.kiyas && !plusGate()) ? {} : null;
+  var p = cockpit ? cockpit.chargingPlan(out,d,choice) : rtPlan(out,d);
+  if (!cockpit && choice) p = rtComparePlans(p,out,d,choice);
+  const comparison = rtCompareHtml(choice,d);
   if (TATIL && d === RT && $('rt-holiday')) $('rt-holiday').querySelector('strong').textContent =
     d.holiday && d.holidayFallback ? Tf('No plan with a 20% reserve was found. Using the usual 10% reserve.') : '';
   if (d.arrivalTarget != null && myCar && (!cockpit || cockpit.entered())){
@@ -3745,9 +3940,10 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
     // Outside the existing web plan surface, give only the free estimate.
     if (p && !NATIVE && !rtOffersPlan(d.km)){
       if (note) note.textContent = rtPlanSummary(p);
-      return '';
+      return comparison;
     }
   }
+  if (choice && !NATIVE && !rtOffersPlan(d.km)) return comparison;
   if (!p) return '';
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
@@ -3756,16 +3952,21 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
      Until the driver enters the charge, it is offered only on a trip that a full battery would not do either, and no number is shown. */
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
     var where = hesc(Tf('Where to stop and for how long')); if (RT === d) adim('teklif_kutu');
-    return '<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
+    return comparison+'<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
       '<small class="rt-gain" data-raw>'+hesc(rtPlanSummary(p))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
-  return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
-      if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
+  return comparison+'<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2];
+      const rate = choice?.rates?.get(x);
+      const pay = choice?.rates ? (rate ? rtPayment(rate,s.to-s.arr,s.min) : null) :
+        kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : null;
+      const price = pay == null ? '' : rate ? rtMoney(pay) : cfmt(pay,tar);
+      if (!s.suggested){ mins += s.min; if (pay != null) bill += rate ? pay : conv(pay,tar.cur); else open++; }
       return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+nm+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+(s.suggested ? hesc(cln(Tf('Suggestion'))) : '')+nm+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
-        (cockpit ? cockpit.chargeRow(s, pay ? cfmt(pay, tar) : '') : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (pay ? ' · ≈\u00a0'+cfmt(pay, tar) : '')))+'</small>'+
-        (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a>'+(TATIL && d === RT ? stopDetails(s,out,d) : '')+'</li>'; }).join('') +
+        (cockpit ? cockpit.chargeRow(s,price) : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (price ? ' · ≈\u00a0'+price : '')))+'</small>'+
+        (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a>'+
+        (comparison && rate && !rate.member ? rtPriceLink(s.o,n) : '')+(TATIL && d === RT ? stopDetails(s,out,d) : '')+'</li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.incomplete ? Tf('Add a suggested charging stop to complete the plan.') : p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
-      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+cfmt(bill)))+'</small>' : '')+'</li></ol>'+plug+'</div>'+planLinks(p, d); }
+      (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+(choice?.rates ? rtMoney(bill) : cfmt(bill))))+'</small>' : '')+'</li></ol>'+plug+'</div>'+planLinks(p, d); }
 /* The whole plan, stops and destination, in the phone's map app. Not offered when the trip has a stop of the driver's own that is not one of the plan's: its place in the order is not known here */
 function planUrl(p, d, app){ var w = p.stops.map(function(s){ return s.o[1][0]+','+s.o[1][1]; }), from = d.me && !d.gps ? d.me[0]+','+d.me[1] : '', to = d.la+','+d.lo;
   if (app === 'a') return 'https://maps.apple.com/directions?'+(from ? 'source='+from+'&' : '')+'destination='+to+w.map(function(x){ return '&waypoint='+x; }).join('')+'&mode=driving';
@@ -3780,7 +3981,7 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) hol
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (VARIS || TERCIH || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (VARIS || TERCIH || KIYAS && !NATIVE && myCar || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })
@@ -4657,7 +4858,9 @@ function plusBuy(){ var P = plusP(), p = plusPkgs()[PLUS.sel]; if (!P || !p || P
 function plusRestore(){ var P = plusP(), late = false, end = function(m){ if (PLUS.busy){ PLUS.busy = PLUS.own = false; plusBody(m); } }; if (!P || PLUS.busy || PLUS.on) return; PLUS.busy = PLUS.own = true; plusBody('');
   plusT(P.restorePurchases().then(function(r){ var e = r && r.customerInfo && r.customerInfo.entitlements; if (!late || e && e.active && e.active[PLUS.ent]) plusTold(r); }), 6e4).then(function(){ end(Tf('No Evpark Plus subscription was found for this account.')); },
     function(){ late = true; end(Tf("Couldn't restore. Check your connection and try again.")); }); }
-function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : trialSay(); }
+function plusRow(){ var r = $('mc-plus'), s = $('mc-plus-s'); if (r) r.hidden = !(PLUS.ready || PLUS.on); if (s) s.textContent = PLUS.on ? Tf('Active') : trialSay();
+  if (KIYAS && RT && !NV && $('rt-kiyas') && !!$('rt-plus') !== plusGate()) rtAgain();
+}
 /* The row under My car: the free trial of the plan the sheet opens with, only while the store offers it to this person */
 function trialSay(){ var p = plusPkgs()[0], n = p && plusTrial(p.product); return n ? Tf('Try free for %s days', n) : ''; }
 function plusManage(){ var a = document.createElement('a'); a.href = PLUS.info && PLUS.info.managementURL || (plusIos() ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=si.evpark.app');
@@ -4730,6 +4933,30 @@ function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.
 function chgBar(){ var s = chgGet(), bar = $('chg'); clearInterval(chgTick); if (!s){ bar.hidden = true; return; }
   bar.hidden = false; bar.className = 'chg ' + chgState(s); $('chg-t').innerHTML = chgText(s); $('chg-b').textContent = s.t1 ? Tf('I have unplugged') : Tf('Stop charging');
   chgTick = setInterval(function(){ var x = chgGet(); if (x){ $('chg-t').innerHTML = chgText(x); $('chg').className = 'chg ' + chgState(x); var bx = $('si-chg-box'); if (bx) bx.className = 'si-chg ' + chgState(x); } var box = $('si-chg-st'); if (box && x) box.innerHTML = chgText(x); }, 20000); }
+/* Switch the charging suggestions on this route. Only Add stop edits the route. */
+if (KIYAS && NATIVE){
+  if (NAVF.tarifem === 1) import('./tarifem/core.js').then(({read})=>{
+    rtReadCards = read;
+    if (RT && !NV && !plusGate()) rtAgain();
+  }).catch(()=>{});
+  $('rt').addEventListener('click',e=>{
+    const button = e.target.closest('#rt-kiyas button[data-plan]');
+    if (!button || !RT || NV || button.getAttribute('aria-pressed') === 'true') return;
+    if (plusGate()) return plusOpen('route',rtAgain);
+    const mode = button.dataset.plan;
+    RT.kiyas = {...RT.kiyas,cheap:mode === 'cheap'};
+    rtAgain();
+    $('rt-kiyas')?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  });
+  $('rt').addEventListener('change',e=>{
+    const field = e.target;
+    if (!RT || NV || !field.matches('#rt-card,#rt-card-op') || plusGate()) return;
+    RT.kiyas = field.id === 'rt-card' ? {...RT.kiyas,card:field.value,cur:dSym(),op:''} :
+      {...RT.kiyas,op:operatorKey(field.value)};
+    rtAgain();
+    $(field.id)?.focus({preventScroll:true});
+  });
+}
 /* My tariffs. Use the station country's data and the display currency, as
    on the station sheet. The user's own rates are never converted. */
 var TARIFEM = window.EVP_FLAGS?.tarifem === 1, tarifemButton, tarifemBusy;
@@ -4772,6 +4999,9 @@ async function tarifemOpen(station) {
     if (country !== ctry || station && (!$('site').open || origin !== siCountry || index !== siIdx)) return;
     var cur = ctry === 'ru' ? '₽' : dSym();
     panel.open({Tf,fx,sym,cur,native:NATIVE,plusGate,plusOpen},station ? tarifemChargers(cur) : []);
+    if (window.EVP_FLAGS?.kiyas === 1 && NATIVE && RT) $('tarifem-dialog')?.addEventListener('close',()=>{
+      if (RT && !NV) rtAgain();
+    },{once:true});
   } catch(e){ alert(Tf('Unavailable right now')); }
   finally { tarifemBusy = false; }
 }
@@ -6246,7 +6476,7 @@ dfetch('cars.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).th
   if (none) tripCar(); else carPick();
 }).catch(function(){});
 dfetch('data/fx.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (!j || !j.rates || !j.rates['$']) return; for (var k in j.rates) FX[k] = +j.rates[k]; USD = FX['$']; if (dSym() !== '€') setLang(); }).catch(function(){});
-dfetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); }).catch(function(){});
+dfetch('tariffs.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ TAR = j.countries || {}; CARDATE = String(j.checked || '').split('-').reverse().join('.'); TARDAY = Date.parse(j.checked || '') || 0; carDraw(); drawPricing(); if (KIYAS && RT && !NV) rtAgain(); }).catch(function(){});
 function geo(q){ return find(q).then(function(p){ return {latitude:p.la, longitude:p.lo, name:p.n}; }); }
 $('car-open').addEventListener('click', function(){ var c = $('car-card'), open = c.hidden; c.hidden = !open; this.setAttribute('aria-expanded', open);
   if (open){ carDraw(); if (M && !calm) M.animate(c, {opacity:[0,1], y:[10,0]}, {duration:.3}); } });
