@@ -35,6 +35,7 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(EvparkAlertsPlugin())
         // Links to a shared chargers' page (evpark.si/s/#CODE) that were tapped in another app; see AppDelegate.swift
         bridge?.registerPluginInstance(EvparkLinksPlugin())
+        bridge?.registerPluginInstance(EvparkCsvPlugin())
         // The tap on a notification that started the app, if one did; see LaunchTaps in AppDelegate.swift
         if let router = bridge?.notificationRouter { LaunchTaps.shared.pass(to: router) }
         // WebKit gives a page the phone's language with that language's own country (tr-DE arrives as tr-TR, en-NL as en-GB),
@@ -83,6 +84,46 @@ final class EvparkBridgeViewController: CAPBridgeViewController {
         let style: UIStatusBarStyle = color.isDark ? .lightContent : .darkContent
         if style != preferredStatusBarStyle { setStatusBarStyle(style) }
     }
+}
+
+/// Export a copy through Files. The picker needs a local URL until it finishes.
+@objc(EvparkCsvPlugin)
+public final class EvparkCsvPlugin: CAPInstancePlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
+    public let identifier = "EvparkCsvPlugin"
+    public let jsName = "EvparkCsv"
+    public let pluginMethods = [CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)]
+
+    @MainActor private var pending: CAPPluginCall?
+    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("evpark-charges.csv")
+
+    @objc func save(_ call: CAPPluginCall) {
+        guard let csv = call.getString("csv") else { call.reject("Missing CSV"); return }
+        DispatchQueue.main.async {
+            guard self.pending == nil, let parent = self.bridge?.viewController, parent.presentedViewController == nil else {
+                call.reject("Picker unavailable")
+                return
+            }
+            do {
+                try Data(csv.utf8).write(to: self.file, options: [.atomic, .completeFileProtection])
+            } catch {
+                call.reject("CSV export failed")
+                return
+            }
+            self.pending = call
+            let picker = UIDocumentPickerViewController(forExporting: [self.file], asCopy: true)
+            picker.delegate = self
+            parent.present(picker, animated: true)
+        }
+    }
+
+    @MainActor private func finish() {
+        try? FileManager.default.removeItem(at: file)
+        pending?.resolve()
+        pending = nil
+    }
+
+    @MainActor public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finish() }
+    @MainActor public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { finish() }
 }
 
 private extension UIColor {

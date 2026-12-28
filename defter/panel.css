@@ -1,0 +1,56 @@
+/* The existing sheet, wells and buttons also work without the native design. */
+#chg-b,#si-chg-go,#si-chg-stop,#si-chg-clr{min-height:44px}
+#defter-open{width:100%;min-height:46px;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+#defter-dialog{
+ width:min(100%,620px);max-width:100%;max-height:calc(93dvh - var(--t,0px));
+ margin:auto auto 0;padding:12px 16px calc(16px + var(--b,0px));overflow:auto;overscroll-behavior:contain;
+ background:var(--bg) var(--panel,none);color:var(--ink);border:0;border-radius:27px 27px 0 0;
+ overflow-wrap:anywhere;line-height:1.3;font-variant-numeric:tabular-nums
+}
+#defter-dialog[open],#defter-dialog form{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:10px
+}
+#defter-dialog *{min-width:0;box-sizing:border-box}
+#defter-dialog .ev-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:21px}
+#defter-dialog .btn,#defter-dialog .df-link{
+ min-height:46px;min-width:46px;justify-content:center;white-space:normal;overflow-wrap:anywhere;padding:9px
+}
+#defter-dialog #defter-close{flex:none;width:46px;height:46px;padding:0;font:400 28px/1 var(--body)}
+#defter-dialog .df-link{background:none;border:0;color:var(--ink);font:500 16px/1.2 var(--body);cursor:pointer}
+#defter-dialog .primary{min-height:50px}
+#defter-dialog #defter-save{position:sticky;bottom:0}
+#defter-dialog .df-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#defter-dialog .df-pair:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+#defter-dialog :is(#defter-period,.df-pair button){height:100%}
+#defter-dialog label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:14px;color:var(--sub,var(--muted))}
+#defter-dialog .ev-well{
+ width:100%;max-width:100%;min-height:46px;padding:8px;font:500 16px var(--body);
+ color:var(--ink);background:var(--well,var(--surface));border:1px solid var(--edge,var(--line));border-radius:13px
+}
+#defter-dialog input[type=date]{padding-inline:5px}
+#defter-dialog [aria-invalid=true]{border-color:var(--bad)}
+#defter-dialog .df-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#defter-dialog small{display:block;font-size:14px;color:var(--sub,var(--muted))}
+#defter-dialog #defter-message{color:var(--bad)}
+#defter-dialog #defter-message:empty{display:none}
+#defter-dialog .df-total,#defter-dialog .df-row{
+ width:100%;padding:12px 14px;background:var(--surface) var(--metal,none);color:var(--ink);
+ border:none;border-radius:16px;box-shadow:var(--sh,none)
+}
+#defter-dialog .df-total{text-align:center}
+#defter-dialog .df-total strong{display:block;font-size:clamp(28px,5dvh,40px);font-weight:440;line-height:1.2}
+#defter-dialog .df-total small{margin-top:6px}
+#defter-dialog .df-chart{
+ display:flex;align-items:end;gap:3px;height:clamp(42px,7dvh,76px);margin-block:8px;
+ border-bottom:1px solid var(--accent)
+}
+#defter-dialog .df-chart i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(var(--accent),var(--brass,var(--accent)))}
+#defter-dialog .df-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:14px;margin-top:5px}
+#defter-dialog .df-line bdi{margin-inline-start:auto;font-weight:550}
+#defter-dialog .df-row{
+ display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);gap:4px 10px;align-items:center;
+ min-height:68px;text-align:start;cursor:pointer;font:500 16px/1.3 var(--body);overflow-wrap:anywhere
+}
+#defter-dialog .df-row>bdi{color:var(--brass,var(--ink));font-weight:600;text-align:end}
+#defter-dialog .df-est{grid-column:1/-1}
+html.native.nav-on #defter-dialog :is(button,input,select){min-height:56px;min-width:56px}

@@ -25,3 +25,15 @@ Seçtiğiniz varış yüzdesi yalnızca o yolculuğun şarj planını cihazını
 ## Arrival charge · English
 
 Your target battery percentage is used only on your device to plan charging for that trip. Evpark does not save the percentage or send it to a server.
+
+## Şarj dökümü · Türkçe
+
+Kaydettiğiniz şarjların tarihi, evde veya dışarıda yapıldığı, enerji miktarı, ödenen tutar ve para birimi yalnızca cihazınızda saklanır. Varsa ağ adı, şarj türü, sayaç tahminleri ve girdiğiniz mesafe de kayıtta yer alır. Evpark döküme konum koordinatlarını eklemez ve kayıtlarınızı sunucuya göndermez. Kayıtları Şarj dökümü’nden tek tek silebilirsiniz. Uygulama veya tarayıcı verilerini temizlemek de o cihazdaki kayıtları siler.
+
+Uygulamada CSV aktarımını seçerseniz tüm kayıtların bir kopyasını belirlediğiniz yere kaydedebilirsiniz. Bu kopya dökümden ayrı kalır. Bir bulut hizmeti seçerseniz o hizmetin gizlilik kuralları geçerlidir.
+
+## Charging history · English
+
+The date, home or away category, energy, amount paid and currency of each charge you save stay on your device. Entries also include the network, charging type, timer estimates and any distance you enter when available. Evpark does not add location coordinates to your history or send entries to a server. You can delete individual entries in Charging history. Clearing app or browser data also removes the entries stored there.
+
+If you export a CSV in the app, you can save a copy of all entries to a destination you choose. That copy is separate from your history. If you choose a cloud service, its privacy policy applies.

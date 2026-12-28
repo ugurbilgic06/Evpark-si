@@ -1057,6 +1057,10 @@ html.native #pricing.view{
 }
 html.native #pricing .ev-instrument{background:var(--glass) var(--metal)}
 html.native #pricing .ev-shortcuts button{border-radius:16px;box-shadow:var(--sh)}
+html.native dialog#defter-dialog:has(#defter-period){
+ background:linear-gradient(var(--glass),transparent 22%,var(--bg) 90%),var(--pier) center 24%/cover,var(--bg)
+}
+html.native #defter-dialog .df-total,html.native #defter-dialog .df-row{background:var(--glass) var(--metal)}
 html.native #car-open{
  background:linear-gradient(100deg,var(--bg) 15%,color-mix(in srgb,var(--bg) 70%,transparent)),var(--plug) center 23%/cover,var(--surface)
 }

@@ -36,6 +36,10 @@ if (flags.fiyat === 1) {
   fs.mkdirSync("www/fiyat", {recursive:true});
   for (const f of ["core.js","panel.js","panel.css","app.js"]) fs.copyFileSync("../fiyat/"+f,"www/fiyat/"+f);
 }
+if (flags.defter === 1) {
+  fs.mkdirSync("www/defter", {recursive:true});
+  for (const f of ["core.js","panel.js","panel.css"]) fs.copyFileSync("../defter/"+f,"www/defter/"+f);
+}
 fs.writeFileSync("www/index.html", appHtml(flags));
 console.log("flags", flags);'
 # No service worker inside the app: the app shell is already on the device.

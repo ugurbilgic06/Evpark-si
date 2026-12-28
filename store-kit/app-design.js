@@ -2540,6 +2540,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         fees.slice(0,3).map(([name,v])=>'<span class="ev-fee">'+hesc(name)+'<b>'+hesc(cfmt(v,t))+'</b></span>').join(''));
     }
     const shortcuts=add(dials,'div','ev-shortcuts');
+    if (defterButton) shortcuts.append(defterButton);
     if (FIYAT) shortcuts.append(fiyatButton);
     for(const [id,name,symbol] of [['ph-h','Cheapest network today','cheap'],['bill','Receipt check','receipt'],['invest','Home charging and solar','home']]){
       const target=id==='invest' ? one('#pricing .mc-go') : $(id).closest('details');

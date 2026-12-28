@@ -2055,7 +2055,7 @@ function dSym(){ return EZ[ctry] ? '€' : CCUR[ctry] || '$'; }
 function sym(t, s){ return CSUF[s] || /^(de|es|fr|it|pt|pl|ru)$/.test(lang) ? t + '\u00a0' + s : (lang === 'nl' ? s + '\u00a0' : s) + t; }
 function cur(t){ return sym(t, dSym()); }
 function isTL(){ return dSym() === '₺'; }
-function conv(v, from){ var a = FX[from || '€'], b = FX[dSym()]; return a && b ? v / a * b : v; }
+function conv(v, from, to){ var a = FX[from || '€'], b = FX[to || dSym()]; return a && b ? v / a * b : v; }
 function dmon(v){ var t = isTL() ? nf(Math.floor(v)) : CINT[dSym()] || v >= 100 ? nf(Math.round(v)) : fx(v, 2); return cur(t); }
 /* A fixed price set in dollars and euros (the same number); in Turkey it is the dollar price in lira, rounded down. It stays in
    dollars in the other countries. */
@@ -4522,7 +4522,8 @@ function plusWait(){ return PLUS.unsure ? Tf(PLUS.unsure) : PLUS.wait && Date.no
 /* An offer that was drawn before Plus came on (a payment approved later) does what was asked instead of selling Plus again */
 function plusOpen(ctx, then){ if (!plusP() || !PLUS.cfg) return; if (PLUS.on){ if (then) then(); return; } var dl = plusDlg(), c = $('plus-ctx'); if (dl.open) return;
   if (!ctx) PLUS.sel = 0;
-  adim(({route:'teklif_rota', fav:'teklif_favori', alert:'teklif_uyari'})[ctx] || 'teklif_arabam'); cnt('plus');
+  if (ctx !== 'defter') adim(({route:'teklif_rota', fav:'teklif_favori', alert:'teklif_uyari'})[ctx] || 'teklif_arabam');
+  cnt('plus');
   PLUS.then = then || null; PLUS.msg = plusWait();
   c.textContent = ctx && PLUSC[ctx] ? Tf(PLUSC[ctx]) : ''; c.hidden = !c.textContent;
   plusRefresh();
@@ -4630,7 +4631,49 @@ function chgText(s){ var end = s.t1 || Date.now(), k = chgKwh(s, end), cost = s.
 function chgBar(){ var s = chgGet(), bar = $('chg'); clearInterval(chgTick); if (!s){ bar.hidden = true; return; }
   bar.hidden = false; bar.className = 'chg ' + chgState(s); $('chg-t').innerHTML = chgText(s); $('chg-b').textContent = s.t1 ? Tf('I have unplugged') : Tf('Stop charging');
   chgTick = setInterval(function(){ var x = chgGet(); if (x){ $('chg-t').innerHTML = chgText(x); $('chg').className = 'chg ' + chgState(x); var bx = $('si-chg-box'); if (bx) bx.className = 'si-chg ' + chgState(x); } var box = $('si-chg-st'); if (box && x) box.innerHTML = chgText(x); }, 20000); }
-$('chg-b').addEventListener('click', function(){ var s = chgGet(); if (!s) return; if (s.t1) chgPut(null); else { s.t1 = Date.now(); chgPut(s); } if ($('site').open) siteDraw(); });
+/* Stopping still starts the idle-fee clock. Both unplug buttons take the same
+   path, including after a restart with a stopped timer. */
+var DEFTER = window.EVP_FLAGS?.defter === 1, defterButton, defterBusy;
+// Like shared chargers, use roubles for a driver's own entries in Russia.
+// The general price display there falls back to dollars without a tariff table.
+function chgCurrency(){ return DEFTER && ctry === 'ru' ? '₽' : dSym(); }
+if (DEFTER){
+  PLUSC.defter = 'Annual analysis and CSV export come with Evpark Plus.';
+  var defterStyle = document.createElement('link');
+  defterStyle.rel = 'stylesheet'; defterStyle.href = 'defter/panel.css'; document.head.append(defterStyle);
+  defterButton = document.createElement('button');
+  defterButton.id = 'defter-open'; defterButton.type = 'button'; defterButton.className = 'btn ev-key';
+  defterButton.textContent = 'Charging history';
+  defterButton.onclick = function(){ defterOpen(); };
+  $('pricing').querySelector('.acc-list').before(defterButton);
+}
+async function defterOpen(s){
+  if (!DEFTER || defterBusy || $('defter-dialog')) return;
+  defterBusy = true;
+  function current(){ var x = chgGet(); return x && x.t0 === s.t0 && x.t1 === s.t1; }
+  function finish(){
+    if (!current()) throw Error('Charge changed');
+    localStorage.removeItem(CHGK);
+    chgBar(); if ($('site').open) siteDraw();
+  }
+  try {
+    var book = await import('./defter/panel.js');
+    if (s && !current()) return;
+    var currency = chgCurrency();
+    book.open({Tf, fx, sym, locale:nvLang(), cur:currency, native:NATIVE, plusGate, plusOpen,
+      current, finish}, s && book.stopped(s,chgKwh(s,s.t1),currency));
+  } catch(e){
+    if (!s) alert(Tf('Unavailable right now'));
+    else if (current() && confirm(Tf('History unavailable. Finish without saving?')) && current()) chgClear();
+  } finally { defterBusy = false; }
+}
+function chgClear(){ chgPut(null); if ($('site').open) siteDraw(); }
+function chgUnplug(s){
+  if (!DEFTER) return chgClear();
+  s = s || chgGet();
+  if (s && s.t1) return defterOpen(s);
+}
+$('chg-b').addEventListener('click', function(){ var s = chgGet(); if (!s) return; if (s.t1) return chgUnplug(s); s.t1 = Date.now(); chgPut(s); if ($('site').open) siteDraw(); });
 function chgBox(gs, t){ var s = chgGet(), opts = '';
   gs.forEach(function(g, i){ if (g.dc) opts += '<option value="'+i+'|dc">'+hesc(g.op)+' · DC '+g.dkw+' kW</option>'; if (g.ac) opts += '<option value="'+i+'|ac">'+hesc(g.op)+' · AC '+(g.akw || 22)+' kW</option>'; });
   var cls = s ? ' ' + chgState(s) : '';
@@ -4638,17 +4681,19 @@ function chgBox(gs, t){ var s = chgGet(), opts = '';
     (s ? '<p data-raw id="si-chg-st">'+chgText(s)+'</p><div class="si-foot">'+(s.t1 ? '<button type="button" class="btn" id="si-chg-clr">'+hesc(Tf('I have unplugged'))+'</button>' : '<button type="button" class="btn stop" id="si-chg-stop">■ '+hesc(Tf('Stop charging'))+'</button>')+'</div>' :
     '<div class="si-rem"><label class="si-remr" for="si-chg-op"><span>'+hesc(Tf('Charger'))+'</span><select id="si-chg-op">'+opts+'</select></label>'+
     '<label class="si-remr" for="si-chg-from"><span>'+hesc(Tf('Battery when you plug in (%)'))+'</span><input type="number" id="si-chg-from" min="0" max="100" value="'+siFrom+'" inputmode="numeric"></label>'+
-    '<label class="si-remr" for="si-chg-pr"><span>'+hesc(Tf('Price per kWh'))+'</span><input type="number" id="si-chg-pr" min="0" step="0.01" inputmode="decimal"></label></div>'+
+    '<label class="si-remr" for="si-chg-pr"><span>'+hesc(Tf('Price per kWh'))+(DEFTER?' ('+hesc(chgCurrency())+')':'')+'</span><input type="number" id="si-chg-pr" min="0" step="0.01" inputmode="decimal"></label></div>'+
     '<div class="si-foot"><button type="button" class="btn go" id="si-chg-go">▶ '+hesc(Tf('Start charging'))+'</button></div>')+
     '<p class="note">'+hesc(Tf('Green: charging. Yellow: the target is reached or the free minutes are running, move the car. Red: stopped and the idle fee may apply.'))+'</p></div>'; }
 function chgWire(gs, t, c){ var op = $('si-chg-op'), pr = $('si-chg-pr');
-  var fill = function(){ if (!op || !op.value) return; var o = op.value.split('|'), g = gs[+o[0]], n = g && netFor(g.op), own = g && (o[1] === 'dc' ? g.pd : g.pa), p = own ? own[0] : n ? (o[1] === 'dc' ? n[2] : n[1]) : 0; if (p) pr.value = (t ? conv(p, t.cur) : p).toFixed(2); };
+  var fill = function(){ if (!op || !op.value) return; var o = op.value.split('|'), g = gs[+o[0]], n = g && netFor(g.op), own = g && (o[1] === 'dc' ? g.pd : g.pa), p = own ? own[0] : n ? (o[1] === 'dc' ? n[2] : n[1]) : 0;
+    if (p) pr.value = (t ? conv(p, t.cur, chgCurrency()) : p).toFixed(2);
+    else if (DEFTER) pr.value = ''; };
   if (op){ op.addEventListener('change', fill); fill(); }
   var go = $('si-chg-go'); if (go) go.addEventListener('click', function(){ var o = op.value.split('|'), g = gs[+o[0]] || {}, dc = o[1] === 'dc', n = netFor(g.op || ''), r = n && n[3];
     var kw = dc ? Math.min(g.dkw || 50, (myCar && myCar[4]) || g.dkw || 50) * .75 : Math.min(g.akw || 22, 11) * .95;
-    chgPut({t0:Date.now(), op:(g.op || Tf('Charging station')) + (dc ? ' · DC' : ' · AC'), kw:kw, from:+$('si-chg-from').value || 0, to:siTo, bat:myCar ? myCar[1] : 0, price:+pr.value || 0, cur:dSym(), g:r && !r.app && typeof r.g === 'number' ? r.g : null, la:c[0], lo:c[1]}); siteDraw(); });
+    chgPut({t0:Date.now(), op:(g.op || Tf('Charging station')) + (dc ? ' · DC' : ' · AC'), kw:kw, from:+$('si-chg-from').value || 0, to:siTo, bat:myCar ? myCar[1] : 0, price:+pr.value || 0, cur:chgCurrency(), g:r && !r.app && typeof r.g === 'number' ? r.g : null, la:c[0], lo:c[1]}); siteDraw(); });
   var st = $('si-chg-stop'); if (st) st.addEventListener('click', function(){ var s = chgGet(); if (s){ s.t1 = Date.now(); chgPut(s); } siteDraw(); });
-  var cl = $('si-chg-clr'); if (cl) cl.addEventListener('click', function(){ chgPut(null); siteDraw(); }); }
+  var cl = $('si-chg-clr'); if (cl) cl.addEventListener('click', function(){ chgUnplug(); }); }
 chgBar();
 /* ---------- Find my car extras: parking time left and a photo of the spot ---------- */
 var fmcT = null;
