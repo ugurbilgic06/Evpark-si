@@ -1065,12 +1065,12 @@ html.native .ev-settings{padding-block:12px}
 html.native .ev-settings details{border-top:1px solid var(--line);padding-top:10px}
 html.native .ev-settings summary{padding-block:10px}
 html.native .ev-settings label:has(select){display:flex;flex:1 1 100%;align-items:center;justify-content:space-between;gap:12px}
-html.native .ev-settings select,html.native #rt-app{
+html.native .ev-settings select,html.native #rt-app,html.native #rt-target{
  appearance:none;margin:0;max-width:100%;min-width:96px;min-height:48px;padding-inline:14px 36px;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23b87826' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center/16px no-repeat,var(--key);
  color:var(--ink);border:1px solid var(--edge);border-radius:14px;box-shadow:inset 0 1px var(--lit);font:500 16px var(--body)
 }
-html.native[dir=rtl] :is(.ev-settings select,#rt-app){background-position:left 12px center,center}
+html.native[dir=rtl] :is(.ev-settings select,#rt-app,#rt-target){background-position:left 12px center,center}
 html.native .ev-settings #hdr-t{padding:8px 12px;border:1px solid var(--edge);border-radius:14px}
 html.native :is(.ev-ask,.tg,.cm-chk,.bchk) input[type=checkbox]{
  appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;flex:none;

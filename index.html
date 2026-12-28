@@ -1711,7 +1711,14 @@ html.native .rt-al > .code{margin-top:6px}
 html.native .rt-al > a{flex-direction:column;align-items:flex-start;gap:3px}
 html.native .rt-al a span{min-width:0;font-weight:600;overflow-wrap:anywhere}
 html.native .rt-al > a small{white-space:normal}
-/* Tatil ve bayram yoğunluğu */
+/* Varış hedefi ve tatil planı */
+#rt-arrival{margin-block:6px;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+#rt-arrival label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+#rt-arrival select{flex:none;min-width:84px;font-size:16px}
+#rt-target-note:not(:empty){display:block;margin-top:4px;font-weight:600}
+html:not(.native) #rt:has(#rt-arrival) .rt-al{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+html:not(.native) #rt:has(#rt-arrival) .rt-al a{flex-direction:column;gap:3px}
+html:not(.native) #rt:has(#rt-arrival) .rt-al small{white-space:normal}
 #rt-holiday{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:14px;background:var(--tint,var(--surface));font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rt-holiday label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:650;cursor:pointer}
 #rt-holiday input{appearance:none;flex:none;margin:0;width:40px;height:24px;border:1px solid var(--muted);border-radius:24px;background:var(--surface);cursor:pointer}
@@ -3359,10 +3366,15 @@ function rtV(k, min){ return Math.min(dk(+$('car-speed').value || 120), k / (min
 /* The speeds are reckoned against the WLTP range; America's EPA test is about a tenth stricter */
 function rtSf(k, min){ if (!(k > 0) || !(min > 0)) return 1; return Math.min(1, spd(90) / spd(rtV(k, min)) * (myCar && myCar[3] === 'epa' ? 1.1 : 1)); }
 function rtInfo(k, min){ if (cockpit){ $('rt-go').disabled = false; cockpit.eta(min); } if (RT) RT.inf = [k, min]; if (TATIL) holidayCard(RT, min == null ? 0 : k);
+  if (VARIS) rtArrivalCard(min != null && k > 0 ? RT : null);
   var s = dist(k) + ' · ' + (min != null ? fmtMin(min) : Tf('in a straight line')), w = RT && RT.wx, wl = $('rt-wx');
   if (wl){ wl.textContent = w ? rtWxSay(w) : ''; wl.hidden = !w; }
-  if (myCar && (!cockpit || cockpit.entered())){ var f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * rtSf(k, min), st = cockpit ? +$('car-start').value : +$('car-start').value || 80, left = Math.round(st - k / (myCar[2] * f) * 100);
-    s += ' · ' + (left >= 0 ? Tf('You arrive with about %s left.', pct(left)) : Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
+  if (myCar && (!cockpit || cockpit.entered())){ var sf = rtSf(k, min), f = (w ? w.F : wx && wx.live ? factor(wx.t) : 1) * sf, st = cockpit ? +$('car-start').value : +$('car-start').value || 80;
+    var direct = st - k / (myCar[2] * f) * 100, left = Math.round(direct);
+    if (VARIS && RT) RT.sf = sf;
+    var below = VARIS && RT && direct + 1e-9 < RT.arrivalTarget;
+    s += ' · ' + (left >= 0 ? (below ? Tf('Without charging')+' ≈'+pct(left) : Tf('You arrive with about %s left.', pct(left))) :
+      Tf('You need a charging stop after about %s.', Math.round(dv(myCar[2] * f * st / 100 * .9)) + ' ' + dU())); }
   $('rt-m').textContent = s; }
 /* Weather on the way (app, EVP_FLAGS.rwx). For a route over 30 km: the forecast at points about every 50 km (at most 16, sent
    rounded to about 10 km) for the hour you pass each one. Cold or heat (the same curve as the weather page), head- or tailwind
@@ -3412,7 +3424,7 @@ function rtWxSay(w){ var p = Math.round((1 - w.F) * 100), u = function(t){ retur
   return Tf(p > 0 ? 'Weather on the way: about %s less range (%s).' : 'Weather on the way: about %s more range (%s).', pct(Math.abs(p)), list); }
 /* ---------- Tatil ve bayram yoğunluğu · EVP_FLAGS.tatil (web + app) ----------
    Local travel windows, not occupancy data. Diyanet 2027, MEB 2026–27 and Law 2429. */
-var TATIL = !!NAVF.tatil, holidays = [
+var TATIL = !!NAVF.tatil, VARIS = NAVF.varis === 1, holidays = [
   ['2026-12-31','2027-01-03','New Year holiday'],
   ['2027-01-22','2027-02-07','School semester break'],
   ['2027-03-05','2027-03-14','Eid al-Fitr'],
@@ -3456,7 +3468,7 @@ function holidayCard(d, k){
   box.querySelector('b').textContent = holidayTitle(h);
   box.querySelector('input').checked = d.holiday;
   box.querySelector('span').textContent = Tf('This trip is during the holiday');
-  box.querySelector('small').textContent = Tf('On: you reach every stop and the destination with at least 20% charge.');
+  box.querySelector('small').textContent = VARIS ? Tf('Holiday mode keeps at least %s at charging stops.',pct(20)) : Tf('On: you reach every stop and the destination with at least 20% charge.');
   box.querySelector('summary').textContent = Tf('Queues possible (details)');
   box.querySelector('div').textContent = Tf('There may be queues at chargers on long trips. This warning is based on the holiday calendar. Evpark cannot see live occupancy.');
   box.querySelector('p').textContent = (level < 80 && (!cockpit || cockpit.entered()) ? Tf('Your charge is at %s. Charge before you leave.',pct(level)) : Tf('Charge before you leave.')) + ' ' + Tf('Consider leaving early in the morning at the start and end of the holiday.');
@@ -3574,6 +3586,34 @@ function waitWire(c){
   };
 }
 /* ---------- End of holiday and station extras ---------- */
+/* The choice belongs to this trip. Until the driver picks a value the target follows the holiday switch. */
+function rtArrivalCard(d){
+  let box = $('rt-arrival');
+  if (!d){ box?.remove(); return; }
+  if (!box){
+    box = document.createElement('div');
+    box.id = 'rt-arrival'; box.dataset.raw = '';
+    box.innerHTML = '<label for="rt-target"><span></span><select id="rt-target" aria-describedby="rt-target-note"></select></label><span id="rt-target-note" role="status"></span>';
+    const input = box.querySelector('select');
+    for (let n = 5; n <= 80; n += 5) input.add(new Option('',n));
+    input.onchange = () => {
+      if (!RT || NV || !input.value) return;
+      RT.arrivalChoice = Number(input.value);
+      rtAgain();
+    };
+    if (cockpit) $('rt').querySelector('.ev-plan-scroll').prepend(box);
+    else $('rt-m').after(box);
+  }
+  const input = box.querySelector('select');
+  if (box.dataset.lang !== lang){
+    box.dataset.lang = lang;
+    box.querySelector('span').textContent = Tf('Target charge on arrival');
+    for (const option of input.options) option.textContent = pct(option.value);
+  }
+  d.arrivalTarget = d.arrivalChoice ?? (d.holiday ? 20 : 10);
+  input.value = d.arrivalTarget;
+  $('rt-target-note').textContent = !myCar && !cockpit ? Tf('Choose your car to see the battery you arrive with.') : '';
+}
 /* The free list can appear on its own. Keep the original conditions for showing a charging plan. */
 function rtOffersPlan(km){ return NATIVE && (km > 30 || cockpit && myCar && cockpit.entered()) || TATIL && $('rt-holiday'); }
 /* Fast chargers within about 1.5 km of a longer route, in the order you reach them: from every country the route runs through for more than
@@ -3584,7 +3624,7 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   var ks = Object.keys(by).filter(function(k){ return by[k] > 3 || by[k] > all / 10; }), wait = ks.length;
   if (TERCIH && RT === d) d.stationCountries = ks;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
-    if ((!driving && RT !== d) || !ks.some(function(k){ return got[k]; })) return; var seen = {}, out = [];
+    if ((!driving && RT !== d) || (d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
     ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (!(x[2] >= 50) || stationFilter && !stationFilter.matches(dd,x)) return; var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
@@ -3594,9 +3634,9 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
     if (driving){ cockpit.charge(d, out); return; }
-    if (cockpit && d.alts && d.alts[d.ai].co !== co) return;
+    if ((cockpit || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d];
-    var plan = TERCIH && !rtOffersPlan(d.km) ? '' : rtPlanHtml(out,d);
+    var plan = TERCIH && d.arrivalTarget == null && !rtOffersPlan(d.km) ? '' : rtPlanHtml(out,d);
     $('rt-al').innerHTML = plan + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : '');
@@ -3608,6 +3648,7 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
     if (TERCIH && $('pref-dialog')?.open) $('pref-dialog').refresh();
     if (cockpit){ d.fast = pick; cockpit.mergePlan(d); }
     if (TATIL && REPON) planReports(); };
+  if (!wait && d.arrivalTarget != null) return draw();
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
 /* At most eight for the list, spread over the trip: from each eighth of the road the one that charges this car best (its power up to what the
    car takes; fewer than four points, and a charger that nobody has given a name or an operator, count less), then the best of the rest, not
@@ -3627,6 +3668,8 @@ function rtPick(out, k){ if (out.length <= 8) return out; var max = myCar && car
    on the way when the card has it (each stretch its own energy, the charging speed from the temperature at the stop), otherwise today's
    temperature for the whole trip. Where no plan gets you there, it shows how far the chargers carry you. */
 function rtPlan(out, d, confirmed){
+  // A destination target never relaxes the safety reserve at intermediate stops.
+  if (d.arrivalTarget != null) return rtSearch(out,d,confirmed,d.holiday);
   // The confirmed subset can still need suggestions. Only the full set decides the reserve.
   if (!d.holiday || confirmed) return rtSearch(out,d,confirmed,d.holiday && !d.holidayFallback);
   var plan = rtSearch(out,d,false,true);
@@ -3635,14 +3678,16 @@ function rtPlan(out, d, confirmed){
 }
 function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = cockpit && !cockpit.entered();
   if (!myCar || !(k > 0) || preview && (NV || !plusGate() || myCar[6] === 1)) return null;
-  var reserve = strict ? 20 : 10;
+  var reserve = strict ? 20 : 10, target = d.arrivalTarget ?? reserve;
   var model = rtEnergy(d), R = model.R, E = model.E, use = model.use, tAt = model.tAt;
   var st = preview ? 100 : cockpit ? (d.level == null ? +$('car-start').value : d.level) : +$('car-start').value || 80;
-  if (!(R > 0) || st - E >= reserve) return null; if (myCar[6] === 1) return {no:1};
+  if (!(R > 0) || st - E >= target) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], Q = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
-  out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return; var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? (strict ? 15 : 6) : n < 4 ? (strict ? 8 : 3) : 0) + (x[5] || o[2] ? 0 : 12)};
+  out.forEach(function(o){ if (o[0] < (confirmed ? 0 : 5)) return;
+    if (d.arrivalTarget != null && (o[0] >= k || d.la != null && o[1][0] === d.la && o[1][1] === d.lo)) return;
+    var x = o[1], t = tAt(o[0]), n = x[6] || x[3], b = Math.floor(o[0] / bk), q = {o:o, t:t, T:dcTab(myCar[1], carDc(myCar) * siSlow(t), x[2]), u:use(o[0]), w:15 + (n < 2 ? (strict ? 15 : 6) : n < 4 ? (strict ? 8 : 3) : 0) + (x[5] || o[2] ? 0 : 12)};
     q.v = min(q, 10, 50) + q.w; (bin[b] = bin[b] || []).push(q); Q.push(q); });
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
@@ -3650,7 +3695,7 @@ function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = 
   var put = function(j, s){ if (s.a < reserve || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
     run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
       N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full || best && s.c >= best.c) return;
-        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = reserve + E - q.u;
+        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = target + E - q.u;
         if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
         for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = reserve + e; if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
@@ -3667,14 +3712,38 @@ function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = 
 function rtEnergy(d){ var w = d.wx;
   var R = myCar[2] * (d.sf || 1), t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
-    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; }, E = use(d.km);
-  return {R:R, E:E, use:use, tAt:tAt}; }
+    tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; };
+  // Avoid an extra stop at an exact threshold (220 / 400 * 100 is 55.00000000000001).
+  if (d.arrivalTarget != null){
+    const raw = use;
+    use = x => Math.round(raw(x) * 1e9) / 1e9;
+  }
+  return {R:R, E:use(d.km), use:use, tAt:tAt}; }
 /* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
+function rtPlanSummary(p){
+  return Tf('Charging stops: %s · about %s of charging',p.stops.length,fmtMin(p.stops.reduce((t,s)=>t+s.min,0)));
+}
 function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtPlan(out,d);
   if (TATIL && d === RT && $('rt-holiday')) $('rt-holiday').querySelector('strong').textContent =
     d.holiday && d.holidayFallback ? Tf('No plan with a 20% reserve was found. Using the usual 10% reserve.') : '';
+  if (d.arrivalTarget != null && myCar && (!cockpit || cockpit.entered())){
+    const note = d === RT && $('rt-target-note');
+    if (note) note.textContent = '';
+    if (p && (p.no || p.fail && !p.incomplete)){
+      const warning = Tf('No plan found to arrive with at least %s.',pct(d.arrivalTarget)) +
+        (p.no ? ' '+Tf('This car has no fast charging (DC).') : '');
+      if (!note) return '<p data-raw role="status">'+hesc(warning)+'</p>';
+      note.textContent = warning;
+      return '';
+    }
+    // Outside the existing web plan surface, give only the free estimate.
+    if (p && !NATIVE && !rtOffersPlan(d.km)){
+      if (note) note.textContent = rtPlanSummary(p);
+      return '';
+    }
+  }
   if (!p) return '';
   /* A plan is made of fast chargers: not for a car that cannot use them, and with a word of warning where the car needs the rarer CHAdeMO plug (in Japan that is the usual one) */
   if (p.no) return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><small data-raw>'+hesc(Tf('This car has no fast charging (DC).'))+'</small></div>';
@@ -3684,7 +3753,7 @@ function rtPlanHtml(out, d){ var p = cockpit ? cockpit.chargingPlan(out,d) : rtP
   if (plusGate()){ var box = plug ? '<div class="rt-plan">'+plug+'</div>' : ''; if (!p.stops.length || p.fail && !p.incomplete) return box;
     var where = hesc(Tf('Where to stop and for how long')); if (RT === d) adim('teklif_kutu');
     return '<button type="button" class="rt-plus" id="rt-plus">'+(cockpit && !cockpit.entered() ? '<b class="rt-gain">'+where+'</b><span class="code">'+hesc(Tf('Charging plan'))+'</span>' :
-      '<small class="rt-gain" data-raw>'+hesc(Tf('Charging stops: %s · about %s of charging', p.stops.length, fmtMin(p.stops.reduce(function(t, s){ return t + s.min; }, 0))))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
+      '<small class="rt-gain" data-raw>'+hesc(rtPlanSummary(p))+'</small><b>'+where+'</b>')+'<i>Plus</i></button>'+box; }
   var mins = 0, bill = 0, open = 0, cold = 0;
   return '<div class="rt-plan"><span class="code">'+hesc(Tf('Charging plan'))+'</span><ol>' + p.stops.map(function(s){ var x = s.o[1], op = s.o[2], tar = s.o[3], n = rtNet(tar, op), nm = hesc(x[5] || op || Tf('Charging station')), own = s.o[4], kc = own ? own[0] : n && n[2], pay = kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : 0;
       if (!s.suggested){ mins += s.min; if (pay) bill += conv(pay, tar.cur); else open++; }
@@ -3701,13 +3770,13 @@ function planUrl(p, d, app){ var w = p.stops.map(function(s){ return s.o[1][0]+'
 function appleStops(ua){ var v = /(?:iPhone|iPad).*? OS (\d+)_(\d+)/.exec(ua); return v ? +v[1] > 18 || +v[1] === 18 && +v[2] >= 4 : /Macintosh/.test(ua); }
 function planLinks(p, d){ if (p.fail && !p.incomplete || !p.stops.length || (d.stops || []).some(function(u){ return !p.stops.some(function(s){ return s.o[1][0] === u.la && s.o[1][1] === u.lo; }); })) return '';
   return '<div class="rt-exp">'+(appleStops(navigator.userAgent) ? ['a','g'] : ['g']).map(function(a){ return '<a class="btn" target="_blank" rel="noopener" href="'+hesc(planUrl(p, d, a))+'">'+hesc(Tf(a === 'a' ? 'Whole plan in Apple Maps' : 'Whole plan in Google Maps'))+'</a>'; }).join('')+'</div>'; }
-function rtClear(){ if (TATIL) holidayCard(null); RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
-function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) holidayCard(null); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
+function rtClear(){ if (TATIL) holidayCard(null); if (VARIS) rtArrivalCard(null); RT = null; if (cockpit) cockpit.plan(null); $('rt').hidden = true; $('rt-wx').hidden = true; $('rt-al').innerHTML = ''; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null); if (rtMk){ rtMk.remove(); rtMk = null; } if (MAP && MAP.getSource('rt')) MAP.getSource('rt').setData({type:'FeatureCollection', features:[]}); }
+function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) holidayCard(null); if (VARIS) rtArrivalCard(null); RT = d; if (cockpit) cockpit.plan(d); if ($('site') && $('site').open) $('site').close(); if (location.hash !== '#locations') location.hash = '#locations';
   var box = $('rt'), off = function(){ if (RT !== d) return; rtLine(null, null, d); if (cockpit) return cockpit.locationOff(d); $('rt-m').textContent = Tf('Location is off. The navigation app will ask for it.'); };
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (TERCIH || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (VARIS || TERCIH || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })

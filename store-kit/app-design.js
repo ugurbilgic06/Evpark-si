@@ -1148,7 +1148,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('rt-go').disabled=true;
     $('rt-m').textContent=Tf('Location is off. Turn it on for Evpark in your phone settings to navigate.');
     const actions=add($('rt-m'),'span','ev-actions');
-    actions.append(button('Try again','',()=>routeTo({...navPlace(d),stops:d.stops})),
+    actions.append(button('Try again','',()=>routeTo({...navPlace(d),stops:d.stops,arrivalChoice:d.arrivalChoice})),
       button('Enter starting point','',()=>{
         draft=(d.stops||[]).slice(); drawLine(draftLine,draft);
         const input=$('rp-b');
@@ -1434,6 +1434,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     }
     const d = {...navPlace(RT),me:RT.me,gps:RT.gps,from:RT.from,stops,rollback:RT.alts ? RT : RT.rollback};
     if (RT.holidayId){ d.holidayId=RT.holidayId; d.holidayChoice=RT.holidayChoice; }
+    if (RT.arrivalChoice!=null) d.arrivalChoice=RT.arrivalChoice;
     routeTo(d);
   }
   // A station card has no projection along the route. Compare the added
@@ -1727,6 +1728,19 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       return [[at==null ? o[0] : Math.max(0,at-(d.offset||0))/1000,...o.slice(1)]];
     });
     const plan=rtPlan(accepted,d,true);
+    if (plan.fail && d.arrivalTarget!=null){
+      // A partial plan charges to 80% at every stop. Use one feasible chain for
+      // both routed and suggested stops, with the routed distances where known.
+      const routed=new Map(accepted.map(o=>[o[1],o]));
+      const combined=accepted.length ? rtPlan(out.filter(o=>o[0]>=5 || routed.has(o[1]))
+        .map(o=>routed.get(o[1])||o),d,true) : candidates;
+      if (combined.fail) return combined;
+      plan.stops=combined.stops;
+      for (const s of plan.stops) s.suggested=!routed.has(s.o[1]);
+      plan.incomplete=true;
+      d.charges=plan;
+      return plan;
+    }
     if (plan.fail){
       const suggestions=candidates.stops.filter(s=>!accepted.some(o=>o[1]===s.o[1]));
       suggestions.forEach(s=>s.suggested=true);
@@ -1807,13 +1821,13 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const tone=rounded<10?'low':rounded<20?'amber':'normal';
     return '<bdi dir="ltr" class="ev-'+tone+'">'+(approx?'≈':'')+hesc(pct(rounded))+'</bdi>';
   }
-  function energy(button,now,left,driving,stop,count=0){
+  function energy(button,now,left,driving,label,count=0){
     let html;
     if (!myCar && !driving) html=tr('Choose your car to see your arrival charge');
     else if (!myCar || !entered) html=tr(driving?'Enter charge':'Enter your charge level');
     else {
       const target=left==null?'':left<0?'<b class="ev-low">'+tr('Charging required')+'</b>':
-        '<span>'+tr(stop?'At stop':'On arrival')+' '+levelText(left)+'</span>';
+        '<span>'+tr(label)+' '+levelText(left)+'</span>';
       html=icon('battery',22)+'<span>'+tr('Now')+' '+levelText(now,driving)+'</span>';
       if (left!=null) html+=(driving?' · ':icon('arrow',17))+target;
       if (!driving) html+='<small>'+tr('estimated')+(count?' · '+hesc(cln(Tf('Stops')))+count:'')+'</small>';
@@ -1830,7 +1844,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const plan=d.charges;
     const left=plan?.left ?? (entered && myCar?now-100*k/effectiveRange(d.sf,d.wx):null);
     strip.hidden=false;
-    energy(strip,now,left,false,false,plan?.stops.filter(s=>!s.suggested).length);
+    const below=d.arrivalTarget!=null && plan?.left==null && left+1e-9<d.arrivalTarget;
+    energy(strip,now,left,false,below?'Without charging':'On arrival',plan?.stops.filter(s=>!s.suggested).length);
     if (d.alts) ways(d);
   }
   function ways(d){
@@ -1866,7 +1881,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const at=Math.max(n.along,n.furthest||0,d.offset);
       left=n.level-chargeUsed(d,(at-d.offset)/1000,(end-d.offset)/1000);
     }
-    energy($('ev-drive-energy'),n.level,left,true,stop);
+    energy($('ev-drive-energy'),n.level,left,true,stop?'At stop':'On arrival');
   }
   function consume(n,at){
     if (!entered || !myCar || !n.plan) return;
@@ -1967,7 +1982,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     n.furthest=0;
     const r = n.r, k = r.dist/1000, min = navDur(r)/60;
     pinStops(n.stops);
-    const d = n.plan = {km:k,sf:rtSf(k,min),wxk:'drive',level:n.level,offset:0,stops:n.stops,route:r};
+    const d = n.plan = {km:k,sf:rtSf(k,min),wxk:'drive',level:n.level,offset:0,stops:n.stops,route:r,...driveTarget(n.d)};
     if (myCar){ rtAlong(r.co,d); rtWx(r.co,d,k,min); }
     // Refresh what is on screen for the new route, keeping the typed words.
     const mode=$('nav-panel').hidden ? '' : $('nav-panel').dataset.mode;
@@ -2027,6 +2042,9 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const cost=seg.reduce((sum,[a,b,c])=>sum+Math.max(0,Math.min(km,b)-a)*c,0);
     return {...weather,seg,F:cost>0?km/cost:weather.F};
   }
+  function driveTarget(d){
+    return d.arrivalTarget==null ? {} : {arrivalTarget:d.arrivalTarget,holiday:d.holiday,la:d.la,lo:d.lo};
+  }
   function remainingPlan(n,cachedOnly=false){
     if (!n.r || n.arrived) return;
     const r=n.r, offset=Math.max(n.along,r.cum[n.legStart]);
@@ -2034,7 +2052,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const k=(r.dist-offset)/1000, min=navRemT()/60;
     n.furthest=offset;
     const previous=n.plan;
-    n.plan={km:k,sf:rtSf(k,min),cachedOnly,wxk:'remaining',level:n.level,offset,stops:n.stops,route:r,leg:n.leg};
+    n.plan={km:k,sf:rtSf(k,min),cachedOnly,wxk:'remaining',level:n.level,offset,stops:n.stops,route:r,leg:n.leg,...driveTarget(n.d)};
     if (!cachedOnly && previous?.route===r && previous.wx && previous.offset<=offset)
       n.plan.wx=wayWeather(n,offset,previous);
     else if (cachedOnly || n.d.alts?.[n.d.ai]===r) n.plan.wx=wayWeather(n,offset);

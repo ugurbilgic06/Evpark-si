@@ -17,3 +17,11 @@ Seçtiğiniz şarj ağları, asgari güç ve DC soket sayısı ile eksik bilgili
 ## Station filters · English
 
 Your selected charging networks, minimum power, minimum number of DC connectors and choice to include stations with missing information are stored only on your device. Evpark does not send these preferences to a server. Tap Clear on the map or route screen to delete them.
+
+## Varış şarjı · Türkçe
+
+Seçtiğiniz varış yüzdesi yalnızca o yolculuğun şarj planını cihazınızda hesaplamak için kullanılır. Evpark bu yüzdeyi kaydetmez ve sunucuya göndermez.
+
+## Arrival charge · English
+
+Your target battery percentage is used only on your device to plan charging for that trip. Evpark does not save the percentage or send it to a server.
