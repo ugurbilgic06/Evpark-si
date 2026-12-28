@@ -73,3 +73,11 @@ Evpark şarj süresini, maliyeti ve olası tasarrufu cihazınızda hesaplar. Pla
 ## Comparing charging plans · English
 
 Evpark calculates charging time, cost and potential savings on your device. Your plan preference and any card and network pairing you choose for this trip are neither saved nor sent to a server. If you add a suggested stop to your route, its location is used to calculate the route.
+
+## Tatil Kuyruğu Radarı · Türkçe
+
+Evpark sıra riskini, varış ve çıkış saatlerini ve alternatif istasyona sapma mesafesini cihazınızda tahmin eder. Sürücü bildirimleri açıksa uygulama son 24 saatin istasyon bildirimlerini rapor sunucusundan ülke koduyla alır. Bu istekte konumunuz, rotanız, seçtiğiniz istasyon ve yolculuk saatiniz gönderilmez. Radar tahminleri kaydedilmez.
+
+## Holiday queue radar · English
+
+Evpark estimates queue risk, arrival and departure times and the detour to an alternative charger on your device. When driver reports are enabled, the app requests the last 24 hours of station reports by country code from the reporting server. This request omits your location, route, selected station and travel time. Evpark does not save radar estimates.

@@ -1735,6 +1735,14 @@ html:not(.native) #rt:has(#rt-arrival) .rt-al small{white-space:normal}
 html:not(.native) #rt-al:has(#rt-kiyas){grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
 html:not(.native) #rt-al:has(#rt-kiyas) .go-rt{flex-direction:column;gap:3px}
 html:not(.native) #rt-al:has(#rt-kiyas) small{white-space:normal}
+html:not(.native) #rt-al:has(.rt-radar){grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+html:not(.native) #rt-al:has(.rt-radar) .go-rt{flex-direction:column;min-height:44px}
+html:not(.native) #rt-al:has(.rt-radar) small{white-space:normal}
+#rt .rt-radar{min-width:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#rt .rt-radar summary,#rt .rt-radar button{box-sizing:border-box;min-height:44px;width:100%;padding:10px 0;font:inherit;font-weight:650;cursor:pointer;color:var(--brass,var(--ink));text-align:start}
+#rt .rt-radar button{display:block;white-space:normal;border:0;background:none;box-shadow:none}
+#rt .rt-radar p{margin:0 0 5px;color:inherit;font:inherit}
+#rt .rt-radar small{display:block;white-space:normal;margin:0 0 6px;color:var(--sub,var(--muted));font-size:13px}
 #rt-holiday{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:14px;background:var(--tint,var(--surface));font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rt-holiday label{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:650;cursor:pointer}
 #rt-holiday input{appearance:none;flex:none;margin:0;width:40px;height:24px;border:1px solid var(--muted);border-radius:24px;background:var(--surface);cursor:pointer}
@@ -2678,7 +2686,8 @@ var REPON = NATIVE && !!(window.EVP_FLAGS && window.EVP_FLAGS.rep), REPU = 'http
 var REPK = [['ok', 'Working'], ['broken', 'Out of order'], ['queue', 'Queue'], ['price', 'Price differs']];
 function repGet(l, cb){ var r = REP[l]; if (r && Date.now() - r.at < 120000) return cb && cb(r);
   fetch(REPU + '?c=' + l).then(function(x){ if (!x.ok) throw 0; return x.json(); }).then(function(j){ var m = {};
-    (j.s || []).forEach(function(e){ var o = m[e[0]] = m[e[0]] || {t:0}; o[e[1]] = e[2]; o.t = Math.max(o.t, e[3]); });
+    (j.s || []).forEach(function(e){ var o = m[e[0]] = m[e[0]] || {t:0}; o[e[1]] = e[2]; o.t = Math.max(o.t, e[3]);
+      if (RADAR && (e[1] === 'queue' || e[1] === 'broken')) o[e[1]+'At'] = e[3]; });
     REP[l] = {at:Date.now(), now:j.now, m:m, cam:j.cam || []}; if (cb) cb(REP[l]); }).catch(function(){}); }
 function repKey(ids, country){ var x = ST[country || stShown].s[Math.min.apply(null, ids)]; return x[0].toFixed(4) + ',' + x[1].toFixed(4); }
 function repSent(id){ try { return Date.now() - (+localStorage.getItem('evpark-rep-' + id) || 0) < 86400000; } catch(e){ return false; } }
@@ -2695,7 +2704,9 @@ function repWire(ids){ var l = siCountry, k = repKey(ids,l), el = $('si-rep-sum'
   [].forEach.call(document.querySelectorAll('#si-body [data-rep]'), function(b){ b.addEventListener('click', function(){ var s = b.dataset.rep, id = l + ':' + k + ':' + s, msg = $('si-rep-msg');
     if (repSent(id)){ msg.textContent = Tf('You reported this a short while ago. Thanks.'); return; }
     b.disabled = true; repPost(l, k, s).then(function(){ repMark(id); msg.textContent = Tf('Thanks. Other drivers will see it.'); var r = REP[l];
-      if (r){ var o = r.m[k] = r.m[k] || {t:0}; o[s] = (o[s] || 0) + 1; o.t = r.now + (Date.now() - r.at) / 60000; } if (el.isConnected) repFill(k); if (TATIL) planReports(); })
+      if (r){ var o = r.m[k] = r.m[k] || {t:0}; o[s] = (o[s] || 0) + 1; o.t = r.now + (Date.now() - r.at) / 60000;
+        if (RADAR && (s === 'queue' || s === 'broken')) o[s+'At'] = o.t;
+      } if (el.isConnected) repFill(k); if (TATIL || RADAR) planReports(); })
       .catch(function(){ msg.textContent = Tf('Could not send. Check your connection and try again.'); }).then(function(){ b.disabled = false; }); }); }); }
 /* A speed camera where you are: only where the camera layer is allowed and switched on */
 function camRepShow(){ var b = $('cam-rep'); if (!b) return; b.hidden = !(REPON && LAY.cam && camOk()); if (b.hidden) $('cam-rep-msg').textContent = ''; }
@@ -3499,7 +3510,7 @@ function holidayBackup(s, out, use){
     if (best && (Math.abs(delta) > Math.abs(best[0]-at) ||
         o[0] === best[0] && (x[6] || x[3]) <= (best[1][6] || best[1][3]))) return;
     if (delta < 0) before = o;
-    else if (s.arr - (use(o[0]) - use(at)) >= 5) after = o;
+    else if (!use || s.arr - (use(o[0]) - use(at)) >= 5) after = o;
   });
   return before || after;
 }
@@ -3509,13 +3520,13 @@ function stopButton(o, label, wait){
   if (!place) return '';
   return '<button type="button" data-station="'+place.i+'" data-country="'+hesc(place.country)+'" class="'+(wait ? 'rt-wait' : 'rt-backup')+'">'+hesc(label)+'</button>';
 }
-function stopDetails(s, out, d){
+function stopDetails(s, out, d, hasRadar){
   var place = stationRefs.get(s.o[1]), html = '';
-  if (REPON && place){
+  if (!hasRadar && REPON && place){
     var key = repKey(siteOf(place.i,place.country),place.country);
     html += '<span data-reports="'+place.country+'" data-key="'+key+'"></span>';
   }
-  if (d.holiday){
+  if (!hasRadar && d.holiday){
     var o = holidayBackup(s, out, rtEnergy(d).use);
     if (o){
       var delta = o[0] - s.o[0], x = o[1];
@@ -3533,12 +3544,25 @@ function planReports(){
   var rows = $('rt').querySelectorAll('[data-reports]');
   new Set(Array.from(rows,function(row){ return row.dataset.reports; })).forEach(function(l){
     repGet(l,function(r){ rows.forEach(function(row){
-      if (row.isConnected && row.dataset.reports === l) row.textContent = reportText(r.m[row.dataset.key]);
+      if (!row.isConnected || row.dataset.reports !== l) return;
+      if (row.dataset.radar != null){ if (RT?.radar) RT.radar.paint(row,r); }
+      else row.textContent = reportText(r.m[row.dataset.key]);
     }); });
   });
 }
 var stationRefs = new WeakMap();
-if (TATIL) $('rt').addEventListener('click',function(e){
+if (NAVF.radar === 1) $('rt').addEventListener('toggle',function(e){
+  const row=e.target;
+  if (!row.open || row.dataset.radar==null || !RT?.radar || NV) return;
+  // A driver may reopen a route hours later. Recheck the local clock and
+  // expire reports even if the next country summary never arrives.
+  const radar=RT.radar, country=row.dataset.reports;
+  radar.paint(row,REP[country]);
+  if (country && REPON) repGet(country,r=>{
+    if (row.isConnected && RT?.radar===radar) radar.paint(row,r);
+  });
+},true);
+if (TATIL || NAVF.radar === 1) $('rt').addEventListener('click',function(e){
   var b = e.target.closest('button[data-station]');
   if (!b) return;
   siteOpen(+b.dataset.station,b.dataset.country);
@@ -3644,6 +3668,7 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
   if (TERCIH && RT === d) d.stationCountries = ks;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
     if ((!driving && RT !== d) || (!KIYAS && d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
+    const area = RADAR && !driving && !NV && radarArea(co,d.km);
     // A filter changes the list and new suggestions. A charging stop already
     // added by the driver keeps its network, even at a shared pin.
     const fixed = cockpit && d.stops?.filter(s=>s.kiyasOp!=null);
@@ -3662,18 +3687,22 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
       if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return;
-      if ((TATIL || KIYAS) && !driving) stationRefs.set(x,{country:k,i:i});
+      if ((TATIL || KIYAS || area) && !driving) stationRefs.set(x,{country:k,i:i});
       out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; });
-    var pick = rtPick(excluded?.size ? out.filter(o=>!excluded.has(o[1])) : out, d.km || km0);
+    const available = excluded?.size ? out.filter(o=>!excluded.has(o[1])) : out;
+    var pick = rtPick(available, d.km || km0);
     if (driving){ cockpit.charge(d, out); return; }
-    if ((cockpit || KIYAS || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
+    if ((cockpit || KIYAS || RADAR || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d];
-    var plan = TERCIH && d.arrivalTarget == null && !rtOffersPlan(d.km) && !KIYAS ? '' : rtPlanHtml(out,d);
+    const radar = area && d.inf?.[1] > 0 && myCar?.[6] !== 1 && queueRadar(area,co,d,available);
+    if (RADAR) d.radar = radar;
+    var plan = (TERCIH || area) && d.arrivalTarget == null && !rtOffersPlan(d.km) && !KIYAS ? '' : rtPlanHtml(out,d,radar);
     if (KIYAS && cockpit) $('rt-kiyas')?.remove();
     $('rt-al').innerHTML = plan + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
-        hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : '');
+        hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'+
+        (radar ? radar.row({o}) : ''); }).join('') : '');
     if (stationFilter && !pick.length && myCar?.[6] !== 1){
       const note = document.createElement('p'); note.className = 'note';
       note.textContent = Tf('No fast chargers match your filters on this route.');
@@ -3684,9 +3713,216 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       if (KIYAS && $('rt-kiyas')) $('rt').querySelector('.ev-line').before($('rt-kiyas'));
       d.fast = pick; cockpit.mergePlan(d);
     }
-    if (TATIL && REPON) planReports(); };
+    if ((TATIL || radar) && REPON) planReports(); };
   if (!wait && (KIYAS || d.arrivalTarget != null)) return draw();
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
+/* Holiday queue radar. This only annotates stations already on the selected road.
+   The charging search, reserve, ranking and Plus decision are unchanged. */
+var RADAR = globalThis.EVP_FLAGS?.radar === 1;
+// [lon,lat] along the Hume, including the two sides of the Murray.
+// A route needs two inland towns. The coast and other Australian routes stay out.
+var radarHume = [[151.21,-33.87],[150.81,-34.07],[150.23,-34.61],[149.72,-34.75],
+  [148.89,-34.81],[148.32,-34.82],[148.11,-35],[147.72,-35.28],[147.32,-35.72],
+  [146.91,-36.08],[146.89,-36.12],[146.31,-36.36],[145.98,-36.55],[145.57,-36.75],
+  [145.24,-36.91],[145.14,-37.03],[144.98,-37.59],[144.96,-37.81]];
+// Shortest distance in km to a segment, independent of the spacing of the route samples.
+function radarGap(co,x){
+  const cos = Math.cos(x[0]*Math.PI/180);
+  let best = Infinity;
+  for (let i=1;i<co.length;i++){
+    const a=co[i-1], b=co[i], u=(b[0]-a[0])*cos, v=b[1]-a[1];
+    const dx=(x[1]-a[0])*cos, dy=x[0]-a[1];
+    const t=Math.max(0,Math.min(1,(dx*u+dy*v)/(u*u+v*v || 1)));
+    best=Math.min(best,(dx-t*u)**2+(dy-t*v)**2);
+  }
+  return Math.sqrt(best)*111.195;
+}
+function radarArea(co,k){
+  if (!(k>=150) || !co || co.length<2) return null;
+  const [lon,lat]=co[Math.floor(co.length/2)];
+  if (lat>35 && lat<43 && lon>25 && lon<45 && ccAt([lat,lon],1)==='tr') return 'tr';
+  if (lat<-33 || co[0][1]<-33){
+    let first;
+    for (const [x,y] of radarHume.slice(2,-2)){
+      if (radarGap(co,[y,x])>12) continue;
+      if (first && km(first,[y,x])>50) return 'au';
+      first ||= [y,x];
+    }
+  }
+  return null;
+}
+function radarRegion(country,x){
+  if (country==='tr') return 'TR';
+  if (country!=='au' || radarGap(radarHume,x)>18) return null;
+  // Approximate river crossing on this road only (Albury / Wodonga).
+  return x[1]<146.90 || x[0]<-36.10 ? 'VIC' : 'NSW';
+}
+// Official sources, limits and dates still to verify in store-kit/tasarim/2812/radar.md.
+var radarDays = {
+  NSW:['2026-04-27','2026-10-05','2027-04-26','2027-10-04'],
+  VIC:['2026-03-09','2026-09-25','2026-11-03','2027-03-08','2027-11-02'],
+  both:['2026-01-01','2026-01-26','2026-04-03','2026-04-04','2026-04-05','2026-04-06',
+    '2026-04-25','2026-06-08','2026-12-25','2026-12-26','2026-12-28',
+    '2027-01-01','2027-01-26','2027-03-26','2027-03-27','2027-03-28','2027-03-29',
+    '2027-04-25','2027-06-14','2027-12-25','2027-12-26','2027-12-27','2027-12-28']
+};
+var radarSchools = {
+  NSW:[['2025-12-22','2026-01-26'],['2026-04-07','2026-04-17'],['2026-07-06','2026-07-17'],
+    ['2026-09-28','2026-10-09'],['2026-12-18','2027-01-27'],['2027-04-12','2027-04-23'],
+    ['2027-07-05','2027-07-16'],['2027-09-27','2027-10-08'],['2027-12-21','2028-01-28']],
+  VIC:[['2025-12-20','2026-01-26'],['2026-04-03','2026-04-19'],['2026-06-27','2026-07-12'],
+    ['2026-09-19','2026-10-04'],['2026-12-21','2027-01-27'],['2027-03-26','2027-04-11'],
+    ['2027-06-26','2027-07-11'],['2027-09-18','2027-10-03'],['2027-12-18','2028-01-26']]
+};
+function radarCalendar(region,day,k){
+  if (region==='TR'){
+    const h=holidayWindow('tr',k,holidayDate(day));
+    return h?.active ? [h.name] : [];
+  }
+  const labels=[];
+  if (radarDays.both.includes(day) || radarDays[region].includes(day)) labels.push('Public holiday');
+  if (radarSchools[region].some(([a,b])=>a<=day && day<=b)) labels.push('School holidays');
+  return labels;
+}
+function radarClock(country,locale){
+  // NSW Eastern and Victoria observe the same daylight saving transitions.
+  const timeZone=country==='au' ? 'Australia/Sydney' : 'Europe/Istanbul';
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+  const text=new Intl.DateTimeFormat(locale,{timeZone,calendar:'gregory',day:'numeric',month:'short',
+    hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
+  function at(ms){
+    const p=Object.fromEntries(parts.formatToParts(ms).map(v=>[v.type,v.value]));
+    return {day:p.year+'-'+p.month+'-'+p.day,hour:+p.hour};
+  }
+  return {at,format:ms=>text.format(ms)};
+}
+function radarMinutes(at,d,stops){
+  const route=d.alts?.[d.ai], m=at*1000;
+  let minutes=d.inf[1]*Math.min(1,at/d.km);
+  if (route?.st?.length){
+    let seconds=0;
+    for (const [i,step] of route.st.entries()){
+      if (step.at>=m) break;
+      const to=route.st[i+1]?.at ?? route.dist;
+      if (to>step.at) seconds+=step.dur*Math.min(1,(m-step.at)/(to-step.at));
+    }
+    minutes=seconds/60;
+  }
+  // Only the visible plan supplies charging times. The free list never
+  // reconstructs hidden stops or treats a search penalty as waiting time.
+  for (const s of stops) if (s.o[0]<at && s.min>0) minutes+=s.min;
+  return minutes;
+}
+function radarReports(cache,key,now){
+  const o=cache?.m?.[key], signals={};
+  if (!o || !Number.isFinite(cache.now) || !(now>=cache.at)) return signals;
+  for (const kind of ['queue','broken']){
+    const last=o[kind+'At'], age=cache.now-last+(now-cache.at)/60000;
+    if (Number.isFinite(last) && age>=0 && age<1440 && Number.isSafeInteger(o[kind]) && o[kind]>0)
+      signals[kind]=o[kind];
+  }
+  return signals;
+}
+// Heuristic for comparing stops, with no mapping to minutes or occupancy.
+function radarRisk(dc,hour,holiday,signals){
+  const capacity=dc>=8 ? -1 : dc>=4 ? 0 : dc===1 ? 2 : 1;
+  const reports=(signals.queue || 0)+(signals.broken || 0);
+  const score=capacity+Number(holiday)+Number(hour>=10 && hour<16)+Math.min(3,2*reports);
+  return {score,level:score>=3 ? 'High queue risk' : score>=1 ? 'Moderate queue risk' : 'Low queue risk'};
+}
+function radarForecast(region,k,clock,depart,minutes,dc,signals,holidayChoice){
+  function estimate(start){
+    const arrival=start+Math.round(minutes)*60000;
+    const {day,hour}=clock.at(arrival);
+    const dates=region==='TR' && holidayChoice===false ? [] : radarCalendar(region,day,k);
+    return {arrival,dates,...radarRisk(dc,hour,!!dates.length,signals)};
+  }
+  const current=estimate(depart);
+  let suggested=depart, best=current;
+  // Only suggest a later departure if it improves the estimate for this stop.
+  // Try half-hour boundaries over the next four hours. Keep ties early.
+  for (let t=Math.floor(depart/1800000)*1800000+1800000;t<=depart+4*3600000;t+=1800000){
+    const candidate=estimate(t);
+    if (candidate.score<best.score){ best=candidate; suggested=t; }
+  }
+  return {...current,suggested,alternative:best!==current ? best : null};
+}
+
+function queueRadar(country,co,d,available){
+  const clock=radarClock(country,nvLang()), rows=[], places=new Map();
+  const nearby=available.filter(([,x])=>stationRefs.get(x)?.country===country && radarRegion(country,x));
+  const join=parts=>parts.filter(Boolean).join(' · ');
+  function place(o){
+    const x=o[1], ref=stationRefs.get(x);
+    if (ref?.country!==country) return;
+    if (!places.has(x)){
+      const region=radarRegion(country,x);
+      if (!region) return;
+      const dc=Number.isInteger(x[6]) && x[6]>0 ? x[6] : null;
+      const key=REPON && repKey(siteOf(ref.i,country),country);
+      places.set(x,{region,dc,key});
+    }
+    return places.get(x);
+  }
+  function details(s,stops){
+    const info=place(s.o);
+    if (!info) return '';
+    // The public list has no charge plan. A nearby alternative there is a
+    // distance comparison only. Planned stops retain holidayBackup's SOC check.
+    const use=stops && myCar ? rtEnergy(d).use : null;
+    const backup=holidayBackup(s,nearby,use);
+    const minutes=radarMinutes(s.o[0],d,stops || []);
+    const detour=backup && 2*radarGap(co,backup[1]);
+    const id=rows.push({s,info,minutes,backup,detour,stops})-1;
+    const reports=REPON ? ' data-reports="'+country+'"' : '';
+    const cache=REPON && REP[country];
+    const view=render(rows[id],cache);
+    return '<details class="rt-radar" data-raw data-radar="'+id+'"'+reports+'><summary>'+
+      hesc(view.summary)+'</summary><div>'+view.body+'</div></details>';
+  }
+  function render({s,info,minutes,backup,detour,stops},cache){
+    const now=Date.now(), today=clock.at(now).day;
+    // With the existing TR switch the only known future date is the
+    // start of the selected window. Show that exact date, omit today's reports.
+    const choice=country==='tr' && TATIL && d.holidayId ? d.holidayChoice : null;
+    const preview=choice && d.holidayId>today;
+    const depart=preview ? now+Date.parse(d.holidayId)-Date.parse(today) : now;
+    const signals=p=>preview || !p.key ? {} : radarReports(cache,p.key,now);
+    const reports=signals(info), {region,dc}=info, x=s.o[1];
+    const f=radarForecast(region,d.km,clock,depart,minutes,dc,reports,choice);
+    const summary=join([Tf('Forecast'),Tf(f.level),Tf('Arrival %s',clock.format(f.arrival))]);
+    const sockets=dc ? cln(Tf('DC connectors'))+dc :
+      Number.isInteger(x[3]) && x[3]>0 ? cln(Tf('Connectors'))+x[3] : Tf('Connector count unknown');
+    const labels=f.dates.map(name=>/^\d/.test(name) ?
+      holidayDate(name).toLocaleDateString(nvLang(),{calendar:'gregory',day:'numeric',month:'long'}) : Tf(name));
+    let body='<p>'+hesc(join([Tf('Holiday queue radar'),country==='au' ? 'Hume · '+region : region,...labels,sockets]))+'</p>';
+    if (reports.queue || reports.broken) body+='<p>'+hesc(reportText(reports))+'</p>';
+    const later=f.alternative;
+    body+='<p>'+hesc(join([Tf('Forecast'),Tf('Suggested departure %s',clock.format(f.suggested)),
+      later && Tf('Arrival %s',clock.format(later.arrival)),later && Tf(later.level)]))+'</p>';
+    if (backup){
+      const [at,b,op]=backup, alt=place(backup);
+      const before=stops?.filter(p=>p.o[0]<s.o[0]) || [];
+      const other=radarForecast(alt.region,d.km,clock,depart,radarMinutes(at,d,before),alt.dc,signals(alt),choice);
+      const label=cln(Tf('Backup'))+join([b[5] || op || Tf('Charging station'),b[2]+' kW',
+        Tf(at<s.o[0] ? '%s before' : '%s after',dist(Math.abs(at-s.o[0]))),
+        Tf('Forecast'),Tf(other.level),Tf('Round-trip detour (straight line) %s',dist(detour))]);
+      body+=stopButton(backup,label);
+    } else if (d.holiday && stops) body+='<p>'+hesc(Tf('No other fast charger nearby. Allow time to wait if there is a queue.'))+'</p>';
+    body+='<small>'+hesc(join([Tf('No live occupancy data.'),!stops && Tf('Driving time only. Check your range.')]))+'</small>';
+    return {summary,body};
+  }
+  function paint(row,cache){
+    const entry=rows[row.dataset.radar];
+    if (!entry || RT!==d || NV) return;
+    const view=render(entry,cache);
+    const title=row.querySelector('summary'), body=row.querySelector('div');
+    if (title.textContent!==view.summary) title.textContent=view.summary;
+    if (body.innerHTML!==view.body) body.innerHTML=view.body;
+  }
+  return {row:details,paint};
+}
+
 /* At most eight for the list, spread over the trip: from each eighth of the road the one that charges this car best (its power up to what the
    car takes; fewer than four points, and a charger that nobody has given a name or an operator, count less), then the best of the rest, not
    next to one already there. A network that is in the list already counts a little less, so that the list shows a choice; and Superchargers
@@ -3947,7 +4183,7 @@ function rtCompareHtml(choice,d){
 function rtPlanSummary(p){
   return Tf('Charging stops: %s · about %s of charging',p.stops.length,fmtMin(p.stops.reduce((t,s)=>t+s.min,0)));
 }
-function rtPlanHtml(out, d){
+function rtPlanHtml(out, d, radar){
   const choice = KIYAS && (!cockpit || cockpit.entered()) &&
     (!NV && RT === d || NV && d.kiyas && !plusGate()) ? {} : null;
   var p = cockpit ? cockpit.chargingPlan(out,d,choice) : rtPlan(out,d);
@@ -3989,10 +4225,11 @@ function rtPlanHtml(out, d){
         kc ? myCar[1] * (s.to - s.arr) / 100 * 1.03 * kc + ownFee(own, s.min) : null;
       const price = pay == null ? '' : rate ? rtMoney(pay) : cfmt(pay,tar);
       if (!s.suggested){ mins += s.min; if (pay != null) bill += rate ? pay : conv(pay,tar.cur); else open++; }
+      const risk = radar ? radar.row(s,p.stops) : '';
       return '<li><a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+nm+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><b data-raw>'+(s.suggested ? hesc(cln(Tf('Suggestion'))) : '')+nm+'</b><small class="rt-op" data-raw>'+hesc([opNew(x[5], op), x[2]+' kW'].filter(Boolean).join(' · '))+'</small><small data-raw>'+
         (cockpit ? cockpit.chargeRow(s,price) : hesc(Tf('%s from the start · arrive with %s · charge to %s, about %s', Math.round(dv(s.o[0]))+' '+dU(), pct(Math.max(0, Math.round(s.arr))), pct(s.to), fmtMin(s.min)) + (price ? ' · ≈\u00a0'+price : '')))+'</small>'+
         (s.t != null && s.t < 5 && !cold++ ? '<small class="rt-cold" data-raw>'+hesc(Tf('Cold here: if your car can warm its battery before charging, turn that on about 30 minutes before.'))+'</small>' : '')+'</a>'+
-        (comparison && rate && !rate.member ? rtPriceLink(s.o,n) : '')+(TATIL && d === RT ? stopDetails(s,out,d) : '')+'</li>'; }).join('') +
+        (comparison && rate && !rate.member ? rtPriceLink(s.o,n) : '')+risk+(TATIL && d === RT ? stopDetails(s,out,d,!!risk) : '')+'</li>'; }).join('') +
     '<li class="end"><b data-raw>'+hesc(p.incomplete ? Tf('Add a suggested charging stop to complete the plan.') : p.fail ? Tf('No fast charger within reach on this route in our data. Charge before you leave.') : Tf('You arrive with about %s left.', pct(Math.max(0, Math.round(p.left)))))+'</b>'+
       (!p.fail && p.stops.length > 1 ? '<small data-raw>'+hesc(cln(Tf('Charging time'))+fmtMin(mins)+(open ? '' : ' · ≈\u00a0'+(choice?.rates ? rtMoney(bill) : cfmt(bill))))+'</small>' : '')+'</li></ol>'+plug+'</div>'+planLinks(p, d); }
 /* The whole plan, stops and destination, in the phone's map app. Not offered when the trip has a stop of the driver's own that is not one of the plan's: its place in the order is not known here */
@@ -4009,7 +4246,9 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) hol
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (VARIS || TERCIH || KIYAS && !NATIVE && myCar || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = '';
+      if (VARIS || TERCIH || KIYAS && !NATIVE && myCar || rtOffersPlan(r.distance / 1000) || RADAR && radarArea(r.geometry.coordinates,r.distance/1000))
+        try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })

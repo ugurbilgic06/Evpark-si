@@ -1796,7 +1796,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (heading){
       const group=add($('rt-al'),'div','ev-fast');
       heading.before(group); heading.remove();
-      group.append(...document.querySelectorAll('#rt-al > a.go-rt'));
+      group.append(...document.querySelectorAll('#rt-al > a.go-rt, #rt-al > .rt-radar'));
     }
     fastKey.hidden=!one('#rt-al .ev-fast a');
     const charges=d.charges;
