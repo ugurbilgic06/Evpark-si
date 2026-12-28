@@ -1940,6 +1940,27 @@ html[data-theme="dark"] .cm-apple{background:#fff;color:#000}
 #bq-dlg .cm-rd>summary{gap:12px;list-style:none}#bq-dlg .cm-rd>summary::-webkit-details-marker{display:none}
 #bq-dlg .cm-rd>summary::after{content:"";flex:none;width:9px;height:9px;margin-inline-start:auto;border:solid currentColor;border-width:0 2.2px 2.2px 0;transform:translateY(-3px) rotate(45deg)}#bq-dlg .cm-rd[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 html.native:has(.cm-dlg:modal) header.top::before{box-shadow:inset 0 0 0 120px rgba(8,9,11,.55)}
+/* Station filters reuse the sheet, fields and actions on both surfaces. */
+.pref-bar{display:flex;gap:8px;margin-block:8px}
+.pref-bar button,#pref-dialog button{min-height:44px;min-width:44px;justify-content:center;overflow-wrap:anywhere}
+.pref-bar .pref-open{flex:1;gap:6px;flex-wrap:wrap}
+.pref-bar .pref-open small{font-size:14px}
+.pref-bar [hidden],#pref-dialog [hidden]{display:none!important}
+#pref-dialog{overflow:hidden;overflow-wrap:anywhere;max-height:94dvh}
+#pref-dialog form{display:flex;flex-direction:column;gap:10px;height:min(78dvh,620px);margin:0}
+#pref-dialog .ev-dialog-head,#pref-dialog .pref-actions{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#pref-dialog .ev-dialog-head{font-size:1.2rem}
+#pref-close{flex:none;padding:0;width:44px;height:44px;font-size:26px}
+.pref-scroll{flex:1;overflow:auto;overscroll-behavior:contain;min-height:0}
+.pref-min{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#pref-dialog .field{min-width:0;margin:0;gap:6px}
+#pref-dialog input:not([type=checkbox]){width:100%;min-width:0;min-height:46px;font:inherit;font-size:16px;color:inherit}
+#pref-dialog .pref-check{display:flex;align-items:center;gap:12px;min-height:48px;padding-block:5px;cursor:pointer}
+#pref-dialog input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent)}
+#pref-dialog .pref-check+.pref-check{border-top:1px solid var(--line)}
+#pref-dialog .pref-actions button{flex:1;padding-inline:8px;min-height:50px}
+#pref-query{margin-block:6px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+#pref-more{width:100%}
 </style>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/motion.js"></script>
@@ -2267,22 +2288,22 @@ var LOC0 = {code:$('loc-code').textContent, lead:$('loc-lead').textContent, cap:
 /* Links and images from data feeds: https only, so a bad feed can never inject a javascript: link. */
 function safeU(u){ u = String(u || ''); return /^https:\/\//i.test(u) ? u : '#'; }
 function hesc(s){ return String(s == null ? '' : s).replace(/\\[rn]/g, ' ').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function setMarkers(){ if (!MAP) return; MK.forEach(function(m){ m.remove(); }); MK = []; if (!MKROWS.length) return;
+function setMarkers(keepView){ if (!MAP) return; MK.forEach(function(m){ m.remove(); }); MK = []; if (!MKROWS.length) return;
   var b = new maplibregl.LngLatBounds();
   MKROWS.forEach(function(r, i){ b.extend(r.g); var el = document.createElement('button'); el.className = 'mk'; el.innerHTML = '<i></i><span>'+r.t+'</span>'; el.setAttribute('aria-label', r.n);
     el.addEventListener('click', function(ev){ ev.stopPropagation(); var j = stNearest(r.g[1], r.g[0]); if (j > -1) return siteOpen(j); MAP.flyTo({center:r.g, zoom:15.5, pitch:60, speed:.9}); });
     MK.push(new maplibregl.Marker({element:el, anchor:'bottom'}).setLngLat(r.g).addTo(MAP)); el.setAttribute('aria-label', r.n); /* addTo() writes MapLibre's "Map marker" over it */ });
-  if (!(NATIVE && NEARME) || setMarkers.city) MAP.fitBounds(b, {padding:54, pitch:50, duration:0, maxZoom:14}); setMarkers.city = 0; }
-function drawReal(){
-  var rows = RP.sites.filter(function(s){ return (!active.dc || s.dc) && (!active.h24 || s.h24) && (!active.card || stPayNear(s.la, s.lo) & 1) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
+  if (!keepView && (!(NATIVE && NEARME) || setMarkers.city)) MAP.fitBounds(b, {padding:54, pitch:50, duration:0, maxZoom:14}); setMarkers.city = 0; }
+function drawReal(keepView){
+  var rows = RP.sites.filter(function(s){ return placeMatches(s) && (!active.dc || s.dc) && (!active.h24 || s.h24) && (!active.card || stPayNear(s.la, s.lo) & 1) && Object.keys(FK).every(function(a){ return !active[a] || s.kinds.indexOf(FK[a]) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(s){
-    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || i18(cyE(RP.n)))+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+(s.kw ? s.kw+' kW' : 'AC')+'</span></div>'+
+    return '<article class="loc card mini" tabindex="0" aria-expanded="false" data-la="'+s.la+'" data-lo="'+s.lo+'"><div class="lm-top"><div><span class="code" data-raw>'+hesc(s.op || s.a || i18(cyE(RP.n)))+'</span><h3 data-raw>'+hesc(s.n)+'</h3></div><span class="lm-kw'+(s.dc ? ' dc' : '')+'" data-raw>'+stationPower(s.kw,s.dc)+'</span></div>'+
       '<div class="lm-ic">'+['food','cafe','wc','kids','stay','shop'].filter(function(k){ return s.kinds.indexOf(k) > -1; }).map(function(k){ return '<span>'+NK[k]+'</span>'; }).join('')+'<span class="lm-more-l">'+(s.near.length ? Tf('%s places nearby', s.near.length) : '')+'</span></div><div class="lm-more">'+
       '<div class="meta">'+(s.so.length ? '<span data-raw>'+s.so.map(function(x){ return hesc(x[0])+' ×'+x[1]; }).join(' · ')+'</span>' : '')+(s.dc ? '<span>DC fast</span>' : '')+(s.h24 ? '<span>Open 24 h</span>' : '')+(s.fee === 1 ? '<span>Paid</span>' : s.fee === 0 ? '<span>No fee</span>' : '')+(s.a && s.op ? '<span data-raw>'+hesc(s.a)+'</span>' : '')+'</div>'+
       (s.near.length ? '<ul class="rnear">'+s.near.map(function(v){ return '<li><span>'+NK[v.k]+'</span><b data-raw>'+hesc(v.n)+'</b><small>'+v.m+' min</small></li>'; }).join('')+'</ul>' : '')+
       '<div class="lm-act"><button class="btn primary lm-open" type="button">Charging details</button><a class="btn go-rt" data-la="'+s.la+'" data-lo="'+s.lo+'" data-n="'+hesc(s.n)+'" href="https://www.google.com/maps/dir/?api=1&destination='+s.la+','+s.lo+'">Directions</a></div></div></article>';
   }).join('') : '<p class="lead">No site matches all of those. Remove a filter to see more.</p>';
-  MKROWS = rows.map(function(s){ return {g:[s.lo, s.la], t:s.kw ? s.kw+' kW' : (s.cap || ''), n:s.n}; }); setMarkers(); }
+  MKROWS = rows.map(function(s){ return {g:[s.lo, s.la], t:s.kw ? s.kw+' kW' : (s.cap || ''), n:s.n}; }); setMarkers(keepView); }
 function plL(){ return PL || ctry; }
 function locMode(){ var real = !!RP, d = realPlaces[plL()], f = $('loc-filters').querySelector('[data-f="free"]');
   $('loc-code').textContent = 'Every public charging point · live map';
@@ -2307,6 +2328,7 @@ function followMe(me, l){ NEARME = me; PL = l === ctry ? '' : l; loadPlaces(); l
     cityKeep(l);
     drawCities(); loadWx(); } }
 function drawLocs(){ stLayer(); var real = !!RP; $('locs-h').hidden = !real; $('locs').hidden = !real; $('loc-filters').hidden = !real;
+  if (TERCIH && !real && MKROWS.length){ MKROWS = []; setMarkers(true); }
   if (RP) return drawReal(); return;
   var rows = LOCS.filter(function(l){ return (!active.free || l.free > 0) && (!active.dc || l.dc) && (!active.h24 || l.h24) && ['Restaurant','Café','Kids area','WC'].every(function(a){ return !active[a] || l.am.indexOf(a) > -1; }); });
   $('locs').innerHTML = rows.length ? rows.map(function(l){
@@ -2321,7 +2343,7 @@ function drawLocs(){ stLayer(); var real = !!RP; $('locs-h').hidden = !real; $('
   MKROWS = rows.filter(function(l){ return GEO[l.n]; }).map(function(l){ return {g:GEO[l.n], t:l.free, n:l.n}; }); setMarkers();
 }
 chips($('loc-cities'), function(b){ setMarkers.city = 1; RP = realPlaces[plL()].cities[b.dataset.i]; $('loc-far').hidden = true; locMode(); });
-chips($('loc-filters'), function(b){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); active[b.dataset.f] = on; drawLocs(); });
+chips($('loc-filters'), function(b){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); active[b.dataset.f] = on; if (stationFilter) stMeta(); drawLocs(); });
 $('locs').addEventListener('click', function(e){ var b = e.target.closest('.subtabs .chip'); if (!b) return;
   var d = b.closest('details'); [].forEach.call(d.querySelectorAll('.subtabs .chip'), function(x){ x.setAttribute('aria-pressed', x === b); });
   [].forEach.call(d.querySelectorAll('.pane'), function(p,i){ p.classList.toggle('on', i == b.dataset.p); }); });
@@ -2365,15 +2387,190 @@ function liveAt(c, r, country){ var j = LV[country || stShown], o = {f:0, b:0, o
     o.f += p[2]; o.b += p[3]; o.o += p[4]; o.u += p[5]; o.df += p[6]; o.dn += p[7]; o.n++; });
   return o.n ? o : null; }
 function lvState(c){ var v = liveAt(c, .06); if (!v || v.f + v.b + v.o === 0) return 0; return v.f ? 1 : v.b ? 2 : 3; }
+/* Station preferences (tercih). The daily register can reorder ops. Store names,
+   never indices, and compare whole names so e.g. Tesla and Tesla Destination stay separate. */
+var TERCIH = window.EVP_FLAGS?.tercih === 1, prefKey = 'evpark-tercih';
+var stationFilter = TERCIH ? stationRule(cmGet(prefKey, null)) : null;
+function stationPower(kw,dc){
+  if (Number.isFinite(kw) && kw > 0) return kw+' kW';
+  return TERCIH ? (dc > 0 ? 'DC' : '—') : 'AC';
+}
+function operatorName(name){
+  return typeof name === 'string' ? name.trim().replace(/\s+/g,' ').normalize('NFC') : '';
+}
+function operatorKey(name){ return operatorName(name).toLowerCase().replace(/i\u0307/g,'i'); }
+function stationRule(input){
+  if (!input || typeof input !== 'object') return null;
+  const names = new Map();
+  if (Array.isArray(input.ops)) for (const value of input.ops){
+    const name = operatorName(value);
+    if (name && name.length <= 100) names.set(operatorKey(name),name);
+  }
+  const min = (n,max) => Number.isInteger(n) && n > 0 && n <= max ? n : 0;
+  const kw = min(input.kw,1000), dc = min(input.dc,99), unknown = input.unknown !== false;
+  if (!kw && !dc && !names.size && unknown) return null;
+  const allowed = new Map();
+  function test(op,power,sockets){
+    // Zero power means unspecified. Zero DC points is a known count.
+    const hasPower = Number.isFinite(power) && power > 0;
+    const hasDC = Number.isInteger(sockets) && sockets >= 0;
+    if (kw && hasPower && power < kw || dc && hasDC && sockets < dc) return false;
+    if (!unknown && (!hasPower || !hasDC)) return false;
+    if (!names.size && unknown) return true;
+    if (!allowed.has(op)){
+      const key = operatorKey(op);
+      allowed.set(op,key ? !names.size || names.has(key) : unknown);
+    }
+    return allowed.get(op);
+  }
+  return {values:{ops:[...names.values()],kw,dc,unknown}, test,
+    matches:(data,x) => test(data.ops[x[4]],x[2],x[6])};
+}
+/* City-guide markers use a separate OSM file. Use the same register row the
+   marker opens for missing fields. A site's total capacity isn't its DC count. */
+function placeMatches(site){
+  if (!stationFilter) return true;
+  const data = ST[stShown], row = data?.s[stNearest(site.la,site.lo)];
+  const op = row && data.ops[row[4]];
+  if (row && !stationFilter.matches(data,row)) return false;
+  let dc = row?.[6];
+  if (dc == null && site.so?.length){
+    // Socket labels from fetch-places. A fast site may only list its AC plugs.
+    const count = site.so.reduce((n,[type,k]) => /^(CCS1?|CHAdeMO|Tesla|GB\/T DC)$/.test(type) ? n+k : n,0);
+    if (count || !site.dc) dc = count;
+  }
+  return stationFilter.test(site.op || op,site.kw || row?.[2],dc);
+}
+function prefSearch(value){ return operatorKey(value).normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i'); }
+function prefNetworks(countries,selected){
+  const options = new Map();
+  function option(name){
+    const key = operatorKey(name);
+    if (!key) return;
+    if (!options.has(key)) options.set(key,{key,name:operatorName(name),search:prefSearch(name),count:0});
+    return options.get(key);
+  }
+  // Keep previous selections editable even after crossing a border or a register update.
+  selected.forEach(option);
+  for (const data of countries){
+    if (!data) continue;
+    const byIndex = data.ops.map(option);
+    for (const x of data.s) if (byIndex[x[4]]) byIndex[x[4]].count++;
+  }
+  return [...options.values()].sort((a,b)=>Number(selected.has(b.key))-Number(selected.has(a.key)) || b.count-a.count);
+}
+function prefBar(id){
+  const bar = document.createElement('div'), compact = id === 'map' && NAVF.design && NATIVE;
+  bar.className = 'pref-bar'; bar.id = 'pref-'+id;
+  bar.innerHTML = '<button type="button" class="btn ev-key pref-open" aria-haspopup="dialog"><span>'+
+    (compact ? 'Filters' : 'Station filters')+'</span><small data-raw dir="auto"></small></button>'+
+    '<button type="button" class="btn ev-key pref-clear" aria-label="Clear station filters">'+(compact ? '×' : 'Clear')+'</button>';
+  bar.querySelector('.pref-open').onclick = openPrefs;
+  bar.querySelector('.pref-clear').onclick = () => savePrefs(null);
+  return bar;
+}
+function prefBars(){
+  const p = stationFilter?.values;
+  const summary = p ? [p.ops.length ? p.ops[0]+(p.ops.length>1 ? ' +'+(p.ops.length-1) : '') : '',
+    p.kw ? '≥ '+p.kw+' kW' : '',p.dc ? '≥ '+p.dc+' DC' : ''].filter(Boolean).join(' · ') : '';
+  document.querySelectorAll('.pref-bar').forEach(bar=>{
+    bar.classList.toggle('pref-active',!!p);
+    bar.querySelector('small').textContent = summary;
+    bar.querySelector('.pref-clear').hidden = !p;
+  });
+}
+var prefRegister;
+function prefDataChanged(data){
+  if (data === prefRegister) return;
+  prefRegister = data;
+  if (stationFilter && RP) drawReal(true);
+  if ($('pref-dialog')?.open) $('pref-dialog').refresh();
+}
+function savePrefs(input){
+  stationFilter = stationRule(input);
+  cmPut(prefKey,stationFilter?.values);
+  prefBars();
+  stDc = null; // Invalidate the clustered source even if the temporary chips are unchanged.
+  stMeta(); stLayer();
+  if (RP) drawReal(true);
+  const country = nearFrom.country || stShown;
+  if (NEARME && ST[country] && !$('st-list').hidden) nearList(ST[country],NEARME,country);
+  if (GCAT === 'ev') gcDraw();
+  rtAgain();
+}
+function openPrefs(){
+  if (NV || $('pref-dialog')) return;
+  const dlg = document.createElement('dialog');
+  dlg.id = 'pref-dialog'; dlg.className = cockpit ? 'ev-modal ev-deck' : 'sheet';
+  dlg.setAttribute('aria-labelledby','pref-title');
+  dlg.innerHTML = '<form autocomplete="off"><div class="ev-dialog-head"><b id="pref-title">Station filters</b>'+
+    '<button type="button" id="pref-close" class="btn ev-key" aria-label="Close">×</button></div>'+
+    '<div class="pref-scroll"><div class="pref-min">'+
+    '<label class="field">Minimum power (kW)<input id="pref-kw" type="number" min="0" max="1000" inputmode="numeric" data-tr placeholder="All"></label>'+
+    '<label class="field">Minimum DC connectors<input id="pref-dc" type="number" min="0" max="99" inputmode="numeric" data-tr placeholder="All"></label></div>'+
+    '<label class="pref-check"><input id="pref-unknown" type="checkbox"><span>Include stations with missing data</span></label>'+
+    '<input class="ev-well" id="pref-query" type="search" maxlength="100" data-tr placeholder="Search networks" aria-label="Search networks">'+
+    '<div id="pref-ops" data-raw></div><p id="pref-empty" class="note" hidden>No networks found.</p>'+
+    '<button type="button" id="pref-more" class="btn ev-key">Show more networks</button></div>'+
+    '<div class="pref-actions"><button type="button" class="btn ev-key" id="pref-clear">Clear</button>'+
+    '<button type="submit" class="btn primary" id="pref-save">Save</button></div></form>';
+  document.body.append(dlg);
+  const p = stationFilter?.values, selected = new Map((p?.ops || []).map(name=>[operatorKey(name),name]));
+  const query = $('pref-query'), list = $('pref-ops'), more = $('pref-more');
+  $('pref-kw').value = p?.kw || '';
+  $('pref-dc').value = p?.dc || '';
+  $('pref-unknown').checked = p?.unknown !== false;
+  // Search all networks, rendering just one page at a time.
+  let options, results, shown;
+  function next(){
+    for (const {name,key} of results.slice(shown,shown+40)){
+      const label = document.createElement('label'), check = document.createElement('input');
+      label.className = 'pref-check'; check.type = 'checkbox'; check.value = name;
+      check.checked = selected.has(key);
+      check.onchange = () => check.checked ? selected.set(key,name) : selected.delete(key);
+      const text = document.createElement('bdi'); text.textContent = name;
+      label.append(check,text); list.append(label);
+      shown++;
+    }
+    more.hidden = shown >= results.length;
+    $('pref-empty').hidden = !!results.length;
+  }
+  function search(){
+    const q = prefSearch(query.value);
+    results = q ? options.filter(o=>o.search.includes(q)) : options;
+    shown = 0; list.replaceChildren(); next();
+  }
+  dlg.refresh = () => {
+    const codes = new Set([stShown || ctry,...(RT?.stationCountries || [])]);
+    options = prefNetworks([...codes].map(code=>ST[code]),selected);
+    search();
+  };
+  dlg.refresh();
+  more.onclick = next; query.oninput = search;
+  query.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); query.blur(); } };
+  $('pref-close').onclick = () => dlg.close();
+  $('pref-clear').onclick = () => { dlg.close(); savePrefs(null); };
+  dlg.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const values = {ops:[...selected.values()],kw:+$('pref-kw').value,dc:+$('pref-dc').value,unknown:$('pref-unknown').checked};
+    dlg.close(); savePrefs(values);
+  };
+  dlg.onclose = () => dlg.remove();
+  applyLang(); dlg.showModal();
+}
+/* End of station preferences */
 function stGet(l, fn){ if (ST[l] !== undefined) return fn(ST[l]);
   dfetch('stations/'+l+'.json').then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ ST[l] = j && j.s && j.s.length ? j : null; favName(l); fn(ST[l]); }).catch(function(){ ST[l] = null; fn(null); }); }
 function stMeta(){ var d = ST[stShown], el = $('st-meta'); payChip();
+  if (TERCIH) prefDataChanged(d);
   if (!d){ el.textContent = ''; $('k-st') && ($('k-st').textContent = '–'); return; }
   var when = ''; try { when = new Date(d.d).toLocaleDateString(lang === 'ar' ? 'ar-AE' : lang, {day:'numeric', month:'short', year:'numeric'}); } catch (e) {}
-  el.innerHTML = '<b data-raw>'+nf(d.n)+'</b> '+hesc(Tf('public charging stations on the map'))+' · <span data-raw>'+hesc(Tf('Source: %s', d.src))+' · '+hesc(Tf('updated %s', when))+'</span>'+(LV[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live status at %s places', nf(LV[stShown].n)))+'</b>' : '')+(PK[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live free spaces at %s car parks', nf(PK[stShown].p.length)))+'</b>' : '');
+  var count = stationFilter ? d.s.reduce((n,x)=>n+Number(mapStation(d,x)),0) : d.n;
+  el.innerHTML = '<b data-raw>'+nf(count)+'</b> '+hesc(Tf('public charging stations on the map'))+' · <span data-raw>'+hesc(Tf('Source: %s', d.src))+' · '+hesc(Tf('updated %s', when))+'</span>'+(LV[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live status at %s places', nf(LV[stShown].n)))+'</b>' : '')+(PK[stShown] ? ' · <b class="lv-on" data-raw>'+hesc(Tf('live free spaces at %s car parks', nf(PK[stShown].p.length)))+'</b>' : '');
   if ($('k-st')) $('k-st').textContent = nf(d.n); }
+function mapStation(d,x){ return (!active.dc || x[2] >= 50) && (!active.card || x[8] & 1) && (!stationFilter || stationFilter.matches(d,x)); }
 function stData(){ var d = ST[stShown], f = [];
-  if (d) d.s.forEach(function(x, i){ if ((!active.dc || x[2] >= 50) && (!active.card || x[8] & 1)) f.push({type:'Feature', geometry:{type:'Point', coordinates:[x[1], x[0]]}, properties:{i:i, dc:x[2] >= 50 ? 1 : 0, lv:LV[stShown] ? lvState(x) : 0}}); });
+  if (d) d.s.forEach(function(x, i){ if (mapStation(d,x)) f.push({type:'Feature', geometry:{type:'Point', coordinates:[x[1], x[0]]}, properties:{i:i, dc:x[2] >= 50 ? 1 : 0, lv:LV[stShown] ? lvState(x) : 0}}); });
   return {type:'FeatureCollection', features:f}; }
 var stOn = false, stDc = null;
 function stKey(){ return (active.dc ? 'd' : '') + (active.card ? 'c' : ''); }
@@ -2992,7 +3189,7 @@ function navSearchInit(){
     group('Favourites', favs().slice(0, 5)); group('Recent places', navRecent());
     if (me) stGet(ccAt(me, true) || stShown, function(d){ if (!current() || !d) return;
       var seen = {}, near = [];
-      d.s.forEach(function(x){ var k = x[0] + ',' + x[1]; if (seen[k]) return; seen[k] = true;
+      d.s.forEach(function(x){ if (stationFilter && !stationFilter.matches(d,x)) return; var k = x[0] + ',' + x[1]; if (seen[k]) return; seen[k] = true;
         var distance = km(me, x); if (distance <= 50) near.push({la:x[0], lo:x[1], n:x[5] || d.ops[x[4]], km:distance, w:dist(distance) + (x[2] ? ' · ' + x[2] + ' kW' : '')}); });
       group('Charging stations', near.sort(function(a,b){ return a.km - b.km; }).slice(0, 8)); });
   }
@@ -3377,15 +3574,18 @@ function waitWire(c){
   };
 }
 /* ---------- End of holiday and station extras ---------- */
+/* The free list can appear on its own. Keep the original conditions for showing a charging plan. */
+function rtOffersPlan(km){ return NATIVE && (km > 30 || cockpit && myCar && cockpit.entered()) || TATIL && $('rt-holiday'); }
 /* Fast chargers within about 1.5 km of a longer route, in the order you reach them: from every country the route runs through for more than
    about 15 km (or a tenth of it) */
 function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid = {}, cell = function(la, lo){ return Math.floor(la * 20) + ',' + Math.floor(lo * 10); };
   for (var i = 0; i < co.length; i++){ if (i) km0 += km([co[i-1][1], co[i-1][0]], [co[i][1], co[i][0]]); if (!pts.length || km0 - pts[pts.length-1][2] > .8) pts.push([co[i][1], co[i][0], km0]); }
   pts.forEach(function(p, j){ var g = cell(p[0], p[1]); (grid[g] = grid[g] || []).push(p); if (j % 6) return; var k = ccAt(p, 1); by[k] = (by[k] || 0) + 1; all++; });
   var ks = Object.keys(by).filter(function(k){ return by[k] > 3 || by[k] > all / 10; }), wait = ks.length;
+  if (TERCIH && RT === d) d.stationCountries = ks;
   var draw = function(){ var driving = cockpit && NV && NV.plan === d;
     if ((!driving && RT !== d) || !ks.some(function(k){ return got[k]; })) return; var seen = {}, out = [];
-    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (x[2] < 50) return; var best = 9, at = 0;
+    ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){ if (!(x[2] >= 50) || stationFilter && !stationFilter.matches(dd,x)) return; var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at); if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
@@ -3395,9 +3595,17 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
     out.sort(function(a, b){ return a[0] - b[0]; }); var pick = rtPick(out, d.km || km0);
     if (driving){ cockpit.charge(d, out); return; }
     if (cockpit && d.alts && d.alts[d.ai].co !== co) return;
-    rtAlong.last = [co, d]; $('rt-al').innerHTML = rtPlanHtml(out, d) + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
+    rtAlong.last = [co, d];
+    var plan = TERCIH && !rtOffersPlan(d.km) ? '' : rtPlanHtml(out,d);
+    $('rt-al').innerHTML = plan + (pick.length && !(myCar && myCar[6] === 1) ? '<span class="code">'+hesc(Tf('Fast chargers on the way'))+'</span>' + pick.map(function(o){ var x = o[1], op = o[2], n = rtNet(o[3], op);
       return '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op)+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'"><span data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</span><small data-raw>'+
         hesc([x[2]+' kW', o[0] < 1 ? Tf('at the start') : Math.round(dv(o[0]))+' '+dU(), opNew(x[5], op), o[4] ? 'DC '+ownTxt(o[4], o[3]) : n && n[2] ? 'DC '+cfmt(n[2], o[3]) : ''].filter(Boolean).join(' · '))+'</small></a>'; }).join('') : '');
+    if (stationFilter && !pick.length && myCar?.[6] !== 1){
+      const note = document.createElement('p'); note.className = 'note';
+      note.textContent = Tf('No fast chargers match your filters on this route.');
+      $('rt-al').append(note);
+    }
+    if (TERCIH && $('pref-dialog')?.open) $('pref-dialog').refresh();
     if (cockpit){ d.fast = pick; cockpit.mergePlan(d); }
     if (TATIL && REPON) planReports(); };
   ks.forEach(function(k){ stGet(k, function(dd){ got[k] = dd; if (!--wait) draw(); }); }); }
@@ -3499,7 +3707,7 @@ function routeTo(d){ if (cockpit) cockpit.cancelForm(); navEnd(); if (TATIL) hol
   box.hidden = false; $('rt-n').textContent = d.n || Tf('Charging station'); rtFav(); navPick(stShown); $('rt-m').textContent = Tf('Finding where you are…'); $('rt-wx').hidden = true; $('rt-ways').hidden = true; $('rt-ways').innerHTML = ''; rtAltLines(null);
   if (!cockpit) setTimeout(function(){ box.scrollIntoView({block:'start', behavior:calm ? 'auto' : 'smooth'}); }, 80);
   var go = function(me){ if (RT !== d) return; d.me = me; $('rt-m').textContent = Tf('Working out the route…'); $('rt-al').innerHTML = '';
-    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (NATIVE && (r.distance > 30000 || cockpit && myCar && cockpit.entered()) || TATIL && $('rt-holiday')) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
+    var show = function(r, again){ if (RT !== d) return; if (cockpit){ if (again){ d.fast = d.charges = d.inf = null; } cockpit.plan(d); } d.wxk = Math.round(r.distance / 100) + '|' + Math.round(r.duration / 60); d.wx = d.wxc && d.wxc[d.wxk] || null; rtLine(r.geometry, me, d); rtInfo(r.distance / 1000, r.duration / 60); if (!again) cnt('route'); $('rt-al').innerHTML = ''; if (TERCIH || rtOffersPlan(r.distance / 1000)) try { d.km = r.distance / 1000; d.sf = rtSf(d.km, r.duration / 60); rtAlong(r.geometry.coordinates, d); rtWx(r.geometry.coordinates, d, d.km, r.duration / 60); } catch(e){} },
       osrm = function(){ var ctl = new AbortController(); setTimeout(function(){ ctl.abort(); }, 10000);
         fetch('https://router.project-osrm.org/route/v1/driving/'+me[1]+','+me[0]+';'+d.lo+','+d.la+'?overview=full&geometries=geojson', {signal:ctl.signal}).then(function(r){ if (!r.ok) throw 0; return r.json(); })
           .then(function(j){ var r = j.routes && j.routes[0]; if (!r) throw 0; show(r); })
@@ -3599,9 +3807,9 @@ function gcDraw(){ var box = $('g-list'), l = plL(), g = GUIDE[l], name = GCITY,
       : '<p class="note" data-raw>'+hesc(Tf('Nothing in this category here yet.'))+'</p>'; };
   box.innerHTML = '<p class="note" data-raw>…</p>';
   if (cat === 'ev') return stGet(l, function(d){ if (!d) return draw([]); var c = [c0.la, c0.lo], seen = {};
-    draw(d.s.filter(function(x){ return Math.abs(x[0] - c[0]) < .08 && Math.abs(x[1] - c[1]) < .1 && km(c, x) < 6; }).sort(function(a, b){ return (b[2] >= 50) - (a[2] >= 50) || km(c, a) - km(c, b); })
+    draw(d.s.filter(function(x){ return Math.abs(x[0] - c[0]) < .08 && Math.abs(x[1] - c[1]) < .1 && km(c, x) < 6 && (!stationFilter || stationFilter.matches(d,x)); }).sort(function(a, b){ return (b[2] >= 50) - (a[2] >= 50) || km(c, a) - km(c, b); })
       .filter(function(x){ var k = x[0].toFixed(3)+','+x[1].toFixed(3); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 12)
-      .map(function(x){ return {n:x[5] || d.ops[x[4]] || Tf('Charging station'), la:x[0], lo:x[1], dt:x[2] ? x[2]+' kW' : 'AC'}; })); });
+      .map(function(x){ return {n:x[5] || d.ops[x[4]] || Tf('Charging station'), la:x[0], lo:x[1], dt:stationPower(x[2],x[6])}; })); });
   gcLoad(l, function(j){ var cc = j && j.cities.filter(function(x){ return x.n === name; })[0], list = cc && cc.c[cat] || [];
     draw(list.map(function(x){ return {n:x[0], la:x[1], lo:x[2], dt:x[3] || ''}; }), 'Places: OpenStreetMap, Wikidata and Overture Maps, best-documented first (no ratings). Updated every week.'); }); }
 function nearAuto(){ if (nearAuto.done || !navigator.permissions || !navigator.permissions.query) return;
@@ -3633,11 +3841,17 @@ function nearFrom(me, b, home){ var box = $('st-list'), best = ccAt(me, !home); 
       if (b) b.disabled = false; if (!d){ box.textContent = Tf('No station data for this area yet.'); return; }
       if (use !== stShown) stHere(use);
       followMe(me, THRU[use] ? ccAt(me) : use);
-      var near = [], seen = {}; d.s.map(function(x, i){ return [km(me, x), i]; }).sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
-      box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '', pr = prAt(d, x, use);
-        return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw-c"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+(x[2] ? x[2]+' kW' : 'AC')+'</span>'+(pr ? '<small data-raw>'+hesc(pr)+'</small>' : '')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(x[5], op), dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
-          '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]], x[5] || op) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]], x[5] || op) ? '★' : '☆')+'</button></div>'; }).join('');
+      nearList(d,me,use);
       meDot(me, !(b && b.__quiet)); if (nearScroll && !(b && b.__quiet)) nearShow(); }); }
+function nearList(d,me,use){
+  var box = $('st-list'), near = [], seen = {}, distances = [];
+  d.s.forEach(function(x,i){ if (!stationFilter || stationFilter.matches(d,x)) distances.push([km(me,x),i]); });
+  distances.sort(function(a, c){ return a[0]-c[0]; }).some(function(n){ var x = d.s[n[1]], key = x[0].toFixed(4)+','+x[1].toFixed(4)+','+(x[5] || x[4]); if (!seen[key]){ seen[key] = 1; near.push(n); } return near.length >= 5; });
+  if (stationFilter && !near.length){ box.textContent = Tf('No stations match your filters.'); return; }
+  box.innerHTML = '<span class="code">'+hesc(Tf('Nearest to you'))+'</span>'+near.map(function(n){ var x = d.s[n[1]], op = d.ops[x[4]] || '', pr = prAt(d, x, use);
+    return '<div class="st-row" data-i="'+n[1]+'" role="button" tabindex="0"><span class="kw-c"><span class="kw'+(x[2] >= 50 ? ' dc' : '')+'" data-raw>'+stationPower(x[2],x[6])+'</span>'+(pr ? '<small data-raw>'+hesc(pr)+'</small>' : '')+'</span><span><b data-raw>'+hesc(x[5] || op || Tf('Charging station'))+'</b><small data-raw>'+hesc([opSay(x[5], op), dist(n[0])].filter(Boolean).join(' · '))+'</small></span>'+
+      '<a class="go-rt" data-la="'+x[0]+'" data-lo="'+x[1]+'" data-n="'+hesc(x[5] || op || Tf('Charging station'))+'" href="https://www.google.com/maps/dir/?api=1&destination='+x[0]+','+x[1]+'">'+hesc(Tf('Directions'))+'</a><button type="button" class="fav-st" data-fav="'+x[0]+','+x[1]+'" data-n="'+hesc(x[5] || op || '')+'" data-op="'+hesc(op)+'" aria-label="'+hesc(Tf('Favourite'))+'" aria-pressed="'+(favHas([x[0], x[1]], x[5] || op) ? 'true' : 'false')+'">'+(favHas([x[0], x[1]], x[5] || op) ? '★' : '☆')+'</button></div>'; }).join('');
+}
 /* Your position on our map follows you while Find charger is open, as it does in the navigation app */
 /* The light beam on the blue dot points where you face (compass) or where you drive (GPS heading), like Google Maps */
 var meHd = null, meGpsHd = 0;
@@ -4413,7 +4627,7 @@ function camWiki(p){ var m = /^([a-z-]{2,10}):(.+)$/.exec(p.wp || ''); if (!m) r
     .then(function(j){ WIKI[key] = j.extract ? {x:j.extract.length > 420 ? j.extract.slice(0, j.extract.lastIndexOf('. ', 420) + 1 || 420) : j.extract, img:j.thumbnail && j.thumbnail.source, u:j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page} : null; show(WIKI[key]); }).catch(function(){}); }
 function camPlaces(){ var out = [], me = CAM.me, g = GUIDE[plL()], d = ST[stShown]; if (!me) return out; osmNear(me);
   if (g && g.cities) g.cities.forEach(function(c){ (c.sights || []).forEach(function(o){ var x = gtx(plL(), o), k = km(me, [x.la, x.lo]); if (k <= 10) out.push({t:'g', n:x.n, x:x.x, img:x.img, w:x.w, la:x.la, lo:x.lo, k:k}); }); });
-  if (d) d.s.forEach(function(x, i){ if (Math.abs(x[0]-me[0]) > .012 || Math.abs(x[1]-me[1]) > .018) return; var k = km(me, x); if (k <= 1) out.push({t:'s', i:i, n:x[5] || d.ops[x[4]] || Tf('Charging station'), kw:x[2], la:x[0], lo:x[1], k:k}); });
+  if (d) d.s.forEach(function(x, i){ if (Math.abs(x[0]-me[0]) > .012 || Math.abs(x[1]-me[1]) > .018 || stationFilter && !stationFilter.matches(d,x)) return; var k = km(me, x); if (k <= 1) out.push({t:'s', i:i, n:x[5] || d.ops[x[4]] || Tf('Charging station'), kw:x[2], la:x[0], lo:x[1], k:k}); });
   var j = PK[stShown]; if (j) j.p.forEach(function(x){ var k = km(me, x); if (k <= 1) out.push({t:'p', n:x[4] || Tf('Car park'), free:x[2], tot:x[3], la:x[0], lo:x[1], k:k}); });
   OSMP.list.forEach(function(x){ var k = km(me, [x.la, x.lo]); if (k <= .35 && !out.some(function(o){ return o.t === 'g' && o.n === x.n; })) out.push({t:'o', n:x.n, kind:x.kind, wp:x.wp, src:x.src, la:x.la, lo:x.lo, k:k}); });
   return out; }
@@ -5815,6 +6029,12 @@ var nav = navigator.language || 'en', np = nav.split('-'), nl = np[0].toLowerCas
   nr = RMK[(window.EVP_REGION || np.filter(function(x, i){ return i && x.length === 2; })[0] || '').toUpperCase()];
 if (!saved && nr){ saved = nr; if (!ui && nl !== (CTRYS[nr] || nr)) ui = LANGS.indexOf(nl) > -1 ? nl : 'en'; }
 /* APP_DESIGN */
+if (TERCIH){
+  if (!cockpit) $('map-lay').after(prefBar('map'));
+  if (NATIVE) $('rp').after(prefBar('trip'));
+  $('rt-al').before(prefBar('route'));
+  prefBars();
+}
 var refreshVoice = navVoiceSettings();
 setLang(saved || (/^en-US$/i.test(nav) ? 'us' : /^en-CA$/i.test(nav) ? 'ca' : nl), ui);
 

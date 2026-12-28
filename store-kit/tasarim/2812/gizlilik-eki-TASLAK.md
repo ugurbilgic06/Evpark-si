@@ -9,3 +9,11 @@ Maliyet hesabı cihazınızda yapılır. Paylaştığınız bağlantının # iş
 The charging networks you follow are stored on your device. If you enable price alerts, your device subscribes to a Google Firebase Cloud Messaging topic for the country, charging network and language. For each topic and language, Evpark records the last renewal time and a cutoff time to avoid sending old alerts again. All followers of the same topic in the same language share these records. Our server keeps no device list or notification tokens. Records expire after 60 days without renewal. You can stop following a network on the prices screen.
 
 Costs are calculated on your device. The part of a shared link after the # sign contains the selected country, language, charging type, network names and, if provided, energy amount (kWh). Anyone who receives the link can see these details. The link omits your vehicle model and location.
+
+## İstasyon filtreleri · Türkçe
+
+Seçtiğiniz şarj ağları, asgari güç ve DC soket sayısı ile eksik bilgili istasyonları gösterme tercihiniz yalnızca cihazınızda saklanır. Evpark bu tercihleri sunucuya göndermez. Harita veya rota ekranında Temizle’ye dokunarak tercihlerinizi silebilirsiniz.
+
+## Station filters · English
+
+Your selected charging networks, minimum power, minimum number of DC connectors and choice to include stations with missing information are stored only on your device. Evpark does not send these preferences to a server. Tap Clear on the map or route screen to delete them.

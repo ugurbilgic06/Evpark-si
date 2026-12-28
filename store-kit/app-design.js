@@ -260,10 +260,12 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     };
   }
   // Scan the loaded rows once. Keep prices numeric until their ordering is final.
-  function highlights(data,country,me,tar){
-    let fast=0, strongest, nearest, cheapest, power, network;
-    if (tar?.cur) for (const n of tar.nets) if (n[2]>0 && (!network || n[2]<network[2])) network=n;
+  function highlights(data,country,me,tar,match){
+    let count=0, fast=0, strongest, nearest, cheapest, power, network;
+    if (!match && tar?.cur) for (const n of tar.nets) if (n[2]>0 && (!network || n[2]<network[2])) network=n;
     data.s.forEach((x,i)=>{
+      if (match && !match(data,x)) return;
+      count++;
       const kw=x[2];
       if (kw>=50) fast++;
       if (!(kw>0)) return;
@@ -287,7 +289,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     };
     const most=p=>station('power','Most powerful','bolt',p.i,nf(p.kw)+' kW',null,
       p===power?dist(km(me,data.s[p.i])):'');
-    const national=[{kind:'count',iconId:'globe',label:'Charging stations',value:nf(data.s.length),
+    const national=[{kind:'count',iconId:'globe',label:'Charging stations',value:nf(count),
       detail:Tf('%s fast chargers',nf(fast)),caption:'≥ 50 kW'}];
     if (strongest) national.push(most(strongest));
     if (network) national.push({kind:'network',iconId:'cheap',label:'Lowest DC network price',
@@ -297,6 +299,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     if (cheapest) nearby.push(station('cheapest','Cheapest fast charger','cheap',cheapest.i,
       prAt(data,data.s[cheapest.i],country).replace('/kWh',''),Tf('Within 15 km, by list price')));
     if (power) nearby.push(most(power));
+    if (match && !nearby.length) nearby.push(national[0]);
     return {national,nearby};
   }
   function scheduleSlides(){
@@ -307,10 +310,10 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       if (drag || frame){ pendingSlides=true; return; }
       if ((RT || NV) && $('onb').hidden) return;
       const data=ST[stShown], tar=tarIn(stShown);
-      const source=[data,tar,stShown,lang,dSym(),mi(),...(NEARME||[])];
+      const source=[data,tar,stShown,lang,dSym(),mi(),stationFilter,...(NEARME||[])];
       if (slideSource?.length===source.length && source.every((x,i)=>x===slideSource[i])) return;
       slideSource=source;
-      const {national,nearby}=data?.s?.length?highlights(data,stShown,NEARME,tar):{national:[],nearby:[]};
+      const {national,nearby}=data?.s?.length?highlights(data,stShown,NEARME,tar,stationFilter?.matches):{national:[],nearby:[]};
       arrange();
       introSlides?.(national);
       nearbySlides(NEARME?nearby:national);
@@ -323,11 +326,13 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   const sheetSearch=button('Search places or stations',searchField,()=>openSearch(),'ev-sheet-search ev-key');
   head.append(sheetSearch);
   const shortcuts=add(wrap,'div','ev-place-pills');
+  const mapFilters=TERCIH && prefBar('map');
   const planBox = $('rt');
   wrap.prepend(search,mapBox,planBox);
   const stations=$('st-list'), locate=one('.st-bar',wrap);
   const sort=add(head,'div','ev-sort');
   const list=add(stack,'div','ev-list');
+  if (TERCIH) list.append(prefBar('list'));
   list.append(stations);
   sheetSearch.before(locate);
   // Keep the original list nodes, indices and delegated station actions.
@@ -386,10 +391,15 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   storage.append($('st-meta'),...Array.from(wrap.children).filter(el=>![deck,search,shortcuts,mapBox,planBox].includes(el)));
   const guideBack=button('Back',icon('chev',20)+'<span>Back</span>',()=>{location.hash='#locations';},'ev-key ev-section-back');
   $('cguide').before(guideBack);
+  const filterNodes=[$('loc-filters'),$('locs')];
+  if (TERCIH){
+    const prefs=prefBar('filters');
+    storage.append(prefs); filterNodes.unshift(prefs);
+  }
   const groups=[
     ['area','Country and city','globe',[$('st-meta'),$('loc-cities'),$('loc-far')]],
     ['layers','Show on the map','map',[$('map-lay'),$('cam-rep'),$('cam-rep-msg')]],
-    ['filters','Filters','tools',[$('loc-filters'),$('locs')]],
+    ['filters','Filters','tools',filterNodes],
     ['dc','Fast charger','bolt',[$('loc-filters'),$('locs')]],
     ['card','Card payment','receipt',[$('loc-filters'),$('locs')]],
     ['nearby','Nearby','target',[$('locs-h'),$('loc-far'),$('locs')]],
@@ -437,6 +447,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function walkRows(id){
     for (const site of RP?.sites||[]){
+      if (!placeMatches(site)) continue;
       const places=site.near.filter(v=>id==='walk' || v.k===id);
       if (!places.length) continue;
       const group=add(sectionBody,'article','card','<h3 data-raw>'+hesc(site.n)+'</h3>');
@@ -1295,6 +1306,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   }
   function routeFavourites(){
     shortcuts.replaceChildren(); placeButtons(shortcuts);
+    if (mapFilters) shortcuts.prepend(mapFilters);
     favourites.replaceChildren();
     const saved=favs();
     add(favourites,'h3','',tr('My favourites'));
@@ -2079,6 +2091,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     let places = [];
     if (!category){
       // Use only local station registers, even when crossing a border.
+      const match = typeof stationFilter === 'object' && stationFilter?.matches;
       const countries = new Set([stShown]);
       for (let i=0;i<coords.length;i+=40) countries.add(ccAt([coords[i][1],coords[i][0]],true));
       const seen = new Set();
@@ -2087,6 +2100,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
         const d = ST[code] || await fetch('stations/'+code+'.json',{signal}).then(r=>r.ok?r.json():null);
         if (!d) continue;
         for (const x of d.s){
+          if (match && !match(d,x)) continue;
           const key=x[0]+','+x[1];
           if (seen.has(key)) continue;
           seen.add(key);
@@ -2267,6 +2281,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const recent = [...favs(),...navRecent()];
     const local = [], needle=q.toLocaleLowerCase(lang);
     if (data) data.s.forEach(x=>{
+      if (stationFilter && !stationFilter.matches(data,x)) return;
       const op=data.ops[x[4]], name=x[5]||op;
       if (!name || (!q && !me) || !(name+' '+op).toLocaleLowerCase(lang).includes(needle)) return;
       const k=me?km(me,x):0;
