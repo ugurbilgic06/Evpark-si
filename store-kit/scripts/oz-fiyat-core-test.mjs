@@ -115,6 +115,7 @@ console.log('geçti · teyit, düşüş, artış, tarih, yinelenen kayıt ve gö
 const store = new Map(), subscriptions = new Set(), requests = [];
 let server = false, canRemove = true;
 const plugin = {
+  async checkPermissions() { return {receive:'granted'}; },
   async subscribeToTopic({topic}) { subscriptions.add(topic); },
   async unsubscribeFromTopic({topic}) { if (!canRemove) throw Error('offline'); subscriptions.delete(topic); },
   async unregister() {}
@@ -123,7 +124,10 @@ const push = vm.createContext({FIYAT:true,PUSHON:true,window:{Capacitor:{Plugins
   setTimeout,clearTimeout,crypto,TextEncoder,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
   pushRow(){},pushReady:async()=>true,pushGone(){},fetch:async (url,o)=>{requests.push(JSON.parse(o.body));return {ok:server};}});
 push.Capacitor = push.window.Capacitor;
-vm.runInContext(slice(html,'var PUSHU =','/* FCM auto-init')+slice(html,'function pushOn(','function pushWhy('),push);
+push.pushChan=()=>{};
+push.pushReg=async()=>{};
+vm.runInContext(slice(html,'var PUSHU =','/* FCM auto-init')+slice(html,'function pushOn(','function pushWhy(')+
+  slice(html,'function pushInit(','/* A language change by the person'),push);
 const base = 'pr_tr_'+await push.pushHex('tr|Trugo'), entry = {k:'pr',c:'tr',n:'Trugo'};
 assert.equal(await push.pushOn(base,entry),'net');
 assert.equal(subscriptions.size,0);
@@ -144,3 +148,80 @@ assert.equal(await push.pushOff(base),true);
 assert.equal(subscriptions.size,0);
 assert.equal(Object.keys(push.pushS().t).length,0);
 console.log('geçti · gönderilen alanlar, kayıt hatası, takip ve takipten çıkış');
+
+const comment='cm_3';
+assert.equal(await push.pushOn(comment,{k:'cm'}),true);
+await push.PUSHQ;
+server=false; canRemove=false;
+assert.equal(await push.pushOn(base,entry),'net');
+assert.deepEqual([...subscriptions],[comment+'_tr',base+'_tr']);
+assert.equal(push.pushS().t[base],undefined);
+assert.deepEqual([...push.pushS().cancel],[base+'_tr']);
+await push.pushInit();
+assert.deepEqual([...push.pushS().cancel],[base+'_tr']);
+canRemove=true;
+await push.pushInit();
+assert.deepEqual([...subscriptions],[comment+'_tr']);
+assert.equal(push.pushS().cancel,undefined);
+server=true;
+assert.equal(await push.pushOn(base,entry),true);
+requests.length=0;
+push.fetch=async (url,o)=>{
+  const body=JSON.parse(o.body);
+  requests.push(body);
+  return {ok:!body.s.some(([k])=>k===base)};
+};
+const stale=push.pushS(); stale.d=0; push.pushSave(stale);
+await assert.rejects(push.pushSub(stale));
+assert.deepEqual(requests,[{s:[[comment,'tr']]},{s:[[base,'tr']]}]);
+assert.equal(push.pushS().d,0);
+push.FIYAT=false;
+await push.pushInit();
+assert.deepEqual([...subscriptions],[comment+'_tr']);
+assert.deepEqual(Object.keys(push.pushS().t),[comment]);
+assert.equal(push.pushS().d,push.pushDay());
+console.log('geçti · başka takip varken başarısız geri alma, ayrı yenileme, bayrak kapanınca çıkış');
+
+push.FIYAT=true;
+canRemove=false;
+assert.equal(await push.pushOn(base,entry),'net');
+assert.deepEqual([...push.pushS().cancel],[base+'_tr']);
+push.fetch=async()=>({ok:true});
+canRemove=true;
+assert.equal(await push.pushOn(base,entry),true);
+await push.pushInit();
+assert.equal(push.pushS().cancel,undefined);
+assert.ok(subscriptions.has(base+'_tr'));
+assert.equal(await push.pushOff(base),true);
+const save=push.localStorage.setItem;
+push.localStorage.setItem=()=>{throw Error('quota');};
+assert.equal(await push.pushOn(base,entry),'net');
+assert.deepEqual([...subscriptions],[comment+'_tr']);
+push.localStorage.setItem=save;
+console.log('geçti · yeniden açılan takibi koruma ve kayıt alanı doluyken güvenli geri dönüş');
+
+// Use setup's real read/acknowledge path, replacing only the DOM and I/O.
+const ac={...change,type:'ac',from:[1,1],to:[2,2],published:'2026-12-21T11:00:00Z'};
+const watchesKey='evpark-fiyat', since=Date.parse('2026-12-19');
+store.set(watchesKey,JSON.stringify([{country:'tr',network:'Test',since}]));
+const app=read('fiyat/app.js'), btn={};
+const sandbox=vm.createContext({networks,localStorage:push.localStorage,Date:class extends Date{static now(){return now;}},
+  window:{addEventListener(){}},document:{addEventListener(){},getElementById(){},
+    createElement:()=>({querySelector:()=>({setAttribute(){}}),setAttribute(){},showModal(){this.open=true;}}),body:{append(){}}},
+  readJSON:async()=>({networks:metadata,changes:[ac,change]}),
+  panel:(el,opts)=>{sandbox.opened=opts.initial.type;opts.changed(opts.initial);}
+});
+table.countries.tr.nets[0][2]=8;
+const setup=vm.runInContext(app.slice(app.indexOf('const KEY')).replace('export function setup','function setup')+';setup',sandbox);
+const localApp=setup({button:btn,Tf:(k,n)=>n||k,country:()=> 'tr',rates:()=>table,lang:()=> 'tr',region:()=> 'TR',car:()=>null});
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+await settle();
+for(const type of ['dc','ac']){
+  assert.equal(btn.textContent,'Test');
+  await localApp.open({country:'tr'});
+  assert.equal(sandbox.opened,type);
+  await settle();
+}
+assert.equal(btn.textContent,'Compare prices and history');
+assert.deepEqual(JSON.parse(store.get(watchesKey))[0].read,{dc:Date.parse(change.published),ac:Date.parse(ac.published)});
+console.log('geçti · yerel takipte DC okununca AC uyarısı korunur');

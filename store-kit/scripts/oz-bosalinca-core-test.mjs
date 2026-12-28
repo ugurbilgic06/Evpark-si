@@ -75,8 +75,9 @@ const nodes={'si-fav':{isConnected:true,insertAdjacentHTML(where,markup){
   for (const [,id] of markup.matchAll(/id="([^"]+)"/g)) nodes[id]={dataset:{},setAttribute(k,v){this[k]=String(v);}};
 }}};
 const ctx=vm.createContext({
-  window:{Capacitor,EVP_FLAGS:{push:1,bosalinca:1}},Capacitor,crypto,TextEncoder,clearTimeout,
-  setTimeout:(fn,ms)=>ms===400?fn():setTimeout(fn,ms).unref(),core,
+  window:{Capacitor,EVP_FLAGS:{push:1,bosalinca:1},addEventListener:(k,f)=>listeners[k]=f},
+  document:{visibilityState:'visible',addEventListener:(k,f)=>listeners[k]=f},Capacitor,crypto,TextEncoder,clearTimeout,
+  setTimeout:(fn,ms)=>ms===400?fn():ms===1500?null:setTimeout(fn,ms).unref(),core,
   localStorage:{getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},
   fetch:async(url,options)=>{requests.push([url,JSON.parse(options.body)]);return {ok:online};},
   $:id=>nodes[id],fmcLN:()=>null,LV:{fr:feed([point])},BQON:false,location:{hash:'#home'},
@@ -86,7 +87,7 @@ ctx.LV.fr.d=new Date().toISOString();
 const script=[
   words,slice('var NATIVE ='),slice('var PUSHON ='),slice('var FIYAT ='),slice('var LANGS ='),"lang='tr';",
   slice('function Tf('),slice('function hesc('),slice('var PUSHU =','/* Frost nights where the phone'),
-  slice('function pushRow(','function pushDraw('),slice('function pushOpen(','/* At start: listen')
+  slice('function pushRow(','function pushDraw('),slice('function pushOpen(','/* ---------- Counts')
 ].join('\n').replace("import('./bosalinca/core.js')","Promise.resolve(globalThis.core)");
 vm.runInContext(script,ctx);
 const wire=()=>ctx.availabilityWire('fr',station,'Gare');
@@ -154,3 +155,48 @@ requests.length=0;
 await ctx.pushSub(mix);
 assert.deepEqual(requests.map(r=>r[1]),[{s:[['cm_1','tr']]}]);
 report('kesintide ayrı yenileme ve kapalı bayrak',true,3);
+
+// Two different entries in the public register, one official live pin.
+const register=JSON.parse(read('stations/nl.json'));
+const pin=[51.31199,3.84846];
+const twins=register.s.filter(x=>x[0]===pin[0] && x[1]===pin[1]);
+const rowan=twins.find(x=>x[5].includes('Rowan Matthijssen'));
+assert.match(twins[0][5],/Novectra HQ/);
+ctx.BOSALINCA=true;
+ctx.LV.nl=feed([[...pin,...full]]);
+ctx.LV.nl.d=new Date().toISOString();
+ctx.stGet=(l,f)=>f({s:twins,ops:register.ops});
+await ctx.availabilityWire('nl',rowan,rowan[5],register.ops[rowan[4]]);
+const key=await core.topic('nl',pin,sha);
+await deadline(nodes['si-bosalinca'].onclick());
+assert.deepEqual(requests.at(-1)[1],{s:[[key,'nl']]});
+ctx.pushOpen({t:'av',b:key});
+assert.deepEqual(shown.slice(-2),['nl',[1,'nl']]);
+// A reindexed operator still matches. Losing the station must not open its neighbour.
+ctx.stGet=(l,f)=>f({s:[twins[0],[...rowan.slice(0,4),0,...rowan.slice(5)]],ops:[register.ops[rowan[4]]]});
+ctx.pushOpen({t:'av',b:key});
+assert.equal(shown.length,6);
+ctx.stGet=(l,f)=>f({s:[twins[0]],ops:register.ops});
+ctx.pushOpen({t:'av',b:key});
+assert.equal(shown.length,6);
+report('aynı konumdaki Hollanda istasyonları, değişen dizin ve kayıp kayıt',true,3);
+
+ctx.BOSALINCA=false; ctx.lang='tr'; canRemove=false;
+const before=off.length;
+await deadline(ctx.pushInit());
+assert.equal(off.length,before);
+assert.deepEqual([...ctx.pushS().cancel],[key+'_nl']);
+assert.equal(registered,1);
+listeners.visibilitychange();
+await deadline(ctx.PUSHQ);
+assert.deepEqual([...ctx.pushS().cancel],[key+'_nl']);
+canRemove=true;
+listeners.online();
+await deadline(ctx.PUSHQ);
+assert.equal(off.at(-1),key+'_nl');
+assert.equal(ctx.pushS().t[key],undefined);
+assert.equal(ctx.pushS().cancel,undefined);
+assert.equal(registered,0);
+await deadline(ctx.pushInit());
+assert.equal(off.length,before+1);
+report('kapalı bayrakta son konudan eski dilde çıkış, yeniden deneme ve Firebase iptali',true,3);

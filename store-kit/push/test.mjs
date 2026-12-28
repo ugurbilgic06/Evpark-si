@@ -7,7 +7,11 @@ const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
 class Stmt { constructor(sql, args = []) { this.sql = sql; this.args = args; }
   bind(...a) { return new Stmt(this.sql, a); }
-  async all() { return { results: db.prepare(this.sql).all(...this.args), success: true, meta: {} }; }
+  async all() {
+    const results = db.prepare(this.sql).all(...this.args);
+    if (/FROM json_each/.test(this.sql)) pricePages.push(results.length);
+    return { results, success: true, meta: {} };
+  }
   async first(col) { const r = db.prepare(this.sql).get(...this.args); return r === undefined ? null : col ? r[col] : r; }
   async run() { const r = db.prepare(this.sql).run(...this.args); return { results: [], success: true, meta: { changes: Number(r.changes) } }; } }
 const DB = { prepare: sql => new Stmt(sql), batch: async list => { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(/^\s*SELECT/i.test(s.sql) ? await s.all() : await s.run()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
@@ -21,7 +25,7 @@ const SA = JSON.stringify({ type: 'service_account', project_id: 'evpark-test', 
 
 let NOW = Date.UTC(2026, 11, 22, 15, 0, 0); const realNow = Date.now; Date.now = () => NOW;
 const tokens = [], sent = []; let fcmFail = false, priceReads = 0;
-const priceFeed = { changes:[] };
+const priceFeed = { changes:[] }, pricePages = [];
 const live = {}, liveReads = [], stations = {};
 let failTopic = '';
 const rates = { countries:{tr:{cur:'₺',nets:[['Test',5,8]]}} };
@@ -181,6 +185,12 @@ const pr = 'pr_tr_' + await sha16('tr|Test'), follow = l => call('POST',H+'/sub'
 ok((await follow('tr')).st === 400 && !priceReads, 'prices off by default');
 env.FIYAT = '1';
 ok((await call('POST',H+'/sub',{s:[['pr_tr_x','tr']]})).st === 400, 'bad price topic');
+const counts = () => db.prepare('SELECT (SELECT count(*) FROM subs) AS subs, (SELECT count(*) FROM sent) AS sent').get();
+const initial = counts();
+for (const fake of ['pr_zz_'+await sha16('zz|Test'),'pr_tr_'+await sha16('tr|Missing')]) {
+  r = await call('POST',H+'/sub',{s:[[pr,'tr'],[fake,'en']]});
+  ok(r.st === 400 && counts().subs === initial.subs && counts().sent === initial.sent, 'unknown price topic rejects entire batch without writes');
+}
 ok((await call('POST',H+'/pr',{})).st === 404, 'no public price send');
 await run(Date.UTC(2027,0,10,6));
 ok(priceReads === 0, 'no price feed request without a follower');
@@ -217,6 +227,32 @@ ok(sent.length === n0+4, 'price sent once');
 change.published = '2027-01-10T12:30:00Z';
 await run(Date.UTC(2027,0,15,6));
 ok(sent.length === n0+4, 'no stale alert after a delay');
+{
+  // A later publication of a stale AC tariff cannot hide today's DC event.
+  const dc = {...change,effective:'2027-01-15',published:'2027-01-15T05:00:00Z'};
+  const ac = {...change,type:'ac',from:[4,4],to:[5,5],published:'2027-01-15T05:30:00Z'};
+  priceFeed.changes = [ac,dc];
+  db.prepare('UPDATE sent SET c=NULL WHERE k=?').run(pr+'_de'); // legacy single cutoff
+  const before = sent.length;
+  await run(NOW+3600000);
+  const fresh = sent.slice(before);
+  ok(fresh.length===3 && fresh.every(m=>m.data.type==='dc'), 'fresh DC despite newer publication of stale AC');
+  ac.effective='2027-01-15'; ac.published='2027-01-15T04:00:00Z';
+  await run(NOW+3600000);
+  const later = sent.slice(before+3);
+  ok(later.length===3 && later.every(m=>m.data.type==='ac' && fresh.some(d=>d.topic===m.topic &&
+    d.android.notification.tag!==m.android.notification.tag && d.apns.headers['apns-collapse-id']!==m.apns.headers['apns-collapse-id'])),
+    'earlier unread AC follows DC, independent cutoffs and notification tags');
+  await call('POST',H+'/sub',{s:M.LANGS.map(l=>[pr,l])});
+  dc.published=ac.published='2027-01-15T08:30:00Z';
+  const next = sent.length;
+  pricePages.length=0;
+  for (let i=0;i<6;i++) await run(NOW+3600000);
+  const batch = sent.slice(next);
+  ok(pricePages.join(',')==='6,6,6,6,4,0', 'only one bounded price page read per poll',pricePages);
+  ok(batch.length===28 && new Set(batch.map(m=>m.topic+m.data.type)).size===28,
+    'all languages and both price types delivered exactly once across pages');
+}
 delete env.FIYAT;
 ok((await follow('tr')).st === 400, 'server off again');
 
@@ -259,6 +295,12 @@ ok((await follow('tr')).st === 400, 'server off again');
   await sub(a);
   ok(liveReads.length === count, 'renew without fetching or advancing the baseline');
   NOW += step;
+  source('fr',broken);
+  const existing = await sub(a,'tr'), unseen = await sub(a,'de');
+  ok(existing.st===400 && JSON.stringify(existing)===JSON.stringify(unseen) &&
+    !db.prepare('SELECT 1 FROM subs WHERE b=? AND l=?').get(a,'de'), 'broken pin: same response for old and new language');
+  delete live.fr;
+  ok((await sub(a,'tr')).st===503 && (await sub(a,'de')).st===503, 'outage: same response for old and new language');
   source('fr',free);
   await sub(a);
   await sub(a,'de'); // new language sees free as its first reading
@@ -312,6 +354,24 @@ ok((await follow('tr')).st === 400, 'server off again');
   ok(all.st === 204 && burst.length === M.LANGS.length && M.LANGS.every(l=>burst.some(x=>
     x.topic === a+'_'+l && x.notification.title === M.TX.available[l][0] && !x.notification.body.includes('{s}'))),
     'all fourteen languages can receive the same release');
+  // Both server flags on, one hourly poll. The pin identifies two stations.
+  env.FIYAT='1';
+  NOW=Date.UTC(2027,0,17,10,45);
+  const shared=[51.31199,3.84846], av='av_nl_9946_'+await sha16('nl|51.31199,3.84846');
+  stations.nl={s:[[...shared,22,4,0,'Novectra HQ'],[...shared,11,1,1,'Rowan Matthijssen']]};
+  live.nl={d:new Date(NOW).toISOString(),p:[[...shared,...full]]};
+  rates.countries.tr.nets.push(['Mix',5,8]);
+  const mixed='pr_tr_'+await sha16('tr|Mix');
+  ok((await call('POST',H+'/sub',{s:[[av,'nl'],[mixed,'tr']]})).st===204, 'price and availability enabled together');
+  priceFeed.changes=[{...change,network:'Mix',effective:'2027-01-17',published:'2027-01-17T10:55:00Z'}];
+  live.nl={d:new Date(NOW+step).toISOString(),p:[[...shared,...free]]};
+  const start=sent.length;
+  await run(NOW+step);
+  const combined=sent.slice(start);
+  ok(combined.length===2 && combined.some(m=>m.topic===mixed+'_tr' && m.data.type==='dc') &&
+    combined.some(m=>m.topic===av+'_nl' && m.notification.body===M.TX.available.nl[1].replace('{s}','')),
+    'same poll delivers price and unlabeled release at shared pin',combined);
+  delete env.FIYAT;
   const reads = liveReads.length;
   delete env.BOSALINCA;
   await run(NOW);
@@ -320,6 +380,8 @@ ok((await follow('tr')).st === 400, 'server off again');
   await run(Date.UTC(2027,3,1,3,0));
   ok(!db.prepare("SELECT 1 FROM subs WHERE b GLOB 'av_*'").get() && !db.prepare("SELECT 1 FROM sent WHERE k GLOB 'av_*'").get() &&
     liveReads.length === reads, 'expired topics and observations removed without polling');
+  ok(!db.prepare("SELECT 1 FROM subs WHERE b GLOB 'pr_*'").get() && !db.prepare("SELECT 1 FROM sent WHERE k GLOB 'pr_*'").get(),
+    'both price cutoffs expire with the topic');
   delete env.BOSALINCA;
 }
 // Every text is there in every language, with its placeholders

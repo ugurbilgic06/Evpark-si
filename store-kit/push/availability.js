@@ -15,8 +15,8 @@ async function read(url) {
 
 // Match a single official pin. Never merge a neighbouring station, or treat
 // duplicate rows for the same pin as independent observations.
-async function observations(country, bases, hex16) {
-  const feed = await read(LIVE + country + '.json?t=' + Math.floor(Date.now()/240000));
+async function observations(country, bases, hex16, cached) {
+  const feed = cached || await read(LIVE + country + '.json?t=' + Math.floor(Date.now()/240000));
   const at = snapshot(feed, Date.now());
   if (!at) throw Error('stale feed');
   const hints = new Set([...bases].map(b => b.slice(6,10))), matches = new Map();
@@ -25,26 +25,29 @@ async function observations(country, bases, hex16) {
     const b = await topic(country, p, hex16);
     if (bases.has(b)) matches.set(b, matches.has(b) ? null : p);
   }
-  return {at, matches};
+  return {at, matches, feed};
 }
 
-// On first opt-in establish the baseline immediately, before the next poll
-// can miss a release. A renewal cannot manufacture or swallow a transition.
-export async function seedAvailability(env, pairs, day, hex16) {
-  const slots = pairs.map(() => '(?,?)').join(',');
-  const active = await env.DB.prepare(`SELECT s.b, s.l FROM subs s JOIN sent x ON x.k = s.b || '_' || s.l
-    WHERE s.seen >= ? AND (s.b, s.l) IN (VALUES ${slots})`).bind(day - 60, ...pairs.flat()).all();
-  const known = new Set(active.results.map(r => r.b + '_' + r.l)), writes = [];
+// Validate every language against the same public observations, without
+// looking up followers. Reuse one public country file for closely spaced
+// requests, independent of pin and language. Polling always fetches afresh.
+let recent;
+export async function seedAvailability(env, pairs, hex16) {
+  const writes = [];
   for (const country of countries) {
-    const fresh = pairs.filter(([b,l]) => b.slice(3,5) === country && !known.has(b + '_' + l));
-    if (!fresh.length) continue;
-    const {at, matches} = await observations(country, new Set(fresh.map(([b]) => b)), hex16);
-    for (const [b,l] of fresh) {
+    const group = pairs.filter(([b]) => b.slice(3,5) === country);
+    if (!group.length) continue;
+    const bases = new Set(group.map(([b]) => b)), now = Date.now();
+    const cached = recent?.country === country && now < recent.until && recent.feed;
+    const {at, matches, feed} = await observations(country,bases,hex16,cached);
+    for (const [b,l] of group) {
       const v = state(matches.get(b));
       if (!v) return null;
+      // A renewal must not swallow an unprocessed full-to-free transition.
       writes.push(env.DB.prepare('INSERT INTO sent (k,t,v) VALUES (?1,?2,?3) ON CONFLICT(k) DO UPDATE SET t=excluded.t, v=excluded.v WHERE sent.t < ?4')
         .bind(b + '_' + l, at, v, at - MAX_AGE));
     }
+    if (!cached) recent = {country,feed,until:Math.min(at+MAX_AGE,now+30000)};
   }
   return writes;
 }
@@ -57,8 +60,9 @@ async function names(country, pending) {
     const list = await read('https://evpark.si/stations/' + country + '.json');
     for (const {b, point} of pending) {
       if (result.has(b)) continue;
-      const station = list.s.find(p => p[0] === point[0] && p[1] === point[1]);
-      const name = station && (station[5] || list.ops?.[station[4]]);
+      const stations = list.s.filter(p => p[0] === point[0] && p[1] === point[1]);
+      if (stations.length !== 1) continue;
+      const name = stations[0][5] || list.ops?.[stations[0][4]];
       if (typeof name === 'string' && name.trim()) result.set(b, name.trim().slice(0,60) + ' · ');
     }
   } catch {} // A missing label must not cost the driver the alert.

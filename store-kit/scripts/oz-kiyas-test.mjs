@@ -65,12 +65,47 @@ async function layout(page){
   });
   assert.deepEqual(issues,[]);
 }
+async function itinerary(page){
+  await layout(page);
+  const issues=await page.evaluate(()=>{
+    const bad=[], scroll=document.querySelector('.ev-plan-scroll');
+    const box=scroll.getBoundingClientRect();
+    if (scroll.clientHeight<(innerHeight<=690?200:260)) bad.push('orta bölüm '+scroll.clientHeight);
+    for (const id of ['#rt-arrival','#pref-route','#rt-kiyas .rt-ways']){
+      const row=scroll.querySelector(id);
+      if (!row) {bad.push(id);continue;}
+      const before=row.getBoundingClientRect();
+      scroll.scrollTop+=before.top-box.top-(box.height-before.height)/2;
+      const r=row.getBoundingClientRect();
+      if (r.top<box.top-1 || r.bottom>box.bottom+1 || r.height<44 || row.scrollWidth>row.clientWidth+1) bad.push(id);
+      const go=document.querySelector('#rt-go'), g=go.getBoundingClientRect();
+      if (g.bottom>document.querySelector('nav.tabs').getBoundingClientRect().top+1 ||
+        !go.contains(document.elementFromPoint(g.x+g.width/2,g.y+g.height/2))) bad.push('navigasyon');
+    }
+    scroll.scrollTop=0;
+    return bad;
+  });
+  assert.deepEqual(issues,[]);
+}
 async function checks(browser){
   await scenario(browser,'kapalı bayrak ve mevcut plan',{build:build({kiyas:0,tarifem:1})},async p=>{
     await trip(p);
     assert.equal(await p.locator('#rt-kiyas,#rt-card').count(),0);
+    assert.equal(await p.locator('#rt.ev-detailed,.ev-plan-scroll #ev-route-level').count(),0);
     assert.match(await p.innerText('#rt .ev-suggestion'),/Hızlı tesis/);
   });
+  for (const theme of ['gun','gece']) await scenario(browser,'yedi özellik, rota paneli / '+theme,
+    {theme,build:build({varis:1,tercih:1,fiyat:1,tarifem:1,defter:1,bosalinca:1})},async p=>{
+      await trip(p);
+      await p.waitForSelector(cheap);
+      for (const [width,height] of [[360,640],[390,844]]){
+        await p.setViewportSize({width,height});
+        await itinerary(p);
+        await p.click('#rt .ev-expand[aria-expanded=false]');
+        await itinerary(p);
+        await p.click('#rt .ev-expand[aria-expanded=true]');
+      }
+    });
   await scenario(browser,'ücretsiz fark, Plus, seçim, harita ve onay',{store:'ok'},async(p,net)=>{
     await p.waitForFunction(()=>fixture.plusState.locked);
     await p.evaluate(()=>fixture.nearFrom([40,29],{__quiet:1}));

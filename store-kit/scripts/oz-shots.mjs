@@ -340,6 +340,11 @@ function inspect(target){
     const box=clipped(node);
     if(!box) continue;
     const r=rect(node);
+    if(node.matches('#push-list .fav-x,.fp-site header a')){
+      const range=document.createRange();
+      range.selectNodeContents(node);
+      if(range.getClientRects().length!==1) overflow.add(name(node)+' iki satıra bölündü');
+    }
     if(!node.closest('.mapbox,.ev-rail,.sights,.chips,.thumbs') && !node.matches('select,input,textarea') &&
        style.textOverflow!=='ellipsis' && (r.left< -1 || r.right>innerWidth+1 ||
          node.clientWidth && node.scrollWidth>node.clientWidth+1)) overflow.add(name(node));
@@ -367,6 +372,8 @@ function inspect(target){
     targets.push([hit,q]);
   }
   if(target.closest('#rt')){
+    const scroll=document.querySelector('#rt .ev-plan-scroll');
+    if(scroll.clientHeight<(innerHeight<=690?200:260)) overlap.push('rota için ayrılan alan '+scroll.clientHeight+' px');
     const go=document.querySelector('#rt-go'),b=rect(go);
     if(b.bottom>content.bottom+1 || b.top<content.top-1 || !go.contains(document.elementFromPoint(...middle(b))))
       overlap.push('rt-go görünmüyor veya üstü kapalı');

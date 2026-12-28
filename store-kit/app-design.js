@@ -1057,7 +1057,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   closeSite.textContent='×'; closeSite.setAttribute('aria-label','Close');
   // Announce the station on entry. The close key gets its ring on keyboard focus.
   $('si-name').tabIndex=-1; $('si-name').setAttribute('autofocus','');
-  function site(c, sn, price){
+  function site(c, sn, price, op){
     const row = one('#si-body .si-quick');
     $('si-body').prepend(row);
     if (price){
@@ -1067,7 +1067,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     $('si-body').append(row.lastElementChild);
     row.append(button('Add stop',icon('plus',18)+tr('Add stop'),()=>{
       if (!$('site').open) return;
-      $('site').close(); addStop({la:c[0],lo:c[1],n:sn || Tf('Charging station')});
+      $('site').close(); addStop({la:c[0],lo:c[1],n:sn || Tf('Charging station'),op});
     }));
     if (NV){
       const go=one('.go-rt',row);
@@ -1192,13 +1192,11 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   strip.id='ev-route-level'; strip.dataset.raw=''; strip.hidden=true;
   one('.rt-hd',planBox).after(strip,$('rt-ways'));
   const scroll = add(planBox,'div','ev-plan-scroll');
-  if (VARIS || TERCIH || KIYAS){
-    // With a charge timer and alternative roads the fixed rows alone can
-    // push Start below the tabs. Let the roads scroll with the plan.
-    const roads=$('rt-ways');
-    const placeRoads=()=>shortScreen.matches ? scroll.prepend(roads) : strip.after(roads);
-    placeRoads();
-    shortScreen.addEventListener('change',placeRoads);
+  const detailedPlan=VARIS || TERCIH || KIYAS;
+  if (detailedPlan){
+    // Keep the current charge next to the target, even on a short phone.
+    planBox.classList.add('ev-detailed');
+    scroll.append(strip,$('rt-ways'));
   }
   const line = add(scroll,'div','ev-line');
   const arrival = add(one('.rt-hd>div',planBox),'b','ev-arrival');
@@ -1211,7 +1209,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     one('a',group)?.focus({preventScroll:true});
   },'ev-fast-key');
   fastKey.hidden=true;
-  planBox.append(fastKey);
+  (detailedPlan ? scroll : planBox).append(fastKey);
   const addButton = button('Add stop',icon('plus')+'<span>Add stop</span>',()=>openSearch(true),'ev-add');
   scroll.append($('rt-wx'),$('rt-al'),$('rt-cam'),$('rt-app'));
   const foot = add(planBox,'div','ev-foot');
@@ -1481,7 +1479,8 @@ if (NATIVE && NAVF.design) cockpit = (function(){
     const dest=edit?.d || (NV ? NV.d : RT);
     if (stops.some(s=>same(s,x)) || same(dest,x)) return;
     const order=stops.slice(), place=navPlace(x);
-    if (x.kiyasOp!=null) place.kiyasOp=x.kiyasOp;
+    const operator=x.kiyasOp ?? (x.op || null);
+    if (operator!=null && (KIYAS || TERCIH)) place.kiyasOp=operator;
     if (x.at!=null) place.at=x.at;
     if (x.extra!=null) place.extra=x.extra;
     order.splice(insertAt(NV,stops,dest,x),0,place);
@@ -1728,14 +1727,19 @@ if (NATIVE && NAVF.design) cockpit = (function(){
   // only sees a suggested charger after the driver accepts it.
   function chargingPlan(out,d,choice){
     d.charges=null;
+    // Limit both suggestions and confirmed charges at a shared pin. A
+    // missing operator must not silently turn another network into a stop.
+    const stops=d.stops||[], fixed=stops.filter(s=>s.kiyasOp!=null);
+    if (fixed.length) out=out.filter(([,x,op])=>!fixed.some(s=>
+      s.la===x[0] && s.lo===x[1] && s.kiyasOp!==op));
     const candidates=rtPlan(out,d);
     if (!candidates || candidates.no) return candidates;
     if (plusGate()) return choice ? rtComparePlans(candidates,out,d,choice) : candidates;
     // Re-run the energy model using only routed stations, at their leg ends.
-    const stops=d.stops||[], r=d.route||d.alts?.[d.ai];
+    const r=d.route||d.alts?.[d.ai];
     const accepted=stops.flatMap((s,i)=>{
       const here=o=>o[1][0]===s.la && o[1][1]===s.lo;
-      const o=(s.kiyasOp!=null && out.find(o=>here(o) && o[2]===s.kiyasOp)) || out.find(here);
+      const o=out.find(here);
       if (!o) return [];
       const at=r?.cum[r.indices[(d.leg||0)+i]];
       return [[at==null ? o[0] : Math.max(0,at-(d.offset||0))/1000,...o.slice(1)]];
@@ -1812,7 +1816,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const item=add(line,'div','ev-point ev-suggestion','<i>'+icon('bolt',17)+'</i><div>'+content+'</div>');
       item.dataset.charge=s.o[0];
       const target={la:x[0],lo:x[1],at,n:a.dataset.n};
-      if (KIYAS) target.kiyasOp=s.o[2];
+      if (KIYAS || TERCIH) target.kiyasOp=s.o[2];
       const existing=(d.stops||[]).findIndex(p=>same(p,target));
       if(existing!==-1){
         const stop=line.querySelectorAll('[data-at]')[existing];
@@ -2033,7 +2037,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       a.classList.remove('go-rt'); a.removeAttribute('href');
       const target={la:+a.dataset.la,lo:+a.dataset.lo,n:a.dataset.n};
       const suggestion=d.charges?.stops.find(s=>s.o[1][0]===target.la && s.o[1][1]===target.lo);
-      if (KIYAS && suggestion) target.kiyasOp=suggestion.o[2];
+      if ((KIYAS || TERCIH) && suggestion) target.kiyasOp=suggestion.o[2];
       if (suggestion) target.at=d.offset+1000*suggestion.o[0];
       if (!NV.stops.some(s=>same(s,target))) a.append(button('Add stop','',()=>addStop(target)));
     }
@@ -2154,7 +2158,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
           const key=x[0]+','+x[1];
           if (seen.has(key)) continue;
           seen.add(key);
-          const p = project({la:x[0],lo:x[1],n:x[5] || d.ops[x[4]] || Tf('Charging station'),w:x[2]?x[2]+' kW':''});
+          const p = project({la:x[0],lo:x[1],n:x[5] || d.ops[x[4]] || Tf('Charging station'),op:d.ops[x[4]]||'',w:x[2]?x[2]+' kW':''});
           if (p) places.push(p);
         }
       }
@@ -2335,7 +2339,7 @@ if (NATIVE && NAVF.design) cockpit = (function(){
       const op=data.ops[x[4]], name=x[5]||op;
       if (!name || (!q && !me) || !(name+' '+op).toLocaleLowerCase(lang).includes(needle)) return;
       const k=me?km(me,x):0;
-      local.push({n:name,la:x[0],lo:x[1],k,w:[op,me&&!NV?dist(k):'',prAt(data,x,stShown)].filter(Boolean).join(' · ')});
+      local.push({n:name,la:x[0],lo:x[1],op:op||'',k,w:[op,me&&!NV?dist(k):'',prAt(data,x,stShown)].filter(Boolean).join(' · ')});
     });
     local.sort((a,b)=>a.k-b.k);
     const draw = (hits,settled=true)=>{

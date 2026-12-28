@@ -89,6 +89,20 @@ for (const holiday of [false,true]) for (const level of [30,65,75,80,100]){
 }
 report('doğrudan varış, ara rezerv, son şarj, eşikler ve erişilebilirlik',true,count);
 
+ctx.myCar[2]=300;
+start.value=60;
+const exact=plan(326,20,[146]);
+assert.equal(exact.left,20);
+assert.equal(exact.stops[0].to,80);
+assert.ok(plan(326.001,20,[146]).fail);
+// The second leg uses exactly 70%. Do not round away a real shortage.
+const chain=plan(536,20,[146,356]);
+assert.equal(chain.left,20);
+assert.equal(chain.stops[1].arr,10);
+assert.ok(plan(536,20,[146,356.001]).fail);
+ctx.myCar[2]=400;
+report('300 km menzil, tam %80 çıkış, %10 ara rezerv ve bir metre fazlası',true,6);
+
 start.value=80;
 const low=plan(300,15,[200]), high=plan(300,45,[200]);
 assert.ok(high.left>=45 && high.stops[0].arr<45 && high.stops[0].min>low.stops[0].min);

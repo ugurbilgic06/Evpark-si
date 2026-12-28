@@ -15,7 +15,8 @@ function cut(start,end='\n',src=bundle){
   return src.slice(i,j);
 }
 assert.equal(base.kiyas,0);
-for (const page of [html,appHtml(base),appHtml(flags),appHtml({...base,kiyas:1}),bundle]){
+const together=appHtml({...flags,kiyas:1,tercih:1,varis:1,tarifem:1,tatil:1,fiyat:1,bosalinca:1,defter:1,push:1});
+for (const page of [html,appHtml(base),appHtml(flags),appHtml({...base,kiyas:1}),bundle,together]){
   for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
 }
 const labels=vm.runInNewContext(cut('// Charging plan comparison','// Personal charging tariffs',words)+';I18N',{I18N:{}});
@@ -75,6 +76,45 @@ assert.ok(crowded.b.left>=crowded.a.left);
 assert.equal(compare([pair[0]]).cheap,null);
 assert.equal(compare([pair[0],point(240,'Rapid',60)]).cheap,null);
 report('hız, fiyat farkı, varış payı, aynı tarife ve yoğun kesimdeki yavaş istasyon',true,5);
+
+// Enumerate purchases independently on small flat-rate trips. No rounding
+// or pruning of reachable distances, even inside the same percent.
+function minimum(out,km,left){
+  let total=Infinity;
+  function visit(i,reach,bill){
+    if (reach>=km/4+left){total=Math.min(total,bill);return;}
+    for (let j=i;j<out.length;j++){
+      const [at,,op]=out[j], arr=reach-at/4;
+      if (arr<10) break;
+      if (arr>79) continue;
+      const rate=tar.nets.find(n=>n[0]===op)[2], first=Math.min(80,Math.ceil(arr+10));
+      for(let to=first;to<=80;to++){
+        const end=to+at/4;
+        if (to!==first && to%5 && end<km/4+left) continue;
+        visit(j+1,end,bill+60*1.03*(to-arr)*rate/100);
+        if(end>=km/4+left) break;
+      }
+    }
+  }
+  visit(0,80,0);
+  return Math.round(total*100)/100;
+}
+const options=[point(99,'Medium'),point(108,'Medium'),point(321)];
+for (const out of [options,[options[0],options[2]]]){
+  const p=compare(out,trip({km:530,arrivalTarget:10}));
+  assert.equal(p.b.left,17.75);
+  assert.equal(p.cheap.cost,417.30);
+  assert.equal(p.cheap.cost,minimum(out,530,p.a.left));
+  assert.deepEqual(Array.from(p.b.stops,s=>s.o[0]),[99,321]);
+}
+for (const at of [87,95,99,102,115]) for (const last of [310,317,321,325]){
+  const out=[point(at,'Medium'),point(at+9,'Rapid'),point(last),point(370,'Medium')];
+  const route=trip({km:530,arrivalTarget:10}), fastPlan=ctx.rtPlan(out,route);
+  const rates=new Map(out.map(o=>[o[1],ctx.rtRate(o)]));
+  const plan=ctx.rtCostPlan(out,route,fastPlan.left,rates,new Set());
+  assert.equal(ctx.rtTotals(plan,rates).cost,minimum(out,530,fastPlan.left));
+}
+report('530 km, aynı tam yüzdedeki farklı menziller ve tüm seçeneklerle maliyet denetimi',true,22);
 
 const bad=[point(231,'NoDC'),point(232,'?'),point(233,'Eco',90,[0]),point(234,'Eco',80,[NaN]),
   point(235,'Eco',120,[1],{...tar,cur:'?'}),point(236,'Eco',60,[-1]),point(237,'Eco',60,[1,0,-12])];
@@ -317,3 +357,48 @@ ctx.rtAlong(co,d);
 assert.equal(d.charges.stops[0].o[2],'Rapid');
 assert.equal(d.charges.stops[0].suggested,true);
 report('filtre değişse de onaylı durak kendi ağında kalır, kaldırınca filtre geçerlidir',true,2);
+
+// Exercise the actual station-sheet click, including the operator passed by
+// siteDraw and the waypoint copy in addStop. No hand-supplied kiyasOp.
+const tr=JSON.parse(file('stations/tr.json'));
+const mall={ops:tr.ops,s:tr.s.filter(x=>x[0]===36.57485 && x[1]===36.16191)};
+const zes=mall.s.find(x=>mall.ops[x[4]]==='ZES');
+const roadTR=response([[34.16191,zes[0]],[38.66191,zes[0]]]).routes[0];
+const ratesTR=JSON.parse(file('tariffs.json')).countries.tr;
+ctx.stGet=(k,done)=>done(mall);
+ctx.tarIn=()=>ratesTR;
+ctx.stationFilter=ctx.stationRule({ops:['ZES']});
+d=trip({km:roadTR.distance/1000,arrivalTarget:10});
+ctx.rtAlong(roadTR.geometry.coordinates,d);
+assert.equal(d.fast[0][1],zes);
+let clickStop;
+dom.site={open:true,close(){this.open=false;}};
+dom['si-body']={prepend(){},append(){}};
+Object.assign(ctx,{c:zes,d:mall,sn:zes[5],siCountry:'tr',prAt:()=>'',tr:k=>k,
+  one:()=>({append:fn=>{clickStop=fn;}}),button:(k,html,fn)=>fn,
+  routeTo:next=>{d=ctx.RT={...d,...next,route:{cum:[0,178000],indices:[1]}};}});
+vm.runInContext([cut('function site(c,','// Route card and in-drive'),
+  cut('const same = (a,b)','function ahead('),cut('function navPlace(')].join('\n'),ctx);
+ui.site=ctx.site;
+vm.runInContext(cut('if (cockpit) cockpit.site(','; siGs = gs',together),ctx);
+let saved;
+dom['si-fav']={addEventListener(_,click){click();}};
+Object.assign(ctx,{gs:[{op:'MINUS ENERGY'}],siteDraw(){},favToggle:(c,name,op)=>{saved=op;}});
+vm.runInContext(cut("$('si-fav').addEventListener(","if ($('si-push'))",together),ctx);
+assert.equal(saved,'ZES');
+clickStop();
+assert.equal(d.stops[0].kiyasOp,'ZES');
+ctx.rtAlong(roadTR.geometry.coordinates,d);
+const minutes=d.charges.stops[0].min;
+ctx.stationFilter=null;
+ctx.rtAlong(roadTR.geometry.coordinates,d);
+assert.equal(d.charges.stops[0].o[1],zes);
+assert.equal(d.charges.stops[0].o[1][2],60);
+assert.equal(d.charges.stops[0].min,minutes);
+assert.ok(ctx.rtRate(d.charges.stops[0].o));
+assert.ok(!d.charges.stops[0].suggested);
+mall.s=mall.s.filter(x=>x!==zes);
+ctx.rtAlong(roadTR.geometry.coordinates,d);
+assert.ok(!d.charges?.stops.length);
+assert.equal(d.fast[0][2],'MINUS ENERGY');
+report('İskenderun Primemall kartından elle durak, filtreyi temizleme ve eksik operatör',true,3);

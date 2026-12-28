@@ -123,8 +123,8 @@ section{padding:56px 0;scroll-margin-top:110px}.alt{background:var(--surface);bo
 .fav-b{font:600 .86rem/1 var(--body);padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;margin:8px 0 4px}.fav-b[aria-pressed=true]{border-color:#F5B800;background:color-mix(in srgb,#F5B800 22%,var(--surface))}
 html.native #si-bosalinca{display:block;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 html.native #si-bosalinca-msg:empty{display:none}
-html.native #push-list .av-name{min-width:0;overflow-wrap:anywhere}
-html.native #push-list .av-name+.fav-x{min-height:44px;min-width:44px;flex-shrink:0}
+html.native #push-list.alert-topics .fav-r>div{flex:1;min-width:0;overflow-wrap:anywhere}
+html.native #push-list.alert-topics .fav-x{min-height:44px;min-width:44px;flex:none;white-space:nowrap;overflow-wrap:normal}
 .favs{margin:0 0 14px;padding:16px 18px}.favs[hidden]{display:none}#fav-list:empty{display:none}.fav-empty{margin:6px 0 0}.fav-st{border:0;background:none;font-size:1.35rem;line-height:1;min-width:44px;min-height:44px;cursor:pointer;color:#F5B800}.fav-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fav-r button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:start}.fav-r small{display:block;color:var(--muted)}.fav-x{color:var(--muted)!important;font-size:.82rem!important}
 .fmc-ph{display:block;max-width:220px;border-radius:12px;margin-top:10px}.fmc-left.late{color:#DC2626;font-weight:700}
 .sil-a{display:flex;align-items:center;gap:6px;height:36px;margin-inline-start:auto;margin-inline-end:10px;padding:0 14px 0 11px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 .8rem/1 var(--body);text-decoration:none;white-space:nowrap}.sil-a[hidden]{display:none}.sil-a svg{width:18px;height:18px;fill:none;stroke:#F5B800;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.sil .sil-a:not([hidden]) + .sil-f:not([hidden]),.sil .sil-a:not([hidden]) + .sil-f[hidden] + .sil-m{margin-inline-start:0}@media (max-width:600px){.sil-a{width:36px;padding:0;justify-content:center;margin-inline-end:8px}.sil-a span{display:none}}@media (max-width:340px){.sil-a{display:none}}
@@ -3646,7 +3646,7 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
     if ((!driving && RT !== d) || (!KIYAS && d.arrivalTarget == null && !ks.some(function(k){ return got[k]; }))) return; var seen = {}, out = [];
     // A filter changes the list and new suggestions. A charging stop already
     // added by the driver keeps its network, even at a shared pin.
-    const fixed = KIYAS && cockpit && d.stops?.filter(s=>s.kiyasOp!=null);
+    const fixed = cockpit && d.stops?.filter(s=>s.kiyasOp!=null);
     const fixedAt = x => fixed?.length && fixed.find(s=>s.la===x[0] && s.lo===x[1]);
     const excluded = fixed?.length && stationFilter ? new Set() : null;
     ks.forEach(function(k){ var dd = got[k], tar = tarIn(k); if (dd) dd.s.forEach(function(x, i){
@@ -3658,7 +3658,7 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       var best = 9, at = 0;
       for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) (grid[cell(x[0] + a * .05, x[1] + b * .1)] || []).forEach(function(p){ var n = km(p, x); if (n < best){ best = n; at = p[2]; } });
       if (best > 1.5) return; var op = dd.ops[x[4]] || '', key = (x[5] || '') + Math.round(at);
-      if (KIYAS) key += '|' + op + '|' + x[0] + ',' + x[1];
+      if (KIYAS || fixed?.length) key += '|' + op + '|' + x[0] + ',' + x[1];
       if (seen[key]) return; seen[key] = 1;
       /* No CHAdeMO plug: at any Supercharger, and at IONITY outside France, the Netherlands and Austria (support.ionity.eu) */
       if (myCar && myCar[6] === 2 && (/^tesla/i.test(op) || /^ionity/i.test(op) && !/^(fr|nl)$/.test(k))) return;
@@ -3666,10 +3666,6 @@ function rtAlong(co, d){ var pts = [], km0 = 0, by = {}, all = 0, got = {}, grid
       out.push([at, x, op, tar, ownPr(dd, x, 1)]); }); });
     out.sort(function(a, b){ return a[0] - b[0]; });
     var pick = rtPick(excluded?.size ? out.filter(o=>!excluded.has(o[1])) : out, d.km || km0);
-    if (fixed?.length) out = out.filter(o=>{
-      const stop = fixedAt(o[1]);
-      return !stop || stop.kiyasOp === o[2];
-    });
     if (driving){ cockpit.charge(d, out); return; }
     if ((cockpit || KIYAS || d.arrivalTarget != null) && d.alts && d.alts[d.ai].co !== co) return;
     rtAlong.last = [co, d];
@@ -3728,9 +3724,9 @@ function rtCharger(o, model){
 function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = cockpit && !cockpit.entered();
   if (!myCar || !(k > 0) || preview && (NV || !plusGate() || myCar[6] === 1)) return null;
   var reserve = strict ? 20 : 10, target = d.arrivalTarget ?? reserve;
-  var model = rtEnergy(d), R = model.R, E = model.E;
+  var model = rtEnergy(d), R = model.R, E = model.E, level = model.level;
   var st = preview ? 100 : rtStart(d);
-  if (!(R > 0) || st - E >= target) return null; if (myCar[6] === 1) return {no:1};
+  if (!(R > 0) || level(st - E) >= target) return null; if (myCar[6] === 1) return {no:1};
   /* The chargers to choose from: all of a quiet stretch, the best and the farthest of a busy one (v: how long 10 to 50% takes there, and how likely it is taken).
      A stretch is 5 km, longer on trips over 400 km, so that a phone answers at once. */
   var bin = {}, bk = Math.max(5, Math.min(k / 80, R / 25)), N = [], Q = [], S, best = null, min = function(q, a, to){ return dcAt(q.T, to) - dcAt(q.T, a); }, up5 = function(x){ return Math.ceil(x / 5 - 1e-9) * 5; };
@@ -3742,33 +3738,35 @@ function rtSearch(out, d, confirmed, strict){ var k = d.km, w = d.wx, preview = 
   Object.keys(bin).forEach(function(b){ var l = bin[b].sort(function(a, b){ return a.v - b.v; }), far = l.reduce(function(a, q){ return q.u > a.u ? q : a; }); N = N.concat(l.length < 3 || far === l[0] ? l.slice(0, 2) : [l[0], far]); });
   N.sort(function(a, b){ return a.u - b.u; });
   /* s: minutes so far (c), charge on arrival (a), and the stop before it with what it charged to. A state that is later and emptier than another is dropped. */
-  var put = function(j, s){ if (s.a < reserve || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
+  var put = function(j, s){ s.a = level(s.a); if (s.a < reserve || S[j].some(function(o){ return o.c <= s.c + .5 && o.a >= s.a; })) return; S[j] = S[j].filter(function(o){ return o.c < s.c || o.a > s.a; }); S[j].push(s); },
     run = function(full){ S = N.map(function(){ return []; }); N.forEach(function(q, j){ put(j, {c:0, a:st - q.u}); });
       N.forEach(function(q, i){ S[i].forEach(function(s){ if (s.a > full || best && s.c >= best.c) return;
-        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(s.a + 10), need = target + E - q.u;
+        var go = function(to){ return s.c + q.w + min(q, s.a, to); }, lo = Math.ceil(level(s.a + 10)), need = level(target + E - q.u);
         if (need <= 80){ var to = Math.min(80, Math.max(lo, up5(need) + 5)), c = go(to); if (!best || c < best.c) best = {c:c, i:i, s:s, to:to}; }
-        for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = reserve + e; if (n > 80) break; if (n <= s.a) continue;
+        for (var j = i + 1; j < N.length; j++){ var e = N[j].u - q.u, n = level(reserve + e); if (n > 80) break; if (n <= s.a) continue;
           var a = Math.min(80, Math.max(lo, up5(n))); put(j, {c:go(a), a:a - e, i:i, s:s, to:a}); if (a < 80) put(j, {c:go(80), a:80 - e, i:i, s:s, to:80}); } }); }); };
   run(70); if (!best) run(78);
   /* Before it says that no plan gets there: from the farthest charger within reach to the next farthest, of all of them, not only the picked ones.
      On a nearly empty battery the nearest can be the only one within reach. */
-  if (!best){ for (var lv = st, u0 = 0, f;;){ f = null; Q.forEach(function(q){ if (q.u > u0 && lv - (q.u - u0) >= reserve && (!f || q.u > f.u)) f = q; }); if (!f || lv - (f.u - u0) > 79) break; if (N.indexOf(f) < 0) N.push(f); u0 = f.u; lv = 80; }
+  if (!best){ for (var lv = st, u0 = 0, f;;){ f = null; Q.forEach(function(q){ if (q.u > u0 && level(lv - (q.u - u0)) >= reserve && (!f || q.u > f.u)) f = q; }); if (!f || level(lv - (f.u - u0)) > 79) break; if (N.indexOf(f) < 0) N.push(f); u0 = f.u; lv = 80; }
     N.sort(function(a, b){ return a.u - b.u; }); run(79); }
   var stop = function(q, a, to){ return {o:q.o, arr:a, to:to, t:w ? q.t : null, min:min(q, a, to)}; }, stops = [];
-  if (best){ for (var b = best; b.s; b = b.s) stops.unshift(stop(N[b.i], b.s.a, b.to)); return {stops:stops, left:best.to - (E - N[best.i].u)}; }
+  if (best){ for (var b = best; b.s; b = b.s) stops.unshift(stop(N[b.i], b.s.a, b.to)); return {stops:stops, left:level(best.to - (E - N[best.i].u))}; }
   /* No plan gets there: from one charger to the farthest next one */
-  for (var soc = st, at = 0, c;; ){ c = null; N.forEach(function(q){ if (q.u > at && soc - (q.u - at) >= reserve) c = q; }); if (!c || stops.length > 5 || soc - (c.u - at) > 78) return {stops:stops, fail:true};
-    stops.push(stop(c, soc - (c.u - at), 80)); at = c.u; soc = 80; } }
+  for (var soc = st, at = 0, c;; ){ c = null; N.forEach(function(q){ if (q.u > at && level(soc - (q.u - at)) >= reserve) c = q; }); if (!c || stops.length > 5 || level(soc - (c.u - at)) > 78) return {stops:stops, fail:true};
+    stops.push(stop(c, level(soc - (c.u - at)), 80)); at = c.u; soc = 80; } }
 function rtEnergy(d){ var w = d.wx;
   var R = myCar[2] * (d.sf || 1), t0 = wx && wx.live ? wx.t : null, seg = w ? w.seg : [[0, Infinity, 1 / (t0 != null ? factor(t0) : 1), t0]],
     use = function(b){ var e = 0; seg.forEach(function(g){ var y = Math.min(b, g[1]); if (y > g[0]) e += (y - g[0]) * g[2]; }); return e / R * 100; },
     tAt = function(x){ for (var i = 0; i < seg.length; i++) if (x < seg[i][1]) return seg[i][3]; return t0; };
-  // Avoid an extra stop at an exact threshold (220 / 400 * 100 is 55.00000000000001).
+  // Apply the same precision after adding or subtracting leg percentages.
+  // Even two rounded readings can give 80.00000000000001 at the limit.
+  const level = d.arrivalTarget == null ? x=>x : x=>Math.round(x*1e9)/1e9;
   if (d.arrivalTarget != null){
     const raw = use;
-    use = x => Math.round(raw(x) * 1e9) / 1e9;
+    use = x => level(raw(x));
   }
-  return {R:R, E:use(d.km), use:use, tAt:tAt}; }
+  return {R:R, E:use(d.km), use:use, tAt:tAt, level:level}; }
 /* The network, where the name does not say it already ("CITY GROSS MERKEZ" is a ZES station): the driver needs its app or card, and its price */
 function opNew(name, op){ var w = netWords(op), a = netWords(name); return op && name && a.join('').indexOf(w.join('')) < 0 && !(w[0].length > 3 && a.indexOf(w[0]) >= 0) ? op : ''; }
 function rtNet(tar, op){ return tar && tar.nets.filter(function(n){ return netIs(op, n[0]); })[0]; }
@@ -3795,39 +3793,52 @@ function rtCostPlan(out, d, left, rates, routed){
   // level plus all battery percentages bought so far. At km x the level
   // is reach - use(x), including the very same weather as the fast plan.
   const end = model.E + Math.max(left,d.arrivalTarget ?? reserve);
-  const initial = {reach:start,cost:0,time:0};
-  const paths = new Map([[Math.floor(start),initial]]);
-  let farthest = initial, best;
+  const paths = new Map([[start,{reach:start,cost:0,time:0}]]);
+  let best;
   const better = (a,b) => !b || a.cost < b.cost-1e-8 ||
     Math.abs(a.cost-b.cost)<1e-8 && a.time < b.time;
-  // A busy stretch may hide its cheapest charger in the time search's
-  // shortlist. Scan every priced station. Keep the cheapest state per 1%
-  // of reach and the farthest one for exact range boundaries.
+  // Keep distinct reaches: a fraction of a percent can change the next
+  // purchase or make a charger reachable. At a shared kilometre all networks
+  // must see the same incoming paths, never another network's departures.
+  const departures = new Map();
+  let at;
   for (const o of out){
     const rate = rates.get(o[1]);
     if (!rate || o[0] < (routed.has(o[1]) ? 0 : 5) || o[0] >= d.km ||
         o[1][0] === d.la && o[1][1] === d.lo) continue;
-    const q = rtCharger(o,model);
-    if (farthest.reach - q.u < reserve-1e-9) break;
-    const arrivals = [];
-    for (const [key,s] of paths){
-      if (s.reach-q.u < reserve-1e-9) paths.delete(key);
-      else arrivals.push(s);
+    if (o[0] !== at){
+      for (const [reach,next] of departures) paths.set(reach,next);
+      departures.clear();
+      at = o[0];
     }
-    if (paths.get(Math.floor(farthest.reach)) !== farthest) arrivals.push(farthest);
-    for (const prev of arrivals){
-      const arr = prev.reach-q.u;
-      if (arr > 79 || prev.stop?.o[0] === o[0] || best && prev.cost > best.cost) continue;
+    const q = rtCharger(o,model), arrivals = [], timed = rate.own?.[5] && rate.own[3];
+    for (const prev of paths.values()){
+      const arr = model.level(prev.reach-q.u);
+      if (arr < reserve-1e-9){ paths.delete(prev.reach); continue; }
+      if (arr > 79+1e-9 || best && prev.cost > best.cost) continue;
       const first = Math.min(80,Math.ceil(arr+10-1e-9));
-      const finish = Math.max(first,Math.ceil(end-q.u-1e-9));
-      const before = dcAt(q.T,arr);
+      // With a flat kWh rate, arrivals with the same first departure
+      // have identical choices here. For every choice the added cost and
+      // time differ only by these offsets. Minute fees need all arrivals.
+      const slot = timed ? arrivals.length : first, old = arrivals[slot];
+      const cost = prev.cost-rate.perPct*arr;
+      if (old && cost > old.cost+1e-8) continue;
+      const before = dcAt(q.T,arr), time = prev.time-before;
+      if (!old || cost < old.cost-1e-8 || time < old.time)
+        arrivals[slot] = {cost,time,prev,arr,first,before};
+    }
+    if (!paths.size) break;
+    const required = Math.ceil(end-q.u-1e-9);
+    for (const arrival of arrivals){
+      if (!arrival) continue;
+      const {prev,arr,first,before} = arrival, finish = Math.max(first,required);
       // As in rtSearch, try 5% steps up to 80%. Also try the precise
       // whole percent needed to finish, even when it falls between steps.
       for (let to = first; to <= 80; to = Math.min(finish, (Math.floor(to/5)+1)*5)){
         const min = dcAt(q.T,to)-before;
         const cost = prev.cost + rtPayment(rate,to-arr,min);
         if (!Number.isFinite(cost) || best && cost > best.cost+1e-8) break;
-        const reach = q.u+to, key = Math.floor(reach);
+        const reach = model.level(q.u+to);
         const next = {reach,cost,time:prev.time+min+RT_STOP_MIN,prev};
         if (to === finish){
           if (better(next,best)){
@@ -3836,11 +3847,9 @@ function rtCostPlan(out, d, left, rates, routed){
           }
           break;
         }
-        const improves = better(next,paths.get(key));
-        if (improves || reach > farthest.reach){
+        if (better(next,departures.get(reach) || paths.get(reach))){
           next.stop = {o,arr,to,min,t:d.wx ? q.t : null};
-          if (improves) paths.set(key,next);
-          if (reach > farthest.reach) farthest = next;
+          departures.set(reach,next);
         }
       }
     }
@@ -3848,7 +3857,7 @@ function rtCostPlan(out, d, left, rates, routed){
   if (!best) return null;
   const stops = [];
   for (let s = best; s.stop; s = s.prev) stops.unshift(s.stop);
-  return {stops,left:best.reach-model.E};
+  return {stops,left:model.level(best.reach-model.E)};
 }
 function rtTotals(plan, rates){
   const scale = CINT[dSym()] ? 1 : 100;
@@ -4272,7 +4281,7 @@ function siteDraw(){ var d = ST[siCountry]; if (!d || siIdx < 0) return; var ids
     (TATIL ? '<button type="button" id="si-wait" aria-expanded="false" aria-controls="si-places" data-raw>'+hesc(Tf('What is nearby while you wait?'))+'</button><div id="si-places" data-raw role="status" hidden></div>' : '') + h;
   var waiting = TATIL && remKeepI === siIdx && $('si-places') && !$('si-places').hidden;
   var rk = remKeepI === siIdx && $('si-rem-op') ? {op:$('si-rem-op').value, m:remEdited ? $('si-rem-m').value : null, lim:$('si-rem-lim').value, cl:$('si-rem-cl').value} : null;
-  $('si-body').innerHTML = h; if (cockpit) cockpit.site(c, sn, prAt(d,c,siCountry)); siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
+  $('si-body').innerHTML = h; if (cockpit) cockpit.site(c, sn, prAt(d,c,siCountry), d.ops[c[4]] || ''); siGs = gs; remEdited = false; remFill(); remKeepI = siIdx;
   if (TARIFEM) {
     var compare = document.createElement('button');
     compare.id = 'si-tarifem'; compare.type = 'button'; compare.className = 'btn ev-key';
@@ -4283,9 +4292,12 @@ function siteDraw(){ var d = ST[siCountry]; if (!d || siIdx < 0) return; var ids
   if (rk && $('si-rem-op')){ if ([].some.call($('si-rem-op').options, function(o){ return o.value === rk.op; })) $('si-rem-op').value = rk.op;
     $('si-rem-lim').value = rk.lim; $('si-rem-cl').value = rk.cl; if (rk.m != null){ $('si-rem-m').value = rk.m; remEdited = true; } }
   siCalc(); chgWire(gs, t, c); if (TATIL){ waitWire(c); if (waiting && waitCache.has(c[0]+','+c[1])) $('si-wait').click(); } if (REPON) repWire(ids);
-  $('si-fav').addEventListener('click', function(){ favToggle(c, sn, gs[0] ? gs[0].op : '',siCountry); siteDraw(); });
+  $('si-fav').addEventListener('click', function(){
+    const op = KIYAS || TERCIH ? d.ops[c[4]] : gs[0]?.op;
+    favToggle(c, sn, op || '',siCountry); siteDraw();
+  });
   if ($('si-push')){ var pk = repKey(ids,siCountry); pushStBtn($('si-push'), !!pushStBase(siCountry, pk)); $('si-push').addEventListener('click', function(){ pushSt(this, siCountry, pk, [c[0], c[1], sn]); }); }
-  if (BOSALINCA && LVC[siCountry] && lv && (lv.f || lv.b)) availabilityWire(siCountry, c, sn);
+  if (BOSALINCA && LVC[siCountry] && lv && (lv.f || lv.b)) availabilityWire(siCountry, c, sn, d.ops[c[4]] || '');
   if ($('si-rem-op')){ $('si-rem-op').addEventListener('change', function(){ remEdited = false; siCalc(); }); $('si-rem-m').addEventListener('input', function(){ remEdited = true; });
     $('si-rem-go').addEventListener('click', remGo); $('si-rem-ics').addEventListener('click', remIcs); }
   ['si-from','si-to','si-idle'].forEach(function(id){ var el = $(id); if (el) el.addEventListener('input', function(){ if (id === 'si-from') siFrom = +this.value; else if (id === 'si-to') siTo = +this.value; else siIdle = +this.value; siCalc(); }); });
@@ -4518,9 +4530,8 @@ var BOSALINCA = PUSHON && window.EVP_FLAGS?.bosalinca === 1, availabilityBusy = 
 function pushP(){ return PUSHON && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.FirebaseMessaging || null; }
 function pushS(){ try { var s = JSON.parse(localStorage.getItem(PUSHK) || 'null'); if (s && s.t && typeof s.t === 'object') return s; } catch(e){} return {t:{}, l:'', d:0, cm:null, f:'', r:0}; }
 function pushSave(s){ try { localStorage.setItem(PUSHK, JSON.stringify(s)); } catch(e){} pushRow(); }
-function pushTopics(s){ return Object.keys(s.t).filter(function(b){
-  return (FIYAT || s.t[b]?.k !== 'pr') && (BOSALINCA || s.t[b]?.k !== 'av');
-}); }
+function pushEnabled(e){ return (FIYAT || e?.k !== 'pr') && (BOSALINCA || e?.k !== 'av'); }
+function pushTopics(s){ return Object.keys(s.t).filter(b=>pushEnabled(s.t[b])); }
 function pushDay(){ return Math.floor(Date.now() / 864e5); }
 function pushLang(){ return LANGS.indexOf(lang) > -1 ? lang : 'en'; }
 function pushAndroid(){ return !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android'); }
@@ -4529,16 +4540,42 @@ function pushHex(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().en
 function pushT(p, ms){ return new Promise(function(ok, no){ var t = setTimeout(function(){ no('net'); }, ms || 15000); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); no(e); }); }); }
 /* Turning alerts on and off goes one at a time, so that leaving Firebase after the last alert cannot overtake a new one */
 function pushSeq(f){ return PUSHQ = PUSHQ.then(f, f); }
+// Pending exits are local only. Keep the exact FCM language even if the
+// driver changes languages before the next successful connection.
+function pushPending(s,topic,on){
+  const pending = new Set(s.cancel || []);
+  if (on) pending.add(topic); else pending.delete(topic);
+  if (pending.size) s.cancel = [...pending]; else delete s.cancel;
+}
+async function pushCancel(topic){
+  try { await pushT(pushP().unsubscribeFromTopic({topic})); }
+  catch { return; }
+  const s = pushS();
+  if (!s.cancel?.includes(topic)) return;
+  pushPending(s,topic,false);
+  pushSave(s);
+}
+async function pushCleanup(){
+  const s = pushS();
+  for (const base of Object.keys(s.t)){
+    if (pushEnabled(s.t[base])) continue;
+    pushPending(s,base+'_'+(s.l || pushLang()),true);
+    delete s.t[base];
+  }
+  if (!s.cancel?.length) return;
+  pushSave(s);
+  await Promise.all(s.cancel.map(pushCancel));
+}
 /* Tells the push server which topics have a follower in which language, 20 to a request */
-function pushSub(s){ var out = [], groups = {other:[],fr:[],nl:[]};
+function pushSub(s){ var out = [], groups = {other:[],price:[],fr:[],nl:[]};
   // A new language needs a fresh reading. A failed feed must not block
   // renewals for the other country or any of the existing alert types.
   pushTopics(s).forEach(function(b){
-    var group = BOSALINCA && s.t[b]?.k === 'av' ? b.slice(3,5) : 'other';
+    var group = s.t[b]?.k === 'pr' ? 'price' : s.t[b]?.k === 'av' ? b.slice(3,5) : 'other';
     groups[group]?.push([b,s.l]);
   });
   Object.values(groups).forEach(function(pairs){
-    for (var i = 0; i < pairs.length; i += 20) out.push(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:pairs.slice(i,i+20)})}).then(function(r){ if (!r.ok) throw 0; }));
+    for (var i = 0; i < pairs.length; i += 20) out.push(pushT(fetch(PUSHU, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({s:pairs.slice(i,i+20)})})).then(function(r){ if (!r.ok) throw 0; }));
   });
   return Promise.all(out).then(function(){ var n = pushS(); n.d = pushDay(); pushSave(n); }); }
 /* FCM auto-init is off, so the app registers itself: when an alert is turned on, and at each start while it has alerts.
@@ -4565,11 +4602,17 @@ function pushReg(){ var P = pushP(); pushListen();
     PUSHW.push(f); P.register().then(function(){ setTimeout(f, 3000); }, function(){ clearTimeout(t); no('net'); }); }); })
     .then(function(){ var s = pushS(); if (!s.r){ s.r = 1; pushSave(s); } }, function(e){ if (!Object.keys(pushS().t).length) pushApple(false); throw e; }); }
 /* With the last alert the phone leaves Firebase Cloud Messaging too; without a connection it tries again at the next start */
-function pushGone(){ var P = pushP(), s = pushS(); if (!P || !s.r || Object.keys(s.t).length) return;
+function pushGone(){ var P = pushP(), s = pushS(); if (!P || !s.r || Object.keys(s.t).length || s.cancel?.length) return;
   return pushT(P.unregister()).then(function(){ var n = pushS(); n.r = 0; n.f = ''; pushSave(n); return pushApple(false); }, function(){}); }
 /* Subscribes every alert in the app's language (after a language change or a new FCM ID) */
-function pushAll(old){ var P = pushP(), l = pushLang(), b = pushTopics(pushS());
-  return Promise.all(b.map(function(x){ return (old && old !== l ? pushT(P.unsubscribeFromTopic({topic:x + '_' + old})).catch(function(){}) : Promise.resolve())
+function pushAll(old){ var P = pushP(), l = pushLang(), state = pushS(), b = pushTopics(state);
+  const moving = old && old !== l;
+  for (const x of b) if (['av','pr'].includes(state.t[x]?.k)){
+    if (moving) pushPending(state,x+'_'+old,true);
+    pushPending(state,x+'_'+l,false);
+  }
+  if (moving && (FIYAT || BOSALINCA)) pushSave(state);
+  return Promise.all(b.map(function(x){ return (moving ? pushCancel(x+'_'+old) : Promise.resolve())
     .then(function(){ return pushT(P.subscribeToTopic({topic:x + '_' + l})); }).catch(function(){}); }))
     .then(function(){ var s = pushS(); s.l = l; pushSave(s); return pushSub(s); }).catch(function(){}); }
 function pushChan(){ var P = pushP(); if (P && pushAndroid()) P.createChannel({id:'alerts', name:Tf('Alerts'), description:Tf('Alerts you turned on in Evpark'), importance:3}).catch(function(){}); }
@@ -4580,24 +4623,51 @@ function pushReady(){ var P = pushP(); if (!P) return Promise.resolve('off');
     .then(function(p){ return p.receive === 'granted' || p.receive === 'denied' ? p : P.requestPermissions(); })
     .then(function(p){ if (p.receive !== 'granted') return 'denied'; pushChan(); return pushReg().then(function(){ return true; }); })
     .catch(function(e){ return e === 'off' ? 'off' : 'net'; }); }
-function pushOn(base, e){ return pushSeq(function(){ return pushReady().then(function(r){ if (r !== true) return r; var P = pushP(), l = pushLang(), av = BOSALINCA && e.k === 'av';
-  function save(){ var s = pushS(); s.t[base] = e; if (!s.l) s.l = l; pushSave(s); }
-  return pushT(P.subscribeToTopic({topic:base + '_' + l})).then(function(){ var old = pushS().l;
-    if (!av) save();
-    if ((FIYAT && e.k === 'pr') || av){
-      // Both FCM and the server topic must be ready before confirming the alert.
-      return pushT(fetch(PUSHU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:[[base,l]]})})).then(function(r){
-        if (!r.ok) throw 0;
-        if (av) save();
-        if (!pushS().t[base]) throw 0;
-        if (old && old !== l) pushAll(old); return true;
-      }).catch(function(){
-        var n = pushS(); delete n.t[base]; pushSave(n);
-        return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).catch(function(){}).then(pushGone).then(function(){ return 'net'; });
-      });
+function pushOn(base, e){ return pushSeq(async function(){
+  if (!pushEnabled(e)) return 'off';
+  const verified = e.k === 'pr' || e.k === 'av';
+  if (verified && pushS().t[base]) return true;
+  const ready = await pushReady();
+  if (ready !== true) return ready;
+  const l = pushLang(), topic = base+'_'+l;
+  const pending = pushS(), retry = pending.cancel?.includes(topic);
+  if (verified){
+    // Persist the rollback before the plugin call. A restart or an Android
+    // timeout can otherwise leave a subscription with no local record.
+    pushPending(pending,topic,true);
+    pushSave(pending);
+    if (!pushS().cancel?.includes(topic)){ await pushGone(); return 'net'; }
+  }
+  let subscribed = false;
+  try {
+    await pushT(pushP().subscribeToTopic({topic}));
+    subscribed = true;
+    if (verified){
+      const r = await pushT(fetch(PUSHU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:[[base,l]]})}));
+      if (!r.ok) throw 'net';
     }
-    if (old && old !== l) pushAll(old); else pushSub(pushS()).catch(function(){}); return true;
-  }, async function(){ if (av) await pushGone(); return 'net'; }); }); }); }
+    const s = pushS(), old = s.l;
+    s.t[base] = e;
+    if (!old) s.l = l;
+    if (verified) pushPending(s,topic,false);
+    pushSave(s);
+    if (verified && !pushS().t[base]) throw 'net';
+    if (old && old !== l) await pushAll(old);
+    else if (!verified) pushSub(pushS()).catch(function(){});
+    return true;
+  } catch(error){
+    if (verified){
+      if (subscribed || retry || error === 'net') await pushCancel(topic);
+      else {
+        const s = pushS();
+        pushPending(s,topic,false);
+        pushSave(s);
+      }
+      await pushGone();
+    }
+    return 'net';
+  }
+}); }
 function pushOff(base){ var off = pushSeq(function(){ var P = pushP(), s = pushS(), l = s.l || pushLang(); if (!s.t[base]) return;
   if (P && ((FIYAT && s.t[base].k === 'pr') || (BOSALINCA && s.t[base].k === 'av'))) return pushT(P.unsubscribeFromTopic({topic:base + '_' + l})).then(function(){
     var n = pushS(); delete n.t[base]; pushSave(n); return true;
@@ -4624,7 +4694,7 @@ function availabilityButton(base, message){
   btn.textContent = Tf(on ? 'Turn off availability alerts' : 'Alert me when a charger becomes free');
   $('si-bosalinca-msg').textContent = message || '';
 }
-async function availabilityWire(country, station, name){
+async function availabilityWire(country, station, name, op){
   var anchor = $('si-push-m') || $('si-fav'), core, base;
   try {
     core = await import('./bosalinca/core.js');
@@ -4647,7 +4717,8 @@ async function availabilityWire(country, station, name){
     availabilityBusy.add(base);
     availabilityButton(base);
     try {
-      ok = on ? await pushOff(base) : await pushOn(base, {k:'av', c:country, f:station.slice(0,2), n:String(name).slice(0,60)});
+      ok = on ? await pushOff(base) : await pushOn(base, {k:'av', c:country, f:station.slice(0,2),
+        n:String(name).slice(0,60), station:station[5] || '', op:op || ''});
     } catch(e){} finally { availabilityBusy.delete(base); }
     availabilityButton(base, ok === true ? '' : on ? Tf('Could not turn off the alert. Try again.') : pushWhy(ok));
     if ($('push-dlg')?.open) pushDraw();
@@ -4659,7 +4730,17 @@ function availabilityOpen(base){
   var country = entry.c;
   stGet(country, function(data){
     if (!data) return;
-    var i = data.s.findIndex(function(p){ return p[0] === entry.f[0] && p[1] === entry.f[1]; });
+    // The feed identifies a pin, while the register can have several
+    // stations there. Operator indices can change between downloads.
+    var i = -1;
+    for (const [j,p] of data.s.entries()){
+      if (p[0] !== entry.f[0] || p[1] !== entry.f[1]) continue;
+      const op = data.ops?.[p[4]] || '';
+      if (entry.station != null ? entry.station !== (p[5] || '') || entry.op !== op :
+          entry.n !== String(p[5] || op).slice(0,60)) continue;
+      if (i !== -1) return;
+      i = j;
+    }
     if (i < 0) return;
     if (location.hash !== '#locations') location.hash = '#locations';
     // Refresh even if the app cached the preceding (full) snapshot.
@@ -4686,10 +4767,11 @@ function pushCmAsk(id, x, msg, ask){ var s = pushS(), base = 'cm_' + id, e = {k:
 /* My car, Alerts: what is on, with Remove, and replies to one's comments on or off */
 function pushRow(){ var el = $('mc-push-s'); if (el){ var n = pushTopics(pushS()).length; el.textContent = n ? String(n) : ''; } }
 function pushDraw(){ var box = $('push-list'); if (!box) return; var s = pushS(), t = s.t, b = pushTopics(s);
+  box.classList.toggle('alert-topics',FIYAT || BOSALINCA);
   $('push-empty').hidden = !!b.length;
   box.innerHTML = b.map(function(x){ var e = t[x], h = e.k === 'pr' && FIYAT ? Tf('Price changes at %s', e.n) + ' · ' + (RCODE[e.c] || e.c.toUpperCase()) : e.k === 'st' ? Tf('%s: out of order or a queue', e.n || Tf('Charging station')) : e.k === 'cold' ? Tf('Frost nights in %s', i18(cyE(e.n || ''))) : e.k === 'sq' ? Tf('Your turn at %s', e.n || '') : Tf('Replies to your comment');
     if (e.k === 'av') h = Tf('Availability at %s', e.n || Tf('Charging station')) + ' · ' + String(e.c || '').toUpperCase();
-    return '<div class="fav-r"><div' + (e.k === 'av' ? ' class="av-name"' : '') + '><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
+    return '<div class="fav-r"><div><b data-raw>' + hesc(h) + '</b>' + (e.k === 'cm' && e.n ? '<small data-raw>“' + hesc(e.n) + '”</small>' : '') + '</div><button type="button" class="fav-x" data-px="' + hesc(x) + '" data-raw>' + hesc(Tf('Remove')) + '</button></div>'; }).join('');
   var c = $('push-cm'); c.hidden = !COMMON; c.setAttribute('aria-pressed', s.cm === 1); c.textContent = (s.cm === 1 ? '🔔 ' : '🔕 ') + Tf('Replies to my comments'); pushWx(); }
 function pushDlg(){ var d = $('push-dlg');
   if (!d){ d = document.createElement('dialog'); d.className = 'fav-dlg'; d.id = 'push-dlg'; d.setAttribute('aria-labelledby', 'push-t');
@@ -4730,15 +4812,27 @@ function pushOpen(d){ if (d && BQON && (d.bq || d.t === 'sq' && d.s)) return bqO
     if (p.length === 3 && p[1] !== '' && p[2] !== '' && isFinite(p[1]) && isFinite(p[2]) && pushWxBase() !== d.b){ city = CITIES.filter(function(c){ return e && c.n === e.n; })[0] || {n:e && e.n || city.n, la:+p[1], lo:+p[2]}; loadWx(); }
     if (location.hash !== '#home') location.hash = '#home'; else window.scrollTo(0, 0); } }
 /* At start: listen for taps; with alerts on, register, follow a language change and renew the list once a day */
-function pushInit(){ pushInit.done = 1; var s = pushS(), P = pushP(); if (!P) return; if (!pushTopics(s).length){ pushSeq(pushGone); return; }
-  P.checkPermissions().then(function(p){ if (p.receive !== 'granted') return; pushChan();
-    return pushReg().then(function(){ var n = pushS(); if (n.l && n.l !== pushLang()) return pushAll(n.l); if (n.d !== pushDay()) return pushSub(n); }); }).catch(function(){}); }
+function pushInit(){ pushInit.done = 1; var P = pushP(); if (!P) return;
+  return pushSeq(pushCleanup).then(function(){
+    if (!pushTopics(pushS()).length) return pushSeq(pushGone);
+    return P.checkPermissions().then(function(p){ if (p.receive !== 'granted') return; pushChan();
+      return pushReg().then(function(){ var n = pushS(); if (n.l && n.l !== pushLang()) return pushAll(n.l); if (n.d !== pushDay()) return pushSub(n); }); });
+  }).catch(function(){}); }
 /* A language change by the person; the one at start waits for pushInit, which first checks the permission */
 function pushRelang(){ var s = pushS(); pushWx(); if (!pushInit.done || !pushP() || !pushTopics(s).length || s.l === pushLang()) return; pushChan();
   pushSeq(function(){ var n = pushS(); if (n.l !== pushLang()) return pushAll(n.l); }); }
 if (PUSHON){
   pushListen();
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; var s = pushS(); if (pushTopics(s).length && s.d !== pushDay()) pushSub(s).catch(function(){}); });
+  const retry = function(){
+    if (pushS().cancel?.length) pushSeq(async function(){ await pushCleanup(); await pushGone(); });
+  };
+  window.addEventListener('online',retry);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'visible') return;
+    retry();
+    const s = pushS();
+    if (pushTopics(s).length && s.d !== pushDay()) pushSub(s).catch(function(){});
+  });
   pushRow(); setTimeout(pushInit, 1500);
 }
 /* ---------- Counts (app only), sent without an ID to our counter at vardan.systems (Cloudflare): five actions (welcome finished,

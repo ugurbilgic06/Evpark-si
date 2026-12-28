@@ -31,6 +31,18 @@ window.mockPrice = {permission:'denied',listeners:{},sub:[],off:[],shared:[]};
 const build = (fiyat,push=1) => (flags,html) => appHtml({...flags,fiyat,push},html)
   .replace('<script src="i18n.js">',mock+'<script src="i18n.js">');
 
+async function singleLine(page,selector,text) {
+  const el=page.locator(selector);
+  assert.equal(await el.innerText(),text);
+  assert.ok(await el.evaluate(async node=>{
+    await document.fonts.ready;
+    const range=document.createRange();
+    range.selectNodeContents(node);
+    const rect=node.getBoundingClientRect(), ink=range.getBoundingClientRect();
+    return range.getClientRects().length===1 && ink.left>=rect.left-1 && ink.right<=rect.right+1 &&
+      rect.width>=44 && rect.height>=44 && rect.left>=0 && rect.right<=innerWidth;
+  }),selector);
+}
 async function geometry(page, selector) {
   await page.evaluate(()=>document.fonts.ready);
   const result = await page.locator(selector).evaluate(root => {
@@ -103,6 +115,11 @@ async function checks(browser) {
     link = await p.evaluate(()=>mockPrice.shared[0].url);
     assert.equal(link,'https://evpark.si/fiyat/#c=tr&l=tr&t=dc&a=ZES&b=Trugo&k=40');
     await close(p);
+    await p.evaluate(()=>fixture.view('mycar'));
+    await p.click('#mc-push');
+    await singleLine(p,'#push-list [data-px^=pr_]','Kaldır');
+    await p.click('#push-c');
+    await p.evaluate(()=>fixture.view('pricing'));
     await p.evaluate(b=>mockPrice.listeners.notificationActionPerformed({notification:{data:{t:'pr',b,type:'dc'}}}),base);
     await p.waitForSelector('#fp-follow[aria-pressed=true]');
     assert.equal(await p.inputValue('#fp-a'),'ZES');
@@ -166,6 +183,7 @@ async function checks(browser) {
       await p.selectOption('#fp-lang',l);
       assert.doesNotMatch(await p.innerText('.fp'),/undefined|NaN|Invalid Date/);
       await geometry(p,'.fp-site');
+      await singleLine(p,'.fp-site header a','Evpark');
     }
     await p.emulateMedia({colorScheme:'dark'});
     await p.selectOption('#fp-country','de');

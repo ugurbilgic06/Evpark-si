@@ -11,6 +11,9 @@ function watches() {
 }
 const matches = (w,n) => w.country === n.country && w.network === n.name;
 const local = n => watches().some(w => matches(w,n));
+// Older watches have just one cutoff. Keep it as the baseline for both
+// types, then advance only the history actually opened by the driver.
+const unread = (w,e) => e && Date.parse(e.published) > Math.max(w.since, w.read?.[e.type] || 0);
 
 export function setup(ctx) {
   const {button,native,push,Tf,pct} = ctx;
@@ -50,7 +53,7 @@ export function setup(ctx) {
       const nets = networks(rates,feed,country);
       for (const w of watches()) {
         const net = nets.find(n => matches(w,n));
-        const item = [net?.dc?.rows[0],net?.ac?.rows[0]].find(e => e && Date.parse(e.published) > w.since);
+        const item = [net?.dc?.rows[0],net?.ac?.rows[0]].find(e => unread(w,e));
         if (!item) continue;
         notice = {country,network:w.network,type:item.type};
         button.textContent = Tf('Price changes at %s',w.network);
@@ -87,8 +90,8 @@ export function setup(ctx) {
     if (!latest) return;
     const list = watches();
     const w = list.find(w => matches(w,a));
-    if (!w || w.since >= Date.parse(latest.published)) return;
-    w.since = Date.parse(latest.published);
+    if (!w || !unread(w,latest)) return;
+    w.read = {...w.read,[type]:Date.parse(latest.published)};
     try { localStorage.setItem(KEY,JSON.stringify(list)); } catch {}
     refresh();
   }

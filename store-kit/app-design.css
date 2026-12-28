@@ -992,6 +992,18 @@ html.native :is(.rp-go,#ev-form-level){min-height:54px}
 html.native #ev-form-level{background:var(--tint);box-shadow:none}
 html.native .ev-energy:not([hidden]){border-color:var(--edge);border-radius:16px}
 html.native #rt .ev-add{min-height:44px}
+/* Give the itinerary the space between the route header and the fixed
+   summary and Start button. Preserve the map and the expanded position. */
+html.native #locations #rt.ev-detailed:not([hidden],.ev-expanded){
+ height:min(59dvh,510px,calc(100% - var(--t) - clamp(216px,28dvh + 24px,364px)))
+}
+html.native #rt.ev-detailed .ev-fast-key{width:100%}
+html.native #rt.ev-detailed .ev-foot:not(:has(.ev-actions)){flex-wrap:nowrap}
+html.native #rt.ev-detailed .ev-foot .ev-add{max-width:38%;flex-wrap:wrap;row-gap:0}
+html.native #rt.ev-detailed #rt-m:not(:has(.ev-actions)){flex:1 1 0;overflow-wrap:anywhere}
+@media(max-height:690px){
+ html.native #locations #rt.ev-detailed:not([hidden],.ev-expanded){height:min(62dvh,calc(100% - var(--t) - 174px))}
+}
 html.native #rt-go:disabled{opacity:1;background:var(--well);color:var(--muted);border-color:var(--edge);box-shadow:none}
 
 /* Charge level. Only the SVG circle represents a percentage. State rings

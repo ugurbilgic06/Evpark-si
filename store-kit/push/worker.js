@@ -61,7 +61,7 @@ async function token(env) {
 // station, place or comment); ttl: seconds the alert is still worth delivering.
 async function sendAll(env, base, langs, kind, o, data, ttl) {
   if (!env.FCM_SA || !langs.length) return 0;
-  const tk = await token(env), tag = base.slice(0, 60);
+  const tk = await token(env), tag = (kind === 'price' ? base + '_' + data.type : base).slice(0, 60);
   const res = await Promise.all(langs.map(l => {
     const t = TX[kind][l] || TX[kind].en, v = { t: o.t != null ? deg(l, o.t) : null, p: o.p, u: o.u, s: o.s };
     const msg = { topic: base + '_' + l, notification: { title: fill(t[0], v), body: fill(t[1], v) },
@@ -147,51 +147,78 @@ async function cold(env, now) {
   if (writes.length) await env.DB.batch(writes);
   return out;
 }
-// A topic/language has a single watermark, initially the first subscription.
-// A renewal never advances it past an unsent event. No public send endpoint.
+async function priceData(path) {
+  const r = await fetch('https://evpark.si/' + path, {redirect:'error',signal:AbortSignal.timeout(8000)});
+  if (!r.ok) throw Error('price data ' + r.status);
+  return r.json();
+}
+
+// Use the same tariff and topic derivation for opt-in, renewal and dispatch.
+async function priceTopics(countries, feed, now) {
+  const tariffs = await priceData('tariffs.json');
+  if (!tariffs?.countries) throw Error('missing tariffs');
+  const topics = new Map();
+  for (const country of countries) {
+    for (const net of networks(tariffs,feed,country,now)) {
+      if (feed && !net.ac?.rows.length && !net.dc?.rows.length) continue;
+      topics.set('pr_' + country + '_' + await hex16(country + '|' + net.name),net);
+    }
+  }
+  return topics;
+}
+
 async function prices(env, now) {
   if (!env.FCM_SA) return;
-  const followers = (await env.DB.prepare("SELECT s.b, s.l, x.v FROM subs s JOIN sent x ON x.k = s.b || '_' || s.l WHERE s.b LIKE 'pr!_%' ESCAPE '!' AND s.seen >= ?1")
-    .bind(Math.floor(now / DAY) - 60).all()).results;
-  if (!followers.length) return;
-  const read = async path => {
-    const r = await fetch('https://evpark.si/' + path, { redirect:'error', signal:AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error('price data ' + r.status);
-    return r.json();
-  };
-  const feed = await read('data/fiyat.json');
+  const oldest = Math.floor(now / DAY) - 60;
+  if (!await env.DB.prepare("SELECT 1 FROM subs WHERE b GLOB 'pr_*' AND seen >= ?1 LIMIT 1").bind(oldest).first()) return;
+  const feed = await priceData('data/fiyat.json');
   if (!Array.isArray(feed?.changes) || !feed.changes.length) return;
-  const tariffs = await read('tariffs.json');
-  let budget = 6;
-  for (const country of new Set(followers.map(row => row.b.slice(3,5)))) {
-    for (const net of networks(tariffs,feed,country,now)) {
-      const latest = [net.ac?.rows[0],net.dc?.rows[0]].filter(Boolean)
-        .sort((a,b) => b.published.localeCompare(a.published))[0];
-      if (!latest || now - Date.parse(latest.effective) > 3 * DAY) continue;
-      const base = 'pr_' + country + '_' + await hex16(country + '|' + net.name);
-      const published = Date.parse(latest.published);
-      for (const row of followers) {
-        if (row.b !== base || !LANGS.includes(row.l) || row.v >= published) continue;
-        const key = base + '_' + row.l;
-        const claim = await env.DB.prepare('UPDATE sent SET v = ?1, t = ?2 WHERE k = ?3 AND v = ?4')
-          .bind(published,now,key,row.v).run();
-        if (!claim.meta.changes) continue;
-        let sent = 0;
-        try {
-          sent = await sendAll(env,base,[row.l],'price',{s:net.name},{t:'pr',b:base,type:latest.type},86400);
-        } finally {
-          if (!sent) await env.DB.prepare('UPDATE sent SET v = ?1 WHERE k = ?2 AND v = ?3').bind(row.v,key,published).run();
-        }
-        if (!--budget) return;
-      }
+  const topics = await priceTopics(new Set(feed.changes.map(e=>e?.country).filter(c=>/^[a-z]{2}$/.test(c))),feed,now);
+  const due = [];
+  for (const [base,net] of topics) {
+    for (const type of ['dc','ac']) {
+      const latest = net[type]?.rows[0];
+      if (latest && now - Date.parse(latest.effective) <= 3 * DAY)
+        due.push([base,type,Date.parse(latest.published)]);
+    }
+  }
+  if (!due.length) return;
+
+  // One page per run. Seek into subs(b,l) only for verified changes. Successful
+  // claims advance the page on the next run without offsets or a device list.
+  // Existing single-cutoff rows use v for both types until the first claim.
+  const {results} = await env.DB.prepare(`
+    SELECT s.b, s.l, json_extract(e.value,'$[1]') AS type,
+           json_extract(e.value,'$[2]') AS published, x.v, COALESCE(x.c,x.v) AS ac
+    FROM json_each(?1) e
+    CROSS JOIN subs s ON s.b = json_extract(e.value,'$[0]')
+    CROSS JOIN sent x ON x.k = s.b || '_' || s.l
+    WHERE s.seen >= ?2 AND CASE json_extract(e.value,'$[1]')
+      WHEN 'dc' THEN x.v ELSE COALESCE(x.c,x.v) END < json_extract(e.value,'$[2]')
+    LIMIT 6`).bind(JSON.stringify(due),oldest).all();
+  for (const {b:base,l,type,published,v,ac} of results) {
+    if (!LANGS.includes(l)) continue;
+    const key = base + '_' + l, dc = type === 'dc', previous = dc ? v : ac;
+    const claim = await env.DB.prepare(dc
+      ? 'UPDATE sent SET c=COALESCE(c,v), v=?1, t=?2 WHERE k=?3 AND v=?4'
+      : 'UPDATE sent SET c=?1, t=?2 WHERE k=?3 AND COALESCE(c,v)=?4')
+      .bind(published,now,key,previous).run();
+    if (!claim.meta.changes) continue;
+    let sent = 0;
+    try {
+      sent = await sendAll(env,base,[l],'price',{s:topics.get(base).name},{t:'pr',b:base,type},86400);
+    } finally {
+      if (!sent) await env.DB.prepare(dc
+        ? 'UPDATE sent SET v=?1 WHERE k=?2 AND v=?3'
+        : 'UPDATE sent SET c=?1 WHERE k=?2 AND c=?3').bind(previous,key,published).run();
     }
   }
 }
 async function tidy(env, now) {
   const oldest = Math.floor(now / DAY) - 60;
-  await env.DB.batch([env.DB.prepare("DELETE FROM sent WHERE k IN (SELECT b || '_' || l FROM subs WHERE b GLOB 'av_*' AND seen < ?1)").bind(oldest),
+  await env.DB.batch([env.DB.prepare("DELETE FROM sent WHERE k IN (SELECT b || '_' || l FROM subs WHERE (b GLOB 'av_*' OR b GLOB 'pr_*') AND seen < ?1)").bind(oldest),
     env.DB.prepare('DELETE FROM subs WHERE seen < ?1').bind(oldest),
-    env.DB.prepare("DELETE FROM sent WHERE COALESCE(t, 0) < ?1 AND (c IS NULL OR c < ?2) AND (k NOT LIKE 'pr!_%' ESCAPE '!' OR t < ?3)").bind(now - 30 * DAY, Math.floor(now / DAY) - 30, now - 60 * DAY)]);
+    env.DB.prepare("DELETE FROM sent WHERE CASE WHEN k GLOB 'pr_*' THEN t < ?3 ELSE COALESCE(t, 0) < ?1 AND (c IS NULL OR c < ?2) END").bind(now - 30 * DAY, Math.floor(now / DAY) - 30, now - 60 * DAY)]);
 }
 
 export default {
@@ -225,12 +252,21 @@ export default {
     if (alerts.length) {
       if (!env.FCM_SA) return none(503);
       try {
-        const seeds = await seedAvailability(env,alerts,day,hex16);
+        const seeds = await seedAvailability(env,alerts,hex16);
         if (!seeds) return none(400);
         writes.push(...seeds);
       } catch { return none(503); }
     }
-    for (const [b,l] of s) if (PRICE.test(b)) writes.push(env.DB.prepare('INSERT INTO sent (k, t, v) VALUES (?1, ?2, ?2) ON CONFLICT(k) DO UPDATE SET t = excluded.t').bind(b + '_' + l,now));
+    const pricePairs = s.filter(([b]) => PRICE.test(b));
+    if (pricePairs.length) {
+      let valid;
+      try { valid = await priceTopics(new Set(pricePairs.map(([b])=>b.slice(3,5))),null,now); }
+      catch { return none(503); }
+      for (const [base,l] of pricePairs) {
+        if (!valid.has(base)) return none(400);
+        writes.push(env.DB.prepare('INSERT INTO sent (k,t,v,c) VALUES (?1,?2,?2,?2) ON CONFLICT(k) DO UPDATE SET t=excluded.t').bind(base + '_' + l,now));
+      }
+    }
     await env.DB.batch(writes);
     return none(204);
   },
