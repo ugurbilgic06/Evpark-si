@@ -179,14 +179,14 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
             String power = x.kw > 0 ? Math.round(x.kw) + " kW " + (x.dc > 0 ? "DC" : "AC") : "AC";
             Row.Builder r = new Row.Builder().setTitle(title(x));
             String op = x.ops.isEmpty() || x.ops.get(0).equals(x.name) ? "" : " · " + x.ops.get(0);
-            if (mode == CHEAP_DC) {
-                String km = dist(x.dist);
-                SpannableString line = new SpannableString(km + (x.kw > 0 ? " · " + power : "") + op);
-                Distance distance = x.dist < 1 ? Distance.create(Math.round(x.dist * 1000), Distance.UNIT_METERS)
-                        : Distance.create(x.dist, Distance.UNIT_KILOMETERS_P1);
-                line.setSpan(DistanceSpan.create(distance), 0, km.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                r.addText(x.dcPrice).addText(line);
-            } else r.addText(dist(x.dist) + " · " + power + op);
+            // PlaceListMapTemplate requires a DistanceSpan on every row, or the app crashes when the list opens.
+            String km = dist(x.dist);
+            SpannableString line = new SpannableString(mode == CHEAP_DC ? km + (x.kw > 0 ? " · " + power : "") + op : km + " · " + power + op);
+            Distance distance = x.dist < 1 ? Distance.create(Math.round(x.dist * 1000), Distance.UNIT_METERS)
+                    : Distance.create(x.dist, Distance.UNIT_KILOMETERS_P1);
+            line.setSpan(DistanceSpan.create(distance), 0, km.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (mode == CHEAP_DC) r.addText(x.dcPrice);
+            r.addText(line);
             r.setMetadata(new Metadata.Builder().setPlace(new Place.Builder(CarLocation.create(x.lat, x.lon))
                     .setMarker(new PlaceMarker.Builder().build()).build()).build());
             r.setOnClickListener(() -> getScreenManager().push(new PlaceScreen(getCarContext(), x, country)));

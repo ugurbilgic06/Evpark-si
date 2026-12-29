@@ -7,6 +7,8 @@ import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
+import androidx.car.app.CarToast;
+import androidx.car.app.HostException;
 import androidx.car.app.Screen;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarColor;
@@ -68,8 +70,16 @@ final class PlaceScreen extends Screen {
                         ? CarText.t("List price, checked %@. Confirm at the charger.", price[1])
                         : CarText.t("Price at this station without a subscription, source: %@", price[2])).build());
             p.addAction(new Action.Builder().setTitle(CarText.t("Directions")).setBackgroundColor(CarColor.PRIMARY)
-                    .setOnClickListener(() -> getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE,
-                            Uri.parse("geo:" + site.lat + "," + site.lon + "?q=" + site.lat + "," + site.lon)))).build());
+                    .setOnClickListener(() -> {
+                        try {
+                            getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE,
+                                    Uri.parse("geo:" + site.lat + "," + site.lon + "?q=" + site.lat + "," + site.lon)));
+                        } catch (HostException e) {
+                            try {
+                                CarToast.makeText(getCarContext(), CarText.t("Directions unavailable"), CarToast.LENGTH_SHORT).show();
+                            } catch (HostException ignored) { }
+                        }
+                    }).build());
         }
         return new PaneTemplate.Builder(p.build()).setTitle(NearScreen.title(site)).setHeaderAction(Action.BACK).build();
     }
