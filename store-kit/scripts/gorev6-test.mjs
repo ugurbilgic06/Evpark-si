@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {appHtml} from './app-html.mjs';
 import {flags,languages,open,origin,end,stop,report,deadline} from './check-browser.mjs';
 import {scene} from './check-screens.mjs';
@@ -282,6 +283,153 @@ export async function gorev6Tests(browser){
     finally{if(app) await deadline(app.context.close(),5000).catch(e=>report(label+' kapatma',false,1,e.message));}
   }
   const short={size:[360,640]};
+  // Intercept the external handoff as well as any premature network request.
+  async function watchMaps({page,context}){
+    const requests=[];
+    context.on('request',r=>{ if (new URL(r.url()).hostname.endsWith('google.com')) requests.push(r.url()); });
+    await page.evaluate(()=>{ window.openedMaps=[]; window.open=(...args)=>openedMaps.push(args); });
+    return async (...queries)=>{
+      assert.deepEqual(requests,[]);
+      assert.deepEqual(await page.evaluate(()=>openedMaps),queries.map(q=>[
+        'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q.trim()),'_blank','noopener'
+      ]));
+    };
+  }
+  await screen('Google Haritalar/tr arama bitince en sonda, metin aynen',async app=>{
+    const {page,net}=app, opened=await watchMaps(app);
+    const q='  Çağla Mah.  Çiçek Sk. No: 7 & İzmir #2  ';
+    const gate=Promise.withResolvers();
+    net.onPhoton=async()=>{await gate.promise;return [{properties:{name:'Çiçek'},geometry:{coordinates:end}}];};
+    await page.click('.ev-search');
+    const input=page.locator('#ev-query'), box=page.locator('.ev-results');
+    try{
+      for(const text of ['','Ç','Çi',q]){
+        await input.fill(text);
+        assert.equal(await box.locator('.gm-open').count(),0);
+      }
+      await page.waitForRequest('https://photon.komoot.io/**');
+      assert.equal(await box.locator('.gm-open').count(),0);
+      await opened();
+    }finally{gate.resolve();}
+    const last=box.locator('article + .gm-open:last-child');
+    await last.waitFor();
+    assert.equal(await last.innerText(),"Google Haritalar'da aç");
+    assert.ok((await last.boundingBox()).height>=44);
+    assert.ok(net.photon.includes('Çağla Çiçek Sokak 7 & İzmir #2'));
+    await input.press('Enter'); await opened();
+    await last.click(); await opened(q);
+    assert.equal(await input.inputValue(),q);
+    await input.fill('Çi');
+    await box.getByText('Çiçek',{exact:true}).waitFor();
+    assert.equal(await box.locator('.gm-open').count(),0);
+    return 1;
+  },short);
+  await screen('Google Haritalar/tr sonuç yok, rota alanlarında yalnız açık seçim',async app=>{
+    const {page,net}=app, opened=await watchMaps(app);
+    net.onPhoton=()=>[];
+    await page.evaluate(()=>fixture.view('trip'));
+    const from=page.locator('#rp-a'), to=page.locator('#rp-b');
+    await from.fill('Silifke #1');
+    await page.waitForSelector('#rp-sa .gm-open');
+    await from.press('ArrowDown'); await from.press('Enter'); await opened('Silifke #1');
+    await from.fill('');
+    await to.fill('Bilinmeyen & Yer');
+    await page.waitForSelector('#rp-sb .gm-open');
+    await to.press('Enter');
+    await page.waitForSelector('#rp-out .gm-open');
+    await opened('Silifke #1');
+    await to.fill('Başka yer');
+    await page.waitForSelector('#rp-sb .gm-open');
+    assert.equal(await page.locator('#rp-out .gm-open').count(),0);
+    await to.press('ArrowUp'); await to.press('Enter');
+    await opened('Silifke #1','Başka yer');
+    assert.equal(net.routes.length,0);
+    return 2;
+  },short);
+  await screen('Google Haritalar/tr eksik bina numarası, seçimden sonra da aynı sorgu',async app=>{
+    const {page,net}=app, opened=await watchMaps(app);
+    const q='İhsaniye Mah. Alaaddin Blv. No: 3/B Selçuklu';
+    net.onPhoton=()=>[
+      {properties:{countrycode:'TR',type:'street',name:'Alaaddin Bulvarı'},geometry:{coordinates:end}},
+      {properties:{name:'Durak'},geometry:{coordinates:stop}}
+    ];
+    await page.click('.ev-search'); await page.fill('#ev-query',q);
+    const first=page.locator('.ev-results article').first();
+    await first.locator('small + .gm-open').waitFor();
+    assert.match(await first.innerText(),/Bina numarası/);
+    await opened();
+    await first.locator('.gm-open').click(); await opened(q);
+    await first.locator('.ev-yellow').click();
+    await page.waitForFunction(()=>fixture.plan?.alts?.length);
+    await page.click('#rt-address .gm-open'); await opened(q,q);
+    assert.equal(await page.evaluate(()=>fixture.plan.n),'Alaaddin Bulvarı');
+    return 2;
+  });
+  await screen('Google Haritalar/tr çevrimdışı uyarı ve arama',async app=>{
+    const {page}=app, opened=await watchMaps(app);
+    await page.waitForSelector('#map-off');
+    await page.click('.ev-search'); await page.fill('#ev-query','Çınar #7');
+    const button=page.locator('.ev-results .gm-open');
+    await button.waitFor();
+    assert.match(await page.innerText('.ev-results'),/Bu yer bulunamadı/);
+    await opened(); await button.click(); await opened('Çınar #7');
+    assert.equal(await page.inputValue('#ev-query'),'Çınar #7');
+    return 1;
+  },{...short,offline:true,theme:'gece'});
+  await screen('Google Haritalar/tr sürüşte durak ararken rota korunur',async app=>{
+    const {page,net}=app, opened=await watchMaps(app);
+    await page.evaluate(({origin,end})=>fixture.navStart({...fixture.target(end,'Son'),me:origin.slice().reverse()}),{origin,end});
+    await page.waitForFunction(()=>fixture.state?.r&&!fixture.state.busy);
+    const trip=await page.evaluate(()=>fixture.state.trip);
+    net.onPhoton=()=>[];
+    await page.click('#nav-search'); await page.click('[data-category="5"]');
+    await page.fill('#nav-q','Şarj & Çay');
+    await page.waitForSelector('#nav-results .gm-open');
+    await page.press('#nav-q','Enter'); await opened();
+    await page.press('#nav-q','ArrowDown'); await page.keyboard.press('Enter');
+    await opened('Şarj & Çay');
+    assert.equal(await page.inputValue('#nav-q'),'Şarj & Çay');
+    assert.equal(await page.evaluate(()=>fixture.state.trip),trip);
+    assert.equal(net.routes.length,1);
+    return 1;
+  },short);
+  await screen('arama/tr yerel öneri, lisans ve eksik parçada Photon',async({page,context,net})=>{
+    const requests=[];
+    await context.route('**/poi/**/*.gz',route=>{
+      requests.push(route.request().url());
+      if (requests.length===1) return route.fulfill({status:404});
+      return route.fulfill({body:gzipSync(JSON.stringify([['Koru',end[1],end[0],'','place','',1]]))});
+    });
+    net.onPhoton=q=>q==='Koru' ? [] : [{properties:{name:q},geometry:{coordinates:end}}];
+    await page.click('.ev-search');
+    await page.fill('#ev-query','Beşiktaş');
+    const result=page.locator('.ev-results .ev-result').first();
+    await result.getByText('Beşiktaş',{exact:true}).waitFor();
+    assert.doesNotMatch(await result.innerText(),/Overture/);
+    await page.fill('#ev-query','Koru');
+    await result.getByText(/Overture Maps Foundation/).waitFor();
+    assert.match(await result.innerText(),/CDLA-Permissive-2.0 \/ CC0-1.0/);
+    assert.equal(requests.length,2);
+    return requests.length;
+  },short);
+  await screen('harita/tr uzaklaşma, önizleme, sürüş ve dönüş',async({page})=>{
+    await page.waitForFunction(()=>fixture.map?.getLayer('st-cl'));
+    const limits=await page.evaluate(({origin,end})=>{
+      const f=fixture, m=f.map;
+      const far=()=>m.stop().jumpTo({zoom:0}).getZoom();
+      const browse=far();
+      f.ui.fitPreview([origin,[5.12,52.09]],{},0);
+      const preview=m.getMinZoom();
+      f.rtClear();
+      const cleared=far();
+      f.navStart({...f.target(end,'Son'),me:origin.slice().reverse()});
+      return [browse,preview,cleared,far()];
+    },{origin,end});
+    assert.deepEqual(limits,[4.5,0,4.5,7]);
+    await page.waitForFunction(()=>fixture.state?.r);
+    assert.equal(await page.evaluate(()=>{fixture.navEnd();return fixture.map.getMinZoom();}),4.5);
+    return 5;
+  });
   for(const work of [true,false]) await screen('rota/tr taslak Ev durağı → '+(work?'İş':'istasyon favorisi'),async({page,net})=>{
     await page.evaluate(p=>{
       localStorage.setItem('evpark-favs',JSON.stringify([fixture.target(p,'Koru DC')]));

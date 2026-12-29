@@ -15,7 +15,7 @@ export const sizes=part('BOYUT',['360x640','390x844','820x1180']).map(s=>s.split
 export const themes=part('TEMA',['gun','gece']);
 export const languages=part('DIL','tr de es fr it pt nl pl ru ar ko zh ja'.split(' '));
 export const origin=[29.0068,41.0611], stop=[29.0148,41.0651], end=[29.0328,41.0741];
-export const flags={rep:1,nav:1,design:1,comm:1,car:1,rwx:1,bq:1,push:1};
+export const flags={rep:1,nav:1,design:1,gm:1,comm:1,car:1,rwx:1,bq:1,push:1};
 const host='http://127.0.0.1:8127';
 const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json',
   '.woff2':'font/woff2','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.mp4':'video/mp4','.webp':'image/webp'};

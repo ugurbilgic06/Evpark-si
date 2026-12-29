@@ -1,5 +1,15 @@
 // Translations for evpark.si: {englishKey: [tr,de,es,fr,it,pt,nl,pl,ru,ar,ko,zh,ja]}. Loaded before the page script.
 var I18N = {
+"University":["Üniversite","Universität","Universidad","Université","Università","Universidade","Universiteit","Uniwersytet","Университет","جامعة","대학교","大學","大学"],
+"School":["Okul","Schule","Escuela","École","Scuola","Escola","School","Szkoła","Школа","مدرسة","학교","學校","学校"],
+"Hospital":["Hastane","Krankenhaus","Hospital","Hôpital","Ospedale","Hospital","Ziekenhuis","Szpital","Больница","مستشفى","병원","醫院","病院"],
+"Hotel":["Otel","Hotel","Hotel","Hôtel","Hotel","Hotel","Hotel","Hotel","Отель","فندق","호텔","飯店","ホテル"],
+"Public office":["Kamu kurumu","Behörde","Oficina pública","Service public","Ufficio pubblico","Serviço público","Overheidsinstantie","Urząd","Госучреждение","جهة حكومية","공공기관","政府機關","公共機関"],
+"Petrol station":["Akaryakıt istasyonu","Tankstelle","Gasolinera","Station-service","Distributore di carburante","Posto de combustível","Tankstation","Stacja paliw","АЗС","محطة وقود","주유소","加油站","ガソリンスタンド"],
+"Residence":["Konut","Wohngebäude","Edificio residencial","Résidence","Residenza","Residência","Woongebouw","Budynek mieszkalny","Жилой дом","مبنى سكني","주거 건물","住宅","住宅"],
+"Auto service":["Oto servis","Autowerkstatt","Taller de coches","Garage automobile","Autofficina","Oficina mecânica","Autogarage","Warsztat samochodowy","Автосервис","صيانة سيارات","자동차 정비소","汽車維修","自動車整備"],
+"Place":["Yer","Ort","Lugar","Lieu","Luogo","Local","Plaats","Miejsce","Место","مكان","장소","地點","場所"],
+"No house number listed":["Bina numarası belirtilmemiş","Keine Hausnummer angegeben","Sin número de portal","Numéro de rue non indiqué","Numero civico non indicato","Sem número de porta","Geen huisnummer vermeld","Brak numeru budynku","Номер дома не указан","رقم المبنى غير مذكور","건물 번호 없음","未標示門牌號碼","番地の記載なし"],
 "Plus voice":["Plus sesi","Plus-Stimme","Voz Plus","Voix Plus","Voce Plus","Voz Plus","Plus-stem","Głos Plus","Голос Plus","صوت Plus","Plus 음성","Plus 語音","Plus 音声"],
 "Phone voice":["Telefon sesi","Gerätestimme","Voz del teléfono","Voix du téléphone","Voce del telefono","Voz do telefone","Telefoonstem","Głos telefonu","Голос телефона","صوت الهاتف","휴대폰 음성","手機語音","端末の音声"],
 "Calm woman":["Sakin kadın","Ruhige Frauenstimme","Mujer tranquila","Femme calme","Donna calma","Mulher calma","Rustige vrouwenstem","Spokojny głos kobiecy","Спокойный женский","صوت نسائي هادئ","차분한 여성","沉穩女聲","穏やかな女性"],

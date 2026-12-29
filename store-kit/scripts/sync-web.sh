@@ -31,6 +31,12 @@ node --input-type=module -e '
 import fs from "node:fs";
 import {appHtml} from "./scripts/app-html.mjs";
 const flags = JSON.parse(fs.readFileSync("app-flags.json", "utf8"));
+if (flags.poi !== 0 && flags.poi !== false && fs.existsSync("../poi/tr-20261216")) {
+  fs.copyFileSync("../place-loader.js", "www/place-loader.js");
+  fs.cpSync("../poi", "www/poi", {recursive:true});
+} else {
+  flags.poi = 0;
+}
 // The EV Charging grids can open before the phone WebView. Android POI builds
 // have no EvparkCar plugin. Use the same build flags as appHtml, never a saved preference.
 if (flags.ucuzdc === 1) {
