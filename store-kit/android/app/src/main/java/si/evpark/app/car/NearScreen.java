@@ -8,6 +8,8 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
 
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
@@ -16,6 +18,8 @@ import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarLocation;
+import androidx.car.app.model.Distance;
+import androidx.car.app.model.DistanceSpan;
 import androidx.car.app.model.ItemList;
 import androidx.car.app.model.Metadata;
 import androidx.car.app.model.Place;
@@ -161,8 +165,13 @@ public final class NearScreen extends Screen implements DefaultLifecycleObserver
         List<CarData.Site> s = sites == null ? new ArrayList<>() : sites;
         for (CarData.Site x : s) {
             String power = x.kw > 0 ? Math.round(x.kw) + " kW " + (x.dc > 0 ? "DC" : "AC") : "AC";
-            Row.Builder r = new Row.Builder().setTitle(title(x)).addText(dist(x.dist) + " · " + power
+            Distance distance = x.dist < 1
+                    ? Distance.create(Math.round(x.dist * 1000), Distance.UNIT_METERS)
+                    : Distance.create(Math.round(x.dist * 10) / 10.0, Distance.UNIT_KILOMETERS_P1);
+            SpannableString text = new SpannableString("  · " + power
                     + (x.ops.isEmpty() || x.ops.get(0).equals(x.name) ? "" : " · " + x.ops.get(0)));
+            text.setSpan(DistanceSpan.create(distance), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            Row.Builder r = new Row.Builder().setTitle(title(x)).addText(text);
             r.setMetadata(new Metadata.Builder().setPlace(new Place.Builder(CarLocation.create(x.lat, x.lon))
                     .setMarker(new PlaceMarker.Builder().build()).build()).build());
             r.setOnClickListener(() -> getScreenManager().push(new PlaceScreen(getCarContext(), x, country)));
