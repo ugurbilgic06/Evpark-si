@@ -1,42 +1,48 @@
 package si.evpark.app.car;
 
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
-
 import androidx.annotation.NonNull;
 import androidx.car.app.CarContext;
-import androidx.car.app.CarToast;
-import androidx.car.app.HostException;
-import androidx.car.app.Screen;
+import androidx.car.app.constraints.ConstraintManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.Pane;
 import androidx.car.app.model.PaneTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
+import androidx.lifecycle.LifecycleOwner;
 
-import java.util.concurrent.Executors;
-
-/** One charging place: operators, live free/busy where published, list price where we have it, and Directions. */
-final class PlaceScreen extends Screen {
+/** One charging place. Directions remains available even if all optional data fails. */
+final class PlaceScreen extends CarScreen {
     private final CarData.Site site;
     private final String country;
-    private CarData.Live live;
-    private String[] price;
-    private boolean loading = true;
+    private final int max;
+    private Details details;
+
+    private static final class Details {
+        CarData.Live live;
+        String[] price;
+    }
 
     PlaceScreen(@NonNull CarContext c, CarData.Site s, String country) {
         super(c);
         site = s;
         this.country = country;
-        Handler main = new Handler(Looper.getMainLooper());
-        Executors.newSingleThreadExecutor().execute(() -> {
-            CarData d = CarData.get(c);
-            CarData.Live lv = d.liveAt(country, s.lat, s.lon);
-            String[] pr = d.price(country, s.ops);
-            main.post(() -> { live = lv; price = pr; loading = false; invalidate(); });
+        max = limit(ConstraintManager.CONTENT_LIMIT_TYPE_PANE, 3, 3);
+        if (max == 1 || (site.ops.isEmpty() && !CarData.hasLive(country))) details = new Details();
+    }
+
+    @Override
+    public void onStart(@NonNull LifecycleOwner owner) {
+        if (details != null) return;
+        CarData data = new CarData(getCarContext());
+        read(2500, () -> {
+            Details d = new Details();
+            d.price = data.price(country, site.ops);
+            d.live = data.liveAt(country, site);
+            return d;
+        }, d -> {
+            details = d == null ? new Details() : d;
+            update();
         });
     }
 
@@ -44,30 +50,23 @@ final class PlaceScreen extends Screen {
     @Override
     public Template onGetTemplate() {
         Pane.Builder p = new Pane.Builder();
-        if (loading) p.setLoading(true);
+        p.addAction(new Action.Builder().setTitle(CarText.t("Directions")).setBackgroundColor(CarColor.PRIMARY)
+                .setOnClickListener(() -> navigate("geo:" + site.lat + "," + site.lon)).build());
+        if (details == null) p.setLoading(true);
         else {
             String ops = String.join(", ", site.ops);
             p.addRow(new Row.Builder().setTitle(ops.isEmpty() ? CarText.t("Charging station") : ops)
-                    .addText(NearScreen.dist(site.dist) + " · " + CarText.t("%d charge points", site.pts)).build());
-            if (live != null) {
+                    .addText(NearScreen.withDistance(site.dist, CarText.t("%d charge points", site.pts))).build());
+            CarData.Live live = details.live;
+            if (live != null && max >= 2) {
                 Row.Builder r = new Row.Builder().setTitle(CarText.t("Free now: %d of %d", live.f, live.f + live.b + live.o));
                 if (live.dn > 0) r.addText(CarText.t("Fast DC free: %d of %d", live.df, live.dn));
                 r.addText(CarText.t("Live status, %d min ago", Math.max(1, (System.currentTimeMillis() - live.at) / 60000)) + (live.src.isEmpty() ? "" : " · " + live.src));
                 p.addRow(r.build());
             }
-            if (price != null)
+            String[] price = details.price;
+            if (price != null && max >= (live == null ? 2 : 3))
                 p.addRow(new Row.Builder().setTitle(price[0]).addText(CarText.t("List price, checked %@. Confirm at the charger.", price[1])).build());
-            p.addAction(new Action.Builder().setTitle(CarText.t("Directions")).setBackgroundColor(CarColor.PRIMARY)
-                    .setOnClickListener(() -> {
-                        try {
-                            getCarContext().startCarApp(new Intent(CarContext.ACTION_NAVIGATE,
-                                    Uri.parse("geo:" + site.lat + "," + site.lon + "?q=" + site.lat + "," + site.lon)));
-                        } catch (HostException e) {
-                            try {
-                                CarToast.makeText(getCarContext(), CarText.t("Directions unavailable"), CarToast.LENGTH_SHORT).show();
-                            } catch (HostException ignored) { }
-                        }
-                    }).build());
         }
         return new PaneTemplate.Builder(p.build()).setTitle(NearScreen.title(site)).setHeaderAction(Action.BACK).build();
     }

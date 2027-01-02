@@ -1,26 +1,28 @@
 package si.evpark.app.car;
 
 import android.content.Context;
+import android.util.JsonReader;
+import android.util.JsonToken;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
 
 /**
  * Data for the Android Auto screen: the same files and rules as the app (ios/App/App/CarPlay.swift does the same on iPhone).
@@ -33,14 +35,16 @@ final class CarData {
         double lat, lon, dist, kw;
         String name;
         List<String> ops = new ArrayList<>();
-        int pts, dc;
+        int pts, dc, order;
     }
 
-    static final class Live { int f, b, o, df, dn, n; long at; String src; }
+    static final class Live { int f, b, o, df, dn; long at; String src; }
 
-    private static final class St { double lat, lon, kw; int pts, dc; String op, name; }
-
-    private static final class LiveFile { long at, fetched; String src; Map<String, List<double[]>> grid = new HashMap<>(); }
+    static final class Result {
+        final String country;
+        final List<Site> sites = new ArrayList<>();
+        Result(String country) { this.country = country; }
+    }
 
     private static final Map<String, double[]> CENTERS = new LinkedHashMap<>();
     static {
@@ -53,195 +57,196 @@ final class CarData {
     }
     private static final List<String> LIVE = Arrays.asList("fr", "nl");
 
-    private static CarData instance;
-    private final Context ctx;
-    private final Map<String, List<St>> stations = new HashMap<>();
-    private final Map<String, LiveFile> live = new HashMap<>();
-    private JSONObject tariffs;
-    private long tariffsAt;
+    private final CarFiles files;
 
-    private CarData(Context c) { ctx = c.getApplicationContext(); }
-
-    static synchronized CarData get(Context c) {
-        if (instance == null) instance = new CarData(c);
-        return instance;
-    }
+    CarData(Context c) { files = new CarFiles(c); }
 
     static double km(double a, double b, double c, double d) {
         double x = Math.toRadians(d - b) * Math.cos(Math.toRadians((a + c) / 2)), y = Math.toRadians(c - a);
         return Math.sqrt(x * x + y * y) * 6371;
     }
 
-    private static byte[] readAll(InputStream in) throws Exception {
-        try (InputStream i = in) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = i.read(buf)) > 0) o.write(buf, 0, n);
-            return o.toByteArray();
-        }
-    }
-
-    private static byte[] fetch(String url) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(30000);
-            c.setUseCaches(false);
-            if (c.getResponseCode() != 200) return null;
-            return readAll(c.getInputStream());
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    /** Fresh copy from evpark.si (cached on the phone), else the last cached copy, else the copy inside the app. */
-    private String data(String path, long maxAgeMs) {
-        File f = new File(ctx.getCacheDir(), "car-" + path.replace('/', '-'));
-        try {
-            if (f.exists() && System.currentTimeMillis() - f.lastModified() < maxAgeMs)
-                return new String(readAll(new FileInputStream(f)), StandardCharsets.UTF_8);
-        } catch (Exception ignored) { }
-        byte[] d = fetch("https://evpark.si/" + path);
-        if (d != null) {
-            try (FileOutputStream o = new FileOutputStream(f)) { o.write(d); } catch (Exception ignored) { }
-            return new String(d, StandardCharsets.UTF_8);
-        }
-        try {
-            if (f.exists()) return new String(readAll(new FileInputStream(f)), StandardCharsets.UTF_8);
-        } catch (Exception ignored) { }
-        try {
-            return new String(readAll(ctx.getAssets().open("public/" + path)), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private synchronized List<St> load(String l) {
-        List<St> have = stations.get(l);
-        if (have != null) return have;
-        List<St> out = new ArrayList<>();
-        try {
-            String txt = data("stations/" + l + ".json", 86400000L);
-            if (txt == null) return out;
-            JSONObject j = new JSONObject(txt);
-            JSONArray ops = j.optJSONArray("ops"), s = j.getJSONArray("s");
-            for (int i = 0; i < s.length(); i++) {
-                JSONArray r = s.optJSONArray(i);
-                if (r == null || r.length() < 6) continue;
-                St x = new St();
-                x.lat = r.optDouble(0, Double.NaN);
-                x.lon = r.optDouble(1, Double.NaN);
-                if (Double.isNaN(x.lat) || Double.isNaN(x.lon)) continue;
-                x.kw = r.optDouble(2, 0);
-                x.pts = Math.max(1, r.optInt(3, 1));
-                int oi = r.optInt(4, -1);
-                x.op = ops != null && oi >= 0 && oi < ops.length() ? ops.optString(oi, "") : "";
-                x.name = r.isNull(5) ? "" : r.optString(5, "");
-                x.dc = r.length() > 6 && !r.isNull(6) ? r.optInt(6, 0) : (x.kw >= 50 ? x.pts : 0);
-                out.add(x);
-            }
-        } catch (Exception ignored) { }
-        stations.put(l, out);
-        return out;
-    }
-
-    /** Country file for this spot: of the two nearest country centres, the one with a station closest to it. */
-    synchronized String country(double lat, double lon) {
-        List<String> keys = new ArrayList<>(CENTERS.keySet());
-        keys.sort((a, b) -> Double.compare(km(lat, lon, CENTERS.get(a)[0], CENTERS.get(a)[1]), km(lat, lon, CENTERS.get(b)[0], CENTERS.get(b)[1])));
-        String best = keys.get(0);
-        double bd = Double.MAX_VALUE;
-        for (String l : keys.subList(0, 2)) {
-            for (St s : load(l)) {
-                double d = km(lat, lon, s.lat, s.lon);
-                if (d < bd) { bd = d; best = l; }
-            }
-        }
-        return best;
-    }
-
-    /** Nearest charging places (stations within 150 m merged into one place), up to n, within 50 km. */
     static boolean hasLive(String l) { return LIVE.contains(l); }
 
-    /** fast: only stations with a DC charger of 50 kW or more. */
-    synchronized List<Site> sites(String l, double lat, double lon, int n, boolean fast) {
-        List<double[]> near = new ArrayList<>();
-        List<St> all = load(l);
-        for (int i = 0; i < all.size(); i++) {
-            St s = all.get(i);
-            if (fast && (s.dc <= 0 || s.kw < 50)) continue;
-            double d = km(lat, lon, s.lat, s.lon);
-            if (d < 50) near.add(new double[]{d, i});
+    static boolean valid(double lat, double lon) {
+        return Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+    }
+
+    private static List<String> countries(double lat, double lon) {
+        List<String> keys = new ArrayList<>(CENTERS.keySet());
+        keys.sort(Comparator.comparingDouble(l -> km(lat, lon, CENTERS.get(l)[0], CENTERS.get(l)[1])));
+        return keys.subList(0, 2);
+    }
+
+    boolean offersLive(double lat, double lon) throws Exception {
+        if (Collections.disjoint(countries(lat, lon), LIVE)) return false;
+        return hasLive(find(lat, lon, 1, NearScreen.NEAR).country);
+    }
+
+    // The country feeds contain up to tens of thousands of rows. Keep only nearby
+    // candidates, including room for the 150 m merges before taking the first 40.
+    private static final int CANDIDATES = 1024;
+    private static final Comparator<Site> BY_DISTANCE = Comparator.comparingDouble((Site s) -> s.dist)
+            .thenComparingInt(s -> s.order);
+
+    private static void endRow(JsonReader r) throws IOException {
+        while (r.hasNext()) r.skipValue();
+        r.endArray();
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+    }
+
+    private static String label(String s) {
+        return s.substring(0, Math.min(100, s.length())).replace('\n', ' ').replace('\r', ' ').trim();
+    }
+
+    private static List<Site> stations(InputStream in, double lat, double lon, boolean fast) throws IOException {
+        JsonReader r = new JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        List<String> ops = new ArrayList<>();
+        PriorityQueue<Site> near = new PriorityQueue<>(BY_DISTANCE.reversed());
+        int validRows = 0;
+        r.beginObject();
+        while (r.hasNext()) {
+            String field = r.nextName();
+            if (field.equals("ops")) {
+                r.beginArray();
+                while (r.hasNext()) {
+                    if (ops.size() >= 30000) throw new IOException("Too many operators");
+                    ops.add(label(r.nextString()));
+                }
+                r.endArray();
+            } else if (field.equals("s")) {
+                r.beginArray();
+                while (r.hasNext()) {
+                    r.beginArray();
+                    double a = r.nextDouble(), b = r.nextDouble();
+                    if (!valid(a, b)) { endRow(r); continue; }
+                    if (!r.hasNext()) throw new IOException("Incomplete station");
+                    validRows++;
+                    // A latitude difference of 0.45 degrees already exceeds 50 km.
+                    if (Math.abs(a - lat) > .45) { endRow(r); continue; }
+                    double dist = km(lat, lon, a, b);
+                    if (dist >= 50 || (near.size() == CANDIDATES && dist >= near.peek().dist)) {
+                        endRow(r);
+                        continue;
+                    }
+                    Site s = new Site();
+                    s.lat = a; s.lon = b; s.dist = dist; s.order = validRows;
+                    s.kw = r.nextDouble();
+                    s.pts = Math.max(1, r.nextInt());
+                    int op = r.nextInt();
+                    if (op >= 0 && op < ops.size() && !ops.get(op).isEmpty()) s.ops.add(ops.get(op));
+                    if (r.peek() == JsonToken.NULL) { r.nextNull(); s.name = ""; }
+                    else s.name = label(r.nextString());
+                    s.dc = r.hasNext() && r.peek() != JsonToken.NULL ? r.nextInt() : (s.kw >= 50 ? s.pts : 0);
+                    endRow(r);
+                    if (fast && (s.dc <= 0 || s.kw < 50)) continue;
+                    if (near.size() == CANDIDATES) near.poll();
+                    near.add(s);
+                }
+                r.endArray();
+            } else r.skipValue();
         }
-        near.sort((a, b) -> Double.compare(a[0], b[0]));
-        List<Site> out = new ArrayList<>();
-        for (double[] p : near) {
-            St s = all.get((int) p[1]);
-            Site hit = null;
-            for (Site o : out) if (km(o.lat, o.lon, s.lat, s.lon) <= 0.15) { hit = o; break; }
-            if (hit != null) {
-                hit.pts += s.pts; hit.dc += s.dc; hit.kw = Math.max(hit.kw, s.kw);
-                if (!s.op.isEmpty() && !hit.ops.contains(s.op)) hit.ops.add(s.op);
-                if (hit.name.isEmpty()) hit.name = s.name;
-                continue;
-            }
-            if (out.size() >= n) {
-                if (p[0] > out.get(out.size() - 1).dist + 0.2) break;
-                continue;
-            }
-            Site x = new Site();
-            x.lat = s.lat; x.lon = s.lon; x.dist = p[0]; x.name = s.name; x.pts = s.pts; x.dc = s.dc; x.kw = s.kw;
-            if (!s.op.isEmpty()) x.ops.add(s.op);
-            out.add(x);
-        }
+        r.endObject();
+        if (validRows == 0 || r.peek() != JsonToken.END_DOCUMENT) throw new IOException("Invalid stations");
+        List<Site> out = new ArrayList<>(near);
+        out.sort(BY_DISTANCE);
         return out;
     }
 
-    synchronized Live liveAt(String l, double lat, double lon) {
-        if (!LIVE.contains(l)) return null;
-        LiveFile f = live.get(l);
-        if (f == null || System.currentTimeMillis() - f.fetched > 240000) {
-            byte[] d = fetch("https://raw.githubusercontent.com/ugurbilgic06/Evpark-si/live/" + l + ".json");
-            if (d != null) {
-                try {
-                    JSONObject j = new JSONObject(new String(d, StandardCharsets.UTF_8));
-                    LiveFile nf = new LiveFile();
-                    nf.at = Instant.parse(j.getString("d")).toEpochMilli();
-                    nf.fetched = System.currentTimeMillis();
-                    nf.src = j.optString("src", "");
-                    JSONArray p = j.getJSONArray("p");
-                    for (int i = 0; i < p.length(); i++) {
-                        JSONArray r = p.optJSONArray(i);
-                        if (r == null || r.length() < 8) continue;
-                        double[] v = new double[8];
-                        for (int k = 0; k < 8; k++) v[k] = r.optDouble(k, 0);
-                        String key = (int) Math.floor(v[0] * 100) + ":" + (int) Math.floor(v[1] * 100);
-                        List<double[]> cell = nf.grid.get(key);
-                        if (cell == null) nf.grid.put(key, cell = new ArrayList<>());
-                        cell.add(v);
-                    }
-                    live.put(l, f = nf);
-                } catch (Exception ignored) { }
+    /** Prefer the closest matching station in the two nearest countries. */
+    Result find(double lat, double lon, int max, int mode) throws Exception {
+        List<Site> near = null;
+        String country = "";
+        for (String l : countries(lat, lon)) {
+            if (mode == NearScreen.FREE && !hasLive(l)) continue;
+            List<Site> rows;
+            try {
+                rows = files.local("stations/" + l + ".json", 86400000L,
+                        in -> stations(in, lat, lon, mode == NearScreen.FAST));
+            } catch (Exception e) {
+                if (Thread.currentThread().isInterrupted()) throw e;
+                continue;
+            }
+            if (near == null || (!rows.isEmpty() && (near.isEmpty() || rows.get(0).dist < near.get(0).dist))) {
+                country = l;
+                near = rows;
             }
         }
-        if (f == null || System.currentTimeMillis() - f.at > 3 * 3600000L) return null;
-        Live o = new Live();
-        int a = (int) Math.floor(lat * 100), b = (int) Math.floor(lon * 100);
-        for (int x = a - 1; x <= a + 1; x++)
-            for (int y = b - 1; y <= b + 1; y++) {
-                List<double[]> cell = f.grid.get(x + ":" + y);
-                if (cell == null) continue;
-                for (double[] v : cell) {
-                    if (km(lat, lon, v[0], v[1]) > 0.15) continue;
-                    o.f += (int) v[2]; o.b += (int) v[3]; o.o += (int) v[4]; o.df += (int) v[6]; o.dn += (int) v[7]; o.n++;
-                }
+        if (near == null && mode != NearScreen.FREE) throw new IOException("No station files");
+        Result result = new Result(country);
+        if (near == null || near.isEmpty()) return result;
+        int n = mode == NearScreen.FREE ? 40 : max;
+        for (Site s : near) {
+            Site hit = null;
+            for (Site o : result.sites) if (km(o.lat, o.lon, s.lat, s.lon) <= 0.15) { hit = o; break; }
+            if (hit != null) {
+                hit.pts += s.pts; hit.dc += s.dc; hit.kw = Math.max(hit.kw, s.kw);
+                if (!s.ops.isEmpty() && !hit.ops.contains(s.ops.get(0))) hit.ops.add(s.ops.get(0));
+                if (hit.name.isEmpty()) hit.name = s.name;
+            } else if (result.sites.size() < n) result.sites.add(s);
+            else if (s.dist > result.sites.get(n - 1).dist + 0.2) break;
+        }
+        if (mode != NearScreen.FREE) return result;
+        Live[] status = live(country, result.sites);
+        Result free = new Result(country);
+        if (status != null) {
+            for (int i = 0; i < status.length && free.sites.size() < max; i++)
+                if (status[i].f > 0) free.sites.add(result.sites.get(i));
+        }
+        return free;
+    }
+
+    Live liveAt(String country, Site site) {
+        if (!hasLive(country)) return null;
+        Live[] status = live(country, Collections.singletonList(site));
+        if (status == null) return null;
+        Live x = status[0];
+        return x.f + x.b + x.o > 0 ? x : null;
+    }
+
+    /** Scan one snapshot, accumulating only the places on this screen. */
+    private Live[] live(String country, List<Site> sites) {
+        return files.live(country, in -> {
+            JsonReader r = new JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            Live[] out = new Live[sites.size()];
+            for (int i = 0; i < out.length; i++) out[i] = new Live();
+            String src = "";
+            long at = 0;
+            boolean found = false;
+            r.beginObject();
+            while (r.hasNext()) {
+                String field = r.nextName();
+                if (field.equals("d")) at = Instant.parse(r.nextString()).toEpochMilli();
+                else if (field.equals("src")) src = label(r.nextString());
+                else if (field.equals("p")) {
+                    r.beginArray();
+                    while (r.hasNext()) {
+                        r.beginArray();
+                        double a = r.nextDouble(), b = r.nextDouble();
+                        int[] counts = null;
+                        for (int i = 0; i < sites.size(); i++) {
+                            Site s = sites.get(i);
+                            if (Math.abs(a - s.lat) > .002 || km(s.lat, s.lon, a, b) > .15) continue;
+                            if (counts == null) {
+                                counts = new int[6];
+                                for (int j = 0; j < counts.length; j++) counts[j] = r.nextInt();
+                            }
+                            Live x = out[i];
+                            x.f += counts[0]; x.b += counts[1]; x.o += counts[2];
+                            x.df += counts[4]; x.dn += counts[5];
+                        }
+                        endRow(r);
+                    }
+                    r.endArray();
+                    found = true;
+                } else r.skipValue();
             }
-        o.at = f.at; o.src = f.src;
-        return o.n > 0 && o.f + o.b + o.o > 0 ? o : null;
+            r.endObject();
+            long age = System.currentTimeMillis() - at;
+            if (!found || age < 0 || age > 3 * 3600000L || r.peek() != JsonToken.END_DOCUMENT) return null;
+            for (Live x : out) { x.at = at; x.src = src; }
+            return out;
+        });
     }
 
     private static String norm(String s) {
@@ -249,12 +254,17 @@ final class CarData {
     }
 
     /** {"Operator: AC x · DC y /kWh", "checked date"} from tariffs.json, or null when the operator is not in our list. */
-    synchronized String[] price(String l, List<String> ops) {
+    String[] price(String l, List<String> ops) {
+        if (ops.isEmpty()) return null;
         try {
-            if (tariffs == null || System.currentTimeMillis() - tariffsAt > 6 * 3600000L) {
-                String t = data("tariffs.json", 6 * 3600000L);
-                if (t != null) { tariffs = new JSONObject(t); tariffsAt = System.currentTimeMillis(); }
-            }
+            JSONObject tariffs = files.local("tariffs.json", 6 * 3600000L, in -> {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                JSONObject j = new JSONObject(out.toString("UTF-8"));
+                return j.optJSONObject("countries") != null ? j : null;
+            });
             if (tariffs == null) return null;
             JSONObject c = tariffs.getJSONObject("countries").optJSONObject(l);
             if (c == null) return null;

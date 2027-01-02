@@ -47,6 +47,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android Auto renders the POI map in PlaceListMapTemplate. -->
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
     <!-- "Near me": sort stations by distance. Location stays on the device. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
